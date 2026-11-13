@@ -1,0 +1,19 @@
+# Top-level packages for Deep Learning Project 1 (Python 3.12).
+# Install into a venv: python3 -m pip install -r requirements.txt
+# See ENVIRONMENT.md for the cuSOLVER workaround needed after install.
+
+# Deep learning: Keras 3 on the TensorFlow backend, with CUDA/cuDNN pip wheels
+tensorflow[and-cuda]==2.21.0
+keras==3.15.1
+
+# Scientific stack
+numpy==2.5.4
+pandas==3.1.1
+matplotlib==3.11.2
+seaborn==0.13.2
+scikit-learn==1.9.1
+
+# Notebooks
+jupyterlab==4.6.6
+notebook==7.6.5
+ipykernel==7.4.0
