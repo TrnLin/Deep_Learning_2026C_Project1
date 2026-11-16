@@ -62,15 +62,14 @@ once, for the final model only.
 
 ## Status
 
-- 2026-11-16, tier 1 done (`notebooks/02_modelling.ipynb`, `notebooks/03_tier1.ipynb`). The SVM baseline on
+- 2026-11-16, tier 1 first pass, with early stopping; **superseded by the next entry**, which re-ran it under
+  the fixed protocol (`notebooks/02_modelling.ipynb`, `notebooks/03_tier1.ipynb` §1). The SVM baseline on
   this split is 78.4%. `cnn_base` reaches 84.0% ± 0.8 (3 seeds), and the GAP head 84.4% ± 0.4 with 20% fewer
   parameters, so GAP becomes the default head. Width 8 (13.5k parameters) is within about 1 point. Wider
   models stop early on rising validation loss and are not more accurate. The half-plane input halves MACs
   and CPU time for at most a small loss. The MLP reaches 75.7%. Early stopping on non-junk validation loss
   gives the same mean, so the default (all validation images) stays.
-- Next: combine half-plane input + GAP at widths 8 and 16 (3 seeds each); then tier 2, starting with C5
-  separable and C8 dilated convolutions and the pretrained references.
-- 2026-11-16, fixed protocol (`notebooks/04_fair_protocol.ipynb`): 11 configurations × 3 seeds, 60-epoch
+- 2026-11-16, fixed protocol (`notebooks/03_tier1.ipynb` §3–§9): 11 configurations × 3 seeds, 60-epoch
   cosine. Accuracy rises with width (w8 83.4%, w16 84.3%, w24 84.8%, w32 85.4%), so the earlier "wider is not
   better" came from early stopping. Factor effects over 12 paired differences: GAP head +0.1 points (no
   detectable change) for 16% fewer parameters; half-plane input −0.65 points for half the CPU time; width 8
