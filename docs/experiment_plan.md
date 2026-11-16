@@ -56,3 +56,14 @@ One seed per model first; the top 3–4 get 3 seeds. Small CNNs on GPU 0, pretra
 parallel. Models are compared on validation accuracy (all and non-junk), trainable parameters, MACs and
 CPU inference time; GPU differences of a few milliseconds count as ties. The hold-out test split is scored
 once, for the final model only.
+
+## Status
+
+- 2026-11-16, tier 1 done (`notebooks/02_modelling.ipynb`, `notebooks/03_tier1.ipynb`). The SVM baseline on
+  this split is 78.4%. `cnn_base` reaches 84.0% ± 0.8 (3 seeds), and the GAP head 84.4% ± 0.4 with 20% fewer
+  parameters, so GAP becomes the default head. Width 8 (13.5k parameters) is within about 1 point. Wider
+  models stop early on rising validation loss and are not more accurate. The half-plane input halves MACs
+  and CPU time for at most a small loss. The MLP reaches 75.7%. Early stopping on non-junk validation loss
+  gives the same mean, so the default (all validation images) stays.
+- Next: combine half-plane input + GAP at widths 8 and 16 (3 seeds each); then tier 2, starting with C5
+  separable and C8 dilated convolutions and the pretrained references.
