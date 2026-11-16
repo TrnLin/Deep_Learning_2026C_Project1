@@ -52,7 +52,10 @@ augmentation for `a`, `d`, `g`, `h` only; dropout and weight decay; label smooth
 
 ## Protocol
 
-One seed per model first; the top 3–4 get 3 seeds. Small CNNs on GPU 0, pretrained models on GPU 1 in
+Since 2026-11-16 (`ADR-fixed-budget-cosine-training`): every neural configuration trains for 60 epochs with
+cosine decay and keeps its final weights, with seeds 19, 20 and 21. Runs made earlier with early stopping
+stay in the log as the first protocol (`schedule = "plateau_es"`) and are not compared with the new ones.
+Before that date: one seed per model first; the top 3–4 get 3 seeds. Small CNNs on GPU 0, pretrained models on GPU 1 in
 parallel. Models are compared on validation accuracy (all and non-junk), trainable parameters, MACs and
 CPU inference time; GPU differences of a few milliseconds count as ties. The hold-out test split is scored
 once, for the final model only.
