@@ -7,6 +7,9 @@ by epoch budget (epochs take about the same time for every model in this project
 
     from p1.parallel import run_parallel
     run_parallel(configs, gpus=(0, 1))   # blocks until every worker has finished; logs in runs/_parallel/
+
+TensorFlow reserves all memory of a GPU it uses, so call this from a process that has not trained on those
+GPUs (a notebook that only reads results is fine; one that has trained on GPU 0 should use gpus=(1,)).
 """
 
 import json
