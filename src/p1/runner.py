@@ -1,0 +1,253 @@
+"""One experiment = one ExperimentConfig -> train on the cleaned training split, measure on validation,
+append one row to results/runs.jsonl, keep the artefacts in runs/<run_id>/.
+
+The hold-out test split is never touched here (ADR-split-70-15-15-holdout).
+"""
+
+import datetime as dt
+import hashlib
+import json
+import subprocess
+import time
+from dataclasses import asdict, dataclass, field
+from pathlib import Path
+
+import numpy as np
+
+from .config import JUNK_THRESHOLD, SEED, find_root, results_path, runs_dir
+from .data import encode_labels, load_data, make_split
+from .junk import junk_scores_for_split
+
+
+@dataclass
+class Data:
+    """Everything an experiment needs, prepared once per session."""
+
+    X: np.ndarray  # (N, 32, 32) float32
+    y: np.ndarray  # (N,) integer class indices in CLASSES order
+    split: object  # p1.data.Split
+    junk: dict  # junk scores per split part: {"train": out-of-fold, "val": ..., "test": ...}
+
+    def val_junk_flags(self):
+        return self.junk["val"] > JUNK_THRESHOLD
+
+
+def prepare_data(split_seed=SEED):
+    X, letters = load_data(find_root() / "student_dataset.npz")
+    split = make_split(letters, split_seed)
+    return Data(X, encode_labels(letters), split, junk_scores_for_split(X, letters, split))
+
+
+@dataclass
+class ExperimentConfig:
+    model: str  # name in the p1.models registry
+    model_args: dict = field(default_factory=dict)
+    seed: int = SEED  # weight initialisation, shuffling, dropout
+    junk_threshold: float | None = JUNK_THRESHOLD  # drop training images scoring above this; None keeps junk
+    epochs: int = 100  # upper limit; early stopping on validation loss decides
+    batch_size: int = 128
+    learning_rate: float = 1e-3
+    weight_decay: float = 1e-4
+    patience: int = 10
+    deterministic: bool = True
+    tags: list = field(default_factory=list)  # free labels for grouping, e.g. ["ablation:junk"]
+    notes: str = ""
+
+    def config_hash(self):
+        """Identifies the configuration (not the run): equal settings give equal hashes."""
+        settings = {k: v for k, v in asdict(self).items() if k not in ("tags", "notes")}
+        return hashlib.sha256(json.dumps(settings, sort_keys=True).encode()).hexdigest()[:8]
+
+
+def training_indices(data, junk_threshold):
+    """Training-split indices, without images whose out-of-fold junk score exceeds the threshold."""
+    if junk_threshold is None:
+        return data.split.train
+    return data.split.train[data.junk["train"] <= junk_threshold]
+
+
+def _git_state(root):
+    try:
+        commit = subprocess.run(["git", "rev-parse", "--short", "HEAD"], cwd=root, capture_output=True,
+                                text=True, check=True).stdout.strip()
+        dirty = bool(subprocess.run(["git", "status", "--porcelain"], cwd=root, capture_output=True,
+                                    text=True, check=True).stdout.strip())
+        return {"git_commit": commit, "git_dirty": dirty}
+    except (OSError, subprocess.CalledProcessError):
+        return {"git_commit": None, "git_dirty": None}
+
+
+def _row(cfg, data, run_id, started, t_start, tr, metrics, measured):
+    """One results-log row: identity, configuration, data used, validation metrics, cost, environment."""
+    from .measure import environment_info
+
+    return {
+        "run_id": run_id,
+        "started": started.isoformat(timespec="seconds"),
+        **_git_state(find_root()),
+        "config_hash": cfg.config_hash(),
+        **asdict(cfg),
+        "split": data.split.fingerprint(),
+        "split_seed": data.split.seed,
+        "n_train": int(len(tr)),
+        "n_train_junk_removed": int(len(data.split.train) - len(tr)),
+        "n_val": int(len(data.split.val)),
+        "val": metrics,
+        **measured,
+        "wall_seconds": time.perf_counter() - t_start,
+        "env": environment_info(),
+    }
+
+
+def _append(row, results_file):
+    path = Path(results_file or results_path())
+    with path.open("a") as f:
+        f.write(json.dumps(row) + "\n")
+
+
+def run_experiment(cfg, data, save_model=True, cpu_time=True, log=True, verbose=0, results_file=None,
+                   runs_root=None):
+    """Train, measure and log one configuration. Returns (row, model).
+
+    Every run appends a row, even with identical settings; use run_once() to reuse an existing run.
+    """
+    from .models import model_kind
+
+    started = dt.datetime.now().astimezone()
+    run_id = f"{started:%Y%m%d-%H%M%S}_{cfg.model}_{cfg.config_hash()}"
+    run_dir = Path(runs_root or runs_dir()) / run_id
+    if model_kind(cfg.model) == "sklearn":
+        row, model = _run_sklearn(cfg, data, run_id, started, run_dir)
+    else:
+        row, model = _run_keras(cfg, data, run_id, started, run_dir, save_model, cpu_time, verbose)
+    if log:
+        _append(row, results_file)
+    return row, model
+
+
+def _run_keras(cfg, data, run_id, started, run_dir, save_model, cpu_time, verbose):
+    import keras
+
+    from .measure import accuracy_report, count_macs, count_params, cpu_timing, time_inference
+    from .models import build_model
+    from .predict import make_predict_fn
+    from .train import set_seeds, train_model
+
+    t_start = time.perf_counter()
+    keras.backend.clear_session()
+    set_seeds(cfg.seed, deterministic=cfg.deterministic)
+    model = build_model(cfg.model, **cfg.model_args)
+
+    tr, va = training_indices(data, cfg.junk_threshold), data.split.val
+    fit = train_model(model, data.X[tr], data.y[tr], validation=(data.X[va], data.y[va]), epochs=cfg.epochs,
+                      batch_size=cfg.batch_size, learning_rate=cfg.learning_rate,
+                      weight_decay=cfg.weight_decay, patience=cfg.patience, verbose=verbose)
+
+    letters = make_predict_fn(model)(data.X[va])
+    y_pred = encode_labels(letters)
+    metrics = accuracy_report(data.y[va], y_pred, data.val_junk_flags())
+
+    # The Cell 2 path: save, reload, and require exactly the same letters. The reloaded model has not
+    # predicted yet, so its first timed call is a genuine cold start.
+    run_dir.mkdir(parents=True, exist_ok=True)
+    model_path = run_dir / "model.keras"
+    model.save(model_path)
+    loaded_fn = make_predict_fn(keras.models.load_model(model_path))
+    timing_gpu = time_inference(loaded_fn, data.X[va])
+    reload_ok = bool((loaded_fn(data.X[va]) == letters).all())
+    timing_cpu = cpu_timing(model_path) if cpu_time else None
+    (run_dir / "history.json").write_text(json.dumps(fit["history"]))
+    np.save(run_dir / "val_pred.npy", y_pred)
+    if not save_model:
+        model_path.unlink()
+
+    measured = {
+        **count_params(model),
+        "stored_values": None,
+        "macs": count_macs(model),
+        "timing_gpu": timing_gpu,
+        "timing_cpu": timing_cpu,
+        "reload_ok": reload_ok,
+        **{k: v for k, v in fit.items() if k != "history"},
+        "best_val_loss": float(min(fit["history"]["val_loss"])),
+    }
+    return _row(cfg, data, run_id, started, t_start, tr, metrics, measured), model
+
+
+def _run_sklearn(cfg, data, run_id, started, run_dir):
+    """Classical baseline: fit on the same cleaned training images, measure the same way (CPU, in process)."""
+    from .config import CLASSES
+    from .measure import accuracy_report, stored_values, time_inference
+    from .models import build_model
+
+    t_start = time.perf_counter()
+    estimator = build_model(cfg.model, **cfg.model_args)
+    tr, va = training_indices(data, cfg.junk_threshold), data.split.val
+    t0 = time.perf_counter()
+    estimator.fit(data.X[tr].reshape(len(tr), -1), data.y[tr])
+    train_seconds = time.perf_counter() - t0
+
+    def predict_fn(X32x32):
+        X = np.asarray(X32x32, dtype=np.float32)
+        return np.asarray(CLASSES)[estimator.predict(X.reshape(len(X), -1))]
+
+    letters = predict_fn(data.X[va])
+    y_pred = encode_labels(letters)
+    metrics = accuracy_report(data.y[va], y_pred, data.val_junk_flags())
+    timing_cpu = {**time_inference(predict_fn, data.X[va], warmup=1, repeats=5, latency_repeats=20),
+                  "device": "cpu, in process (scikit-learn)"}
+    run_dir.mkdir(parents=True, exist_ok=True)
+    np.save(run_dir / "val_pred.npy", y_pred)
+
+    measured = {
+        "params_trainable": None, "params_non_trainable": None, "params_total": None,
+        "stored_values": stored_values(estimator),
+        "macs": None,
+        "timing_gpu": None,
+        "timing_cpu": timing_cpu,
+        "reload_ok": None,
+        "epochs_run": None, "best_epoch": None, "train_seconds": train_seconds,
+        "first_epoch_seconds": None, "epoch_seconds_median": None, "best_val_loss": None,
+    }
+    return _row(cfg, data, run_id, started, t_start, tr, metrics, measured), estimator
+
+
+def find_run(cfg, data, results_file=None):
+    """The latest logged run with exactly these settings (tags and notes ignored) on this split, or None."""
+    path = Path(results_file or results_path())
+    if not path.exists():
+        return None
+    matches = [row for row in map(json.loads, filter(str.strip, path.read_text().splitlines()))
+               if row["config_hash"] == cfg.config_hash() and row["split"] == data.split.fingerprint()]
+    return matches[-1] if matches else None
+
+
+def run_once(cfg, data, force=False, **kwargs):
+    """Run a configuration unless an identical one is already logged; returns the row either way.
+
+    This makes notebooks safe to re-execute: re-running reuses logged results instead of adding
+    duplicate rows. Pass force=True to train again (e.g. after a code change).
+    """
+    if not force:
+        row = find_run(cfg, data, kwargs.get("results_file"))
+        if row is not None:
+            print(f"reusing {row['run_id']}")
+            return row
+    row, _ = run_experiment(cfg, data, **kwargs)
+    print(f"ran {row['run_id']}: val accuracy {row['val']['acc_all']:.2%} (non-junk {row['val']['acc_nonjunk']:.2%})")
+    return row
+
+
+def load_results(results_file=None):
+    """The results log as a flat DataFrame (nested fields become dotted columns, e.g. 'val.acc_all')."""
+    import pandas as pd
+
+    path = Path(results_file or results_path())
+    if not path.exists():
+        return pd.DataFrame()
+    rows = [json.loads(line) for line in path.read_text().splitlines() if line.strip()]
+    df = pd.json_normalize(rows, max_level=1)
+    # Keep the model arguments as one dict column (json_normalize would split them, or drop them when empty).
+    df = df.drop(columns=[c for c in df.columns if c.startswith("model_args.")])
+    df["model_args"] = [row.get("model_args") or {} for row in rows]
+    return df
