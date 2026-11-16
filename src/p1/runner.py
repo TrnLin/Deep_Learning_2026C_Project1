@@ -17,6 +17,7 @@ import numpy as np
 from .config import JUNK_THRESHOLD, RESULTS_FILE, SEED, find_root, results_path, runs_dir
 from .data import encode_labels, load_data, make_split
 from .junk import junk_scores_for_split
+from .locks import results_lock, timing_exclusive
 
 
 @dataclass
@@ -53,12 +54,17 @@ class ExperimentConfig:
     # Validation images that early stopping and learning-rate halving watch: "all", or "nonjunk" to leave out
     # the flagged junk, whose random labels make the validation loss noisy. Metrics always use all images.
     early_stop_on: str = "all"
+    # "plateau_es": early stopping + learning-rate halving on validation loss (the first protocol);
+    # "cosine": a fixed budget of `epochs` epochs with cosine decay, final weights kept (PROTOCOL below).
+    schedule: str = "plateau_es"
     tags: list = field(default_factory=list)  # free labels for grouping, e.g. ["ablation:junk"]
     notes: str = ""
 
     def __post_init__(self):
         if self.early_stop_on not in ("all", "nonjunk"):
             raise ValueError(f"early_stop_on must be 'all' or 'nonjunk', got {self.early_stop_on!r}")
+        if self.schedule not in ("plateau_es", "cosine"):
+            raise ValueError(f"schedule must be 'plateau_es' or 'cosine', got {self.schedule!r}")
 
     def config_hash(self):
         """Identifies the configuration (not the run): equal settings give equal hashes.
@@ -71,7 +77,12 @@ class ExperimentConfig:
         return hashlib.sha256(json.dumps(settings, sort_keys=True).encode()).hexdigest()[:8]
 
 
-_ADDED_LATER = {"early_stop_on": "all"}  # field -> default
+_ADDED_LATER = {"early_stop_on": "all", "schedule": "plateau_es"}  # field -> default
+
+# The comparison protocol (ADR-fixed-budget-cosine-training): every neural model gets the same fixed budget
+# and schedule, and the same seeds. Use as ExperimentConfig(model, args, seed=s, **PROTOCOL).
+PROTOCOL = {"schedule": "cosine", "epochs": 60}
+PROTOCOL_SEEDS = (19, 20, 21)
 
 
 def training_indices(data, junk_threshold):
@@ -117,7 +128,7 @@ def _row(cfg, data, run_id, started, t_start, tr, metrics, measured):
 
 def _append(row, results_file):
     path = Path(results_file or results_path())
-    with path.open("a") as f:
+    with results_lock(), path.open("a") as f:
         f.write(json.dumps(row) + "\n")
 
 
@@ -159,7 +170,8 @@ def _run_keras(cfg, data, run_id, started, run_dir, save_model, cpu_time, verbos
     watch = va[~data.val_junk_flags()] if cfg.early_stop_on == "nonjunk" else va
     fit = train_model(model, data.X[tr], data.y[tr], validation=(data.X[watch], data.y[watch]), epochs=cfg.epochs,
                       batch_size=cfg.batch_size, learning_rate=cfg.learning_rate,
-                      weight_decay=cfg.weight_decay, patience=cfg.patience, verbose=verbose)
+                      weight_decay=cfg.weight_decay, patience=cfg.patience, schedule=cfg.schedule,
+                      verbose=verbose)
 
     letters = make_predict_fn(model)(data.X[va])
     y_pred = encode_labels(letters)
@@ -171,9 +183,10 @@ def _run_keras(cfg, data, run_id, started, run_dir, save_model, cpu_time, verbos
     model_path = run_dir / "model.keras"
     model.save(model_path)
     loaded_fn = make_predict_fn(keras.models.load_model(model_path))
-    timing_gpu = time_inference(loaded_fn, data.X[va])
+    with timing_exclusive():  # another process on the other GPU pauses at its next epoch boundary
+        timing_gpu = time_inference(loaded_fn, data.X[va])
+        timing_cpu = cpu_timing(model_path) if cpu_time else None
     reload_ok = bool((loaded_fn(data.X[va]) == letters).all())
-    timing_cpu = cpu_timing(model_path) if cpu_time else None
     (run_dir / "history.json").write_text(json.dumps(fit["history"]))
     np.save(run_dir / "val_pred.npy", y_pred)
     if not save_model:
@@ -212,8 +225,9 @@ def _run_sklearn(cfg, data, run_id, started, run_dir):
     letters = predict_fn(data.X[va])
     y_pred = encode_labels(letters)
     metrics = accuracy_report(data.y[va], y_pred, data.val_junk_flags())
-    timing_cpu = {**time_inference(predict_fn, data.X[va], warmup=1, repeats=5, latency_repeats=20),
-                  "device": "cpu, in process (scikit-learn)"}
+    with timing_exclusive():
+        timing_cpu = {**time_inference(predict_fn, data.X[va], warmup=1, repeats=5, latency_repeats=20),
+                      "device": "cpu, in process (scikit-learn)"}
     run_dir.mkdir(parents=True, exist_ok=True)
     np.save(run_dir / "val_pred.npy", y_pred)
 

@@ -157,7 +157,7 @@ def environment_info():
         cpu = platform.processor() or None
     return {"python": platform.python_version(), "tensorflow": tf.__version__, "keras": keras.__version__,
             "numpy": np.__version__, "sklearn": sklearn.__version__, "gpu": gpu, "gpus_visible": len(gpus),
-            "cpu": cpu, "cpu_count": os.cpu_count()}
+            "cpu": cpu, "cpu_count": os.cpu_count(), "cuda_visible_devices": os.environ.get("CUDA_VISIBLE_DEVICES")}
 
 
 if __name__ == "__main__":  # CPU timing worker, started by cpu_timing()
