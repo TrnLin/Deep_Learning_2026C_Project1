@@ -70,3 +70,11 @@ once, for the final model only.
   gives the same mean, so the default (all validation images) stays.
 - Next: combine half-plane input + GAP at widths 8 and 16 (3 seeds each); then tier 2, starting with C5
   separable and C8 dilated convolutions and the pretrained references.
+- 2026-11-16, fixed protocol (`notebooks/04_fair_protocol.ipynb`): 11 configurations × 3 seeds, 60-epoch
+  cosine. Accuracy rises with width (w8 83.4%, w16 84.3%, w24 84.8%, w32 85.4%), so the earlier "wider is not
+  better" came from early stopping. Factor effects over 12 paired differences: GAP head +0.1 points (no
+  detectable change) for 16% fewer parameters; half-plane input −0.65 points for half the CPU time; width 8
+  −1.1 points for a quarter of the parameters. The smallest model (half + GAP + w8, 9.2k parameters, 63 ms)
+  scores 82.7%.
+- Next: tier 2 under the fixed protocol (C5 separable, C8 dilated, C6 residual, P1–P3 pretrained), then the
+  training-setting ablations on two or three frontier models.
