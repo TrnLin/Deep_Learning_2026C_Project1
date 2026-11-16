@@ -14,7 +14,7 @@ from pathlib import Path
 
 import numpy as np
 
-from .config import JUNK_THRESHOLD, SEED, find_root, results_path, runs_dir
+from .config import JUNK_THRESHOLD, RESULTS_FILE, SEED, find_root, results_path, runs_dir
 from .data import encode_labels, load_data, make_split
 from .junk import junk_scores_for_split
 
@@ -50,13 +50,28 @@ class ExperimentConfig:
     weight_decay: float = 1e-4
     patience: int = 10
     deterministic: bool = True
+    # Validation images that early stopping and learning-rate halving watch: "all", or "nonjunk" to leave out
+    # the flagged junk, whose random labels make the validation loss noisy. Metrics always use all images.
+    early_stop_on: str = "all"
     tags: list = field(default_factory=list)  # free labels for grouping, e.g. ["ablation:junk"]
     notes: str = ""
 
+    def __post_init__(self):
+        if self.early_stop_on not in ("all", "nonjunk"):
+            raise ValueError(f"early_stop_on must be 'all' or 'nonjunk', got {self.early_stop_on!r}")
+
     def config_hash(self):
-        """Identifies the configuration (not the run): equal settings give equal hashes."""
-        settings = {k: v for k, v in asdict(self).items() if k not in ("tags", "notes")}
+        """Identifies the configuration (not the run): equal settings give equal hashes.
+
+        Fields added after the first logged runs are left out while they hold their default, so the hashes
+        of earlier runs stay valid and run_once() still finds them.
+        """
+        settings = {k: v for k, v in asdict(self).items()
+                    if k not in ("tags", "notes") and _ADDED_LATER.get(k, object()) != v}
         return hashlib.sha256(json.dumps(settings, sort_keys=True).encode()).hexdigest()[:8]
+
+
+_ADDED_LATER = {"early_stop_on": "all"}  # field -> default
 
 
 def training_indices(data, junk_threshold):
@@ -70,8 +85,9 @@ def _git_state(root):
     try:
         commit = subprocess.run(["git", "rev-parse", "--short", "HEAD"], cwd=root, capture_output=True,
                                 text=True, check=True).stdout.strip()
-        dirty = bool(subprocess.run(["git", "status", "--porcelain"], cwd=root, capture_output=True,
-                                    text=True, check=True).stdout.strip())
+        # The results log itself changes with every run, so it does not count as a code change.
+        dirty = bool(subprocess.run(["git", "status", "--porcelain", "--", ".", f":!{RESULTS_FILE}"], cwd=root,
+                                    capture_output=True, text=True, check=True).stdout.strip())
         return {"git_commit": commit, "git_dirty": dirty}
     except (OSError, subprocess.CalledProcessError):
         return {"git_commit": None, "git_dirty": None}
@@ -139,7 +155,9 @@ def _run_keras(cfg, data, run_id, started, run_dir, save_model, cpu_time, verbos
     model = build_model(cfg.model, **cfg.model_args)
 
     tr, va = training_indices(data, cfg.junk_threshold), data.split.val
-    fit = train_model(model, data.X[tr], data.y[tr], validation=(data.X[va], data.y[va]), epochs=cfg.epochs,
+    # The images early stopping watches; with "nonjunk" the history's val_* curves cover non-junk images only.
+    watch = va[~data.val_junk_flags()] if cfg.early_stop_on == "nonjunk" else va
+    fit = train_model(model, data.X[tr], data.y[tr], validation=(data.X[watch], data.y[watch]), epochs=cfg.epochs,
                       batch_size=cfg.batch_size, learning_rate=cfg.learning_rate,
                       weight_decay=cfg.weight_decay, patience=cfg.patience, verbose=verbose)
 
