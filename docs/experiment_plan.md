@@ -1,0 +1,58 @@
+# Experiment plan
+
+Agreed on 2026-11-16. A living plan: update it as results come in. Settled choices that shape the
+pipeline are recorded as ADRs in `decision/`.
+
+The rubric ranks accuracy on the hidden test (50 pts) and efficiency as trainable parameters and inference
+time (30 pts), and rewards ablations and critical analysis (20 pts). The list below covers all three:
+references to beat, a reference CNN for ablations, a size sweep for the efficiency curve, and other
+families, including pretrained ones, for comparison.
+
+Every run goes through `p1.runner.run_experiment`: the same split (fingerprint `ce1ae4ceb3b1`), the same
+junk flags, the same measurement, one row in `results/runs.jsonl`. Every Keras model follows the contract
+in `src/p1/models/__init__.py`.
+
+## Tier 1: core
+
+| # | Registry name | What | ~Trainable params | Question it answers |
+|---|---|---|---|---|
+| R1 | `majority` | predict the largest class | 0 | floor |
+| R2 | `logreg_halfplane` | logistic regression on the 514 independent pixels | 5.7k | compactness reference |
+| R3 | `svm_pca100` | PCA-100 + RBF-SVM, re-run on this split | (1.9M stored values) | accuracy baseline to beat |
+| M1 | `mlp` | Flatten → Dense 64 → 9 | 66k | does convolution help? |
+| C1 | `cnn_base` | stages 16-16 / 32-32 / 64, Flatten head | 44k | reference model for all ablations |
+| C2 | `cnn_base` width 8 / 16 / 24 / 32 | width sweep | 11k–176k | accuracy vs size curve |
+| C3 | `cnn_base` head = GAP | global average pooling head | 36k | does position (= frequency) matter? |
+| C4 | `cnn_half` | `Cropping2D` to rows 0–16 first (point symmetry) | ~40k, ~½ MACs | data-specific efficiency gain |
+
+## Tier 2: architecture families
+
+| # | Registry name | What | ~Params | Question |
+|---|---|---|---|---|
+| C5 | `cnn_sep` | same layout with `SeparableConv2D` | 10–15k | parameter savings (Chollet & Watson ch. 9) |
+| C6 | `resnet_small` | 3 residual stages with BatchNorm | 100–300k | accuracy upper bound for own models |
+| C7 | `mini_xception` | residual + separable, scaled down (ch. 9) | 50–100k | accuracy per parameter |
+| C8 | `cnn_dilated` | dilated convolutions instead of late pooling | ~44k | whole-image receptive field without downsampling |
+| P1 | `mobilenetv3s` | ImageNet backbone, upsampled to 96, 3 channels; frozen, then fine-tuned | 0.9M | pretrained, efficiency-oriented |
+| P2 | `efficientnetb0` | same, frozen and fine-tuned | 4.0M | pretrained, accuracy-oriented |
+| P3 | `resnet50` | fine-tuned only | 23.6M | "big model" reference |
+
+## Tier 3: optional, not yet decided
+
+| # | What | Open point |
+|---|---|---|
+| C9 | CoordConv (radius/angle channels) | needs one registered custom layer, copied into Cell 1 and Cell 2 |
+| D1 | distillation from the best big model into the best small CNN | in scope? |
+| E1 | 3-seed ensemble | accuracy upper bound only; efficiency cost rules it out for submission |
+
+## Training-setting ablations on `cnn_base` (EDA §10.2)
+
+Junk removal on/off and threshold 0.2 / 0.5 / 0.8; raw vs one global standardisation; centred transpose
+augmentation for `a`, `d`, `g`, `h` only; dropout and weight decay; label smoothing.
+
+## Protocol
+
+One seed per model first; the top 3–4 get 3 seeds. Small CNNs on GPU 0, pretrained models on GPU 1 in
+parallel. Models are compared on validation accuracy (all and non-junk), trainable parameters, MACs and
+CPU inference time; GPU differences of a few milliseconds count as ties. The hold-out test split is scored
+once, for the final model only.
