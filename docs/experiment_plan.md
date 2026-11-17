@@ -75,5 +75,12 @@ once, for the final model only.
   detectable change) for 16% fewer parameters; half-plane input −0.65 points for half the CPU time; width 8
   −1.1 points for a quarter of the parameters. The smallest model (half + GAP + w8, 9.2k parameters, 63 ms)
   scores 82.7%.
-- Next: tier 2 under the fixed protocol (C5 separable, C8 dilated, C6 residual, P1–P3 pretrained), then the
-  training-setting ablations on two or three frontier models.
+- 2026-11-17, tier 2 C5 `cnn_sep` (`notebooks/03_tier2.ipynb` §1): C1 layout with separable convolutions after a
+  regular first one, 3 configurations × 3 seeds. Parameters ×0.33 (14,393) and MACs ×0.17, but accuracy drops in
+  every layout (separable minus regular over 9 seed pairs: −1.38 points [−1.72, −1.04]). Width 16 scores the
+  same as regular width 8 (83.39% vs 83.41%, same size), and width 32 (36k parameters) reaches only 83.80%. CPU
+  time *rises* ×1.2–1.3 despite 6–7× fewer MACs: at these sizes CPU time follows memory traffic, not
+  arithmetic. The GAP version (5,753 parameters, 83.0%) is the smallest model so far, but every separable model
+  is dominated on CPU time.
+- Next: rest of tier 2 under the fixed protocol (C8 dilated, C6 residual, C7 mini-Xception, P1–P3 pretrained),
+  then the training-setting ablations on two or three frontier models.
