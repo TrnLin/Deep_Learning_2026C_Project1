@@ -34,7 +34,7 @@ The 2026-11-16 Status entry has the tier-1 summary.
 | Tested | # | Registry name | What | ~Params | Question |
 |---|---|---|---|---|---|
 | ✅ 03 §1 | C5 | `cnn_sep` | same layout with `SeparableConv2D` | 10–15k | parameter savings (Chollet & Watson ch. 9) |
-| ⬜ | C6 | `resnet_small` | 3 residual stages with BatchNorm | 100–300k | accuracy upper bound for own models |
+| ✅ 03 §3 | C6 | `resnet_small` | 3 residual stages with BatchNorm | 100–300k | accuracy upper bound for own models |
 | ⬜ | C7 | `mini_xception` | residual + separable, scaled down (ch. 9) | 50–100k | accuracy per parameter |
 | ✅ 03 §2 | C8 | `cnn_dilated` | dilated convolutions instead of late pooling | ~44k | whole-image receptive field without downsampling |
 | ⬜ | P1 | `mobilenetv3s` | ImageNet backbone, upsampled to 96, 3 channels; frozen, then fine-tuned | 0.9M | pretrained, efficiency-oriented |
@@ -92,5 +92,11 @@ once, for the final model only.
   pooled +0.27 [−0.02, +0.56]. Dilated GAP matches width 24 with 39% of its parameters and has the lowest
   validation loss so far; `k` recall +1.5 points. But CPU time is ×3.6 (1,033 ms), because TensorFlow wraps
   each dilated layer in SpaceToBatch / BatchToSpace, so it is off the CPU-time frontier.
-- Next: rest of tier 2 under the fixed protocol (C6 residual, C7 mini-Xception, P1–P3 pretrained),
+- 2026-11-17, tier 2 C6 `resnet_small` (`notebooks/03_tier2.ipynb` §3): CIFAR-style ResNet (stem at 32×32, three
+  stages of basic residual blocks, GAP head), ResNet-14 (175k parameters) and ResNet-20 (272k), 3 seeds each.
+  Neither beats plain width 32 (85.36%): ResNet-14 84.55% (−0.81 [−2.03, +0.41], similar size, CPU ×1.2),
+  ResNet-20 84.68% (−0.67 [−1.41, +0.06], CPU ×1.7); depth 20 vs 14 +0.13 [−1.31, +1.58]. Both reach 100%
+  training accuracy with the highest validation loss, and match 36k-parameter models. Frontiers unchanged.
+  Every own CNN from 35k to 270k parameters lands within about one point (84.3–85.4%).
+- Next: rest of tier 2 under the fixed protocol (C7 mini-Xception, P1–P3 pretrained),
   then the training-setting ablations on two or three frontier models.
