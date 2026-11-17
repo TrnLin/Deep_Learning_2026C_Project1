@@ -58,4 +58,4 @@ def build_model(name, **kwargs):
     return model
 
 
-from . import classical, cnn, mlp  # noqa: E402,F401  (registers builders)
+from . import classical, cnn, mlp, resnet  # noqa: E402,F401  (registers builders)

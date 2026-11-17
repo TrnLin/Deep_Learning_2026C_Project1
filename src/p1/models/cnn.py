@@ -104,12 +104,14 @@ def cnn_dilated(width=16, head="flatten", dropout=0.3, dilations=((1, 1), (1, 2)
     return _head(inputs, x, head, dropout, f"cnn_dilated_w{width}_{head}")
 
 
-def _conv_block(x, filters, conv=layers.Conv2D, dilation_rate=1):
-    """Conv 3x3 'same', no bias -> BatchNormalization -> ReLU."""
+def _conv_block(x, filters, conv=layers.Conv2D, dilation_rate=1, strides=1, relu=True):
+    """Conv 3x3 'same', no bias -> BatchNormalization -> ReLU (the ReLU left out with relu=False)."""
     kwargs = {"dilation_rate": dilation_rate} if dilation_rate != 1 else {}
+    if strides != 1:
+        kwargs["strides"] = strides
     x = conv(filters, 3, padding="same", use_bias=False, **kwargs)(x)
     x = layers.BatchNormalization()(x)
-    return layers.ReLU()(x)
+    return layers.ReLU()(x) if relu else x
 
 
 def _head(inputs, x, head, dropout, name):
