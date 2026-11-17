@@ -52,7 +52,28 @@ augmentation for `a`, `d`, `g`, `h` only; dropout and weight decay; label smooth
 
 ## Protocol
 
-One seed per model first; the top 3–4 get 3 seeds. Small CNNs on GPU 0, pretrained models on GPU 1 in
+Since 2026-11-16 (`ADR-fixed-budget-cosine-training`): every neural configuration trains for 60 epochs with
+cosine decay and keeps its final weights, with seeds 19, 20 and 21. Runs made earlier with early stopping
+stay in the log as the first protocol (`schedule = "plateau_es"`) and are not compared with the new ones.
+Before that date: one seed per model first; the top 3–4 get 3 seeds. Small CNNs on GPU 0, pretrained models on GPU 1 in
 parallel. Models are compared on validation accuracy (all and non-junk), trainable parameters, MACs and
 CPU inference time; GPU differences of a few milliseconds count as ties. The hold-out test split is scored
 once, for the final model only.
+
+## Status
+
+- 2026-11-16, tier 1 first pass, with early stopping; **superseded by the next entry**, which re-ran it under
+  the fixed protocol (`notebooks/02_modelling.ipynb` §4). The SVM baseline on
+  this split is 78.4%. `cnn_base` reaches 84.0% ± 0.8 (3 seeds), and the GAP head 84.4% ± 0.4 with 20% fewer
+  parameters, so GAP becomes the default head. Width 8 (13.5k parameters) is within about 1 point. Wider
+  models stop early on rising validation loss and are not more accurate. The half-plane input halves MACs
+  and CPU time for at most a small loss. The MLP reaches 75.7%. Early stopping on non-junk validation loss
+  gives the same mean, so the default (all validation images) stays.
+- 2026-11-16, fixed protocol (`notebooks/02_modelling.ipynb` §6–§13): 11 configurations × 3 seeds, 60-epoch
+  cosine. Accuracy rises with width (w8 83.4%, w16 84.3%, w24 84.8%, w32 85.4%), so the earlier "wider is not
+  better" came from early stopping. Factor effects over 12 paired differences: GAP head +0.1 points (no
+  detectable change) for 16% fewer parameters; half-plane input −0.65 points for half the CPU time; width 8
+  −1.1 points for a quarter of the parameters. The smallest model (half + GAP + w8, 9.2k parameters, 63 ms)
+  scores 82.7%.
+- Next: tier 2 under the fixed protocol (C5 separable, C8 dilated, C6 residual, P1–P3 pretrained), then the
+  training-setting ablations on two or three frontier models.

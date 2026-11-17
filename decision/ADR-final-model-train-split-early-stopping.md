@@ -1,5 +1,5 @@
 ---
-status: Accepted
+status: Superseded by ADR-fixed-budget-cosine-training # early stopping biased the comparison against large models
 date: 2026-11-16
 areas: [training, evaluation]
 ---
