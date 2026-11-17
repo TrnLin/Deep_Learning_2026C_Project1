@@ -14,36 +14,40 @@ in `src/p1/models/__init__.py`.
 
 ## Tier 1: core
 
-| # | Registry name | What | ~Trainable params | Question it answers |
-|---|---|---|---|---|
-| R1 | `majority` | predict the largest class | 0 | floor |
-| R2 | `logreg_halfplane` | logistic regression on the 514 independent pixels | 5.7k | compactness reference |
-| R3 | `svm_pca100` | PCA-100 + RBF-SVM, re-run on this split | (1.9M stored values) | accuracy baseline to beat |
-| M1 | `mlp` | Flatten → Dense 64 → 9 | 66k | does convolution help? |
-| C1 | `cnn_base` | stages 16-16 / 32-32 / 64, Flatten head | 44k | reference model for all ablations |
-| C2 | `cnn_base` width 8 / 16 / 24 / 32 | width sweep | 11k–176k | accuracy vs size curve |
-| C3 | `cnn_base` head = GAP | global average pooling head | 36k | does position (= frequency) matter? |
-| C4 | `cnn_half` | `Cropping2D` to rows 0–16 first (point symmetry) | ~40k, ~½ MACs | data-specific efficiency gain |
+Tested: ✅ = run and reported, with the notebook and section (neural models: 3 seeds under the fixed protocol;
+classical baselines: one deterministic run); ⬜ = not yet run.
+The 2026-11-16 Status entry has the tier-1 summary.
+
+| Tested | # | Registry name | What | ~Trainable params | Question it answers |
+|---|---|---|---|---|---|
+| ✅ 02 §2 | R1 | `majority` | predict the largest class | 0 | floor |
+| ✅ 02 §2 | R2 | `logreg_halfplane` | logistic regression on the 514 independent pixels | 5.7k | compactness reference |
+| ✅ 02 §2 | R3 | `svm_pca100` | PCA-100 + RBF-SVM, re-run on this split | (1.9M stored values) | accuracy baseline to beat |
+| ✅ 02 §8 | M1 | `mlp` | Flatten → Dense 64 → 9 | 66k | does convolution help? |
+| ✅ 02 §8 | C1 | `cnn_base` | stages 16-16 / 32-32 / 64, Flatten head | 44k | reference model for all ablations |
+| ✅ 02 §10 | C2 | `cnn_base` width 8 / 16 / 24 / 32 | width sweep | 11k–176k | accuracy vs size curve |
+| ✅ 02 §9 | C3 | `cnn_base` head = GAP | global average pooling head | 36k | does position (= frequency) matter? |
+| ✅ 02 §9 | C4 | `cnn_half` | `Cropping2D` to rows 0–16 first (point symmetry) | ~40k, ~½ MACs | data-specific efficiency gain |
 
 ## Tier 2: architecture families
 
-| # | Registry name | What | ~Params | Question |
-|---|---|---|---|---|
-| C5 | `cnn_sep` | same layout with `SeparableConv2D` | 10–15k | parameter savings (Chollet & Watson ch. 9) |
-| C6 | `resnet_small` | 3 residual stages with BatchNorm | 100–300k | accuracy upper bound for own models |
-| C7 | `mini_xception` | residual + separable, scaled down (ch. 9) | 50–100k | accuracy per parameter |
-| C8 | `cnn_dilated` | dilated convolutions instead of late pooling | ~44k | whole-image receptive field without downsampling |
-| P1 | `mobilenetv3s` | ImageNet backbone, upsampled to 96, 3 channels; frozen, then fine-tuned | 0.9M | pretrained, efficiency-oriented |
-| P2 | `efficientnetb0` | same, frozen and fine-tuned | 4.0M | pretrained, accuracy-oriented |
-| P3 | `resnet50` | fine-tuned only | 23.6M | "big model" reference |
+| Tested | # | Registry name | What | ~Params | Question |
+|---|---|---|---|---|---|
+| ✅ 03 §1 | C5 | `cnn_sep` | same layout with `SeparableConv2D` | 10–15k | parameter savings (Chollet & Watson ch. 9) |
+| ⬜ | C6 | `resnet_small` | 3 residual stages with BatchNorm | 100–300k | accuracy upper bound for own models |
+| ⬜ | C7 | `mini_xception` | residual + separable, scaled down (ch. 9) | 50–100k | accuracy per parameter |
+| ✅ 03 §2 | C8 | `cnn_dilated` | dilated convolutions instead of late pooling | ~44k | whole-image receptive field without downsampling |
+| ⬜ | P1 | `mobilenetv3s` | ImageNet backbone, upsampled to 96, 3 channels; frozen, then fine-tuned | 0.9M | pretrained, efficiency-oriented |
+| ⬜ | P2 | `efficientnetb0` | same, frozen and fine-tuned | 4.0M | pretrained, accuracy-oriented |
+| ⬜ | P3 | `resnet50` | fine-tuned only | 23.6M | "big model" reference |
 
 ## Tier 3: optional, not yet decided
 
-| # | What | Open point |
-|---|---|---|
-| C9 | CoordConv (radius/angle channels) | needs one registered custom layer, copied into Cell 1 and Cell 2 |
-| D1 | distillation from the best big model into the best small CNN | in scope? |
-| E1 | 3-seed ensemble | accuracy upper bound only; efficiency cost rules it out for submission |
+| Tested | # | What | Open point |
+|---|---|---|---|
+| ⬜ | C9 | CoordConv (radius/angle channels) | needs one registered custom layer, copied into Cell 1 and Cell 2 |
+| ⬜ | D1 | distillation from the best big model into the best small CNN | in scope? |
+| ⬜ | E1 | 3-seed ensemble | accuracy upper bound only; efficiency cost rules it out for submission |
 
 ## Training-setting ablations on `cnn_base` (EDA §10.2)
 
@@ -82,5 +86,11 @@ once, for the final model only.
   time *rises* ×1.2–1.3 despite 6–7× fewer MACs: at these sizes CPU time follows memory traffic, not
   arithmetic. The GAP version (5,753 parameters, 83.0%) is the smallest model so far, but every separable model
   is dominated on CPU time.
-- Next: rest of tier 2 under the fixed protocol (C8 dilated, C6 residual, C7 mini-Xception, P1–P3 pretrained),
+- 2026-11-17, tier 2 C8 `cnn_dilated` (`notebooks/03_tier2.ipynb` §2): C1's first stage and pooling, then
+  stages 2–3 at 16×16 with dilation rates 1-2-4 instead of pooling (receptive field 34 px), 2 heads × 3 seeds.
+  Same parameters as its pooled twins, small gain: +0.36 points (Flatten, 84.66%) and +0.18 (GAP, 84.82%),
+  pooled +0.27 [−0.02, +0.56]. Dilated GAP matches width 24 with 39% of its parameters and has the lowest
+  validation loss so far; `k` recall +1.5 points. But CPU time is ×3.6 (1,033 ms), because TensorFlow wraps
+  each dilated layer in SpaceToBatch / BatchToSpace, so it is off the CPU-time frontier.
+- Next: rest of tier 2 under the fixed protocol (C6 residual, C7 mini-Xception, P1–P3 pretrained),
   then the training-setting ablations on two or three frontier models.
