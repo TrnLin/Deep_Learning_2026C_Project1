@@ -1,5 +1,5 @@
 ---
-status: Accepted
+status: Superseded by ADR-fixed-budget-100-epochs # a one-seed pilot was too thin to rule out under-training at 60 epochs
 date: 2026-11-16
 areas: [training, evaluation]
 ---

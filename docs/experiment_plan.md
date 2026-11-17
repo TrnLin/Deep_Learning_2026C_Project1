@@ -56,9 +56,10 @@ augmentation for `a`, `d`, `g`, `h` only; dropout and weight decay; label smooth
 
 ## Protocol
 
-Since 2026-11-16 (`ADR-fixed-budget-cosine-training`): every neural configuration trains for 60 epochs with
-cosine decay and keeps its final weights, with seeds 19, 20 and 21. Runs made earlier with early stopping
-stay in the log as the first protocol (`schedule = "plateau_es"`) and are not compared with the new ones.
+Since 2026-11-17 (`ADR-fixed-budget-100-epochs`): every neural configuration trains for **100 epochs** with
+cosine decay and keeps its final weights, with seeds 19, 20 and 21. The log keeps two earlier protocols, never
+mixed with the current one: early stopping (`schedule = "plateau_es"`, 2026-11-16) and the 60-epoch cosine budget
+(`ADR-fixed-budget-cosine-training`, 2026-11-16 to 2026-11-17).
 Before that date: one seed per model first; the top 3–4 get 3 seeds. Small CNNs on GPU 0, pretrained models on GPU 1 in
 parallel. Models are compared on validation accuracy (all and non-junk), trainable parameters, MACs and
 CPU inference time; GPU differences of a few milliseconds count as ties. The hold-out test split is scored
