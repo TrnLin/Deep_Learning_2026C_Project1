@@ -69,6 +69,57 @@ def cnn_sep(width=16, convs_per_stage=(2, 2, 1), head="flatten", dropout=0.3):
     return _finish(inputs, x, width, convs_per_stage, head, dropout, f"cnn_sep_w{width}_{head}", separable=True)
 
 
+@register("cnn_dilated")
+def cnn_dilated(width=16, head="flatten", dropout=0.3, dilations=((1, 1), (1, 2), (4,))):
+    """C1 with dilated convolutions instead of the late pooling (experiment plan C8).
+
+    Stage 1 is C1's (two 3x3 convolutions at 32x32, then MaxPooling2D(2) -> 16x16). Stages 2 and 3 keep the
+    16x16 resolution: instead of pooling, their convolutions spread their 3x3 taps `rate` pixels apart
+    (dilation). The receptive field still grows, but no position is merged away, and here position means
+    spatial frequency and orientation (EDA §2.6).
+
+    * Rates 1, 2 (stage 2) and 4 (stage 3): offsets of 0/±1, 0/±2 and 0/±4 add up to every offset from -7 to
+      +7, so each output sees a gap-free block. All-even rates (2, 2, 4) would leave each output seeing only
+      the pooled pixels of its own parity ("gridding").
+    * Receptive field of the last convolution: 34 px of the 32x32 input, against 24 px in C1, so every
+      position sees essentially the whole spectrum, DC included.
+    * Same filters as C1 (width, 2*width, 4*width; Conv2D 3x3 no bias -> BatchNorm -> ReLU), so the
+      convolution weights are identical in number: 34,704 at width 16. The "gap" head averages the 16x16
+      grid: 35,609 trainable parameters, as cnn_base with head="gap". The "flatten" head first max-pools the
+      16x16 maps to 4x4 (each cell summarising the same 8x8 input region as a C1 cell) and keeps the grid:
+      44,249, as C1.
+    * Cost: stage 3 runs at 16x16 instead of 8x8, so the MACs rise from 7.23 M to 10.8 M per image.
+    """
+    if head not in ("flatten", "gap"):
+        raise ValueError(f"head must be 'flatten' or 'gap', got {head!r}")
+    inputs = keras.Input((32, 32))
+    x = layers.Reshape((32, 32, 1))(inputs)
+    for stage, rates in enumerate(dilations):
+        for rate in rates:
+            x = _conv_block(x, width * 2**stage, dilation_rate=rate)
+        if stage == 0:
+            x = layers.MaxPooling2D(2)(x)  # the only pooling inside the network: 32 -> 16
+    if head == "flatten":
+        x = layers.MaxPooling2D(4)(x)  # 16 -> 4, the same 4x4 grid as C1's head
+    return _head(inputs, x, head, dropout, f"cnn_dilated_w{width}_{head}")
+
+
+def _conv_block(x, filters, conv=layers.Conv2D, dilation_rate=1):
+    """Conv 3x3 'same', no bias -> BatchNormalization -> ReLU."""
+    kwargs = {"dilation_rate": dilation_rate} if dilation_rate != 1 else {}
+    x = conv(filters, 3, padding="same", use_bias=False, **kwargs)(x)
+    x = layers.BatchNormalization()(x)
+    return layers.ReLU()(x)
+
+
+def _head(inputs, x, head, dropout, name):
+    """Flatten (keeps the position grid) or global average pooling, then dropout and the softmax layer."""
+    x = layers.Flatten()(x) if head == "flatten" else layers.GlobalAveragePooling2D()(x)
+    x = layers.Dropout(dropout)(x)
+    outputs = layers.Dense(9, activation="softmax")(x)
+    return keras.Model(inputs, outputs, name=name)
+
+
 def _finish(inputs, x, width, convs_per_stage, head, dropout, name, separable=False):
     """Conv stages (Conv2D 3x3 no bias -> BatchNorm -> ReLU, then MaxPooling2D(2) per stage) and the head.
 
@@ -79,14 +130,7 @@ def _finish(inputs, x, width, convs_per_stage, head, dropout, name, separable=Fa
     first = True
     for stage, n_convs in enumerate(convs_per_stage):
         for _ in range(n_convs):
-            conv = layers.SeparableConv2D if separable and not first else layers.Conv2D
-            x = conv(width * 2**stage, 3, padding="same", use_bias=False)(x)
+            x = _conv_block(x, width * 2**stage, conv=layers.SeparableConv2D if separable and not first else layers.Conv2D)
             first = False
-            x = layers.BatchNormalization()(x)
-            x = layers.ReLU()(x)
         x = layers.MaxPooling2D(2)(x)
-
-    x = layers.Flatten()(x) if head == "flatten" else layers.GlobalAveragePooling2D()(x)
-    x = layers.Dropout(dropout)(x)
-    outputs = layers.Dense(9, activation="softmax")(x)
-    return keras.Model(inputs, outputs, name=name)
+    return _head(inputs, x, head, dropout, name)
