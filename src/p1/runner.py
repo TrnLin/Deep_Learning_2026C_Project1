@@ -57,6 +57,10 @@ class ExperimentConfig:
     # "plateau_es": early stopping + learning-rate halving on validation loss (the first protocol);
     # "cosine": a fixed budget of `epochs` epochs with cosine decay, final weights kept (PROTOCOL below).
     schedule: str = "plateau_es"
+    # Pretrained backbones: None keeps the backbone frozen throughout (feature extraction); {"after": k,
+    # "learning_rate": lr} unfreezes it after k of the `epochs` epochs and fine-tunes with a cosine from lr
+    # (p1.train.train_model). Cosine schedule only.
+    fine_tune: dict | None = None
     tags: list = field(default_factory=list)  # free labels for grouping, e.g. ["ablation:junk"]
     notes: str = ""
 
@@ -65,6 +69,11 @@ class ExperimentConfig:
             raise ValueError(f"early_stop_on must be 'all' or 'nonjunk', got {self.early_stop_on!r}")
         if self.schedule not in ("plateau_es", "cosine"):
             raise ValueError(f"schedule must be 'plateau_es' or 'cosine', got {self.schedule!r}")
+        if self.fine_tune is not None:
+            if self.schedule != "cosine" or set(self.fine_tune) != {"after", "learning_rate"} \
+                    or not 0 < self.fine_tune["after"] < self.epochs:
+                raise ValueError("fine_tune must be {'after': k, 'learning_rate': lr} with 0 < k < epochs, "
+                                 f"schedule 'cosine'; got {self.fine_tune!r} with {self.schedule!r}")
 
     def config_hash(self):
         """Identifies the configuration (not the run): equal settings give equal hashes.
@@ -77,7 +86,7 @@ class ExperimentConfig:
         return hashlib.sha256(json.dumps(settings, sort_keys=True).encode()).hexdigest()[:8]
 
 
-_ADDED_LATER = {"early_stop_on": "all", "schedule": "plateau_es"}  # field -> default
+_ADDED_LATER = {"early_stop_on": "all", "schedule": "plateau_es", "fine_tune": None}  # field -> default
 
 # The comparison protocol (ADR-fixed-budget-100-epochs, which replaced the 60-epoch budget of
 # ADR-fixed-budget-cosine-training): every neural model gets the same fixed budget and schedule, and the same
@@ -172,7 +181,7 @@ def _run_keras(cfg, data, run_id, started, run_dir, save_model, cpu_time, verbos
     fit = train_model(model, data.X[tr], data.y[tr], validation=(data.X[watch], data.y[watch]), epochs=cfg.epochs,
                       batch_size=cfg.batch_size, learning_rate=cfg.learning_rate,
                       weight_decay=cfg.weight_decay, patience=cfg.patience, schedule=cfg.schedule,
-                      verbose=verbose)
+                      fine_tune=cfg.fine_tune, verbose=verbose)
 
     letters = make_predict_fn(model)(data.X[va])
     y_pred = encode_labels(letters)
