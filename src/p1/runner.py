@@ -64,8 +64,13 @@ class ExperimentConfig:
     tags: list = field(default_factory=list)  # free labels for grouping, e.g. ["ablation:junk"]
     notes: str = ""
     label_smoothing: float = 0.0
+    supcon_epochs: int = 0  # initial contrastive stage; remaining epochs fit a frozen-encoder classifier
 
     def __post_init__(self):
+        if self.supcon_epochs and (self.model != "cnn_base" or self.schedule != "cosine"
+                                   or self.fine_tune or not 0 < self.supcon_epochs < self.epochs):
+            raise ValueError("SupCon needs cnn_base, a cosine schedule and epochs for both stages")
+
         if not 0 <= self.label_smoothing <= 1:
             raise ValueError("label_smoothing must be between 0 and 1")
         if self.early_stop_on not in ("all", "nonjunk"):
@@ -89,7 +94,8 @@ class ExperimentConfig:
         return hashlib.sha256(json.dumps(settings, sort_keys=True).encode()).hexdigest()[:8]
 
 
-_ADDED_LATER = {"early_stop_on": "all", "schedule": "plateau_es", "fine_tune": None, "label_smoothing": 0.0}  # field -> default
+_ADDED_LATER = {"early_stop_on": "all", "schedule": "plateau_es", "fine_tune": None,
+                "label_smoothing": 0.0, "supcon_epochs": 0}
 
 # The comparison protocol (ADR-fixed-budget-100-epochs, which replaced the 60-epoch budget of
 # ADR-fixed-budget-cosine-training): every neural model gets the same fixed budget and schedule, and the same
@@ -181,10 +187,16 @@ def _run_keras(cfg, data, run_id, started, run_dir, save_model, cpu_time, verbos
     tr, va = training_indices(data, cfg.junk_threshold), data.split.val
     # The images early stopping watches; with "nonjunk" the history's val_* curves cover non-junk images only.
     watch = va[~data.val_junk_flags()] if cfg.early_stop_on == "nonjunk" else va
-    fit = train_model(model, data.X[tr], data.y[tr], validation=(data.X[watch], data.y[watch]), epochs=cfg.epochs,
+    trainer = train_model
+    options = {}
+    if cfg.supcon_epochs:
+        from .supcon import train_supcon
+        trainer = train_supcon
+        options["supcon_epochs"] = cfg.supcon_epochs
+    fit = trainer(model, data.X[tr], data.y[tr], validation=(data.X[watch], data.y[watch]), epochs=cfg.epochs,
                       batch_size=cfg.batch_size, learning_rate=cfg.learning_rate,
                       weight_decay=cfg.weight_decay, patience=cfg.patience, schedule=cfg.schedule,
-                      fine_tune=cfg.fine_tune, verbose=verbose, label_smoothing=cfg.label_smoothing)
+                      fine_tune=cfg.fine_tune, verbose=verbose, label_smoothing=cfg.label_smoothing, **options)
 
     letters = make_predict_fn(model)(data.X[va])
     y_pred = encode_labels(letters)
