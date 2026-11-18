@@ -35,7 +35,7 @@ The 2026-11-16 Status entry has the tier-1 summary.
 |---|---|---|---|---|---|
 | ✅ 03 §1 | C5 | `cnn_sep` | same layout with `SeparableConv2D` | 10–15k | parameter savings (Chollet & Watson ch. 9) |
 | ✅ 03 §3 | C6 | `resnet_small` | 3 residual stages with BatchNorm | 100–300k | accuracy upper bound for own models |
-| ⬜ | C7 | `mini_xception` | residual + separable, scaled down (ch. 9) | 50–100k | accuracy per parameter |
+| ✅ 03 §5 | C7 | `mini_xception` | residual + separable, scaled down (ch. 9) | 50–100k | accuracy per parameter |
 | ✅ 03 §2 | C8 | `cnn_dilated` | dilated convolutions instead of late pooling | ~44k | whole-image receptive field without downsampling |
 | ⬜ | P1 | `mobilenetv3s` | ImageNet backbone, upsampled to 96, 3 channels; frozen, then fine-tuned | 0.9M | pretrained, efficiency-oriented |
 | ⬜ | P2 | `efficientnetb0` | same, frozen and fine-tuned | 4.0M | pretrained, accuracy-oriented |
@@ -110,5 +110,16 @@ once, for the final model only.
   - **C8 dilated: the 60-epoch gain vanishes**, −0.00 [−0.16, +0.16] over 6 pairs; still CPU ×3.6. A dead end.
   - C6 residual: unchanged, ResNet-14 84.59% and ResNet-20 84.68%, both below width 32.
   - Every own CNN from 35k to 270k parameters lands within 0.8 points (84.53–85.32%); width 32 stays the best.
-- Next: rest of tier 2 under the 100-epoch protocol (C7 mini-Xception, P1–P3 pretrained),
-  then the training-setting ablations on two or three frontier models.
+- 2026-11-18, tier 2 C7 `mini_xception` (`notebooks/03_tier2.ipynb` §5), 100-epoch protocol only: Chollet & Watson's
+  ch. 9 mini-Xception scaled to 32×32 (regular 3×3 stem, then 3 pre-activation blocks of two separable convolutions,
+  3×3/2 max pooling and a strided 1×1 shortcut, GAP head), width 32 (49,353 parameters, the plan's 50k less 1.3%;
+  same block widths as `cnn_sep` width 32) and width 16 (13,673), 3 seeds each.
+  - Below the separable models it extends: width 32 83.44% vs `cnn_sep` width 32 83.76% (−0.31 [−0.79, +0.17]),
+    width 16 82.70% vs `cnn_sep` 83.55% (−0.84 [−1.01, −0.68]); pooled −0.58 [−0.91, −0.24] over 6 pairs.
+  - Below the regular models of its size: −1.10 [−2.52, +0.32] vs C1, −1.30 [−2.65, +0.06] vs `cnn_base` GAP, −0.71
+    [−1.38, −0.04] for width 16 vs regular width 8; all 12 pairs negative.
+  - Width 32 reaches 100% training accuracy with the highest validation loss so far (1.46), and is the slowest own CNN
+    on CPU (1,053 ms, ×3.6 C1 at the same MACs; the 32-channel stage at 32×32 costs most). On neither frontier.
+  - Combining separable and residual blocks does not change the tier-2 picture.
+- Next: P1–P3 pretrained under the 100-epoch protocol, then the training-setting ablations on two or three frontier
+  models.
