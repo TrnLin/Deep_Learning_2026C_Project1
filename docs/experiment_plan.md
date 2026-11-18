@@ -99,5 +99,16 @@ once, for the final model only.
   ResNet-20 84.68% (−0.67 [−1.41, +0.06], CPU ×1.7); depth 20 vs 14 +0.13 [−1.31, +1.58]. Both reach 100%
   training accuracy with the highest validation loss, and match 36k-parameter models. Frontiers unchanged.
   Every own CNN from 35k to 270k parameters lands within about one point (84.3–85.4%).
-- Next: rest of tier 2 under the fixed protocol (C7 mini-Xception, P1–P3 pretrained),
+- 2026-11-17, **protocol switched to 100 epochs** (`ADR-fixed-budget-100-epochs`); all 18 neural configurations of
+  tiers 1–2 re-run with 3 seeds (52 new runs, 2 reused pilot runs). The entries above give the 60-epoch numbers.
+  - 60 → 100 epochs changes nothing: tier 1 −0.00 points [−0.12, +0.12] over 33 pairs (rank correlation 0.99,
+    `notebooks/02_modelling.ipynb` §13), tier 2 +0.03 [−0.09, +0.15] over 21 pairs (`03_tier2.ipynb` §4).
+  - Tier 1 at 100 epochs: width 8 / 16 / 24 / 32 → 83.41 / 84.55 / 84.94 / 85.32%; GAP head +0.21 [−0.01, +0.43];
+    half-plane input −0.75 [−1.01, −0.50] for CPU ×0.49; width 8 −1.09 [−1.32, −0.86]; MLP 75.56%.
+  - C5 separable: unchanged conclusion, −1.35 [−1.66, −1.04] over 9 pairs; `cnn_sep` GAP (5,753 parameters, 83.26%)
+    and `cnn_sep` (14,393, 83.55%) are on the parameter frontier, dominated on CPU time.
+  - **C8 dilated: the 60-epoch gain vanishes**, −0.00 [−0.16, +0.16] over 6 pairs; still CPU ×3.6. A dead end.
+  - C6 residual: unchanged, ResNet-14 84.59% and ResNet-20 84.68%, both below width 32.
+  - Every own CNN from 35k to 270k parameters lands within 0.8 points (84.53–85.32%); width 32 stays the best.
+- Next: rest of tier 2 under the 100-epoch protocol (C7 mini-Xception, P1–P3 pretrained),
   then the training-setting ablations on two or three frontier models.
