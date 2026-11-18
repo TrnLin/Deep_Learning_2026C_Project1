@@ -79,9 +79,10 @@ class ExperimentConfig:
 
 _ADDED_LATER = {"early_stop_on": "all", "schedule": "plateau_es"}  # field -> default
 
-# The comparison protocol (ADR-fixed-budget-cosine-training): every neural model gets the same fixed budget
-# and schedule, and the same seeds. Use as ExperimentConfig(model, args, seed=s, **PROTOCOL).
-PROTOCOL = {"schedule": "cosine", "epochs": 60}
+# The comparison protocol (ADR-fixed-budget-100-epochs, which replaced the 60-epoch budget of
+# ADR-fixed-budget-cosine-training): every neural model gets the same fixed budget and schedule, and the same
+# seeds. Use as ExperimentConfig(model, args, seed=s, **PROTOCOL).
+PROTOCOL = {"schedule": "cosine", "epochs": 100}
 PROTOCOL_SEEDS = (19, 20, 21)
 
 

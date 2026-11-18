@@ -56,7 +56,7 @@ def train_model(model, X_train, y_train, validation=None, epochs=100, batch_size
                 weight_decay=1e-4, patience=10, schedule="plateau_es", verbose=0):
     """Compile and fit. y values are integer class indices in CLASSES order.
 
-    schedule="cosine" (ADR-fixed-budget-cosine-training): exactly `epochs` epochs, the learning rate decaying
+    schedule="cosine" (ADR-fixed-budget-100-epochs): exactly `epochs` epochs, the learning rate decaying
     from `learning_rate` to 0 along a cosine, final weights kept. `validation` only feeds the curves; it
     decides nothing, so every model gets the same budget and the validation score is not selected on.
     schedule="plateau_es" (the first protocol): with `validation`, early stopping on validation loss (best
