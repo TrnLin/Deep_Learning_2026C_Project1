@@ -63,8 +63,11 @@ class ExperimentConfig:
     fine_tune: dict | None = None
     tags: list = field(default_factory=list)  # free labels for grouping, e.g. ["ablation:junk"]
     notes: str = ""
+    label_smoothing: float = 0.0
 
     def __post_init__(self):
+        if not 0 <= self.label_smoothing <= 1:
+            raise ValueError("label_smoothing must be between 0 and 1")
         if self.early_stop_on not in ("all", "nonjunk"):
             raise ValueError(f"early_stop_on must be 'all' or 'nonjunk', got {self.early_stop_on!r}")
         if self.schedule not in ("plateau_es", "cosine"):
@@ -86,7 +89,7 @@ class ExperimentConfig:
         return hashlib.sha256(json.dumps(settings, sort_keys=True).encode()).hexdigest()[:8]
 
 
-_ADDED_LATER = {"early_stop_on": "all", "schedule": "plateau_es", "fine_tune": None}  # field -> default
+_ADDED_LATER = {"early_stop_on": "all", "schedule": "plateau_es", "fine_tune": None, "label_smoothing": 0.0}  # field -> default
 
 # The comparison protocol (ADR-fixed-budget-100-epochs, which replaced the 60-epoch budget of
 # ADR-fixed-budget-cosine-training): every neural model gets the same fixed budget and schedule, and the same
@@ -181,7 +184,7 @@ def _run_keras(cfg, data, run_id, started, run_dir, save_model, cpu_time, verbos
     fit = train_model(model, data.X[tr], data.y[tr], validation=(data.X[watch], data.y[watch]), epochs=cfg.epochs,
                       batch_size=cfg.batch_size, learning_rate=cfg.learning_rate,
                       weight_decay=cfg.weight_decay, patience=cfg.patience, schedule=cfg.schedule,
-                      fine_tune=cfg.fine_tune, verbose=verbose)
+                      fine_tune=cfg.fine_tune, verbose=verbose, label_smoothing=cfg.label_smoothing)
 
     letters = make_predict_fn(model)(data.X[va])
     y_pred = encode_labels(letters)
