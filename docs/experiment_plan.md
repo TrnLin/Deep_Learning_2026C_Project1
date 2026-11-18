@@ -37,9 +37,9 @@ The 2026-11-16 Status entry has the tier-1 summary.
 | ✅ 03 §3 | C6 | `resnet_small` | 3 residual stages with BatchNorm | 100–300k | accuracy upper bound for own models |
 | ✅ 03 §5 | C7 | `mini_xception` | residual + separable, scaled down (ch. 9) | 50–100k | accuracy per parameter |
 | ✅ 03 §2 | C8 | `cnn_dilated` | dilated convolutions instead of late pooling | ~44k | whole-image receptive field without downsampling |
-| ⬜ | P1 | `mobilenetv3s` | ImageNet backbone, upsampled to 96, 3 channels; frozen, then fine-tuned | 0.9M | pretrained, efficiency-oriented |
-| ⬜ | P2 | `efficientnetb0` | same, frozen and fine-tuned | 4.0M | pretrained, accuracy-oriented |
-| ⬜ | P3 | `resnet50` | fine-tuned only | 23.6M | "big model" reference |
+| ✅ 03 §6 | P1 | `mobilenetv3s` | ImageNet backbone, upsampled to 96, 3 channels; frozen, then fine-tuned | 0.9M | pretrained, efficiency-oriented |
+| ✅ 03 §7 | P2 | `efficientnetb0` | same, frozen and fine-tuned | 4.0M | pretrained, accuracy-oriented |
+| ✅ 03 §7 | P3 | `resnet50` | fine-tuned only | 23.6M | "big model" reference |
 
 ## Tier 3: optional, not yet decided
 
@@ -64,6 +64,10 @@ Before that date: one seed per model first; the top 3–4 get 3 seeds. Small CNN
 parallel. Models are compared on validation accuracy (all and non-junk), trainable parameters, MACs and
 CPU inference time; GPU differences of a few milliseconds count as ties. The hold-out test split is scored
 once, for the final model only.
+
+Pretrained backbones (`ADR-pretrained-fine-tuning`): frozen runs use the protocol unchanged; fine-tuned runs train the
+head for 20 epochs, then every layer except BatchNorm for 80 more (`ExperimentConfig.fine_tune`), within the same
+100 epochs. They are compared on total as well as trainable parameters.
 
 ## Status
 
@@ -121,5 +125,22 @@ once, for the final model only.
   - Width 32 reaches 100% training accuracy with the highest validation loss so far (1.46), and is the slowest own CNN
     on CPU (1,053 ms, ×3.6 C1 at the same MACs; the 32-channel stage at 32×32 costs most). On neither frontier.
   - Combining separable and residual blocks does not change the tier-2 picture.
-- Next: P1–P3 pretrained under the 100-epoch protocol, then the training-setting ablations on two or three frontier
-  models.
+- 2026-11-18, tier 2 P1 `mobilenetv3s` (`notebooks/03_tier2.ipynb` §6): ImageNet MobileNetV3-Small, input resized to
+  96, grey repeated to 3 channels; 944,313 parameters, 10.5 M MACs. Frozen and fine-tuned (`ADR-pretrained-fine-tuning`),
+  3 seeds each.
+  - Frozen: 62.92%, below the MLP on raw pixels (−12.64 [−13.44, −11.85]) and the SVM (78.4%); the head under-fits
+    (training accuracy 67%). ImageNet features do not separate these spectra.
+  - Fine-tuned: 81.33%, +18.41 [+17.39, +19.43] over frozen, but below every own CNN: −3.99 [−4.81, −3.17] vs width 32,
+    −2.09 [−2.81, −1.37] vs width 8 (13.5k parameters). Over-fits (100% training accuracy, validation loss 0.63 → 1.54).
+  - CPU 2,282 ms (×7.9 C1), GPU 145 ms (×6.6). Dominated on both frontiers.
+  - P2 and P3 are larger and slower; they would need +4 points over P1 just to match width 32.
+- 2026-11-18, tier 2 P2 `efficientnetb0` (frozen and fine-tuned) and P3 `resnet50` (fine-tuned) (`notebooks/03_tier2.ipynb`
+  §7), same adaptation and recipe as P1, 3 seeds each.
+  - Frozen EfficientNet-B0 66.28%: +3.36 over frozen P1, still below the MLP. Fine-tuning +18.31 [+18.11, +18.51], as for P1.
+  - Fine-tuned accuracy rises with backbone size: P1 81.33% → P2 84.59% → P3 85.59%; P3 − P2 +0.99 [+0.11, +1.88].
+  - **ResNet50 ties plain width 32** (+0.27 [−0.40, +0.94], 3 of 3 seeds positive; the highest mean so far), EfficientNet-B0
+    stays below it (−0.73 [−1.15, −0.30]). Both over-fit as P1 did (validation loss lowest at epoch 25).
+  - Cost: ResNet50 23.6 M parameters (×149 width 32), CPU 12.3 s for 4,500 images (×20.5); EfficientNet-B0 4.1 M, CPU 11.6 s
+    (as slow as ResNet50 for 10× fewer MACs). No efficiency case; width 32 stays the best trade-off.
+  - Open: a randomly initialised ResNet50 would show whether the ImageNet weights or the capacity give its accuracy.
+- Next: the training-setting ablations on two or three frontier models.

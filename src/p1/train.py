@@ -34,8 +34,9 @@ def compile_model(model, learning_rate=1e-3, weight_decay=1e-4):
 
 
 class _EpochTimer(keras.callbacks.Callback):
-    def on_train_begin(self, logs=None):
-        self.seconds = []
+    def __init__(self):
+        super().__init__()
+        self.seconds = []  # kept across fit() calls, so a two-phase run times every epoch
 
     def on_epoch_begin(self, epoch, logs=None):
         self._t0 = time.perf_counter()
@@ -52,8 +53,25 @@ class _LogLearningRate(keras.callbacks.Callback):
             logs["learning_rate"] = float(keras.ops.convert_to_numpy(self.model.optimizer.learning_rate))
 
 
+def unfreeze(model):
+    """Make every layer trainable except BatchNormalization, which stays frozen and so in inference mode.
+
+    Fine-tuning recipe (Chollet & Watson ch. 8; Keras transfer-learning guide): updating BatchNorm statistics
+    with small batches of a new domain would shift every activation the pretrained weights rely on. Calling
+    the backbone with training=False is not enough in Keras 3 once it is trainable again (measured: the moving
+    statistics changed), while a BatchNormalization layer with trainable=False always runs in inference mode.
+    Setting model.trainable does not reach a nested frozen model either, hence the walk over every layer.
+    """
+    for layer in model.layers:
+        if isinstance(layer, keras.Model):
+            layer.trainable = True
+            unfreeze(layer)
+        else:
+            layer.trainable = not isinstance(layer, keras.layers.BatchNormalization)
+
+
 def train_model(model, X_train, y_train, validation=None, epochs=100, batch_size=128, learning_rate=1e-3,
-                weight_decay=1e-4, patience=10, schedule="plateau_es", verbose=0):
+                weight_decay=1e-4, patience=10, schedule="plateau_es", fine_tune=None, verbose=0):
     """Compile and fit. y values are integer class indices in CLASSES order.
 
     schedule="cosine" (ADR-fixed-budget-100-epochs): exactly `epochs` epochs, the learning rate decaying
@@ -62,16 +80,22 @@ def train_model(model, X_train, y_train, validation=None, epochs=100, batch_size
     schedule="plateau_es" (the first protocol): with `validation`, early stopping on validation loss (best
     weights restored) and learning-rate halving on plateaus; without it, exactly `epochs` epochs.
 
+    fine_tune={"after": k, "learning_rate": lr} (cosine only; pretrained backbones built frozen): the first k
+    epochs fit what the model leaves trainable (the head), with a cosine from `learning_rate` to 0 over k
+    epochs; then every layer except BatchNormalization is made trainable (unfreeze()), the model is recompiled (a fresh optimizer) and the other
+    epochs - k epochs run with a cosine from lr to 0. The total budget stays `epochs`.
+
     Returns a summary dict including the history.
     """
     from .locks import EpochGate
 
     if schedule not in SCHEDULES:
         raise ValueError(f"schedule must be one of {SCHEDULES}, got {schedule!r}")
-    if schedule == "cosine":
-        steps = epochs * math.ceil(len(X_train) / batch_size)
-        learning_rate = keras.optimizers.schedules.CosineDecay(learning_rate, decay_steps=steps, alpha=0.0)
-    compile_model(model, learning_rate, weight_decay)
+    if fine_tune is not None and schedule != "cosine":
+        raise ValueError("fine_tune needs schedule='cosine'")
+    # (epochs, peak learning rate) per phase; one phase unless fine-tuning
+    phases = [(epochs, learning_rate)] if fine_tune is None else \
+        [(fine_tune["after"], learning_rate), (epochs - fine_tune["after"], fine_tune["learning_rate"])]
     timer = _EpochTimer()
     callbacks = [EpochGate(), timer, _LogLearningRate()]
     if validation is not None and schedule == "plateau_es":
@@ -80,12 +104,21 @@ def train_model(model, X_train, y_train, validation=None, epochs=100, batch_size
             keras.callbacks.ReduceLROnPlateau(monitor="val_loss", factor=0.5, patience=max(1, patience // 3),
                                               min_lr=1e-5),
         ]
+    history, done = {}, 0
     t0 = time.perf_counter()
-    fit = model.fit(X_train, y_train, validation_data=validation, epochs=epochs, batch_size=batch_size,
-                    shuffle=True, callbacks=callbacks, verbose=verbose)
+    for phase, (n_epochs, lr) in enumerate(phases):
+        if phase == 1:
+            unfreeze(model)
+        if schedule == "cosine":
+            steps = n_epochs * math.ceil(len(X_train) / batch_size)
+            lr = keras.optimizers.schedules.CosineDecay(lr, decay_steps=steps, alpha=0.0)
+        compile_model(model, lr, weight_decay)
+        fit = model.fit(X_train, y_train, validation_data=validation, initial_epoch=done, epochs=done + n_epochs,
+                        batch_size=batch_size, shuffle=True, callbacks=callbacks, verbose=verbose)
+        for k, vals in fit.history.items():
+            history.setdefault(k, []).extend(float(v) for v in vals)
+        done += n_epochs
     train_seconds = time.perf_counter() - t0
-
-    history = {k: [float(v) for v in vals] for k, vals in fit.history.items()}
     if validation is not None and schedule == "plateau_es":
         best_epoch = int(np.argmin(history["val_loss"])) + 1  # the restored weights
     else:
