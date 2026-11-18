@@ -22,14 +22,16 @@ def set_seeds(seed, deterministic=True):
 SCHEDULES = ("plateau_es", "cosine")
 
 
-def compile_model(model, learning_rate=1e-3, weight_decay=1e-4):
+def compile_model(model, learning_rate=1e-3, weight_decay=1e-4, label_smoothing=0.0):
     """AdamW with decoupled weight decay (not applied to biases or normalisation scales/offsets).
 
     `learning_rate` is a number or a keras.optimizers.schedules.LearningRateSchedule.
     """
     optimizer = keras.optimizers.AdamW(learning_rate=learning_rate, weight_decay=weight_decay)
     optimizer.exclude_from_weight_decay(var_names=["bias", "gamma", "beta"])
-    model.compile(optimizer=optimizer, loss="sparse_categorical_crossentropy", metrics=["accuracy"])
+    loss = (keras.losses.CategoricalCrossentropy(label_smoothing=label_smoothing)
+            if label_smoothing else "sparse_categorical_crossentropy")
+    model.compile(optimizer=optimizer, loss=loss, metrics=["accuracy"])
     return model
 
 
@@ -71,7 +73,8 @@ def unfreeze(model):
 
 
 def train_model(model, X_train, y_train, validation=None, epochs=100, batch_size=128, learning_rate=1e-3,
-                weight_decay=1e-4, patience=10, schedule="plateau_es", fine_tune=None, verbose=0):
+                weight_decay=1e-4, patience=10, schedule="plateau_es", fine_tune=None, verbose=0,
+                label_smoothing=0.0):
     """Compile and fit. y values are integer class indices in CLASSES order.
 
     schedule="cosine" (ADR-fixed-budget-100-epochs): exactly `epochs` epochs, the learning rate decaying
@@ -104,6 +107,11 @@ def train_model(model, X_train, y_train, validation=None, epochs=100, batch_size
             keras.callbacks.ReduceLROnPlateau(monitor="val_loss", factor=0.5, patience=max(1, patience // 3),
                                               min_lr=1e-5),
         ]
+    if label_smoothing:
+        n_classes = model.output_shape[-1]
+        y_train = keras.utils.to_categorical(y_train, n_classes)
+        if validation is not None:
+            validation = (validation[0], keras.utils.to_categorical(validation[1], n_classes))
     history, done = {}, 0
     t0 = time.perf_counter()
     for phase, (n_epochs, lr) in enumerate(phases):
@@ -112,7 +120,7 @@ def train_model(model, X_train, y_train, validation=None, epochs=100, batch_size
         if schedule == "cosine":
             steps = n_epochs * math.ceil(len(X_train) / batch_size)
             lr = keras.optimizers.schedules.CosineDecay(lr, decay_steps=steps, alpha=0.0)
-        compile_model(model, lr, weight_decay)
+        compile_model(model, lr, weight_decay, label_smoothing)
         fit = model.fit(X_train, y_train, validation_data=validation, initial_epoch=done, epochs=done + n_epochs,
                         batch_size=batch_size, shuffle=True, callbacks=callbacks, verbose=verbose)
         for k, vals in fit.history.items():

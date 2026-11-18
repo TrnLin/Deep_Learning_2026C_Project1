@@ -1,6 +1,7 @@
 """Plain convolutional networks built from built-in Keras layers only."""
 
 import keras
+import numpy as np
 from keras import layers
 
 from . import register
@@ -27,6 +28,28 @@ def cnn_base(width=16, convs_per_stage=(2, 2, 1), head="flatten", dropout=0.3):
     inputs = keras.Input((32, 32))
     x = layers.Reshape((32, 32, 1))(inputs)
     return _finish(inputs, x, width, convs_per_stage, head, dropout, f"cnn_base_w{width}_{head}")
+
+
+def ring_weights():
+    """Average each one-pixel annulus about the DC bin, including the outer corners."""
+    row, col = np.indices((32, 32))
+    radius = np.hypot(row - 16, col - 16).astype(int).ravel()
+    mask = np.eye(radius.max() + 1, dtype=np.float32)[radius]
+    return mask / mask.sum(axis=0)
+
+
+@register("cnn_rings")
+def cnn_rings(width=32):
+    """Width-matched base CNN with a radial intensity profile appended before classification."""
+    base = cnn_base(width=width)
+    weights = ring_weights()
+    profile = layers.Dense(weights.shape[1], use_bias=False, trainable=False,
+                           kernel_initializer=keras.initializers.Constant(weights),
+                           name="ring_means")(layers.Flatten()(base.input))
+    profile = layers.BatchNormalization(name="ring_normalization")(profile)
+    features = layers.Concatenate()([base.layers[-2].output, profile])
+    return keras.Model(base.input, layers.Dense(9, activation="softmax")(features),
+                       name=f"cnn_rings_w{width}")
 
 
 @register("cnn_half")
@@ -129,10 +152,29 @@ def _finish(inputs, x, width, convs_per_stage, head, dropout, name, separable=Fa
     """
     if head not in ("flatten", "gap"):
         raise ValueError(f"head must be 'flatten' or 'gap', got {head!r}")
+    x = _stages(x, width, convs_per_stage, separable)
+    return _head(inputs, x, head, dropout, name)
+
+
+def _stages(x, width, convs_per_stage, separable=False):
     first = True
     for stage, n_convs in enumerate(convs_per_stage):
         for _ in range(n_convs):
             x = _conv_block(x, width * 2**stage, conv=layers.SeparableConv2D if separable and not first else layers.Conv2D)
             first = False
         x = layers.MaxPooling2D(2)(x)
-    return _head(inputs, x, head, dropout, name)
+    return x
+
+
+@register("cnn_center")
+def cnn_center(width=32, dropout=0.3):
+    """Fuse the baseline grid with a 4x4 feature grid learned from pixels [8:24, 8:24]."""
+    inputs = keras.Input((32, 32))
+    image = layers.Reshape((32, 32, 1))(inputs)
+    full = _stages(image, width, (2, 2, 1))
+    patch = layers.Cropping2D(8)(image)
+    patch = _stages(patch, 8, (1, 1))
+    features = layers.Concatenate()([layers.Flatten()(full), layers.Flatten()(patch)])
+    features = layers.Dropout(dropout)(features)
+    outputs = layers.Dense(9, activation="softmax")(features)
+    return keras.Model(inputs, outputs, name=f"cnn_center_w{width}")
