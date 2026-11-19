@@ -1,5 +1,5 @@
 ---
-status: Accepted
+status: Superseded by ADR-small-centred-rotation-augmentation # small centred rotations kept labels and helped; every other rejection here carries over
 date: 2026-11-16
 areas: [data, training]
 ---

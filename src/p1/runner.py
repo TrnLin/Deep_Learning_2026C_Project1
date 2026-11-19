@@ -65,11 +65,19 @@ class ExperimentConfig:
     notes: str = ""
     label_smoothing: float = 0.0
     supcon_epochs: int = 0  # initial contrastive stage; remaining epochs fit a frozen-encoder classifier
+    # On-the-fly training augmentation, e.g. {"rotate": 10} (p1.augment); None = none, the protocol default
+    # (ADR-small-centred-rotation-augmentation).
+    augment: dict | None = None
 
     def __post_init__(self):
         if self.supcon_epochs and (self.model != "cnn_base" or self.schedule != "cosine"
                                    or self.fine_tune or not 0 < self.supcon_epochs < self.epochs):
             raise ValueError("SupCon needs cnn_base, a cosine schedule and epochs for both stages")
+
+        from .augment import check_augment
+        check_augment(self.augment)
+        if self.augment and self.supcon_epochs:
+            raise ValueError("augmentation is not wired into the SupCon stage")
 
         if not 0 <= self.label_smoothing <= 1:
             raise ValueError("label_smoothing must be between 0 and 1")
@@ -95,7 +103,7 @@ class ExperimentConfig:
 
 
 _ADDED_LATER = {"early_stop_on": "all", "schedule": "plateau_es", "fine_tune": None,
-                "label_smoothing": 0.0, "supcon_epochs": 0}
+                "label_smoothing": 0.0, "supcon_epochs": 0, "augment": None}
 
 # The comparison protocol (ADR-fixed-budget-100-epochs, which replaced the 60-epoch budget of
 # ADR-fixed-budget-cosine-training): every neural model gets the same fixed budget and schedule, and the same
@@ -193,6 +201,8 @@ def _run_keras(cfg, data, run_id, started, run_dir, save_model, cpu_time, verbos
         from .supcon import train_supcon
         trainer = train_supcon
         options["supcon_epochs"] = cfg.supcon_epochs
+    if cfg.augment:
+        options.update(augment=cfg.augment, seed=cfg.seed)
     fit = trainer(model, data.X[tr], data.y[tr], validation=(data.X[watch], data.y[watch]), epochs=cfg.epochs,
                       batch_size=cfg.batch_size, learning_rate=cfg.learning_rate,
                       weight_decay=cfg.weight_decay, patience=cfg.patience, schedule=cfg.schedule,
@@ -236,6 +246,8 @@ def _run_sklearn(cfg, data, run_id, started, run_dir):
     from .measure import accuracy_report, stored_values, time_inference
     from .models import build_model
 
+    if cfg.augment:
+        raise ValueError("augmentation applies to Keras models only")
     t_start = time.perf_counter()
     estimator = build_model(cfg.model, **cfg.model_args)
     tr, va = training_indices(data, cfg.junk_threshold), data.split.val

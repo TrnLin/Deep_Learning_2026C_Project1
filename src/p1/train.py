@@ -22,15 +22,16 @@ def set_seeds(seed, deterministic=True):
 SCHEDULES = ("plateau_es", "cosine")
 
 
-def compile_model(model, learning_rate=1e-3, weight_decay=1e-4, label_smoothing=0.0):
+def compile_model(model, learning_rate=1e-3, weight_decay=1e-4, label_smoothing=0.0, soft_labels=False):
     """AdamW with decoupled weight decay (not applied to biases or normalisation scales/offsets).
 
-    `learning_rate` is a number or a keras.optimizers.schedules.LearningRateSchedule.
+    `learning_rate` is a number or a keras.optimizers.schedules.LearningRateSchedule. Label smoothing or
+    `soft_labels` (mixup) need one-hot targets and so the categorical loss.
     """
     optimizer = keras.optimizers.AdamW(learning_rate=learning_rate, weight_decay=weight_decay)
     optimizer.exclude_from_weight_decay(var_names=["bias", "gamma", "beta"])
     loss = (keras.losses.CategoricalCrossentropy(label_smoothing=label_smoothing)
-            if label_smoothing else "sparse_categorical_crossentropy")
+            if label_smoothing or soft_labels else "sparse_categorical_crossentropy")
     model.compile(optimizer=optimizer, loss=loss, metrics=["accuracy"])
     return model
 
@@ -74,7 +75,7 @@ def unfreeze(model):
 
 def train_model(model, X_train, y_train, validation=None, epochs=100, batch_size=128, learning_rate=1e-3,
                 weight_decay=1e-4, patience=10, schedule="plateau_es", fine_tune=None, verbose=0,
-                label_smoothing=0.0):
+                label_smoothing=0.0, augment=None, seed=None):
     """Compile and fit. y values are integer class indices in CLASSES order.
 
     schedule="cosine" (ADR-fixed-budget-100-epochs): exactly `epochs` epochs, the learning rate decaying
@@ -88,14 +89,23 @@ def train_model(model, X_train, y_train, validation=None, epochs=100, batch_size
     epochs; then every layer except BatchNormalization is made trainable (unfreeze()), the model is recompiled (a fresh optimizer) and the other
     epochs - k epochs run with a cosine from lr to 0. The total budget stays `epochs`.
 
+    augment={"rotate": deg, "gamma": a, "noise": s, "mixup": alpha} (any subset; p1.augment): the training
+    images are transformed afresh every epoch in a tf.data pipeline seeded with `seed`; validation images never.
+    Each epoch has the same number of steps as without augmentation, so the schedules are unchanged.
+
     Returns a summary dict including the history.
     """
+    from .augment import check_augment, training_dataset, uses_soft_labels
     from .locks import EpochGate
 
     if schedule not in SCHEDULES:
         raise ValueError(f"schedule must be one of {SCHEDULES}, got {schedule!r}")
     if fine_tune is not None and schedule != "cosine":
         raise ValueError("fine_tune needs schedule='cosine'")
+    check_augment(augment)
+    if augment and seed is None:
+        raise ValueError("augmentation needs a seed")
+    soft_labels = uses_soft_labels(augment)
     # (epochs, peak learning rate) per phase; one phase unless fine-tuning
     phases = [(epochs, learning_rate)] if fine_tune is None else \
         [(fine_tune["after"], learning_rate), (epochs - fine_tune["after"], fine_tune["learning_rate"])]
@@ -107,8 +117,8 @@ def train_model(model, X_train, y_train, validation=None, epochs=100, batch_size
             keras.callbacks.ReduceLROnPlateau(monitor="val_loss", factor=0.5, patience=max(1, patience // 3),
                                               min_lr=1e-5),
         ]
-    if label_smoothing:
-        n_classes = model.output_shape[-1]
+    n_classes = model.output_shape[-1]
+    if label_smoothing or soft_labels:
         y_train = keras.utils.to_categorical(y_train, n_classes)
         if validation is not None:
             validation = (validation[0], keras.utils.to_categorical(validation[1], n_classes))
@@ -120,9 +130,17 @@ def train_model(model, X_train, y_train, validation=None, epochs=100, batch_size
         if schedule == "cosine":
             steps = n_epochs * math.ceil(len(X_train) / batch_size)
             lr = keras.optimizers.schedules.CosineDecay(lr, decay_steps=steps, alpha=0.0)
-        compile_model(model, lr, weight_decay, label_smoothing)
-        fit = model.fit(X_train, y_train, validation_data=validation, initial_epoch=done, epochs=done + n_epochs,
-                        batch_size=batch_size, shuffle=True, callbacks=callbacks, verbose=verbose)
+        compile_model(model, lr, weight_decay, label_smoothing, soft_labels)
+        if augment:
+            # A new stream per phase, so a fine-tuning phase does not replay the first phase's variants.
+            train = training_dataset(X_train, y_train, augment, batch_size, seed + 1000 * phase, n_classes)
+            fit = model.fit(train, steps_per_epoch=math.ceil(len(X_train) / batch_size),
+                            validation_data=validation, initial_epoch=done, epochs=done + n_epochs,
+                            callbacks=callbacks, verbose=verbose)
+        else:
+            fit = model.fit(X_train, y_train, validation_data=validation, initial_epoch=done,
+                            epochs=done + n_epochs, batch_size=batch_size, shuffle=True, callbacks=callbacks,
+                            verbose=verbose)
         for k, vals in fit.history.items():
             history.setdefault(k, []).extend(float(v) for v in vals)
         done += n_epochs
