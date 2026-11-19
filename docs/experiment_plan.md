@@ -53,6 +53,9 @@ The 2026-11-16 Status entry has the tier-1 summary.
 
 Junk removal on/off and threshold 0.2 / 0.5 / 0.8; raw vs one global standardisation; centred transpose
 augmentation for `a`, `d`, `g`, `h` only; dropout and weight decay; label smoothing.
+Training augmentation (`p1.augment`): small centred rotations, mixup and gamma + noise tested on 2026-11-19 (Status);
+rotation ±10° adopted (`ADR-small-centred-rotation-augmentation`). Open: rotation range (±5° / ±15°) and rotation on
+the smaller frontier models.
 
 ## Protocol
 
@@ -143,4 +146,21 @@ head for 20 epochs, then every layer except BatchNorm for 80 more (`ExperimentCo
   - Cost: ResNet50 23.6 M parameters (×149 width 32), CPU 12.3 s for 4,500 images (×20.5); EfficientNet-B0 4.1 M, CPU 11.6 s
     (as slow as ResNet50 for 10× fewer MACs). No efficiency case; width 32 stays the best trade-off.
   - Open: a randomly initialised ResNet50 would show whether the ImageNet weights or the capacity give its accuracy.
-- Next: the training-setting ablations on two or three frontier models.
+- 2026-11-19, training augmentation (`p1.augment`, `ADR-small-centred-rotation-augmentation`), `cnn_base` width 32 with
+  label smoothing 0.05 unless stated, 100-epoch protocol. Transforms run in the tf.data pipeline, not the model, so
+  parameters and inference time are unchanged. Each keeps the DC term at (16, 16), [0, 1] min-max scaling and point
+  symmetry (`scripts/augmentation_check.py`, `data_preview/augmentation_grid.png`); rotation uses cubic interpolation
+  (bilinear kept only ×0.54 of the fine detail near the centre at 10°, cubic ×0.72).
+  - Seed-19 pilot (baseline 85.29%): gamma 0.15 + noise 0.02 85.64%, mixup α 0.2 85.91%, rotate ±10° 86.44%, rotate +
+    mixup 86.62%, all four together 86.42%. Gamma + noise only matches the baseline 3-seed mean (85.63%): dropped.
+  - 3 seeds, paired with the baseline: **rotate ±10° 86.51%, +0.88 [+0.02, +1.75]**, 3 of 3 seeds up (non-junk 95.05%);
+    mixup 85.96%, +0.33 [−0.48, +1.15]; rotate + mixup 86.38%, +0.75 [−0.51, +2.01]. As a 2×2 over 6 pairs each:
+    rotation +0.65 [+0.23, +1.06], mixup +0.10 [−0.33, +0.53]; mixup adds nothing on top of rotation.
+  - Every model still scores ~100% on the clean training images; the gain is on validation. Clean training minus
+    non-junk validation accuracy: 5.81 → 4.95 points with rotation. Largest recall gains on `f` and `k`.
+  - ResNet50 fine-tuned with ±10° (no label smoothing, as its baselines): 96 px 85.81%, +0.23 [−0.44, +0.90] over 3
+    seeds, but validation loss falls on every seed (0.48–0.51 → 0.43); 224 px 86.43% over 3 seeds, +0.27 on seed 19,
+    the only seed with a 224 px baseline. ImageNet features leave less over-fitting for augmentation to fix.
+  - `cnn_base` width 32 + rotation (157,609 parameters, ~4 min training) ties 224 px ResNet50 + rotation (23.5 M,
+    ~90 min): the new final-model candidate.
+- Next: rotation range and rotation on the smaller frontier models; the remaining training-setting ablations.
