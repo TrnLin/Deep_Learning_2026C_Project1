@@ -1,0 +1,25 @@
+{
+  "split": "ce1ae4ceb3b1",
+  "seed": 21,
+  "members": {
+    "cnn": "20261119-100421_cnn_base_1d863d35",
+    "resnet50": "20261119-120030_resnet50_8a058a66"
+  },
+  "training_images": 18785,
+  "features": "2048 pre-dropout features per frozen branch, unit-normalized per branch",
+  "head": "Dense(64, relu), Dropout(0.3), Dense(9, softmax)",
+  "epochs": 40,
+  "head_parameters": 262793,
+  "total_parameters": 23990313,
+  "size_bytes": 98831453,
+  "validation_images": 4500,
+  "correct": 3898,
+  "backup_correct": 3916,
+  "nonjunk_images": 4031,
+  "nonjunk_correct": 3847,
+  "backup_nonjunk_correct": 3851,
+  "fixed_vs_backup": 75,
+  "lost_vs_backup": 93,
+  "max_reload_error_vs_cached": 0.0,
+  "reload_label_disagreements": 0
+}
