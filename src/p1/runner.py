@@ -202,7 +202,16 @@ def _run_keras(cfg, data, run_id, started, run_dir, save_model, cpu_time, verbos
         trainer = train_supcon
         options["supcon_epochs"] = cfg.supcon_epochs
     if cfg.augment:
+        from .augment import uses_sources
+
         options.update(augment=cfg.augment, seed=cfg.seed)
+        if uses_sources(cfg.augment):  # the digits behind the training spectra, rebuilt once and cached
+            from .phase import MAX_ROUND_TRIP, sources_for_training
+
+            found = sources_for_training(data.X, data.split)
+            rows = np.searchsorted(data.split.train, tr)
+            options["sources"] = {"sources": found["sources"][rows],
+                                  "trusted": found["error"][rows] <= MAX_ROUND_TRIP}
     fit = trainer(model, data.X[tr], data.y[tr], validation=(data.X[watch], data.y[watch]), epochs=cfg.epochs,
                       batch_size=cfg.batch_size, learning_rate=cfg.learning_rate,
                       weight_decay=cfg.weight_decay, patience=cfg.patience, schedule=cfg.schedule,
