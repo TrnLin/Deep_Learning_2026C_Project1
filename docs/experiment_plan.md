@@ -176,4 +176,9 @@ head for 20 epochs, then every layer except BatchNorm for 80 more (`ExperimentCo
     the only seed with a 224 px baseline. ImageNet features leave less over-fitting for augmentation to fix.
   - `cnn_base` width 32 + rotation (157,609 parameters, ~4 min training) ties 224 px ResNet50 + rotation (23.5 M,
     ~90 min): the new final-model candidate.
-- Next: rotation range and rotation on the smaller frontier models; the remaining training-setting ablations.
+- 2026-11-20, more regularisation on top of the candidate (`notebooks/04_refinements.ipynb` §6.7), width 32, ε = 0.05,
+  3 seeds, paired with rotate ±10°: ±15° 86.47%, −0.04 [−0.81, +0.74]; dropout 0.5 (was 0.3) 86.19%, −0.32
+  [−0.49, −0.15]; AdamW weight decay 1e-2 (was 1e-4) 86.35%, −0.16 [−0.62, +0.30]; 5e-2 86.24%, −0.27 [−0.64, +0.09].
+  Clean training accuracy stays ~100% and the non-junk gap 4.9–5.1 points; only the lowest validation loss improves
+  (0.693 → 0.672–0.683). The candidate keeps dropout 0.3, weight decay 1e-4 and ±10°.
+- Next: ±5° and rotation on the smaller frontier models; the remaining training-setting ablations.
