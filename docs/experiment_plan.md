@@ -146,11 +146,24 @@ head for 20 epochs, then every layer except BatchNorm for 80 more (`ExperimentCo
   - Cost: ResNet50 23.6 M parameters (×149 width 32), CPU 12.3 s for 4,500 images (×20.5); EfficientNet-B0 4.1 M, CPU 11.6 s
     (as slow as ResNet50 for 10× fewer MACs). No efficiency case; width 32 stays the best trade-off.
   - Open: a randomly initialised ResNet50 would show whether the ImageNet weights or the capacity give its accuracy.
-- 2026-11-19, training augmentation (`p1.augment`, `ADR-small-centred-rotation-augmentation`), `cnn_base` width 32 with
-  label smoothing 0.05 unless stated, 100-epoch protocol. Transforms run in the tf.data pipeline, not the model, so
-  parameters and inference time are unchanged. Each keeps the DC term at (16, 16), [0, 1] min-max scaling and point
-  symmetry (`scripts/augmentation_check.py`, `data_preview/augmentation_grid.png`); rotation uses cubic interpolation
-  (bilinear kept only ×0.54 of the fine detail near the centre at 10°, cubic ×0.72).
+- 2026-11-18, refinements on the best models (`notebooks/04_refinements.ipynb` §1–§5), 100-epoch protocol:
+  - Label smoothing ε = 0.05 (§1), 3 seeds on six models: own CNNs gain a little, pooled +0.33 [+0.09, +0.56] over 12
+    pairs (width 24 84.94 → 85.27%, width 32 85.32 → 85.63%, width 40 85.31 → 85.58%, `cnn_center` 85.28 → 85.68%); the
+    fine-tuned backbones do not, +0.03 [−0.34, +0.40] over 6 pairs. Kept for the own CNNs.
+  - Width 40 (§2): no gain over width 32, −0.01 [−0.90, +0.89] (ε = 0) and −0.05 [−1.20, +1.10] (ε = 0.05), for ×1.52
+    parameters and ×1.26 CPU time. Width 32 is the top of the curve.
+  - `cnn_center` (a 16 × 16 centre-patch branch) and `cnn_rings` (the 23 ring means appended) (§3): no gain over width 32
+    (−0.04 to +0.05, every interval spanning about ±0.7) and no fewer `f`↔`k` errors. Dropped.
+  - ResNet50 fine-tuned at 224 px (§4), seed 19: 86.27% with and without smoothing, +0.58 over 96 px, at ×5.4 MACs, ×5.7
+    CPU time and 77 min of training.
+  - SupCon (§5), 80 contrastive + 20 linear epochs, seed 19: −0.31 against cross-entropy with either ε; the encoder
+    memorises the training set too. Dropped.
+- 2026-11-19, training augmentation (`p1.augment`, `ADR-small-centred-rotation-augmentation`,
+  `notebooks/04_refinements.ipynb` §6), `cnn_base` width 32 with label smoothing 0.05 unless stated, 100-epoch protocol.
+  Transforms run in the tf.data pipeline, not the model, so parameters and inference time are unchanged. Each keeps
+  the DC term at (16, 16), [0, 1] min-max scaling and point symmetry (`scripts/augmentation_check.py`,
+  `data_preview/augmentation_grid.png`); rotation uses cubic interpolation (bilinear kept only ×0.54 of the fine detail
+  near the centre at 10°, cubic ×0.72).
   - Seed-19 pilot (baseline 85.29%): gamma 0.15 + noise 0.02 85.64%, mixup α 0.2 85.91%, rotate ±10° 86.44%, rotate +
     mixup 86.62%, all four together 86.42%. Gamma + noise only matches the baseline 3-seed mean (85.63%): dropped.
   - 3 seeds, paired with the baseline: **rotate ±10° 86.51%, +0.88 [+0.02, +1.75]**, 3 of 3 seeds up (non-junk 95.05%);
