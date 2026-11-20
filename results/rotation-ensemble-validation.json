@@ -1,0 +1,57 @@
+{
+  "seed_19_logged_disagreements": 3,
+  "seed_20_logged_disagreements": 3,
+  "seed_21_logged_disagreements": 0,
+  "counts": {
+    "all": 4500,
+    "nonjunk": 4031
+  },
+  "seed_19": {
+    "correct": 3890,
+    "nonjunk_correct": 3832,
+    "fixed_vs_seed21": 78,
+    "lost_vs_seed21": 89
+  },
+  "seed_20": {
+    "correct": 3888,
+    "nonjunk_correct": 3830,
+    "fixed_vs_seed21": 89,
+    "lost_vs_seed21": 102
+  },
+  "seed_21": {
+    "correct": 3901,
+    "nonjunk_correct": 3833,
+    "fixed_vs_seed21": 0,
+    "lost_vs_seed21": 0
+  },
+  "seed_19_views": {
+    "correct": 3903,
+    "nonjunk_correct": 3843,
+    "fixed_vs_seed21": 80,
+    "lost_vs_seed21": 78
+  },
+  "seed_20_views": {
+    "correct": 3896,
+    "nonjunk_correct": 3841,
+    "fixed_vs_seed21": 87,
+    "lost_vs_seed21": 92
+  },
+  "seed_21_views": {
+    "correct": 3900,
+    "nonjunk_correct": 3843,
+    "fixed_vs_seed21": 38,
+    "lost_vs_seed21": 39
+  },
+  "three_seeds": {
+    "correct": 3916,
+    "nonjunk_correct": 3851,
+    "fixed_vs_seed21": 62,
+    "lost_vs_seed21": 47
+  },
+  "three_seeds_views": {
+    "correct": 3918,
+    "nonjunk_correct": 3859,
+    "fixed_vs_seed21": 73,
+    "lost_vs_seed21": 56
+  }
+}
