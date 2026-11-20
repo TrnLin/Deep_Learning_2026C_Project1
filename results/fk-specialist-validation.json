@@ -1,0 +1,58 @@
+{
+  "split": "ce1ae4ceb3b1",
+  "seed": 21,
+  "epochs": 100,
+  "training_f": 2068,
+  "training_k": 2106,
+  "validation": 4500,
+  "nonjunk": 4031,
+  "routed": 947,
+  "primary_rule": "Backup top-1 f or k: mean of normalized backup pair and expert; otherwise backup.",
+  "metrics": {
+    "backup": {
+      "correct": 3916,
+      "nonjunk_correct": 3851,
+      "fixed": 0,
+      "lost": 0,
+      "nonjunk_f_as_k": 34,
+      "nonjunk_k_as_f": 23
+    },
+    "blend": {
+      "correct": 3922,
+      "nonjunk_correct": 3857,
+      "fixed": 10,
+      "lost": 4,
+      "nonjunk_f_as_k": 33,
+      "nonjunk_k_as_f": 18
+    },
+    "expert_only": {
+      "correct": 3901,
+      "nonjunk_correct": 3837,
+      "fixed": 19,
+      "lost": 34,
+      "nonjunk_f_as_k": 37,
+      "nonjunk_k_as_f": 34
+    }
+  },
+  "parameters": 618653,
+  "bytes": 3965057,
+  "reload_disagreements": 0,
+  "timing_gpu": {
+    "backup": {
+      "n_images": 4500,
+      "batch_size": 128,
+      "total_ms_median": 162.1269314782694,
+      "total_ms_iqr": 0.19562384113669395,
+      "ms_per_image": 0.03602820699517098,
+      "latency_ms_median": 3.0250779818743467
+    },
+    "specialist_system": {
+      "n_images": 4500,
+      "batch_size": 128,
+      "total_ms_median": 223.6910635838285,
+      "total_ms_iqr": 0.39031775668263435,
+      "ms_per_image": 0.04970912524085078,
+      "latency_ms_median": 4.147822503000498
+    }
+  }
+}

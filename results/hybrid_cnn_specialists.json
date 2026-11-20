@@ -1,0 +1,1224 @@
+[
+  {
+    "model": "hybrid_cnn",
+    "model_args": {
+      "specialist": "f/k specialist \u00b7 50/50 blend"
+    },
+    "specialist_label": "f/k specialist \u00b7 50/50 blend",
+    "started": "2026-11-20T07:25:20.831890+00:00",
+    "seed": 19,
+    "run_id": "20261120-072520_hybrid_cnn_fk_19",
+    "split": "ce1ae4ceb3b1",
+    "split_seed": 19,
+    "n_val": 4500,
+    "val": {
+      "acc_all": 0.8695555555555555,
+      "acc_nonjunk": 0.9546018357727611,
+      "acc_junk": 0.13859275053304904,
+      "ceiling": 0.9073580246913581,
+      "junk_share": 0.10422222222222222,
+      "recall_nonjunk": {
+        "a": 0.9795454545454545,
+        "b": 0.9824175824175824,
+        "c": 0.9606986899563319,
+        "d": 0.9682539682539683,
+        "e": 0.9688995215311005,
+        "f": 0.8816964285714286,
+        "g": 0.961864406779661,
+        "h": 0.9753363228699552,
+        "k": 0.9139072847682119
+      },
+      "confusion_nonjunk": [
+        [
+          431,
+          2,
+          0,
+          0,
+          0,
+          1,
+          4,
+          1,
+          1
+        ],
+        [
+          0,
+          447,
+          3,
+          1,
+          0,
+          2,
+          2,
+          0,
+          0
+        ],
+        [
+          1,
+          0,
+          440,
+          2,
+          8,
+          0,
+          1,
+          6,
+          0
+        ],
+        [
+          1,
+          1,
+          4,
+          427,
+          2,
+          0,
+          2,
+          0,
+          4
+        ],
+        [
+          1,
+          2,
+          3,
+          0,
+          405,
+          2,
+          2,
+          2,
+          1
+        ],
+        [
+          3,
+          5,
+          1,
+          1,
+          1,
+          395,
+          4,
+          3,
+          35
+        ],
+        [
+          1,
+          2,
+          1,
+          4,
+          1,
+          5,
+          454,
+          3,
+          1
+        ],
+        [
+          1,
+          2,
+          3,
+          0,
+          3,
+          0,
+          1,
+          435,
+          1
+        ],
+        [
+          3,
+          0,
+          1,
+          1,
+          5,
+          25,
+          1,
+          3,
+          414
+        ]
+      ]
+    },
+    "schedule": "ensemble",
+    "notes": "Backup seeds 19, 20, 21. Specialist seed(s) 19. 947 routed images. 3 fixed, 6 lost versus backup. Source: fk-expert-seeds-validation.json.",
+    "tags": [
+      "ensemble",
+      "f/k specialist",
+      "f/k specialist \u00b7 50/50 blend"
+    ],
+    "params_total": 618653,
+    "params_trainable": 616093,
+    "params_non_trainable": 2560,
+    "macs": 114485248,
+    "junk_threshold": 0.5,
+    "member_run_ids": {
+      "19": "20261119-075715_cnn_base_24742d0d",
+      "20": "20261119-100421_cnn_base_94c91c2b",
+      "21": "20261119-100421_cnn_base_1d863d35"
+    },
+    "timing_gpu": null,
+    "timing_cpu": null
+  },
+  {
+    "model": "hybrid_cnn",
+    "model_args": {
+      "specialist": "f/k specialist \u00b7 50/50 blend"
+    },
+    "specialist_label": "f/k specialist \u00b7 50/50 blend",
+    "started": "2026-11-20T07:25:20.831890+00:00",
+    "seed": 20,
+    "run_id": "20261120-072520_hybrid_cnn_fk_20",
+    "split": "ce1ae4ceb3b1",
+    "split_seed": 19,
+    "n_val": 4500,
+    "val": {
+      "acc_all": 0.8702222222222222,
+      "acc_nonjunk": 0.9550979905730588,
+      "acc_junk": 0.14072494669509594,
+      "ceiling": 0.9073580246913581,
+      "junk_share": 0.10422222222222222,
+      "recall_nonjunk": {
+        "a": 0.9795454545454545,
+        "b": 0.9824175824175824,
+        "c": 0.9606986899563319,
+        "d": 0.9682539682539683,
+        "e": 0.9688995215311005,
+        "f": 0.8861607142857143,
+        "g": 0.961864406779661,
+        "h": 0.9753363228699552,
+        "k": 0.9139072847682119
+      },
+      "confusion_nonjunk": [
+        [
+          431,
+          2,
+          0,
+          0,
+          0,
+          1,
+          4,
+          1,
+          1
+        ],
+        [
+          0,
+          447,
+          3,
+          1,
+          0,
+          2,
+          2,
+          0,
+          0
+        ],
+        [
+          1,
+          0,
+          440,
+          2,
+          8,
+          0,
+          1,
+          6,
+          0
+        ],
+        [
+          1,
+          1,
+          4,
+          427,
+          2,
+          0,
+          2,
+          0,
+          4
+        ],
+        [
+          1,
+          2,
+          3,
+          0,
+          405,
+          2,
+          2,
+          2,
+          1
+        ],
+        [
+          3,
+          5,
+          1,
+          1,
+          1,
+          397,
+          4,
+          3,
+          33
+        ],
+        [
+          1,
+          2,
+          1,
+          4,
+          1,
+          5,
+          454,
+          3,
+          1
+        ],
+        [
+          1,
+          2,
+          3,
+          0,
+          3,
+          0,
+          1,
+          435,
+          1
+        ],
+        [
+          3,
+          0,
+          1,
+          1,
+          5,
+          25,
+          1,
+          3,
+          414
+        ]
+      ]
+    },
+    "schedule": "ensemble",
+    "notes": "Backup seeds 19, 20, 21. Specialist seed(s) 20. 947 routed images. 8 fixed, 8 lost versus backup. Source: fk-expert-seeds-validation.json.",
+    "tags": [
+      "ensemble",
+      "f/k specialist",
+      "f/k specialist \u00b7 50/50 blend"
+    ],
+    "params_total": 618653,
+    "params_trainable": 616093,
+    "params_non_trainable": 2560,
+    "macs": 114485248,
+    "junk_threshold": 0.5,
+    "member_run_ids": {
+      "19": "20261119-075715_cnn_base_24742d0d",
+      "20": "20261119-100421_cnn_base_94c91c2b",
+      "21": "20261119-100421_cnn_base_1d863d35"
+    },
+    "timing_gpu": null,
+    "timing_cpu": null
+  },
+  {
+    "model": "hybrid_cnn",
+    "model_args": {
+      "specialist": "f/k specialist \u00b7 50/50 blend"
+    },
+    "specialist_label": "f/k specialist \u00b7 50/50 blend",
+    "started": "2026-11-20T07:21:03.339059+00:00",
+    "seed": 21,
+    "run_id": "20261120-072103_hybrid_cnn_fk_21",
+    "split": "ce1ae4ceb3b1",
+    "split_seed": 19,
+    "n_val": 4500,
+    "val": {
+      "acc_all": 0.8715555555555555,
+      "acc_nonjunk": 0.9568345323741008,
+      "acc_junk": 0.13859275053304904,
+      "ceiling": 0.9073580246913581,
+      "junk_share": 0.10422222222222222,
+      "recall_nonjunk": {
+        "a": 0.9795454545454545,
+        "b": 0.9824175824175824,
+        "c": 0.9606986899563319,
+        "d": 0.9682539682539683,
+        "e": 0.9688995215311005,
+        "f": 0.8861607142857143,
+        "g": 0.961864406779661,
+        "h": 0.9753363228699552,
+        "k": 0.9293598233995585
+      },
+      "confusion_nonjunk": [
+        [
+          431,
+          2,
+          0,
+          0,
+          0,
+          1,
+          4,
+          1,
+          1
+        ],
+        [
+          0,
+          447,
+          3,
+          1,
+          0,
+          2,
+          2,
+          0,
+          0
+        ],
+        [
+          1,
+          0,
+          440,
+          2,
+          8,
+          0,
+          1,
+          6,
+          0
+        ],
+        [
+          1,
+          1,
+          4,
+          427,
+          2,
+          0,
+          2,
+          0,
+          4
+        ],
+        [
+          1,
+          2,
+          3,
+          0,
+          405,
+          2,
+          2,
+          2,
+          1
+        ],
+        [
+          3,
+          5,
+          1,
+          1,
+          1,
+          397,
+          4,
+          3,
+          33
+        ],
+        [
+          1,
+          2,
+          1,
+          4,
+          1,
+          5,
+          454,
+          3,
+          1
+        ],
+        [
+          1,
+          2,
+          3,
+          0,
+          3,
+          0,
+          1,
+          435,
+          1
+        ],
+        [
+          3,
+          0,
+          1,
+          1,
+          5,
+          18,
+          1,
+          3,
+          421
+        ]
+      ]
+    },
+    "schedule": "ensemble",
+    "notes": "Backup seeds 19, 20, 21. Specialist seed(s) 21. 947 routed images. 10 fixed, 4 lost versus backup. Source: fk-specialist-validation.json.",
+    "tags": [
+      "ensemble",
+      "f/k specialist",
+      "f/k specialist \u00b7 50/50 blend"
+    ],
+    "params_total": 618653,
+    "params_trainable": 616093,
+    "params_non_trainable": 2560,
+    "macs": 114485248,
+    "junk_threshold": 0.5,
+    "member_run_ids": {
+      "19": "20261119-075715_cnn_base_24742d0d",
+      "20": "20261119-100421_cnn_base_94c91c2b",
+      "21": "20261119-100421_cnn_base_1d863d35"
+    },
+    "timing_gpu": {
+      "n_images": 4500,
+      "batch_size": 128,
+      "total_ms_median": 223.6910635838285,
+      "total_ms_iqr": 0.39031775668263435,
+      "ms_per_image": 0.04970912524085078,
+      "latency_ms_median": 4.147822503000498
+    },
+    "timing_cpu": null
+  },
+  {
+    "model": "hybrid_cnn",
+    "model_args": {
+      "specialist": "three f/k specialists \u00b7 50/50 blend"
+    },
+    "specialist_label": "three f/k specialists \u00b7 50/50 blend",
+    "started": "2026-11-20T07:25:20.831890+00:00",
+    "seed": "19 + 20 + 21",
+    "run_id": "20261120-072520_hybrid_cnn_fk_mean",
+    "split": "ce1ae4ceb3b1",
+    "split_seed": 19,
+    "n_val": 4500,
+    "val": {
+      "acc_all": 0.8706666666666667,
+      "acc_nonjunk": 0.9558422227735053,
+      "acc_junk": 0.13859275053304904,
+      "ceiling": 0.9073580246913581,
+      "junk_share": 0.10422222222222222,
+      "recall_nonjunk": {
+        "a": 0.9795454545454545,
+        "b": 0.9824175824175824,
+        "c": 0.9606986899563319,
+        "d": 0.9682539682539683,
+        "e": 0.9688995215311005,
+        "f": 0.890625,
+        "g": 0.961864406779661,
+        "h": 0.9753363228699552,
+        "k": 0.9161147902869757
+      },
+      "confusion_nonjunk": [
+        [
+          431,
+          2,
+          0,
+          0,
+          0,
+          1,
+          4,
+          1,
+          1
+        ],
+        [
+          0,
+          447,
+          3,
+          1,
+          0,
+          2,
+          2,
+          0,
+          0
+        ],
+        [
+          1,
+          0,
+          440,
+          2,
+          8,
+          0,
+          1,
+          6,
+          0
+        ],
+        [
+          1,
+          1,
+          4,
+          427,
+          2,
+          0,
+          2,
+          0,
+          4
+        ],
+        [
+          1,
+          2,
+          3,
+          0,
+          405,
+          2,
+          2,
+          2,
+          1
+        ],
+        [
+          3,
+          5,
+          1,
+          1,
+          1,
+          399,
+          4,
+          3,
+          31
+        ],
+        [
+          1,
+          2,
+          1,
+          4,
+          1,
+          5,
+          454,
+          3,
+          1
+        ],
+        [
+          1,
+          2,
+          3,
+          0,
+          3,
+          0,
+          1,
+          435,
+          1
+        ],
+        [
+          3,
+          0,
+          1,
+          1,
+          5,
+          24,
+          1,
+          3,
+          415
+        ]
+      ]
+    },
+    "schedule": "ensemble",
+    "notes": "Backup seeds 19, 20, 21. Specialist seed(s) 19 + 20 + 21. 947 routed images. 6 fixed, 4 lost versus backup. Source: fk-expert-seeds-validation.json.",
+    "tags": [
+      "ensemble",
+      "f/k specialist",
+      "three f/k specialists \u00b7 50/50 blend"
+    ],
+    "params_total": 906465,
+    "params_trainable": 902625,
+    "params_non_trainable": 3840,
+    "macs": 171706368,
+    "junk_threshold": 0.5,
+    "member_run_ids": {
+      "19": "20261119-075715_cnn_base_24742d0d",
+      "20": "20261119-100421_cnn_base_94c91c2b",
+      "21": "20261119-100421_cnn_base_1d863d35"
+    },
+    "timing_gpu": {
+      "n_images": 4500,
+      "batch_size": 128,
+      "total_ms_median": 164.6710695931688,
+      "total_ms_iqr": 3.149655705783516,
+      "ms_per_image": 0.03659357102070418,
+      "latency_ms_median": 2.615591511130333
+    },
+    "timing_cpu": null
+  },
+  {
+    "model": "hybrid_cnn",
+    "model_args": {
+      "specialist": "f/k specialist \u00b7 decides alone"
+    },
+    "specialist_label": "f/k specialist \u00b7 decides alone",
+    "started": "2026-11-20T07:21:03.339059+00:00",
+    "seed": 21,
+    "run_id": "20261120-072103_hybrid_cnn_fk_only21",
+    "split": "ce1ae4ceb3b1",
+    "split_seed": 19,
+    "n_val": 4500,
+    "val": {
+      "acc_all": 0.8668888888888889,
+      "acc_nonjunk": 0.9518729843711238,
+      "acc_junk": 0.13646055437100213,
+      "ceiling": 0.9073580246913581,
+      "junk_share": 0.10422222222222222,
+      "recall_nonjunk": {
+        "a": 0.9795454545454545,
+        "b": 0.9824175824175824,
+        "c": 0.9606986899563319,
+        "d": 0.9682539682539683,
+        "e": 0.9688995215311005,
+        "f": 0.8772321428571429,
+        "g": 0.961864406779661,
+        "h": 0.9753363228699552,
+        "k": 0.8940397350993378
+      },
+      "confusion_nonjunk": [
+        [
+          431,
+          2,
+          0,
+          0,
+          0,
+          1,
+          4,
+          1,
+          1
+        ],
+        [
+          0,
+          447,
+          3,
+          1,
+          0,
+          2,
+          2,
+          0,
+          0
+        ],
+        [
+          1,
+          0,
+          440,
+          2,
+          8,
+          0,
+          1,
+          6,
+          0
+        ],
+        [
+          1,
+          1,
+          4,
+          427,
+          2,
+          0,
+          2,
+          0,
+          4
+        ],
+        [
+          1,
+          2,
+          3,
+          0,
+          405,
+          1,
+          2,
+          2,
+          2
+        ],
+        [
+          3,
+          5,
+          1,
+          1,
+          1,
+          393,
+          4,
+          3,
+          37
+        ],
+        [
+          1,
+          2,
+          1,
+          4,
+          1,
+          5,
+          454,
+          3,
+          1
+        ],
+        [
+          1,
+          2,
+          3,
+          0,
+          3,
+          0,
+          1,
+          435,
+          1
+        ],
+        [
+          3,
+          0,
+          1,
+          1,
+          5,
+          34,
+          1,
+          3,
+          405
+        ]
+      ]
+    },
+    "schedule": "ensemble",
+    "notes": "Backup seeds 19, 20, 21. Specialist seed(s) 21. 947 routed images. 19 fixed, 34 lost versus backup. Source: fk-specialist-validation.json.",
+    "tags": [
+      "ensemble",
+      "f/k specialist",
+      "f/k specialist \u00b7 decides alone"
+    ],
+    "params_total": 618653,
+    "params_trainable": 616093,
+    "params_non_trainable": 2560,
+    "macs": 114485248,
+    "junk_threshold": 0.5,
+    "member_run_ids": {
+      "19": "20261119-075715_cnn_base_24742d0d",
+      "20": "20261119-100421_cnn_base_94c91c2b",
+      "21": "20261119-100421_cnn_base_1d863d35"
+    },
+    "timing_gpu": null,
+    "timing_cpu": null
+  },
+  {
+    "model": "hybrid_cnn",
+    "model_args": {
+      "specialist": "f/k specialist \u00b7 hard-example weighting"
+    },
+    "specialist_label": "f/k specialist \u00b7 hard-example weighting",
+    "started": "2026-11-20T07:27:36.738657+00:00",
+    "seed": 19,
+    "run_id": "20261120-072736_hybrid_cnn_fk_weighted19",
+    "split": "ce1ae4ceb3b1",
+    "split_seed": 19,
+    "n_val": 4500,
+    "val": {
+      "acc_all": 0.8708888888888889,
+      "acc_nonjunk": 0.9560903001736542,
+      "acc_junk": 0.13859275053304904,
+      "ceiling": 0.9073580246913581,
+      "junk_share": 0.10422222222222222,
+      "recall_nonjunk": {
+        "a": 0.9795454545454545,
+        "b": 0.9824175824175824,
+        "c": 0.9606986899563319,
+        "d": 0.9682539682539683,
+        "e": 0.9688995215311005,
+        "f": 0.8883928571428571,
+        "g": 0.961864406779661,
+        "h": 0.9753363228699552,
+        "k": 0.9205298013245033
+      },
+      "confusion_nonjunk": [
+        [
+          431,
+          2,
+          0,
+          0,
+          0,
+          1,
+          4,
+          1,
+          1
+        ],
+        [
+          0,
+          447,
+          3,
+          1,
+          0,
+          2,
+          2,
+          0,
+          0
+        ],
+        [
+          1,
+          0,
+          440,
+          2,
+          8,
+          0,
+          1,
+          6,
+          0
+        ],
+        [
+          1,
+          1,
+          4,
+          427,
+          2,
+          0,
+          2,
+          0,
+          4
+        ],
+        [
+          1,
+          2,
+          3,
+          0,
+          405,
+          2,
+          2,
+          2,
+          1
+        ],
+        [
+          3,
+          5,
+          1,
+          1,
+          1,
+          398,
+          4,
+          3,
+          32
+        ],
+        [
+          1,
+          2,
+          1,
+          4,
+          1,
+          5,
+          454,
+          3,
+          1
+        ],
+        [
+          1,
+          2,
+          3,
+          0,
+          3,
+          1,
+          1,
+          435,
+          0
+        ],
+        [
+          3,
+          0,
+          1,
+          1,
+          5,
+          22,
+          1,
+          3,
+          417
+        ]
+      ]
+    },
+    "schedule": "ensemble",
+    "notes": "Backup seeds 19, 20, 21. Specialist seed(s) 19. 947 routed images. 11 fixed, 8 lost versus backup. Source: fk-hard-examples-validation.json.",
+    "tags": [
+      "ensemble",
+      "f/k specialist",
+      "f/k specialist \u00b7 hard-example weighting"
+    ],
+    "params_total": 618653,
+    "params_trainable": 616093,
+    "params_non_trainable": 2560,
+    "macs": 114485248,
+    "junk_threshold": 0.5,
+    "member_run_ids": {
+      "19": "20261119-075715_cnn_base_24742d0d",
+      "20": "20261119-100421_cnn_base_94c91c2b",
+      "21": "20261119-100421_cnn_base_1d863d35"
+    },
+    "timing_gpu": null,
+    "timing_cpu": null
+  },
+  {
+    "model": "hybrid_cnn",
+    "model_args": {
+      "specialist": "f/k specialist \u00b7 hard-example weighting"
+    },
+    "specialist_label": "f/k specialist \u00b7 hard-example weighting",
+    "started": "2026-11-20T07:27:36.738657+00:00",
+    "seed": 20,
+    "run_id": "20261120-072736_hybrid_cnn_fk_weighted20",
+    "split": "ce1ae4ceb3b1",
+    "split_seed": 19,
+    "n_val": 4500,
+    "val": {
+      "acc_all": 0.8691111111111111,
+      "acc_nonjunk": 0.9538576035723145,
+      "acc_junk": 0.14072494669509594,
+      "ceiling": 0.9073580246913581,
+      "junk_share": 0.10422222222222222,
+      "recall_nonjunk": {
+        "a": 0.9795454545454545,
+        "b": 0.9824175824175824,
+        "c": 0.9606986899563319,
+        "d": 0.9682539682539683,
+        "e": 0.9688995215311005,
+        "f": 0.8816964285714286,
+        "g": 0.961864406779661,
+        "h": 0.9753363228699552,
+        "k": 0.9072847682119205
+      },
+      "confusion_nonjunk": [
+        [
+          431,
+          2,
+          0,
+          0,
+          0,
+          1,
+          4,
+          1,
+          1
+        ],
+        [
+          0,
+          447,
+          3,
+          1,
+          0,
+          2,
+          2,
+          0,
+          0
+        ],
+        [
+          1,
+          0,
+          440,
+          2,
+          8,
+          0,
+          1,
+          6,
+          0
+        ],
+        [
+          1,
+          1,
+          4,
+          427,
+          2,
+          0,
+          2,
+          0,
+          4
+        ],
+        [
+          1,
+          2,
+          3,
+          0,
+          405,
+          2,
+          2,
+          2,
+          1
+        ],
+        [
+          3,
+          5,
+          1,
+          1,
+          1,
+          395,
+          4,
+          3,
+          35
+        ],
+        [
+          1,
+          2,
+          1,
+          4,
+          1,
+          5,
+          454,
+          3,
+          1
+        ],
+        [
+          1,
+          2,
+          3,
+          0,
+          3,
+          0,
+          1,
+          435,
+          1
+        ],
+        [
+          3,
+          0,
+          1,
+          1,
+          5,
+          28,
+          1,
+          3,
+          411
+        ]
+      ]
+    },
+    "schedule": "ensemble",
+    "notes": "Backup seeds 19, 20, 21. Specialist seed(s) 20. 947 routed images. 7 fixed, 12 lost versus backup. Source: fk-hard-examples-validation.json.",
+    "tags": [
+      "ensemble",
+      "f/k specialist",
+      "f/k specialist \u00b7 hard-example weighting"
+    ],
+    "params_total": 618653,
+    "params_trainable": 616093,
+    "params_non_trainable": 2560,
+    "macs": 114485248,
+    "junk_threshold": 0.5,
+    "member_run_ids": {
+      "19": "20261119-075715_cnn_base_24742d0d",
+      "20": "20261119-100421_cnn_base_94c91c2b",
+      "21": "20261119-100421_cnn_base_1d863d35"
+    },
+    "timing_gpu": null,
+    "timing_cpu": null
+  },
+  {
+    "model": "hybrid_cnn",
+    "model_args": {
+      "specialist": "f/k specialist \u00b7 hard-example weighting"
+    },
+    "specialist_label": "f/k specialist \u00b7 hard-example weighting",
+    "started": "2026-11-20T07:27:36.738657+00:00",
+    "seed": 21,
+    "run_id": "20261120-072736_hybrid_cnn_fk_weighted21",
+    "split": "ce1ae4ceb3b1",
+    "split_seed": 19,
+    "n_val": 4500,
+    "val": {
+      "acc_all": 0.87,
+      "acc_nonjunk": 0.9550979905730588,
+      "acc_junk": 0.13859275053304904,
+      "ceiling": 0.9073580246913581,
+      "junk_share": 0.10422222222222222,
+      "recall_nonjunk": {
+        "a": 0.9795454545454545,
+        "b": 0.9824175824175824,
+        "c": 0.9606986899563319,
+        "d": 0.9682539682539683,
+        "e": 0.9688995215311005,
+        "f": 0.8861607142857143,
+        "g": 0.961864406779661,
+        "h": 0.9753363228699552,
+        "k": 0.9139072847682119
+      },
+      "confusion_nonjunk": [
+        [
+          431,
+          2,
+          0,
+          0,
+          0,
+          1,
+          4,
+          1,
+          1
+        ],
+        [
+          0,
+          447,
+          3,
+          1,
+          0,
+          2,
+          2,
+          0,
+          0
+        ],
+        [
+          1,
+          0,
+          440,
+          2,
+          8,
+          0,
+          1,
+          6,
+          0
+        ],
+        [
+          1,
+          1,
+          4,
+          427,
+          2,
+          0,
+          2,
+          0,
+          4
+        ],
+        [
+          1,
+          2,
+          3,
+          0,
+          405,
+          2,
+          2,
+          2,
+          1
+        ],
+        [
+          3,
+          5,
+          1,
+          1,
+          1,
+          397,
+          4,
+          3,
+          33
+        ],
+        [
+          1,
+          2,
+          1,
+          4,
+          1,
+          5,
+          454,
+          3,
+          1
+        ],
+        [
+          1,
+          2,
+          3,
+          0,
+          3,
+          0,
+          1,
+          435,
+          1
+        ],
+        [
+          3,
+          0,
+          1,
+          1,
+          5,
+          25,
+          1,
+          3,
+          414
+        ]
+      ]
+    },
+    "schedule": "ensemble",
+    "notes": "Backup seeds 19, 20, 21. Specialist seed(s) 21. 947 routed images. 6 fixed, 7 lost versus backup. Source: fk-hard-examples-validation.json.",
+    "tags": [
+      "ensemble",
+      "f/k specialist",
+      "f/k specialist \u00b7 hard-example weighting"
+    ],
+    "params_total": 618653,
+    "params_trainable": 616093,
+    "params_non_trainable": 2560,
+    "macs": 114485248,
+    "junk_threshold": 0.5,
+    "member_run_ids": {
+      "19": "20261119-075715_cnn_base_24742d0d",
+      "20": "20261119-100421_cnn_base_94c91c2b",
+      "21": "20261119-100421_cnn_base_1d863d35"
+    },
+    "timing_gpu": null,
+    "timing_cpu": null
+  }
+]
