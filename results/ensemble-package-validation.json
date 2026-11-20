@@ -1,0 +1,109 @@
+{
+  "split": "ce1ae4ceb3b1",
+  "run_ids": {
+    "19": "20261119-075715_cnn_base_24742d0d",
+    "20": "20261119-100421_cnn_base_94c91c2b",
+    "21": "20261119-100421_cnn_base_1d863d35"
+  },
+  "warmup": 2,
+  "batch_repeats": 20,
+  "latency_repeats": 50,
+  "gpu": {
+    "environment": {
+      "python": "3.12.15",
+      "tensorflow": "2.21.0",
+      "keras": "3.15.1",
+      "numpy": "2.5.4",
+      "sklearn": "1.9.1",
+      "gpu": "NVIDIA RTX A6000",
+      "gpus_visible": 1,
+      "cpu": "AMD Ryzen Threadripper 3970X 32-Core Processor",
+      "cpu_count": 64,
+      "cuda_visible_devices": "0"
+    },
+    "tf_threads": {
+      "TF_NUM_INTRAOP_THREADS": "12",
+      "TF_NUM_INTEROP_THREADS": "2"
+    },
+    "single": {
+      "bytes": 713765,
+      "parameters": 158249,
+      "correct": 3901,
+      "timing": {
+        "n_images": 4500,
+        "batch_size": 128,
+        "first_call_ms": 4045.664468081668,
+        "total_ms_median": 50.44667108450085,
+        "total_ms_iqr": 0.16984192188829184,
+        "ms_per_image": 0.0112103713521113,
+        "latency_ms_median": 0.9812699863687158
+      }
+    },
+    "ensemble": {
+      "bytes": 2140806,
+      "parameters": 474747,
+      "correct": 3916,
+      "timing": {
+        "n_images": 4500,
+        "batch_size": 128,
+        "first_call_ms": 1915.3735400177538,
+        "total_ms_median": 96.25542350113392,
+        "total_ms_iqr": 1.3946633553132415,
+        "ms_per_image": 0.021390094111363094,
+        "latency_ms_median": 1.582421944476664
+      },
+      "max_abs_probability_error": 5.960464477539063e-08,
+      "label_disagreements": 0,
+      "same_device_max_abs_error": 5.960464477539063e-08
+    }
+  },
+  "cpu": {
+    "environment": {
+      "python": "3.12.15",
+      "tensorflow": "2.21.0",
+      "keras": "3.15.1",
+      "numpy": "2.5.4",
+      "sklearn": "1.9.1",
+      "gpu": null,
+      "gpus_visible": 0,
+      "cpu": "AMD Ryzen Threadripper 3970X 32-Core Processor",
+      "cpu_count": 64,
+      "cuda_visible_devices": ""
+    },
+    "tf_threads": {
+      "TF_NUM_INTRAOP_THREADS": "12",
+      "TF_NUM_INTEROP_THREADS": "2"
+    },
+    "single": {
+      "bytes": 713765,
+      "parameters": 158249,
+      "correct": 3901,
+      "timing": {
+        "n_images": 4500,
+        "batch_size": 128,
+        "first_call_ms": 763.4366508573294,
+        "total_ms_median": 534.2776629840955,
+        "total_ms_iqr": 6.44305523019284,
+        "ms_per_image": 0.11872836955202122,
+        "latency_ms_median": 1.309162937104702
+      }
+    },
+    "ensemble": {
+      "bytes": 2140806,
+      "parameters": 474747,
+      "correct": 3916,
+      "timing": {
+        "n_images": 4500,
+        "batch_size": 128,
+        "first_call_ms": 1835.235154023394,
+        "total_ms_median": 1486.4852274768054,
+        "total_ms_iqr": 21.002688677981496,
+        "ms_per_image": 0.3303300505504012,
+        "latency_ms_median": 2.1881693974137306
+      },
+      "max_abs_probability_error": 0.0002925395965576172,
+      "label_disagreements": 0,
+      "same_device_max_abs_error": 5.960464477539063e-08
+    }
+  }
+}

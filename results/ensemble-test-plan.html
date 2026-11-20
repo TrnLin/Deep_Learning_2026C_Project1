@@ -1,0 +1,444 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Three-CNN ensemble validation</title>
+<meta name="description" content="What we will test first: an equal-weight probability average of three ±10° width-32 CNN checkpoints, why it might help accuracy, and what it costs.">
+<style>
+:root{
+  --bg:#f7f6f2; --panel:#ffffff; --ink:#1d1f23; --muted:#5d636d; --line:#dcd9d0;
+  --accent:#2f5fd0; --accent-soft:#e3eafb;
+  --s19:#2f7d6d; --s20:#b0602a; --s21:#7b4bb7; --avg:#1d1f23;
+  --good:#23794a; --good-soft:#e1f2e7; --bad:#b23a3a; --bad-soft:#f8e3e3;
+  --warn:#8a6400; --warn-soft:#fbf1d6;
+  --done:#23794a; --next:#2f5fd0;
+  --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#15171b; --panel:#1e2127; --ink:#e9eaec; --muted:#a2a8b2; --line:#343841;
+    --accent:#7ea2f2; --accent-soft:#25304a;
+    --s19:#5cc0aa; --s20:#e39a62; --s21:#b391e8; --avg:#e9eaec;
+    --good:#6bcf95; --good-soft:#1d3327; --bad:#ee8686; --bad-soft:#3a2222;
+    --warn:#e8c467; --warn-soft:#3a3120;
+    --done:#6bcf95; --next:#7ea2f2;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#15171b; --panel:#1e2127; --ink:#e9eaec; --muted:#a2a8b2; --line:#343841;
+  --accent:#7ea2f2; --accent-soft:#25304a;
+  --s19:#5cc0aa; --s20:#e39a62; --s21:#b391e8; --avg:#e9eaec;
+  --good:#6bcf95; --good-soft:#1d3327; --bad:#ee8686; --bad-soft:#3a2222;
+  --warn:#e8c467; --warn-soft:#3a3120;
+  --done:#6bcf95; --next:#7ea2f2;
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+main{max-width:920px;margin:0 auto;padding:32px 16px 64px}
+h1{font-size:clamp(1.6rem,4vw,2.2rem);line-height:1.2;margin:.2em 0 .3em;letter-spacing:-.01em}
+h2{font-size:1.3rem;margin:2.4em 0 .5em;padding-top:.6em;border-top:1px solid var(--line)}
+h3{font-size:1.02rem;margin:1.4em 0 .4em}
+p{margin:.6em 0}
+a{color:var(--accent)}
+code{font-family:var(--mono);font-size:.88em;background:var(--accent-soft);padding:1px 5px;border-radius:4px}
+.eyebrow{font-size:.8rem;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);font-weight:600}
+.lede{font-size:1.08rem;color:var(--muted);max-width:68ch}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:20px;margin:16px 0}
+.tag{display:inline-block;font-size:.72rem;font-weight:700;letter-spacing:.05em;text-transform:uppercase;padding:2px 8px;border-radius:999px;vertical-align:middle}
+.tag.done{background:var(--good-soft);color:var(--done)}
+.tag.next{background:var(--accent-soft);color:var(--next)}
+.tag.synthetic{background:var(--warn-soft);color:var(--warn)}
+.tag.later{background:var(--line);color:var(--muted)}
+.summary{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;margin:18px 0}
+.summary .card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px}
+.summary .card b{display:block;font-size:.8rem;color:var(--muted);font-weight:600;text-transform:uppercase;letter-spacing:.05em;margin-bottom:4px}
+.recipe{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:12px 0;font-size:.92rem}
+.recipe .step{background:var(--accent-soft);border-radius:8px;padding:6px 10px}
+.recipe .arrow{color:var(--muted)}
+.seg{display:inline-flex;flex-wrap:wrap;border:1px solid var(--line);border-radius:9px;overflow:hidden;background:var(--bg)}
+.seg button{font:inherit;font-size:.9rem;border:0;background:transparent;color:var(--ink);padding:8px 14px;cursor:pointer;border-right:1px solid var(--line)}
+.seg button:last-child{border-right:0}
+.seg button[aria-pressed="true"]{background:var(--accent);color:#fff}
+:root[data-theme="dark"] .seg button[aria-pressed="true"]{color:#10131a}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .seg button[aria-pressed="true"]{color:#10131a}}
+.seg button:focus-visible,.btn:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.controls{display:flex;flex-wrap:wrap;gap:14px 20px;align-items:center;margin:4px 0 14px}
+.controls label{font-size:.85rem;color:var(--muted);display:block;margin-bottom:4px}
+.btn{font:inherit;font-size:.9rem;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:8px;padding:7px 12px;cursor:pointer}
+.banner{background:var(--warn-soft);color:var(--warn);border-radius:8px;padding:8px 12px;font-size:.88rem;margin-bottom:14px}
+.charts{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:14px}
+.chart{border:1px solid var(--line);border-radius:10px;padding:10px 12px;background:var(--bg)}
+.chart h4{margin:0 0 6px;font-size:.88rem;display:flex;justify-content:space-between;gap:8px}
+.chart.dim{opacity:.38}
+.chart.hl{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent)}
+.bars{display:grid;grid-template-columns:14px 1fr 42px;gap:3px 6px;align-items:center;font-family:var(--mono);font-size:.78rem}
+.bars .track{height:12px;background:var(--line);border-radius:3px;position:relative;overflow:hidden}
+.bars .fill{position:absolute;inset:0 auto 0 0;border-radius:3px;transition:width .35s ease}
+.bars .val{text-align:right;color:var(--muted)}
+.bars .lbl.top{font-weight:700}
+.verdict{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:14px;padding:12px 14px;border-radius:10px;background:var(--accent-soft)}
+.verdict .big{font-size:1.4rem;font-weight:700;font-family:var(--mono)}
+.verdict.good{background:var(--good-soft)} .verdict.bad{background:var(--bad-soft)}
+.explain{font-size:.94rem;color:var(--ink);margin-top:10px}
+.mathline{font-family:var(--mono);font-size:.85rem;background:var(--bg);border:1px dashed var(--line);border-radius:8px;padding:8px 10px;margin-top:10px;overflow-x:auto;white-space:nowrap}
+.rot-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+@media (max-width:640px){.rot-grid{grid-template-columns:1fr}}
+.tiles{display:flex;flex-wrap:wrap;gap:10px;margin:10px 0}
+.tile{width:74px;text-align:center;font-family:var(--mono);font-size:.76rem;color:var(--muted)}
+.tile .frame{width:74px;height:74px;border:1px solid var(--line);border-radius:8px;background:var(--panel);display:flex;align-items:center;justify-content:center;overflow:hidden}
+.tile svg{width:62px;height:62px;transition:transform .45s ease}
+.counter{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}
+.pass{width:26px;height:26px;border-radius:6px;display:flex;align-items:center;justify-content:center;font-size:.68rem;font-family:var(--mono);color:#fff}
+.formula{font-family:var(--mono);font-size:.95rem;margin-top:6px}
+table{width:100%;border-collapse:collapse;font-size:.92rem}
+th,td{text-align:left;padding:8px 6px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:.78rem;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);font-weight:600}
+td.num{font-family:var(--mono);text-align:right;white-space:nowrap}
+.table-wrap{overflow-x:auto}
+.ev{display:grid;grid-template-columns:minmax(120px,190px) 1fr 74px;gap:6px 10px;align-items:center;font-size:.88rem}
+.ev .bar{height:18px;background:var(--line);border-radius:4px;position:relative}
+.ev .bar span{position:absolute;inset:0 auto 0 0;border-radius:4px;background:var(--muted)}
+.ev .bar span.ens{background:var(--accent)}
+.ev .num{font-family:var(--mono);text-align:right}
+.axisnote{font-size:.8rem;color:var(--muted);margin-top:8px}
+.ci{position:relative;height:56px;margin:12px 4px 4px}
+.ci .axis{position:absolute;left:0;right:0;top:30px;height:1px;background:var(--line)}
+.ci .zero{position:absolute;top:14px;height:32px;width:2px;background:var(--bad)}
+.ci .range{position:absolute;top:24px;height:12px;background:var(--accent-soft);border:1px solid var(--accent);border-radius:6px}
+.ci .pt{position:absolute;top:22px;width:16px;height:16px;margin-left:-8px;border-radius:50%;background:var(--accent)}
+.ci .t{position:absolute;top:44px;font-family:var(--mono);font-size:.72rem;color:var(--muted);transform:translateX(-50%);white-space:nowrap}
+.ci .tz{top:0;color:var(--bad)}
+.steps{list-style:none;padding:0;margin:0;counter-reset:s}
+.steps li{position:relative;padding:12px 0 12px 44px;border-bottom:1px solid var(--line)}
+.steps li:last-child{border-bottom:0}
+.steps li::before{counter-increment:s;content:counter(s);position:absolute;left:0;top:12px;width:30px;height:30px;border-radius:50%;background:var(--accent-soft);color:var(--accent);font-weight:700;display:flex;align-items:center;justify-content:center}
+.steps li.later::before{background:var(--line);color:var(--muted)}
+.callout{border-left:4px solid var(--warn);background:var(--warn-soft);padding:10px 14px;border-radius:0 8px 8px 0;margin:14px 0;font-size:.94rem}
+.callout.info{border-color:var(--accent);background:var(--accent-soft)}
+pre{font-family:var(--mono);font-size:.82rem;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:12px;overflow-x:auto}
+.legend{display:flex;flex-wrap:wrap;gap:12px;font-size:.82rem;color:var(--muted);margin:6px 0}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:5px;vertical-align:-1px}
+footer{margin-top:40px;font-size:.82rem;color:var(--muted)}
+.theme-toggle{float:right}
+.sr{position:absolute;left:-9999px}
+</style>
+</head>
+<body>
+<main>
+
+<button class="btn theme-toggle" id="themeBtn" type="button" aria-label="Toggle light or dark theme">Theme</button>
+<div class="eyebrow">Project 1 · validation results</div>
+<h1>What three CNNs gain on validation</h1>
+<p class="lede">We already have three copies of the same CNN that differ only in their random seed. The packaged Keras model averages their class probabilities. Here is how its accuracy and inference cost compare with one CNN.</p>
+
+<div class="summary">
+  <div class="card"><b>Candidate</b>3 × width-32 CNN, trained with ±10° rotation, seeds 19 / 20 / 21</div>
+  <div class="card"><b>Combine rule</b>Equal-weight mean of class probabilities, then argmax</div>
+  <div class="card"><b>Measured so far <span class="tag done">done</span></b>3916 / 4500 = <strong>87.02%</strong> on validation (best single member: 3901)</div>
+  <div class="card"><b>Package verified <span class="tag done">done</span></b>Fresh-process reload, probability parity, GPU and CPU benchmarks</div>
+</div>
+
+<div class="recipe" aria-label="Ensemble recipe">
+  <span class="step">image</span><span class="arrow">→</span>
+  <span class="step">seed 19 · 1 forward pass</span>
+  <span class="step">seed 20 · 1 forward pass</span>
+  <span class="step">seed 21 · 1 forward pass</span><span class="arrow">→</span>
+  <span class="step">average each of 9 classes</span><span class="arrow">→</span>
+  <span class="step">pick the largest</span>
+</div>
+<p style="font-size:.9rem;color:var(--muted)">All three models output probabilities in the same class order: <code>a b c d e f g h k</code>. If the order differed, averaging would silently mix up classes, so this is checked, not assumed.</p>
+
+<!-- ============ DEMO 1 ============ -->
+<h2>1. How three opinions become one</h2>
+<p>A classifier does not just output a label; it outputs a probability for every class. There are two common ways to combine three classifiers:</p>
+<ul>
+  <li><strong>Majority vote</strong>: each model names its top class, and the most-named class wins. Confidence is thrown away.</li>
+  <li><strong>Probability average</strong> (our candidate): add up the three probability bars for each class, divide by three, then pick the tallest. A very sure model counts for more than a barely-sure one.</li>
+</ul>
+
+<div class="panel" id="demo1">
+  <div class="banner"><span class="tag synthetic">synthetic</span>&nbsp; Teaching example. These numbers are invented to show the mechanism; they are not outputs of our models.</div>
+  <div class="controls">
+    <div>
+      <label id="modeLbl">Combine rule</label>
+      <div class="seg" role="group" aria-labelledby="modeLbl" id="modeSeg">
+        <button type="button" data-mode="s19" aria-pressed="false">Seed 19 alone</button>
+        <button type="button" data-mode="s20" aria-pressed="false">Seed 20 alone</button>
+        <button type="button" data-mode="s21" aria-pressed="false">Seed 21 alone</button>
+        <button type="button" data-mode="vote" aria-pressed="false">Majority vote</button>
+        <button type="button" data-mode="avg" aria-pressed="true">Probability average</button>
+      </div>
+    </div>
+    <div>
+      <label id="truthLbl">Pretend the true letter is</label>
+      <div class="seg" role="group" aria-labelledby="truthLbl" id="truthSeg">
+        <button type="button" data-truth="k" aria-pressed="true">k</button>
+        <button type="button" data-truth="f" aria-pressed="false">f</button>
+      </div>
+    </div>
+  </div>
+  <div class="charts" id="charts"></div>
+  <div class="verdict" id="verdict" aria-live="polite"></div>
+  <p class="explain" id="explain"></p>
+  <div class="mathline" id="math"></div>
+</div>
+<div class="callout">Flip “true letter” to <strong>f</strong>: the same averaging now picks the wrong answer, because one confidently wrong model outweighs two hesitant correct ones. Averaging only helps on balance when the models make <em>different</em> mistakes and their confidence means something. That is why we measure it rather than assume it.</div>
+
+<!-- ============ DEMO 2 ============ -->
+<h2>2. Rotations: random while training, fixed views at test time</h2>
+<p>All three models were trained with <strong>stochastic</strong> rotation: each time an image is used, it is turned by a fresh random angle between −10° and +10° around its centre. This teaches the network that a slightly tilted input is still the same letter.</p>
+<p>A second, separate idea is <strong>test-time views</strong>: at prediction time, show each model three <em>fixed</em> versions (0°, −5°, +5°, centred), average those three probability vectors, and use that as the model's answer. It reuses the same averaging trick, but across views instead of across seeds, and it multiplies the forward passes.</p>
+
+<div class="panel" id="demo2">
+  <div class="rot-grid">
+    <div>
+      <h3 style="margin-top:0">Training <span class="tag done">already done</span></h3>
+      <p style="font-size:.9rem;color:var(--muted);margin:0">Every pass draws new random angles in [−10°, +10°].</p>
+      <div class="tiles" id="trainTiles"></div>
+      <button class="btn" type="button" id="resample">Draw another training batch</button>
+    </div>
+    <div>
+      <h3 style="margin-top:0">Inference views <span class="tag later">secondary ablation</span></h3>
+      <p style="font-size:.9rem;color:var(--muted);margin:0">Always the same three angles; nothing random.</p>
+      <div class="tiles" id="viewTiles"></div>
+    </div>
+  </div>
+  <div class="controls" style="margin-top:16px">
+    <div>
+      <label id="mLbl">Models</label>
+      <div class="seg" role="group" aria-labelledby="mLbl" id="mSeg">
+        <button type="button" data-m="1" aria-pressed="false">1 model</button>
+        <button type="button" data-m="3" aria-pressed="true">3 seeds</button>
+      </div>
+    </div>
+    <div>
+      <label id="vLbl">Views per model</label>
+      <div class="seg" role="group" aria-labelledby="vLbl" id="vSeg">
+        <button type="button" data-v="1" aria-pressed="true">0° only</button>
+        <button type="button" data-v="3" aria-pressed="false">0°, −5°, +5°</button>
+      </div>
+    </div>
+  </div>
+  <div class="counter" id="passes" aria-hidden="true"></div>
+  <div class="formula" id="passFormula" aria-live="polite"></div>
+  <div class="legend"><span><i style="background:var(--s19)"></i>seed 19</span><span><i style="background:var(--s20)"></i>seed 20</span><span><i style="background:var(--s21)"></i>seed 21</span><span>each square = one forward pass per image</span></div>
+  <p class="explain" id="passNote"></p>
+</div>
+
+<!-- ============ EVIDENCE ============ -->
+<h2>3. What we have already measured <span class="tag done">completed</span></h2>
+<p>All rows use the <strong>same 4,500-image validation split</strong> (split fingerprint <code>ce1ae4ceb3b1</code>). The holdout set has not been touched. Source: <a href="rotation-ensemble-validation.json"><code>results/rotation-ensemble-validation.json</code></a>.</p>
+
+<div class="panel">
+  <div class="ev" id="evChart"></div>
+  <p class="axisnote">Bars start at 86.0%, not 0%, so the small differences are visible. The whole range shown is 1.2 percentage points, about 54 images.</p>
+</div>
+
+<div class="table-wrap">
+<table>
+  <thead><tr><th>Setting</th><th>Forward passes per image</th><th class="num">Correct / 4500</th><th class="num">Accuracy</th></tr></thead>
+  <tbody>
+    <tr><td>Single members (seeds 19, 20, 21: 3890, 3888, 3901)</td><td>1</td><td class="num">mean 3893</td><td class="num">86.51%</td></tr>
+    <tr><td>Single member + 3 views (mean of the three seeds)</td><td>3</td><td class="num">mean 3899.7</td><td class="num">86.66%</td></tr>
+    <tr><td>Best historical single model (±15°, seed 19)</td><td>1</td><td class="num">3903</td><td class="num">86.73%</td></tr>
+    <tr><td><strong>Three seeds, ordinary average (candidate)</strong></td><td>3</td><td class="num"><strong>3916</strong></td><td class="num"><strong>87.02%</strong></td></tr>
+    <tr><td>Three seeds × three views</td><td>9</td><td class="num">3918</td><td class="num">87.07%</td></tr>
+  </tbody>
+</table>
+</div>
+
+<h3>Is +15 images real, or luck?</h3>
+<p>Compared with its best member (seed 21, 3901 correct), the ensemble <strong>fixed 62</strong> images seed 21 got wrong and <strong>broke 47</strong> it got right: net <strong>+15</strong> (+0.33 points). Against the best historical single model it is +13.</p>
+<div class="panel">
+  <div style="font-size:.88rem;color:var(--muted)">Approximate paired 95% interval for the gain over seed 21 (percentage points, same validation set)</div>
+  <div class="ci" id="ci" role="img" aria-label="Interval from minus 0.12 to plus 0.79 percentage points, point estimate plus 0.33, includes zero"></div>
+  <p class="explain" style="margin-top:18px">The interval runs from <strong>−0.12</strong> to <strong>+0.79</strong> points and includes zero. The direction looks favourable, but this validation set alone cannot rule out “no real gain”. We also chose this candidate after looking at validation, which makes the estimate slightly optimistic.</p>
+</div>
+
+<div class="callout"><strong>No gain is guaranteed.</strong> Averaging can hurt when the members make <em>correlated</em> errors (all three were trained on the same data with the same recipe, so they will share many mistakes), and the extra rotated views add interpolation blur to small images, which can remove detail rather than add robustness. The three-view rows above barely move, which is consistent with that.</div>
+
+<!-- ============ PLAN ============ -->
+<h2>4. Packaged model and inference cost</h2>
+<p>The <a href="../exports/cnn_w32_rotation_ensemble.keras">saved model</a> contains all three checkpoints and a Keras Average layer. The <a href="../exports/ensemble_cell2.py">standalone Cell 2</a> loaded it in fresh CPU and GPU processes and returned one letter per validation image.</p>
+<p>The packaged GPU model reproduced all 4,500 reference predictions. The maximum probability difference from the GPU reference was 6e-08. On CPU, 0 labels differed from the GPU reference. On each device the package agreed with a separate average of its members on every label.</p>
+<div class="table-wrap"><table><thead><tr><th>Device</th><th>Model</th><th>Correct / 4500</th><th>Full set, median</th><th>Full set, IQR</th><th>1 image, median</th></tr></thead><tbody><tr><td>GPU</td><td>Seed 21</td><td>3,901</td><td>50.4 ms</td><td>0.2 ms</td><td>0.98 ms</td></tr><tr><td>GPU</td><td>Three CNNs</td><td>3,916</td><td>96.3 ms</td><td>1.4 ms</td><td>1.58 ms</td></tr><tr><td>CPU</td><td>Seed 21</td><td>3,901</td><td>534.3 ms</td><td>6.4 ms</td><td>1.31 ms</td></tr><tr><td>CPU</td><td>Three CNNs</td><td>3,916</td><td>1486.5 ms</td><td>21.0 ms</td><td>2.19 ms</td></tr></tbody></table></div>
+<p>Hardware: NVIDIA RTX A6000 and AMD Ryzen Threadripper 3970X 32-Core Processor. Batch size 128, two warmup calls, 20 timed full-set calls and 50 single-image calls. Both models used the same prediction code. Timings include letter decoding. These measurements exclude file loading.</p>
+<p>The inference-only file grew from 713,765 to 2,140,806 bytes and from 158,249 to 474,747 parameters. The ensemble gained 15 correct GPU predictions over seed 21. A final holdout evaluation awaits the model choice.</p>
+<p><a href="ensemble-package-validation.json">Full benchmark results</a></p>
+
+<!-- ============ WHY ============ -->
+<h2>Why averaging can help (beginner version)</h2>
+<p>Each training run starts from different random weights and sees the data in a different order, so each network ends up with slightly different quirks. On an image where one network is confused, the other two may not be. Averaging their probabilities cancels some of those individual quirks while keeping what they agree on. This is the core idea behind <em>deep ensembles</em> (Lakshminarayanan et al., 2017), which also found ensembles give better-calibrated probabilities. The benefit shrinks when members are too similar, because there is less disagreement left to average out.</p>
+
+<h2>Reproduction notes</h2>
+<pre>TF_NUM_INTRAOP_THREADS=12 TF_NUM_INTEROP_THREADS=2 PYTHONPATH=src python3 scripts/package_rotation_ensemble.py &lt;project-dir&gt;</pre>
+<pre>PYTHONPATH=src python3 scripts/evaluate_rotation_ensemble.py &lt;project-dir&gt; \
+  &gt; results/rotation-ensemble-validation.json</pre>
+<ul style="font-size:.92rem">
+  <li><code>&lt;project-dir&gt;</code> holds <code>runs/</code>, <code>cache/</code> and <code>student_dataset.npz</code>. The script asserts split fingerprint <code>ce1ae4ceb3b1</code>.</li>
+  <li>Checkpoints: seed 19 <code>20261119-075715_cnn_base_24742d0d</code>, seed 20 <code>20261119-100421_cnn_base_94c91c2b</code>, seed 21 <code>20261119-100421_cnn_base_1d863d35</code>.</li>
+  <li>Views use the training code's own <code>rotate</code> + <code>settle</code> at fixed −5° / +5°. The script also re-checks each model's 0° predictions against its logged <code>val_pred.npy</code> (disagreements: 3, 3, 0).</li>
+  <li>“fixed / lost vs seed 21” count images whose correctness flips relative to seed 21 alone.</li>
+</ul>
+
+<h2>References</h2>
+<ul style="font-size:.92rem">
+  <li>Lakshminarayanan, Pritzel, Blundell. <a href="https://proceedings.neurips.cc/paper/2017/hash/9ef2ed4b7fd2c810847ffa5fa85bce38-Abstract.html">Simple and Scalable Predictive Uncertainty Estimation using Deep Ensembles</a>. NeurIPS 2017.</li>
+  <li>Shanmugam, Blalock, Balakrishnan, Guttag. <a href="https://arxiv.org/abs/2011.11156">Better Aggregation in Test-Time Augmentation</a>. ICCV 2021 (arXiv:2011.11156). Shows that test-time augmentation can turn correct predictions into wrong ones.</li>
+</ul>
+
+<footer>Updated 2026-11-20. Accuracy and timing use validation images. The holdout remains reserved. The probability bars in section 1 are synthetic.</footer>
+</main>
+
+<script>
+(function(){
+  // ---------- theme ----------
+  var root = document.documentElement;
+  try { var t = localStorage.getItem('etp-theme'); if (t) root.setAttribute('data-theme', t); } catch(e){}
+  document.getElementById('themeBtn').addEventListener('click', function(){
+    var cur = root.getAttribute('data-theme');
+    if (!cur) cur = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+    var next = cur === 'dark' ? 'light' : 'dark';
+    root.setAttribute('data-theme', next);
+    try { localStorage.setItem('etp-theme', next); } catch(e){}
+  });
+
+  // ---------- demo 1 ----------
+  var CLASSES = ['a','b','c','d','e','f','g','h','k'];
+  var rest = 0.04/7;
+  function dist(f,k){ return CLASSES.map(function(c){ return c==='f'?f : c==='k'?k : rest; }); }
+  var M = {
+    s19:{name:'Seed 19', color:'var(--s19)', p:dist(.51,.45)},
+    s20:{name:'Seed 20', color:'var(--s20)', p:dist(.52,.44)},
+    s21:{name:'Seed 21', color:'var(--s21)', p:dist(.06,.90)}
+  };
+  var avg = CLASSES.map(function(_,i){ return (M.s19.p[i]+M.s20.p[i]+M.s21.p[i])/3; });
+  var state = {mode:'avg', truth:'k'};
+  function argmax(a){ var b=0; for(var i=1;i<a.length;i++) if(a[i]>a[b]) b=i; return b; }
+  function fmt(x){ return x < .01 ? x.toFixed(3) : x.toFixed(2); }
+  function fmt4(x){ return x.toFixed(4); }
+
+  function chartHTML(title, color, p, opts){
+    var top = argmax(p), h = '<div class="chart'+(opts.cls||'')+'"><h4><span>'+title+'</span><span style="color:var(--muted);font-weight:400">'+(opts.sub||('top: '+CLASSES[top]))+'</span></h4><div class="bars">';
+    CLASSES.forEach(function(c,i){
+      h += '<span class="lbl'+(i===top?' top':'')+'">'+c+'</span><span class="track"><span class="fill" style="width:'+(p[i]*100).toFixed(1)+'%;background:'+color+'"></span></span><span class="val">'+(opts.prec?fmt4(p[i]):fmt(p[i]))+'</span>';
+    });
+    return h + '</div></div>';
+  }
+
+  function render1(){
+    var mode = state.mode, out = '';
+    ['s19','s20','s21'].forEach(function(k){
+      var cls = '';
+      if (mode.charAt(0)==='s') cls = (mode===k)?' hl':' dim';
+      else if (mode==='avg' || mode==='vote') cls = '';
+      out += chartHTML(M[k].name, M[k].color, M[k].p, {cls:cls});
+    });
+    var pick, explain, math;
+    if (mode==='avg'){
+      out += chartHTML('Average of 3', 'var(--accent)', avg, {cls:' hl', prec:true});
+      pick = CLASSES[argmax(avg)];
+      explain = 'For each letter, add the three probabilities and divide by 3. Seed 21 is very sure of k (0.90), which outweighs the two narrow wins for f. Result: <strong>k</strong>.';
+      math = 'f: (0.51 + 0.52 + 0.06) / 3 = 0.3633 &nbsp;&nbsp; k: (0.45 + 0.44 + 0.90) / 3 = 0.5967 &nbsp;&nbsp; other 7 letters: 0.0057 each';
+    } else if (mode==='vote'){
+      var votes = {}; ['s19','s20','s21'].forEach(function(k){ var c=CLASSES[argmax(M[k].p)]; votes[c]=(votes[c]||0)+1; });
+      var vp = CLASSES.map(function(c){ return (votes[c]||0)/3; });
+      out += chartHTML('Vote share', 'var(--accent)', vp, {cls:' hl', sub:'f: 2 votes, k: 1 vote'});
+      pick = 'f';
+      explain = 'Each model gets one vote for its top letter. Seeds 19 and 20 both vote f (by a hair), seed 21 votes k. Two beats one, so the vote says <strong>f</strong>. How sure each model was is ignored.';
+      math = 'seed 19 → f, seed 20 → f, seed 21 → k &nbsp;⇒&nbsp; f wins 2–1';
+    } else {
+      var p = M[mode].p; pick = CLASSES[argmax(p)];
+      explain = M[mode].name + ' on its own predicts <strong>'+pick+'</strong> ('+p[argmax(p)].toFixed(2)+'). Notice how '+(mode==='s21'?'confident':'close')+' it is: '+(mode==='s21'?'k is far ahead.':'f only just beats k.');
+      math = M[mode].name+': f = '+p[5].toFixed(2)+', k = '+p[8].toFixed(2)+', other 7 letters share 0.04';
+    }
+    document.getElementById('charts').innerHTML = out;
+    var ok = pick === state.truth, v = document.getElementById('verdict');
+    v.className = 'verdict ' + (ok?'good':'bad');
+    v.innerHTML = '<span>Prediction</span><span class="big">'+pick+'</span><span>'+(ok?'✓ correct':'✗ wrong')+' if the true letter is '+state.truth+'</span>';
+    document.getElementById('explain').innerHTML = explain;
+    document.getElementById('math').innerHTML = math;
+  }
+  function wireSeg(id, attr, key, cb){
+    var seg = document.getElementById(id);
+    seg.addEventListener('click', function(e){
+      var b = e.target.closest('button'); if(!b) return;
+      seg.querySelectorAll('button').forEach(function(x){ x.setAttribute('aria-pressed', x===b?'true':'false'); });
+      state[key] = b.getAttribute(attr); cb();
+    });
+  }
+  wireSeg('modeSeg','data-mode','mode',render1);
+  wireSeg('truthSeg','data-truth','truth',render1);
+  render1();
+
+  // ---------- demo 2 ----------
+  var GLYPH = '<svg viewBox="0 0 62 62" aria-hidden="true"><rect x="1" y="1" width="60" height="60" rx="4" fill="none" stroke="var(--line)"/>'+
+    '<path d="M18 48 L18 14 L42 14 M18 30 L36 30" fill="none" stroke="var(--ink)" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>'+
+    '<circle cx="31" cy="31" r="2" fill="var(--accent)"/></svg>';
+  function tile(angle){
+    return '<div class="tile"><div class="frame"><div style="transform:rotate('+(-angle)+'deg)">'+GLYPH+'</div></div>'+(angle>0?'+':angle<0?'−':'')+Math.abs(angle).toFixed(angle%1?1:0)+'°</div>';
+  }
+  function resample(){
+    var h=''; for(var i=0;i<5;i++){ var a = Math.round((Math.random()*20-10)*10)/10; h+=tile(a); }
+    document.getElementById('trainTiles').innerHTML = h;
+  }
+  document.getElementById('resample').addEventListener('click', resample);
+  resample();
+  document.getElementById('viewTiles').innerHTML = tile(0)+tile(-5)+tile(5);
+
+  var st2 = {m:'3', v:'1'};
+  function render2(){
+    var m=+st2.m, v=+st2.v, cols=['var(--s19)','var(--s20)','var(--s21)'], labels=['0','−5','+5'], h='';
+    for(var i=0;i<m;i++) for(var j=0;j<v;j++) h+='<div class="pass" style="background:'+cols[m===1?2:i]+'" title="'+(m===1?'one model':'seed '+(19+i))+', '+labels[j]+'°">'+labels[j]+'</div>';
+    document.getElementById('passes').innerHTML = h;
+    var n = m*v;
+    document.getElementById('passFormula').textContent = m+' model'+(m>1?'s':'')+' × '+v+' view'+(v>1?'s':'')+' = '+n+' forward pass'+(n>1?'es':'')+' per image';
+    var notes = {
+      '1': 'Baseline: one model, one pass. Mean single-model validation accuracy 86.51%.',
+      '3m': 'Our first candidate. Measured 87.02% (3916 / 4500). Section 4 reports measured inference cost.',
+      '3v': 'One model, three views. Measured mean 86.66%: a small change for 3× the passes.',
+      '9': 'Three seeds × three views. Measured 87.07% (3918): +2 images over the candidate for 3× its passes. Secondary ablation.'
+    };
+    document.getElementById('passNote').textContent = n===1?notes['1']: n===9?notes['9']: (m===3?notes['3m']:notes['3v']);
+  }
+  var mSeg=document.getElementById('mSeg'), vSeg=document.getElementById('vSeg');
+  [[mSeg,'data-m','m'],[vSeg,'data-v','v']].forEach(function(t){
+    t[0].addEventListener('click', function(e){
+      var b=e.target.closest('button'); if(!b) return;
+      t[0].querySelectorAll('button').forEach(function(x){ x.setAttribute('aria-pressed', x===b?'true':'false'); });
+      st2[t[2]] = b.getAttribute(t[1]); render2();
+    });
+  });
+  render2();
+
+  // ---------- evidence chart ----------
+  var rows = [
+    ['Single model (mean)', 3893, false],
+    ['Single + 3 views (mean)', 3899.67, false],
+    ['Best historical single', 3903, false],
+    ['3 seeds · candidate', 3916, true],
+    ['3 seeds × 3 views', 3918, true]
+  ];
+  var lo = 86.0, hi = 87.2, ev='';
+  rows.forEach(function(r){
+    var acc = r[1]/4500*100, w = (acc-lo)/(hi-lo)*100;
+    ev += '<span>'+r[0]+'</span><span class="bar"><span class="'+(r[2]?'ens':'')+'" style="width:'+w.toFixed(1)+'%"></span></span><span class="num">'+acc.toFixed(2)+'%</span>';
+  });
+  document.getElementById('evChart').innerHTML = ev;
+
+  // ---------- CI ----------
+  var cLo=-0.4, cHi=1.0;
+  function pos(x){ return ((x-cLo)/(cHi-cLo)*100).toFixed(2)+'%'; }
+  var lowE=-0.12, highE=0.79, pt=15/4500*100;
+  document.getElementById('ci').innerHTML =
+    '<div class="axis"></div>'+
+    '<div class="range" style="left:'+pos(lowE)+';width:calc('+pos(highE)+' - '+pos(lowE)+')"></div>'+
+    '<div class="zero" style="left:'+pos(0)+'"></div><div class="t tz" style="left:'+pos(0)+'">0 = no gain</div>'+
+    '<div class="pt" style="left:'+pos(pt)+'"></div>'+
+    '<div class="t" style="left:'+pos(lowE)+'">−0.12</div><div class="t" style="left:'+pos(pt)+'">+0.33</div><div class="t" style="left:'+pos(highE)+'">+0.79</div>';
+})();
+</script>
+</body>
+</html>

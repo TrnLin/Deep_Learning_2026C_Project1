@@ -17,3 +17,9 @@ for the run. Images where CPU and GPU disagree come from float rounding on near 
 **Load.** `model = keras.models.load_model("<file>")`: built-in layers only, no custom objects, no downloads (the
 ImageNet weights are inside the fine-tuned files). For submission, copy the chosen file to
 `<student_id>_project1_model.keras`.
+
+## Three-seed ensemble (`hybrid_cnn`)
+
+[cnn_w32_rotation_ensemble.keras](cnn_w32_rotation_ensemble.keras) averages the nine class probabilities from three width-32 CNNs trained with ±10° rotation (seeds 19, 20 and 21). The single 2.14 MB file contains all three members and loads with built-in Keras layers. Run [ensemble_cell2.py](ensemble_cell2.py) beside it for standalone letter prediction.
+
+The ensemble classified 3,916 of 4,500 validation images correctly (87.02%). Seed 21 classified 3,901 correctly (86.69%). At batch size 128, the median time for the ensemble was 96.26 ms on an RTX A6000 and 1,486.49 ms on a Threadripper 3970X. The [benchmark record](../results/ensemble-package-validation.json) identifies the original checkpoints and timing protocol. Rebuilding the artifact requires those checkpoints in the local training run directory. The [interactive report](../results/ensemble-test-plan.html) covers the comparison and reproduction commands.

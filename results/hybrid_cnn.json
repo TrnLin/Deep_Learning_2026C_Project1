@@ -1,0 +1,176 @@
+{
+  "model": "hybrid_cnn",
+  "run_id": "20261120-060025_hybrid_cnn",
+  "started": "2026-11-20T06:00:25.821171+00:00",
+  "model_args": {},
+  "seed": "19 + 20 + 21",
+  "tags": [
+    "ensemble",
+    "probability average"
+  ],
+  "notes": "Equal-weight average of three width-32 CNNs trained with \u00b110\u00b0 rotations. Timings use inference batches of 128. Timestamp is the packaged validation benchmark.",
+  "split": "ce1ae4ceb3b1",
+  "split_seed": 19,
+  "n_val": 4500,
+  "val": {
+    "acc_all": 0.8702222222222222,
+    "acc_nonjunk": 0.9553460679732076,
+    "acc_junk": 0.13859275053304904,
+    "ceiling": 0.9073580246913581,
+    "junk_share": 0.10422222222222222,
+    "recall_nonjunk": {
+      "a": 0.9795454545454545,
+      "b": 0.9824175824175824,
+      "c": 0.9606986899563319,
+      "d": 0.9682539682539683,
+      "e": 0.9688995215311005,
+      "f": 0.8839285714285714,
+      "g": 0.961864406779661,
+      "h": 0.9753363228699552,
+      "k": 0.9183222958057395
+    },
+    "confusion_nonjunk": [
+      [
+        431,
+        2,
+        0,
+        0,
+        0,
+        1,
+        4,
+        1,
+        1
+      ],
+      [
+        0,
+        447,
+        3,
+        1,
+        0,
+        2,
+        2,
+        0,
+        0
+      ],
+      [
+        1,
+        0,
+        440,
+        2,
+        8,
+        0,
+        1,
+        6,
+        0
+      ],
+      [
+        1,
+        1,
+        4,
+        427,
+        2,
+        0,
+        2,
+        0,
+        4
+      ],
+      [
+        1,
+        2,
+        3,
+        0,
+        405,
+        2,
+        2,
+        2,
+        1
+      ],
+      [
+        3,
+        5,
+        1,
+        1,
+        1,
+        396,
+        4,
+        3,
+        34
+      ],
+      [
+        1,
+        2,
+        1,
+        4,
+        1,
+        5,
+        454,
+        3,
+        1
+      ],
+      [
+        1,
+        2,
+        3,
+        0,
+        3,
+        0,
+        1,
+        435,
+        1
+      ],
+      [
+        3,
+        0,
+        1,
+        1,
+        5,
+        23,
+        1,
+        3,
+        416
+      ]
+    ]
+  },
+  "reload_ok": true,
+  "junk_threshold": 0.5,
+  "params_total": 474747,
+  "params_trainable": 472827,
+  "params_non_trainable": 1920,
+  "macs": 85874688,
+  "timing_cpu": {
+    "n_images": 4500,
+    "batch_size": 128,
+    "first_call_ms": 1835.235154023394,
+    "total_ms_median": 1486.4852274768054,
+    "total_ms_iqr": 21.002688677981496,
+    "ms_per_image": 0.3303300505504012,
+    "latency_ms_median": 2.1881693974137306
+  },
+  "timing_gpu": {
+    "n_images": 4500,
+    "batch_size": 128,
+    "first_call_ms": 1915.3735400177538,
+    "total_ms_median": 96.25542350113392,
+    "total_ms_iqr": 1.3946633553132415,
+    "ms_per_image": 0.021390094111363094,
+    "latency_ms_median": 1.582421944476664
+  },
+  "env": {
+    "python": "3.12.15",
+    "tensorflow": "2.21.0",
+    "keras": "3.15.1",
+    "numpy": "2.5.4",
+    "sklearn": "1.9.1",
+    "gpu": "NVIDIA RTX A6000",
+    "gpus_visible": 1,
+    "cpu": "AMD Ryzen Threadripper 3970X 32-Core Processor",
+    "cpu_count": 64,
+    "cuda_visible_devices": "0"
+  },
+  "member_run_ids": {
+    "19": "20261119-075715_cnn_base_24742d0d",
+    "20": "20261119-100421_cnn_base_94c91c2b",
+    "21": "20261119-100421_cnn_base_1d863d35"
+  },
+  "schedule": "ensemble"
+}
