@@ -1,0 +1,29 @@
+{
+  "protocol": "Hardest quarter by out-of-fold CNN conditional f/k true-label probability receives double weight, normalized to mean one.",
+  "validation": 4500,
+  "routed": 947,
+  "backup_correct": 3916,
+  "results": {
+    "19": {
+      "correct": 3919,
+      "ordinary_correct": 3913,
+      "nonjunk_correct": 3854,
+      "f_as_k_clean": 32,
+      "k_as_f_clean": 22
+    },
+    "20": {
+      "correct": 3911,
+      "ordinary_correct": 3916,
+      "nonjunk_correct": 3845,
+      "f_as_k_clean": 35,
+      "k_as_f_clean": 28
+    },
+    "21": {
+      "correct": 3915,
+      "ordinary_correct": 3922,
+      "nonjunk_correct": 3850,
+      "f_as_k_clean": 33,
+      "k_as_f_clean": 25
+    }
+  }
+}

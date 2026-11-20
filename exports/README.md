@@ -23,3 +23,22 @@ ImageNet weights are inside the fine-tuned files). For submission, copy the chos
 [cnn_w32_rotation_ensemble.keras](cnn_w32_rotation_ensemble.keras) averages the nine class probabilities from three width-32 CNNs trained with ±10° rotation (seeds 19, 20 and 21). The single 2.14 MB file contains all three members and loads with built-in Keras layers. Run [ensemble_cell2.py](ensemble_cell2.py) beside it for standalone letter prediction.
 
 The ensemble classified 3,916 of 4,500 validation images correctly (87.02%). Seed 21 classified 3,901 correctly (86.69%). At batch size 128, the median time for the ensemble was 96.26 ms on an RTX A6000 and 1,486.49 ms on a Threadripper 3970X. The [benchmark record](../results/ensemble-package-validation.json) identifies the original checkpoints and timing protocol. Rebuilding the artifact requires those checkpoints in the local training run directory. The [interactive report](../results/ensemble-test-plan.html) covers the comparison and reproduction commands.
+
+## Three-seed ensemble with an f/k specialist
+
+[hybrid_cnn_fk_specialist_seed21.keras](hybrid_cnn_fk_specialist_seed21.keras) contains the original seed-19/20/21 ensemble and a binary CNN trained on 2,068 f and 2,106 k images. The filename's seed refers to the specialist. Load it with `keras.models.load_model(path, compile=False)`. Inputs and letter order match the ordinary ensemble. When the base predicts f or k, the output gives equal weight to the specialist and to the base probabilities renormalized over those two letters. For other images the output is the base distribution. The graph evaluates both branches.
+
+On the fixed validation split, 947 of 4,500 images were routed. The seed-21 specialist corrected 10 errors and introduced 4, reaching **3,922/4,500 (87.16%)** versus **3,916/4,500 (87.02%)**. Other specialist seeds reached 3,913 and 3,916, and averaging all three reached 3,918. The observed gain depends on the seed. The [primary benchmark](../results/fk-specialist-validation.json) and [seed comparison](../results/fk-expert-seeds-validation.json) include paired GPU timings.
+
+To repeat the experiment from the repository root with the project environment active:
+
+```bash
+export PYTHONPATH=src
+python scripts/evaluate_fk_specialist.py .
+for seed in 19 20; do
+    python scripts/evaluate_fk_expert_seeds.py . --train-seed "$seed"
+done
+python scripts/evaluate_fk_expert_seeds.py .
+```
+
+For the hard-example ablation, run `scripts/test_fk_hard_examples.py . --seed SEED` for 19, 20 and 21, then run it once without the seed. The [saved training indices](../results/fk-hard-training-indices.txt) identify the hardest quarter of the cleaned f/k training images by the conditional probability assigned to their true letter by a two-fold out-of-fold CNN. These rows receive twice the loss weight of the other training rows. [Hard-example results](../results/fk-hard-examples-validation.json)
