@@ -1,0 +1,23 @@
+{
+  "model": "hybrid_cnn",
+  "source_commit": "f3d0cf82b49631f919b84b5e333a4c54c4da50eb",
+  "sha256": {
+    "exports/cnn_w32_rotation_ensemble.keras": "ff107b5dd42f68b9f936f5fe4ee2e4a1ba826002d0389ba2c4970837a8ac0572",
+    "exports/ensemble_cell2.py": "45101b229cdea4e2d571be3b6544c120fdefd7dca8624ea5e55b0ec62d7ee04f",
+    "student_dataset.npz": "e4770a89a3208a697ba6ac392b998d409b586e688a1dda833ee8d56f1df45ded"
+  },
+  "split_seed": 19,
+  "split_fingerprint": "ce1ae4ceb3b1",
+  "partition": "test",
+  "expected_images": 4500,
+  "model_seeds": [
+    19,
+    20,
+    21
+  ],
+  "inference": "Original image, equal mean of the three CNN probability vectors, then argmax in abcdefghk order.",
+  "batch_size": 128,
+  "primary_metric": "Correct predictions divided by all 4500 holdout images, including junk.",
+  "evaluation_device": "CPU",
+  "status": "prepared, awaiting final model selection"
+}

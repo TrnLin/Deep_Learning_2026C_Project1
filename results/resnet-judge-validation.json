@@ -1,0 +1,55 @@
+{
+  "split": "ce1ae4ceb3b1",
+  "members": {
+    "cnn": "20261119-100421_cnn_base_1d863d35",
+    "resnet50": "20261119-120030_resnet50_8a058a66"
+  },
+  "judge_training_rows": 21000,
+  "fold_clean_training_counts": [
+    9380,
+    9409
+  ],
+  "fold_seed": 21,
+  "folds": 2,
+  "head": "18-to-9 multinomial logistic regression, L2, C=1",
+  "validation": 4500,
+  "nonjunk": 4031,
+  "disagreements": 507,
+  "metrics": {
+    "cnn": {
+      "correct": 3901,
+      "nonjunk_correct": 3833,
+      "disagreements_correct": 109,
+      "fixed_by_judge": 48,
+      "lost_by_judge": 55
+    },
+    "resnet50": {
+      "correct": 3895,
+      "nonjunk_correct": 3843,
+      "disagreements_correct": 103,
+      "fixed_by_judge": 63,
+      "lost_by_judge": 64
+    },
+    "judge": {
+      "correct": 3894,
+      "nonjunk_correct": 3846,
+      "disagreements_correct": 103,
+      "fixed_by_judge": 0,
+      "lost_by_judge": 0
+    },
+    "equal_mean": {
+      "correct": 3891,
+      "nonjunk_correct": 3843,
+      "disagreements_correct": 99,
+      "fixed_by_judge": 55,
+      "lost_by_judge": 52
+    },
+    "backup": {
+      "correct": 3916,
+      "nonjunk_correct": 3851,
+      "disagreements_correct": 131,
+      "fixed_by_judge": 37,
+      "lost_by_judge": 59
+    }
+  }
+}
