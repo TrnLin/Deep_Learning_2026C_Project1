@@ -75,7 +75,7 @@ def unfreeze(model):
 
 def train_model(model, X_train, y_train, validation=None, epochs=100, batch_size=128, learning_rate=1e-3,
                 weight_decay=1e-4, patience=10, schedule="plateau_es", fine_tune=None, verbose=0,
-                label_smoothing=0.0, augment=None, seed=None):
+                label_smoothing=0.0, augment=None, seed=None, sources=None):
     """Compile and fit. y values are integer class indices in CLASSES order.
 
     schedule="cosine" (ADR-fixed-budget-100-epochs): exactly `epochs` epochs, the learning rate decaying
@@ -92,6 +92,7 @@ def train_model(model, X_train, y_train, validation=None, epochs=100, batch_size
     augment={"rotate": deg, "gamma": a, "noise": s, "mixup": alpha} (any subset; p1.augment): the training
     images are transformed afresh every epoch in a tf.data pipeline seeded with `seed`; validation images never.
     Each epoch has the same number of steps as without augmentation, so the schedules are unchanged.
+    The "src_*" settings also need `sources`, the reconstructed digits aligned with X_train (p1.phase).
 
     Returns a summary dict including the history.
     """
@@ -133,7 +134,8 @@ def train_model(model, X_train, y_train, validation=None, epochs=100, batch_size
         compile_model(model, lr, weight_decay, label_smoothing, soft_labels)
         if augment:
             # A new stream per phase, so a fine-tuning phase does not replay the first phase's variants.
-            train = training_dataset(X_train, y_train, augment, batch_size, seed + 1000 * phase, n_classes)
+            train = training_dataset(X_train, y_train, augment, batch_size, seed + 1000 * phase, n_classes,
+                                     sources)
             fit = model.fit(train, steps_per_epoch=math.ceil(len(X_train) / batch_size),
                             validation_data=validation, initial_epoch=done, epochs=done + n_epochs,
                             callbacks=callbacks, verbose=verbose)

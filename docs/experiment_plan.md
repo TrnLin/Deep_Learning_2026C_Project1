@@ -48,6 +48,7 @@ The 2026-11-16 Status entry has the tier-1 summary.
 | ⬜ | C9 | CoordConv (radius/angle channels) | needs one registered custom layer, copied into Cell 1 and Cell 2 |
 | ⬜ | D1 | distillation from the best big model into the best small CNN | in scope? |
 | ⬜ | E1 | 3-seed ensemble | accuracy upper bound only; efficiency cost rules it out for submission |
+| ⬜ | A1 | source-domain augmentation: rebuild each training digit by phase retrieval (`p1.phase`), transform and redraw it, take its spectrum again (`p1.augment`, the `src_*` settings) | runs logged 2026-11-20 (Status); notebook section and ADR to write once reviewed; Cell 1 would need the retrieval (1.3 min on a GPU, about 85 min on the CPU) |
 
 ## Training-setting ablations on `cnn_base` (EDA §10.2)
 
@@ -55,7 +56,8 @@ Junk removal on/off and threshold 0.2 / 0.5 / 0.8; raw vs one global standardisa
 augmentation for `a`, `d`, `g`, `h` only; dropout and weight decay; label smoothing.
 Training augmentation (`p1.augment`): small centred rotations, mixup and gamma + noise tested on 2026-11-19 (Status);
 rotation ±10° adopted (`ADR-small-centred-rotation-augmentation`). Open: rotation range (±5° / ±15°) and rotation on
-the smaller frontier models.
+the smaller frontier models. Source-domain augmentation (`src_*`, 2026-11-20 Status) transforms the handwritten digit
+behind each spectrum instead of the spectrum; affine + elastic is the best setting so far.
 
 ## Protocol
 
@@ -176,4 +178,61 @@ head for 20 epochs, then every layer except BatchNorm for 80 more (`ExperimentCo
     the only seed with a 224 px baseline. ImageNet features leave less over-fitting for augmentation to fix.
   - `cnn_base` width 32 + rotation (157,609 parameters, ~4 min training) ties 224 px ResNet50 + rotation (23.5 M,
     ~90 min): the new final-model candidate.
-- Next: rotation range and rotation on the smaller frontier models; the remaining training-setting ablations.
+- 2026-11-20, **what the images are, and source-domain augmentation** (`p1.phase`, `p1.augment` `src_*`; not yet in a
+  notebook or an ADR). `cnn_base` width 32, label smoothing 0.05, 100-epoch protocol.
+  - Phase retrieval (hybrid input-output with a 22 × 22 support box and non-negativity, 8 random starts; Fienup, 1982)
+    rebuilds the source image of every training spectrum, up to a shift and a 180° turn. Pushed through the forward
+    model `minmax(log1p(|fftshift(fft2(s))|))` again, it reproduces the given spectrum with a median RMS error of
+    0.0026 (99th percentile 0.0102; two images of one class differ by 0.13); 99.94% of 21,000 are within 0.02.
+    The one free parameter, the log range removed by the min-max step, is searched per image. 5 min on one RTX A6000,
+    cached; no label is used. `scripts/show_sources.py`, `data_preview/sources_by_class.png`.
+  - **The sources are handwritten digits**: `a` = 0, `b` = 2, `c` = 3, `d` = 4, `e` = 5, `f` = 6, `g` = 7, `h` = 8,
+    `k` = 9, and the junk bars are the digit 1.
+  - **`f`/`k` is 6 against 9.** A 180° turn leaves a Fourier magnitude unchanged, so a 6 and a 9 differ only in
+    handwriting style. This is the hardest pair for an information reason, which explains why the f/k specialist and
+    the hard-example weighting gained so little.
+  - **The junk detector misses some 1s.** 105 training images that pass it (0.56%) have a source that is a single
+    stroke (thin-axis standard deviation < 1.3 px), with labels spread over all nine classes; 23 such images sit in
+    the 4,031 "non-junk" validation images, and every model gets about 22 of them wrong. Junk share with them: 11.0%
+    (training) and 10.9% (validation), so the ceiling on this validation split is about 90.3%, not 90.7%.
+  - Augmentation: each epoch, every training digit is turned ±12°, slanted ±0.2, resized ±8%, stretched ±8% and bent by
+    a smooth random field (RMS 0 to 1 px, Simard et al., 2003), redrawn at 3× resolution, and transformed to a spectrum
+    by the forward model. The result is the exact spectrum of a new digit, not an interpolated spectrum: mean
+    brightness by radius stays within 1.5% of real spectra, against ×0.92 and ×0.90 in the two outer bands for the
+    spectrum-domain rotation (`scripts/source_augmentation_check.py`, `data_preview/source_augmentation_grid.png`).
+    It runs on the GPU once per epoch (0.3 s); the model, its parameters and its inference time are unchanged.
+  - Seed-19 pilots (baseline 85.29%, spectrum rotation ±10° 86.44%): source rotation ±10° 86.76%, affine 87.13%,
+    **affine + elastic 1 px 87.47%**, the same plus a stroke-thickness change 87.24%, elastic 2 px 86.96%, all ranges
+    ×1.5 with elastic 2 px 86.91%.
+  - 3 seeds, affine + elastic 1 px: **87.30% (87.47 / 87.36 / 87.07; non-junk 95.87%)**, +1.67 [+0.56, +2.77] over no
+    augmentation and +0.79 [−0.10, +1.67] over spectrum rotation (3 of 3 seeds up; non-junk +0.81 [+0.21, +1.41]).
+    Validation loss 0.693 → 0.607. Every single model is at or above the three-seed rotation ensemble (87.02%).
+  - Errors of the seed-19 models on the 4,031 "non-junk" validation images: 251 without augmentation (22 hidden 1s,
+    71 six/nine, 158 other), 199 with spectrum rotation (21, 58, 120), 164 with source augmentation (22, 54, 88).
+    The gain is in the errors a model can fix.
+  - Three-seed average of the source-augmented models: 87.56% (3,940 / 4,500; non-junk 96.08%), against 87.02% for the
+    rotation ensemble and 87.16% with the f/k specialist.
+  - Width and epochs with the same augmentation, seed 19 only: width 48 87.40% (340k parameters) and 200 epochs 87.62%
+    add nothing clear over width 32 at 100 epochs (87.47%). **Width 16 reaches 86.62% (44,249 parameters, CPU 288 ms)**,
+    level with width 32 + spectrum rotation (86.51%, 157,609 parameters, 593 ms); width 8 reaches 85.20% (13,489
+    parameters, 149 ms), +1.8 over its un-augmented mean (83.41%). To confirm on 3 seeds.
+  - Checks that the finding is right and not specific to one split (2026-11-20):
+    - Controls (`scripts/check_phase_retrieval_controls.py`, `results/phase-retrieval-controls.json`, 1,024 images): the
+      retrieval fits real spectra to a median round-trip error of 0.0026, but not look-alikes that are no spectrum of a
+      small image: the mean of two spectra 0.0169, values shuffled inside each ring 0.0523. The 0.02 tolerance alone
+      does not separate the blends (84% pass); the distributions do (real 90th percentile 0.0054, blend 10th 0.0135).
+      Moving the log range by ±0.2 raises the error to 0.011 / 0.007; a recovered digit uses a median of 151 pixels
+      for 514 independent spectrum values.
+    - 3-fold cross-validation on the 25,500 development images (`scripts/evaluate_source_augmentation_cv.py`,
+      `results/source-augmentation-cv.jsonl`; junk detector and CNN refitted per fold, 8,500 validation images each,
+      seed 19): none 85.02%, spectrum rotation 86.26%, source 87.02% pooled. Source − rotation +0.76 [+0.04, +1.47]
+      (non-junk +0.95 [+0.41, +1.48]), every fold up; source − none +2.00 [+1.56, +2.44].
+    - Shifted validation digits (`scripts/evaluate_shift_robustness.py`, `results/shift-robustness-validation.json`;
+      4,029 non-junk digits rebuilt, changed, transformed again; 3 seeds per regime): with every range of the training
+      transform ×1.5 the source models keep 90.4%, rotation 84.5%, none 81.9% (×2: 83.5 / 75.2 / 71.3). Source stays
+      ahead for thicker or thinner strokes and brighter or fainter ink; with heavy pixel noise on the digit (σ 0.05)
+      rotation is ahead (94.2% against 93.5%).
+  - Cost of the retrieval for Cell 1: 4 starts and 400 iterations give the same quality (99.85% within 0.02) in
+    1.3 min on the GPU; the same settings on the CPU take about 85 min for the 18,785 training images.
+- Next: a notebook section and an ADR for source-domain augmentation, then Cell 1; rotation range and the remaining
+  training-setting ablations.
