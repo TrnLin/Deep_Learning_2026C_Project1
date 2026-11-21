@@ -68,6 +68,9 @@ class ExperimentConfig:
     # On-the-fly training augmentation, e.g. {"rotate": 10} (p1.augment); None = none, the protocol default
     # (ADR-small-centred-rotation-augmentation).
     augment: dict | None = None
+    # Knowledge distillation: run ids whose saved models, averaged, are the teacher. Needs source-domain
+    # augmentation; label_smoothing must be 0 (the targets are the teacher's probabilities).
+    distill_from: list | None = None
 
     def __post_init__(self):
         if self.supcon_epochs and (self.model != "cnn_base" or self.schedule != "cosine"
@@ -79,6 +82,10 @@ class ExperimentConfig:
         if self.augment and self.supcon_epochs:
             raise ValueError("augmentation is not wired into the SupCon stage")
 
+        if self.distill_from:
+            from .augment import uses_sources
+            if not uses_sources(self.augment) or self.label_smoothing:
+                raise ValueError("distill_from needs source-domain augmentation and label_smoothing 0")
         if not 0 <= self.label_smoothing <= 1:
             raise ValueError("label_smoothing must be between 0 and 1")
         if self.early_stop_on not in ("all", "nonjunk"):
@@ -103,7 +110,7 @@ class ExperimentConfig:
 
 
 _ADDED_LATER = {"early_stop_on": "all", "schedule": "plateau_es", "fine_tune": None,
-                "label_smoothing": 0.0, "supcon_epochs": 0, "augment": None}
+                "label_smoothing": 0.0, "supcon_epochs": 0, "augment": None, "distill_from": None}
 
 # The comparison protocol (ADR-fixed-budget-100-epochs, which replaced the 60-epoch budget of
 # ADR-fixed-budget-cosine-training): every neural model gets the same fixed budget and schedule, and the same
@@ -212,6 +219,15 @@ def _run_keras(cfg, data, run_id, started, run_dir, save_model, cpu_time, verbos
             rows = np.searchsorted(data.split.train, tr)
             options["sources"] = {"sources": found["sources"][rows],
                                   "trusted": found["error"][rows] <= MAX_ROUND_TRIP}
+    if cfg.distill_from:
+        members = [keras.models.load_model(Path(runs_dir()) / run / "model.keras", compile=False)
+                   for run in cfg.distill_from]
+        for i, member in enumerate(members):
+            member.name = f"teacher_{i}"
+            member.trainable = False
+        image = keras.Input((32, 32))
+        options["teacher"] = keras.Model(image, keras.layers.Average()([m(image, training=False) for m in members]),
+                                         name="teacher")
     fit = trainer(model, data.X[tr], data.y[tr], validation=(data.X[watch], data.y[watch]), epochs=cfg.epochs,
                       batch_size=cfg.batch_size, learning_rate=cfg.learning_rate,
                       weight_decay=cfg.weight_decay, patience=cfg.patience, schedule=cfg.schedule,

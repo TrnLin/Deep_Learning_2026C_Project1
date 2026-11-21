@@ -257,20 +257,24 @@ def augment_batch(x, y, seed, augment, n_classes):
     return x, y
 
 
-def training_dataset(X, y, augment, batch_size, seed, n_classes, sources=None):
+def training_dataset(X, y, augment, batch_size, seed, n_classes, sources=None, teacher=None):
     """Endless, reshuffled-every-epoch, augmented batches; fit with steps_per_epoch = ceil(len(X) / batch_size).
 
     Batching before repeat() keeps epochs aligned with the un-augmented path (same batches per epoch, a
     smaller last batch). The per-batch seeds come from one endless stream, so they never repeat across epochs.
     `sources` = {"sources": (N, 32, 32), "trusted": (N,) bool}, aligned with X, for the "src_*" settings.
+    `teacher` (a Keras model, "src_*" settings only): the targets become its class probabilities on the very
+    images the student sees that epoch (knowledge distillation with a consistent teacher; Beyer et al., 2022).
     """
     import tensorflow as tf
 
+    if teacher is not None and not uses_sources(augment):
+        raise ValueError("a teacher is supported with the source-domain settings only")
     later = {k: v for k, v in augment.items() if k not in SOURCE_KEYS}  # the spectrum-domain settings
     if uses_sources(augment):
         if sources is None:
             raise ValueError("source-domain augmentation needs the reconstructed sources (p1.phase)")
-        data = source_dataset(X, y, augment, batch_size, seed, sources)
+        data = source_dataset(X, y, augment, batch_size, seed, sources, teacher=teacher)
         if not later:
             return data.prefetch(4)
     else:
@@ -283,13 +287,14 @@ def training_dataset(X, y, augment, batch_size, seed, n_classes, sources=None):
     return data.prefetch(tf.data.AUTOTUNE)
 
 
-def source_dataset(X, y, augment, batch_size, seed, sources, chunk=2048):
+def source_dataset(X, y, augment, batch_size, seed, sources, chunk=2048, teacher=None):
     """Endless batches for the "src_*" settings, in the same layout as training_dataset.
 
     At the start of each epoch the whole training set is shuffled and redrawn in chunks on the GPU (about 0.3 s
     for 18,785 images on an RTX A6000; the same work in the tf.data pipeline on the CPU took 12 s, six times the
     training itself). Each chunk gets its own stateless seed (seed, epoch, chunk), so a run is repeatable and
-    no epoch sees the same variants twice.
+    no epoch sees the same variants twice. With a `teacher`, the targets are its probabilities on the redrawn
+    images, computed once per epoch on the GPU.
     """
     import numpy as np
     import tensorflow as tf
@@ -317,10 +322,17 @@ def source_dataset(X, y, augment, batch_size, seed, sources, chunk=2048):
                 rows = order[start:start + chunk]
                 chunk_seed = tf.constant([seed, epoch * 1000 + i], tf.int64)
                 parts.append(redraw_chunk(tf.gather(digits, rows), X[rows], trusted[rows], chunk_seed).numpy())
-            x_epoch, y_epoch = np.concatenate(parts), y[order]
+            x_epoch = np.concatenate(parts)
+            if teacher is None:
+                y_epoch = y[order]
+            else:
+                y_epoch = np.concatenate([np.asarray(teacher.predict_on_batch(x_epoch[i:i + 1024]))
+                                          for i in range(0, len(x_epoch), 1024)]).astype(np.float32)
             for start in range(0, len(X), batch_size):
                 yield x_epoch[start:start + batch_size], y_epoch[start:start + batch_size]
             epoch += 1
 
-    signature = (tf.TensorSpec([None, SIZE, SIZE], tf.float32), tf.TensorSpec([None, *y.shape[1:]], y.dtype))
+    target = (tf.TensorSpec([None, teacher.output_shape[-1]], tf.float32) if teacher is not None
+              else tf.TensorSpec([None, *y.shape[1:]], y.dtype))
+    signature = (tf.TensorSpec([None, SIZE, SIZE], tf.float32), target)
     return tf.data.Dataset.from_generator(batches, output_signature=signature)
