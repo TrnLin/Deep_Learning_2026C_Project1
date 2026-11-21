@@ -54,3 +54,9 @@ Rebuild and check with `PYTHONPATH=src python3 scripts/export_final_model.py`. A
 only `keras` and `numpy`, run in a folder holding only the exported file, applies Cell 2's `predict_fn` to the 4,500
 validation images: 3,936 correct (87.47%), identical to every logged prediction. Provenance, cost, sha256 and the
 check are in [final_model.json](final_model.json). The hold-out test split was not used.
+
+[s4043097_project1_model_with_adamw.keras](s4043097_project1_model_with_adamw.keras) (1.99 MB) is the same trained
+file byte for byte, with the AdamW optimizer state kept: the first and second moment estimates for every trainable
+weight (315,219 values), the step counter (14,700 steps), the loss and the metrics. Weights and validation predictions
+are identical to the submission file. It is only needed to resume training, so it stays in the repository and is
+**not** uploaded; Canvas gets the file without the optimizer.

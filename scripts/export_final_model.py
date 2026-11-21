@@ -4,10 +4,12 @@
 
 Step 1 (this process, CPU only): find the run's runs/<run_id>/ folder in this checkout or any git worktree, load its
 model.keras without compiling and save it again as exports/<student_id>_project1_model.keras. This drops the
-optimizer state and leaves the weights unchanged.
+optimizer state and leaves the weights unchanged. Also copy the trained file byte for byte, AdamW state included, to
+exports/<student_id>_project1_model_with_adamw.keras (kept in the repository to resume training; not submitted).
 Step 2 (a fresh CPU-only process that imports only keras and numpy, from a folder that holds only the exported file,
 as Cell 2 runs): load it, run Cell 2's predict_fn on the 4,500 validation images, and compare with the logged
-accuracy and predictions. Writes exports/final_model.json. The hold-out test split is not used.
+accuracy and predictions. Then load the AdamW copy compiled and confirm its optimizer state and that its weights and
+predictions equal the submission file's. Writes exports/final_model.json. The hold-out test split is not used.
 """
 import hashlib
 import json
@@ -28,6 +30,27 @@ from export_models import find_runs  # noqa: E402
 STUDENT_ID = "s4043097"
 RUN_ID = "20261120-172448_cnn_base_7abc102c"
 FILE = f"{STUDENT_ID}_project1_model.keras"
+FILE_WITH_OPTIMIZER = f"{STUDENT_ID}_project1_model_with_adamw.keras"  # repository copy only, not submitted
+
+OPTIMIZER_CHECK = r'''
+import json, os, sys
+os.environ["CUDA_VISIBLE_DEVICES"] = ""; os.environ["TF_CPP_MIN_LOG_LEVEL"] = "3"
+import keras
+import numpy as np
+
+full = keras.models.load_model(sys.argv[1])  # compiled: optimizer state, loss and metrics restored
+slim = keras.models.load_model(sys.argv[2], compile=False)
+X = np.load(sys.argv[3])["X"]
+same = all(np.array_equal(a, b) for a, b in zip(full.get_weights(), slim.get_weights()))
+p_full = np.concatenate([full.predict_on_batch(X[i:i + 128]) for i in range(0, len(X), 128)])
+p_slim = np.concatenate([slim.predict_on_batch(X[i:i + 128]) for i in range(0, len(X), 128)])
+opt = full.optimizer
+print(json.dumps({"optimizer": type(opt).__name__, "iterations": int(opt.iterations.numpy()),
+                  "optimizer_variables": int(sum(np.prod(v.shape) for v in opt.variables)),
+                  "loss": type(full.loss).__name__ if not isinstance(full.loss, str) else full.loss,
+                  "weights_identical_to_submission": bool(same),
+                  "predictions_identical_to_submission": bool(np.array_equal(p_full, p_slim))}))
+'''
 
 CELL2_CHECK = r'''
 import json, os, sys
@@ -70,7 +93,13 @@ def main():
     r, root = find_runs(repo)[RUN_ID]
     src = root / "runs" / RUN_ID
     dst = repo / "exports" / FILE
-    keras.models.load_model(src / "model.keras", compile=False).save(dst)
+    trained = keras.models.load_model(src / "model.keras", compile=False)
+    # A .keras save stamps the date, so re-saving changes the sha256. Keep an existing export with the same weights.
+    if not (dst.exists() and all(np.array_equal(a, b) for a, b in zip(
+            keras.models.load_model(dst, compile=False).get_weights(), trained.get_weights()))):
+        trained.save(dst)
+    dst_full = repo / "exports" / FILE_WITH_OPTIMIZER
+    shutil.copyfile(src / "model.keras", dst_full)  # byte copy of the trained file, AdamW state included
 
     images, letters = load_data(repo / "student_dataset.npz")
     split = make_split(letters)
@@ -82,9 +111,15 @@ def main():
         env = {k: v for k, v in os.environ.items() if k != "PYTHONPATH"}  # the check must not see the p1 package
         check = subprocess.run([sys.executable, "-c", CELL2_CHECK, FILE, "val.npz"], cwd=folder, env=env,
                                capture_output=True, text=True)
-    if check.returncode:
-        sys.exit(check.stderr[-3000:])
-    result = json.loads(check.stdout.strip().splitlines()[-1])
+        if check.returncode:
+            sys.exit(check.stderr[-3000:])
+        result = json.loads(check.stdout.strip().splitlines()[-1])
+        shutil.copyfile(dst_full, folder / FILE_WITH_OPTIMIZER)
+        check = subprocess.run([sys.executable, "-c", OPTIMIZER_CHECK, FILE_WITH_OPTIMIZER, FILE, "val.npz"],
+                               cwd=folder, env=env, capture_output=True, text=True)
+        if check.returncode:
+            sys.exit(check.stderr[-3000:])
+        result_full = json.loads(check.stdout.strip().splitlines()[-1])
 
     record = {
         "file": FILE, "run_id": RUN_ID, "seed": r["seed"], "model": r["model"], "model_args": r["model_args"],
@@ -100,6 +135,10 @@ def main():
         "size_mb": round(dst.stat().st_size / 1e6, 2),
         "sha256": hashlib.sha256(dst.read_bytes()).hexdigest(),
         "check": result,
+        "with_optimizer": {
+            "file": FILE_WITH_OPTIMIZER, "note": "byte copy of the trained file with AdamW state; not submitted",
+            "size_mb": round(dst_full.stat().st_size / 1e6, 2),
+            "sha256": hashlib.sha256(dst_full.read_bytes()).hexdigest(), "check": result_full},
     }
     (repo / "exports" / "final_model.json").write_text(json.dumps(record, indent=1) + "\n")
     print(json.dumps(record, indent=1))

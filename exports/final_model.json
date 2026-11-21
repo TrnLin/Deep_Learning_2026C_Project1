@@ -45,5 +45,19 @@
   ],
   "params_total": 158249,
   "keras": "3.15.1"
+ },
+ "with_optimizer": {
+  "file": "s4043097_project1_model_with_adamw.keras",
+  "note": "byte copy of the trained file with AdamW state; not submitted",
+  "size_mb": 1.99,
+  "sha256": "a4643cc6d960e7628716ec80ace1cb01583f927360104f76d9db6633ba0d365b",
+  "check": {
+   "optimizer": "AdamW",
+   "iterations": 14700,
+   "optimizer_variables": 315219,
+   "loss": "CategoricalCrossentropy",
+   "weights_identical_to_submission": true,
+   "predictions_identical_to_submission": true
+  }
  }
 }
