@@ -1,0 +1,49 @@
+{
+ "file": "s4043097_project1_model.keras",
+ "run_id": "20261120-172448_cnn_base_7abc102c",
+ "seed": 19,
+ "model": "cnn_base",
+ "model_args": {
+  "width": 32
+ },
+ "augment": {
+  "src_rotate": 12,
+  "src_shear": 0.2,
+  "src_scale": 0.08,
+  "src_aspect": 0.08,
+  "src_elastic": 1.0
+ },
+ "label_smoothing": 0.05,
+ "epochs": 100,
+ "schedule": "cosine",
+ "git_commit": "38be44e",
+ "git_dirty": true,
+ "split": "ce1ae4ceb3b1",
+ "classes": "abcdefghk",
+ "val_correct_logged": 3936,
+ "val_acc_logged": 0.8746666666666667,
+ "val_acc_nonjunk_logged": 0.9593153063755891,
+ "params_trainable": 157609,
+ "params_total": 158249,
+ "macs": 28624896,
+ "cpu_ms_4500": 607.2387509047985,
+ "gpu_ms_4500": 37.096458952873945,
+ "source_sha256": "a4643cc6d960e7628716ec80ace1cb01583f927360104f76d9db6633ba0d365b",
+ "size_mb_with_optimizer": 1.99,
+ "size_mb": 0.71,
+ "sha256": "8d0283d010d6bbc8e57a47bc8e003e79c2d5e3828d4b002c3b68ef22f9536be5",
+ "check": {
+  "val_correct_reloaded_cpu": 3936,
+  "val_acc_reloaded_cpu": 0.8746666666666667,
+  "n_disagree_with_logged": 0,
+  "pred_shape": [
+   4500
+  ],
+  "pred_dtype": "<U1",
+  "empty_input_shape": [
+   0
+  ],
+  "params_total": 158249,
+  "keras": "3.15.1"
+ }
+}

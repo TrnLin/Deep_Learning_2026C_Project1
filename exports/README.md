@@ -42,3 +42,15 @@ python scripts/evaluate_fk_expert_seeds.py .
 ```
 
 For the hard-example ablation, run `scripts/test_fk_hard_examples.py . --seed SEED` for 19, 20 and 21, then run it once without the seed. The [saved training indices](../results/fk-hard-training-indices.txt) identify the hardest quarter of the cleaned f/k training images by the conditional probability assigned to their true letter by a two-fold out-of-fold CNN. These rows receive twice the loss weight of the other training rows. [Hard-example results](../results/fk-hard-examples-validation.json)
+
+## Final submitted model (frozen 2026-11-21)
+
+[s4043097_project1_model.keras](s4043097_project1_model.keras) is the submission file
+(`decision/ADR-final-model-source-aug-cnn-w32.md`): `cnn_base` width 32 trained with source-domain augmentation and
+label smoothing 0.05, seed 19, run `20261120-172448_cnn_base_7abc102c`. 0.71 MB, 157,609 trainable / 158,249 total
+parameters, built-in Keras layers only; load with `keras.models.load_model(path, compile=False)`.
+
+Rebuild and check with `PYTHONPATH=src python3 scripts/export_final_model.py`. A fresh CPU-only process that imports
+only `keras` and `numpy`, run in a folder holding only the exported file, applies Cell 2's `predict_fn` to the 4,500
+validation images: 3,936 correct (87.47%), identical to every logged prediction. Provenance, cost, sha256 and the
+check are in [final_model.json](final_model.json). The hold-out test split was not used.
