@@ -75,7 +75,7 @@ def unfreeze(model):
 
 def train_model(model, X_train, y_train, validation=None, epochs=100, batch_size=128, learning_rate=1e-3,
                 weight_decay=1e-4, patience=10, schedule="plateau_es", fine_tune=None, verbose=0,
-                label_smoothing=0.0, augment=None, seed=None, sources=None):
+                label_smoothing=0.0, augment=None, seed=None, sources=None, teacher=None):
     """Compile and fit. y values are integer class indices in CLASSES order.
 
     schedule="cosine" (ADR-fixed-budget-100-epochs): exactly `epochs` epochs, the learning rate decaying
@@ -93,6 +93,7 @@ def train_model(model, X_train, y_train, validation=None, epochs=100, batch_size
     images are transformed afresh every epoch in a tf.data pipeline seeded with `seed`; validation images never.
     Each epoch has the same number of steps as without augmentation, so the schedules are unchanged.
     The "src_*" settings also need `sources`, the reconstructed digits aligned with X_train (p1.phase).
+    `teacher` (with the "src_*" settings): train on the teacher's probabilities instead of the labels.
 
     Returns a summary dict including the history.
     """
@@ -106,7 +107,7 @@ def train_model(model, X_train, y_train, validation=None, epochs=100, batch_size
     check_augment(augment)
     if augment and seed is None:
         raise ValueError("augmentation needs a seed")
-    soft_labels = uses_soft_labels(augment)
+    soft_labels = uses_soft_labels(augment) or teacher is not None
     # (epochs, peak learning rate) per phase; one phase unless fine-tuning
     phases = [(epochs, learning_rate)] if fine_tune is None else \
         [(fine_tune["after"], learning_rate), (epochs - fine_tune["after"], fine_tune["learning_rate"])]
@@ -135,7 +136,7 @@ def train_model(model, X_train, y_train, validation=None, epochs=100, batch_size
         if augment:
             # A new stream per phase, so a fine-tuning phase does not replay the first phase's variants.
             train = training_dataset(X_train, y_train, augment, batch_size, seed + 1000 * phase, n_classes,
-                                     sources)
+                                     sources, teacher)
             fit = model.fit(train, steps_per_epoch=math.ceil(len(X_train) / batch_size),
                             validation_data=validation, initial_epoch=done, epochs=done + n_epochs,
                             callbacks=callbacks, verbose=verbose)
