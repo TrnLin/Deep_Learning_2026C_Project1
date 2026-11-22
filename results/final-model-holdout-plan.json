@@ -1,0 +1,151 @@
+{
+ "plan": "Pre-registered hold-out test of the frozen final model",
+ "registered": "2026-11-21",
+ "status": "approved",
+ "approved": "2026-11-22",
+ "status_lifecycle": [
+  "registered, awaiting approval: written, not yet reviewed; the scorer refuses to run",
+  "approved: set by the author after review, committed together with the scorer; the scorer may run once",
+  "scored: set in the commit that adds the result file; the plan is then never edited again"
+ ],
+ "supersedes": "results/hybrid_cnn-holdout-plan.json (pinned the 3-seed rotation ensemble, which was not chosen)",
+ "decisions": [
+  "decision/ADR-final-model-source-aug-cnn-w32.md",
+  "decision/ADR-split-70-15-15-holdout.md",
+  "decision/ADR-validation-reporting.md",
+  "decision/ADR-junk-training-cleaning.md",
+  "decision/ADR-final-model-holdout-protocol.md"
+ ],
+ "model": {
+  "file": "exports/s4043097_project1_model.keras",
+  "sha256": "8d0283d010d6bbc8e57a47bc8e003e79c2d5e3828d4b002c3b68ef22f9536be5",
+  "provenance": "exports/final_model.json (written by scripts/export_final_model.py)",
+  "run_id": "20261120-172448_cnn_base_7abc102c",
+  "seed": 19,
+  "model": "cnn_base",
+  "model_args": {
+   "width": 32
+  },
+  "augment": {
+   "src_rotate": 12,
+   "src_shear": 0.2,
+   "src_scale": 0.08,
+   "src_aspect": 0.08,
+   "src_elastic": 1.0
+  },
+  "label_smoothing": 0.05,
+  "epochs": 100,
+  "schedule": "cosine",
+  "trained_at_commit": "38be44e",
+  "trained_git_dirty": true,
+  "params_trainable": 157609,
+  "params_total": 158249,
+  "validation": {
+   "correct": 3936,
+   "n": 4500,
+   "acc_all": 0.8746666666666667,
+   "acc_nonjunk": 0.9593153063755891,
+   "acc_all_mean_seeds_19_20_21": 0.873,
+   "reloaded_cpu_check": "3,936 / 4,500, 0 predictions differ from the logged ones"
+  },
+  "not_scored": [
+   "exports/s4043097_project1_model_with_adamw.keras (same weights plus AdamW state; repo copy only)",
+   "every other file in exports/ and every other run: no other model is ever scored on the test part"
+  ]
+ },
+ "data": {
+  "file": "student_dataset.npz",
+  "sha256": "e4770a89a3208a697ba6ac392b998d409b586e688a1dda833ee8d56f1df45ded",
+  "split_function": "p1.data.make_split",
+  "split_seed": 19,
+  "split_fingerprint": "ce1ae4ceb3b1",
+  "partition": "test",
+  "expected_images": 4500,
+  "test_status_at_registration": "never scored by any model"
+ },
+ "inference": {
+  "device": "CPU only (CUDA_VISIBLE_DEVICES=''); the scorer stops if the predictor sees a GPU",
+  "process": "fresh subprocess, PYTHONPATH removed, imports only keras and numpy (tensorflow only to confirm no GPU); its folder holds the model file, predict_fn.py and the test images, never the labels",
+  "load": "keras.models.load_model(file, compile=False)",
+  "batch_size": 128,
+  "classes": "abcdefghk",
+  "predict_fn_origin": "scripts/export_final_model.py",
+  "predict_fn_source": "def predict_fn(X32x32: np.ndarray) -> np.ndarray:\n    images = np.asarray(X32x32, dtype=np.float32)\n    if images.ndim != 3 or images.shape[1:] != (32, 32):\n        raise ValueError(f\"expected (N, 32, 32) images, got {images.shape}\")\n    classes = np.array(list(\"abcdefghk\"))\n    if len(images) == 0:\n        return classes[:0]\n    batches = [model.predict_on_batch(images[i:i + 128]).argmax(axis=1) for i in range(0, len(images), 128)]\n    return classes[np.concatenate(batches)]",
+  "predict_fn_sha256": "da8a78130d6e17e4bc0d1645df3f6166757446b88b2d8a2586b9581962ce7b90",
+  "transform": "none: original images, no test-time views, no ensembling, no threshold"
+ },
+ "junk_flags": {
+  "detector": "p1.junk.fit_junk_detector via p1.junk.junk_scores_for_split(use_cache=False)",
+  "fitted_on": "training part of split ce1ae4ceb3b1 only; test images are only scored, test labels are not used",
+  "seed": 19,
+  "params": {
+   "n_components": 50,
+   "n_clusters": 30,
+   "min_evenness": 0.97,
+   "n_folds": 5
+  },
+  "threshold": 0.5,
+  "rule": "junk if score > 0.5 (p1.config.JUNK_THRESHOLD, the same as every validation report)"
+ },
+ "primary_metric": {
+  "name": "acc_all",
+  "definition": "correct predictions / 4,500 test images, junk included (what the hidden test measures)"
+ },
+ "secondary_metrics": {
+  "acc_nonjunk": "correct / non-junk test images, junk flags as in junk_flags",
+  "acc_junk": "correct / junk test images (expected near chance, 1/9)",
+  "junk_share_and_ceiling": "share of test images flagged junk; ceiling = 1 - junk_share * 8/9 (ADR-validation-reporting); gap = ceiling - acc_all",
+  "recall_per_class": "per-class recall on all test images and on non-junk test images",
+  "confusion_matrix": "9 x 9 counts on all and on non-junk test images; rows true, columns predicted, abcdefghk order",
+  "class_counts": "test images per true class",
+  "descriptive_only": "test minus validation for acc_all and acc_nonjunk; reported, not tested"
+ },
+ "interval": {
+  "method": "Wilson score interval, 95%",
+  "z": 1.959963984540054,
+  "applies_to": [
+   "acc_all",
+   "acc_nonjunk"
+  ],
+  "covers": "sampling of the 4,500 test images only; it does not include seed-to-seed training variance (validation seeds 19-21 spread for that)"
+ },
+ "use_of_the_score": {
+  "allowed": [
+   "report the primary and secondary metrics, with the interval, in the notebook and report",
+   "compare with validation to describe how optimistic validation was",
+   "error analysis figures of test mistakes (description only)"
+  ],
+  "not_allowed": [
+   "any change to the model, its weights, training settings, seed, preprocessing or predict_fn",
+   "choosing, retraining, recalibrating or ensembling any model based on the score",
+   "scoring any other model or configuration on the test part",
+   "scoring the test part a second time",
+   "using test images or labels for training, validation, junk fitting or any threshold"
+  ],
+  "if_the_score_is_disappointing": "report it as it is; the model stays frozen",
+  "if_a_scorer_bug_is_found_after_scoring": "keep the first result file unchanged, fix the scorer in a separate commit with an ADR saying what was wrong, and report both numbers"
+ },
+ "scorer": {
+  "file": "scripts/score_holdout.py",
+  "sha256": "a77b70c34b22d2cd785c98bd2302f713c5221b610e5eadb61ae5616b988a7011",
+  "dry_run": "PYTHONPATH=src python3 scripts/score_holdout.py --dry-run",
+  "command": "PYTHONPATH=src python3 scripts/score_holdout.py",
+  "result_file": "results/final-model-holdout-result.json",
+  "write_once": "written atomically with os.link; the scorer refuses to start if the file exists and never overwrites it",
+  "refuses_unless": [
+   "status == 'approved'",
+   "result file absent",
+   "model, dataset and scorer sha256 match",
+   "predict_fn text matches its sha256 and the Cell 2 check",
+   "plan, scorer, model and dataset committed and clean",
+   "split fingerprint and test size match"
+  ]
+ },
+ "environment_at_registration": {
+  "python_venv": "main checkout .venv",
+  "keras": "3.15.1",
+  "tensorflow": "2.21.0",
+  "numpy": "2.5.4",
+  "scikit-learn": "1.9.1"
+ }
+}

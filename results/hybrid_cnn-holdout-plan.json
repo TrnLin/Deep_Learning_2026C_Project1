@@ -19,5 +19,10 @@
   "batch_size": 128,
   "primary_metric": "Correct predictions divided by all 4500 holdout images, including junk.",
   "evaluation_device": "CPU",
-  "status": "prepared, awaiting final model selection"
+  "status": "superseded by results/final-model-holdout-plan.json",
+  "superseded": {
+    "date": "2026-11-21",
+    "by": "results/final-model-holdout-plan.json",
+    "why": "the final model is the single source-augmented width-32 CNN (ADR-final-model-source-aug-cnn-w32), not this ensemble; this plan was never approved and the test part was never scored under it"
+  }
 }
