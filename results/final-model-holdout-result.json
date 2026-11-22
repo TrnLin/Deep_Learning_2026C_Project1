@@ -1,0 +1,353 @@
+{
+ "plan": "results/final-model-holdout-plan.json",
+ "plan_sha256": "691288a44d10d42dd00dbb87334dc0bf754ea8d9de958e5e4bdd5dc29491f405",
+ "git_commit": "565c12fa0e84935091c80e5890b6fb3b6c06f3d6",
+ "started_utc": "2026-11-22T17:08:17+00:00",
+ "finished_utc": "2026-11-22T17:08:31+00:00",
+ "model": {
+  "file": "exports/s4043097_project1_model.keras",
+  "sha256": "8d0283d010d6bbc8e57a47bc8e003e79c2d5e3828d4b002c3b68ef22f9536be5",
+  "run_id": "20261120-172448_cnn_base_7abc102c"
+ },
+ "data": {
+  "sha256": "e4770a89a3208a697ba6ac392b998d409b586e688a1dda833ee8d56f1df45ded",
+  "split_fingerprint": "ce1ae4ceb3b1",
+  "partition": "test",
+  "n": 4500
+ },
+ "predictor": {
+  "keras": "3.15.1",
+  "tensorflow": "2.21.0",
+  "backend": "tensorflow",
+  "gpus_visible": 0,
+  "params_total": 158249,
+  "pred_shape": [
+   4500
+  ],
+  "pred_dtype": "<U1"
+ },
+ "checks": [
+  {
+   "check": "plan status is 'approved'",
+   "ok": true,
+   "detail": "status: 'approved'"
+  },
+  {
+   "check": "result file does not exist yet",
+   "ok": true,
+   "detail": "results/final-model-holdout-result.json"
+  },
+  {
+   "check": "model sha256 matches the plan",
+   "ok": true,
+   "detail": "exports/s4043097_project1_model.keras: 8d0283d010d6bbc8e57a47bc8e003e79c2d5e3828d4b002c3b68ef22f9536be5"
+  },
+  {
+   "check": "dataset sha256 matches the plan",
+   "ok": true,
+   "detail": "student_dataset.npz: e4770a89a3208a697ba6ac392b998d409b586e688a1dda833ee8d56f1df45ded"
+  },
+  {
+   "check": "scorer sha256 matches the plan",
+   "ok": true,
+   "detail": "scripts/score_holdout.py: a77b70c34b22d2cd785c98bd2302f713c5221b610e5eadb61ae5616b988a7011"
+  },
+  {
+   "check": "predict_fn text matches its pinned sha256",
+   "ok": true,
+   "detail": "da8a78130d6e17e4bc0d1645df3f6166757446b88b2d8a2586b9581962ce7b90"
+  },
+  {
+   "check": "predict_fn text appears verbatim in the Cell 2 check",
+   "ok": true,
+   "detail": "scripts/export_final_model.py"
+  },
+  {
+   "check": "plan, scorer, model and dataset committed without local changes",
+   "ok": true,
+   "detail": "clean"
+  },
+  {
+   "check": "split fingerprint matches",
+   "ok": true,
+   "detail": "ce1ae4ceb3b1"
+  },
+  {
+   "check": "test part size matches",
+   "ok": true,
+   "detail": "4500"
+  }
+ ],
+ "primary": {
+  "correct": 3918,
+  "n": 4500,
+  "acc_all": 0.8706666666666667,
+  "ci95_wilson": [
+   0.8605451528451733,
+   0.8801558754884291
+  ]
+ },
+ "secondary": {
+  "nonjunk": {
+   "correct": 3868,
+   "n": 4055,
+   "acc_nonjunk": 0.9538840937114673,
+   "ci95_wilson": [
+    0.9469878504505744,
+    0.9599211868562247
+   ]
+  },
+  "junk": {
+   "correct": 50,
+   "n": 445,
+   "acc_junk": 0.11235955056179775
+  },
+  "junk_share": 0.09888888888888889,
+  "ceiling": 0.9120987654320988,
+  "gap_to_ceiling": 0.04143209876543208,
+  "recall_all": {
+   "a": 0.928,
+   "b": 0.900990099009901,
+   "c": 0.8762088974854932,
+   "d": 0.8709677419354839,
+   "e": 0.9043478260869565,
+   "f": 0.76,
+   "g": 0.8778625954198473,
+   "h": 0.8846153846153846,
+   "k": 0.8353174603174603
+  },
+  "recall_nonjunk": {
+   "a": 0.9889867841409692,
+   "b": 0.9805194805194806,
+   "c": 0.9678800856531049,
+   "d": 0.9657534246575342,
+   "e": 0.9807692307692307,
+   "f": 0.854875283446712,
+   "g": 0.9642857142857143,
+   "h": 0.970917225950783,
+   "k": 0.9096916299559471
+  },
+  "confusion_all": [
+   [
+    464,
+    2,
+    1,
+    4,
+    11,
+    0,
+    2,
+    6,
+    10
+   ],
+   [
+    15,
+    455,
+    5,
+    3,
+    8,
+    3,
+    2,
+    5,
+    9
+   ],
+   [
+    26,
+    4,
+    453,
+    2,
+    9,
+    4,
+    1,
+    5,
+    13
+   ],
+   [
+    21,
+    2,
+    0,
+    432,
+    16,
+    2,
+    2,
+    3,
+    18
+   ],
+   [
+    17,
+    3,
+    2,
+    6,
+    416,
+    4,
+    0,
+    3,
+    9
+   ],
+   [
+    28,
+    4,
+    3,
+    5,
+    11,
+    380,
+    10,
+    3,
+    56
+   ],
+   [
+    21,
+    5,
+    2,
+    2,
+    8,
+    11,
+    460,
+    2,
+    13
+   ],
+   [
+    16,
+    5,
+    3,
+    1,
+    14,
+    7,
+    2,
+    437,
+    9
+   ],
+   [
+    19,
+    4,
+    2,
+    8,
+    14,
+    34,
+    1,
+    1,
+    421
+   ]
+  ],
+  "confusion_nonjunk": [
+   [
+    449,
+    1,
+    0,
+    1,
+    0,
+    0,
+    1,
+    0,
+    2
+   ],
+   [
+    0,
+    453,
+    3,
+    1,
+    0,
+    1,
+    2,
+    1,
+    1
+   ],
+   [
+    0,
+    3,
+    452,
+    0,
+    4,
+    0,
+    1,
+    4,
+    3
+   ],
+   [
+    2,
+    0,
+    0,
+    423,
+    2,
+    0,
+    2,
+    2,
+    7
+   ],
+   [
+    0,
+    1,
+    1,
+    1,
+    408,
+    2,
+    0,
+    1,
+    2
+   ],
+   [
+    3,
+    4,
+    1,
+    2,
+    0,
+    377,
+    10,
+    1,
+    43
+   ],
+   [
+    1,
+    5,
+    0,
+    1,
+    1,
+    6,
+    459,
+    1,
+    2
+   ],
+   [
+    1,
+    2,
+    2,
+    0,
+    3,
+    2,
+    2,
+    434,
+    1
+   ],
+   [
+    0,
+    3,
+    0,
+    4,
+    4,
+    28,
+    1,
+    1,
+    413
+   ]
+  ],
+  "confusion_axes": "rows: true class, columns: predicted class, both in abcdefghk order",
+  "class_counts": {
+   "a": 500,
+   "b": 505,
+   "c": 517,
+   "d": 496,
+   "e": 460,
+   "f": 500,
+   "g": 524,
+   "h": 494,
+   "k": 504
+  }
+ },
+ "descriptive_only": {
+  "validation_acc_all": 0.8746666666666667,
+  "validation_acc_nonjunk": 0.9593153063755891,
+  "test_minus_validation_acc_all": -0.0040000000000000036,
+  "test_minus_validation_acc_nonjunk": -0.005431212664121832
+ },
+ "predictions": "cedkhkbaegbdfecaeacaedfhhdkhkkbhceagagkechfehdhdgekbbadhgkfgdcadbbahfffcegaaaaffbkehhkehgghefabecadffdafakkbgahkdfakkekekeghhhhkeafkabeaeekcdakahffhgbgbehdbehekahkhkeahgbbkedhdafbhcaekkdbcfhbgkkfgkdakkfeaeedfhbgkaekhcbhdhfbebbeaccbdccekfgaedchbhgbhafdakaabffaccckghchcbabggggbbadcchchbfgehagababfcechadkecgkbhdhbghgfbfabddgaahdhfgaabfehekcgdbbekebaeekaeeacekafcdbdcaaaffghffckhfdeakaaacefegkhgkcbkdbgadbeagbcdbkagghhfagdhfdfahkfdcbhakcbaggafdkkkbhcfgkfedbfdbeadfefegkdgceefadkgebcekbdfeaafcahedaaedakccbbadcfedheaeadebhcdcgakkbccgdhdakhkbffgehccakkfdfgkhekaagdeaafkeebfbhaeagcegadgefhfcghehceebahfbckcgbgkfacdhbkccakdcgdbcbkcegbeekgkdkkahkfaekgcfddafebebcbkfahgcebfdghkgahachfcabafdhggdkfdcehgfkbgakehgfbfaeffgaddkgkeddhhcfkedecdccffdgadkaabbeadkebahafcheebkbaefkeehcafgcbbdkfhbcghfbkegdadhdeeckedkkebcchaggbabgadfhadcfgdfbekehahadchehabfkefedgfcehgacabeccghkafhgkehdbbdfkaffcbbkgaadfehddafhbfaahbhdbafgkbeecakdhaefedeakdeedkbcdhgaacgbfghchbdhhabddhdkkdebcckacfabchebgfbfbbacefcfdddbhahkakgabekkakakhddhkffcdddaagcgbdagaekedhkcadkbddcbfbgfgckkhdhdghbakedkcgcaeckcbkgcabkdfahkakdcaedkdghhggahabchaebfebgfffgedckkhfbkghbhchhcchccckheggackcdkkcagcadagkhhcbdgbdbfeccbadhkkgahhafkabkkabkgcekhdbdbgbgeackkbakeacaaggbaefaddhcfgdaafgbedfdegebhabbkkckhkfkfcbhaffadhkfcaagcefkckkkbehkhkcdfakfkhhkbhcgebkabhebfggkfehdhcafkfgcdgacgcaffegebbgdbddfgaabbechggaeffefgghekegggcfhkaackdbgagbhhaeeghbceegaehfhbcgcaegfkfaafgedggekakbgehkekafgbkbhgkehgkgdddbfddaakafehdkgbedhckhkekcfabcbkhhgdgghbgdggbckbcchfaeafbadhkcbcakekcdhcfhdkkfdbbheffcddbdhfhebeckcchdhgcdkddabgbgggcaefeghekegddaffkhchbgkkkegdccbahghekfebhhddkhcfcbecckhfggedgafhgdfhdbeakkgbfdbeeaacdaadeagdggakaafgeagehhddbkghbbafghbfgfegaefbkhhbgfeekfhcgbkbaakbacehckbckgdgbefecgbhggkhhdfafkckkkhhfhkgaecacabeafdcabeagchcbcdfcgebgkbebfdcadkekcckcgbehgdefhabdkhfkfabgacfkfdbekagkdahggfbghckckadhfeafaekeabfghkfackbaabcbchkgcchfkgekfcdbhehekkkaeakgkadagdhaekgdhcdgbacgeagbakddfbabebgekackagkkehahahbafkdaacgakbkdkbdafdkeebbhabcbahedegehebeceakfheeafeagkgdbhdaaddgkckcgceeadbefbgeckkakhffagahfkcbafgkfahbkkkgeefgfebafkaaccecdahhceaaagaggcdebfhacegffhfkhcaekbaaecagkdfbbkdbbkhhbghgdgbecfaagkkadahfkdcgfbkabkkhacebgeefggbfakaaabbgfckhfgdgbgekgcckhbbgcahfeddkbfcdfhdcabkabbbeeedabkkbgefhcacggcgeaekedkekaegfegaggakddeggckfgkkfgbdafddahkakaehkkbbkcechbhakkbeddcddhagabakgkcfkcfcebfeafghgccegfbhcgakadfhbkackfdfhkgdhgfegkfhagagfdahkffhkfahchggcakcffbbeaeedbdadafeaedbfhdacgcdghbfdfdgcadhhbhakhbkakcdfgfkgckdegbfkgabdhkdachaddcbgekckdfcbefabahkaghkehfebkbggadhfkecdagdckaacdbkdhebgakkehddefkadaaaakeecedcehhcckcbhcfcbdeedgadgfdbbaeadakbdkghdcefkfafcaakhfadgdfchdabkhbaaefdbfaahbbefbkeahcbcckcbgdefdahfkcdkcfkhdaghakeghkhehaaegdkkagdchahabbafbdgakhcckaeebckgcdafahcckfdhcaacchhaedfcdkakckgbdegehfkbakdgfefhekdkafeagebhheacbbbfkbkehcegchhakckgghcekdccbgbekdaakdfefehkbegdkbcefcahdhcabfdhdkdbfcehbkcfkcebffdkafadhefkhkacabbkdaaecakdhggeegackkabgcefbdfaaeeaeagfkkgekcaehbhbcghkkdddhfcegkhhdbabbgfdeggebhcabekcbafgdcaahkcekfdakbdahkbahhakdfcdbgkckfcbcafgbkaffkgddgghheacgkffcedaagbagcbhfcaeekkfeaahkddgdbhfabgdkkbkffgdddbckadcfhdagceakgcfdebegdbheffdggfcaghdegbadkkbffbefahaaekckfdddhafdadgeddcbfekahgaafefdkcbadabgeckdcgchhkgadfagahehegekeheefageehkedakcdahbfeedgckdhhgckhekgakeadhbfcafeahkafakbchkgegbfbafahagbgbkcfcahbkakdgbahagfcefefckheefbckegcfkeedeacggbeaheadgfbgcdbaaghdehbbkfcakkcecahdabeafbhgddefehdcakccekkgcbbhfhhdagkgagabbdgkdaadbabefcaeffaabffkdadhhafgcaaehebckfaeeedbdakdgfkghaahggcbceggkeefebcbkhgkfbfkkdcaaacehddkdchckafhdcefekkhbacfeahfcgeegkgabcaegkgdeaeccecbbfbceefckdbacgkhfeehhhkdkccdkeafhhhbkhkgkagaggefbffgheehecgcghdkbbaekagaabkhcgfegckkefgfbcfhebakdkhkkdbcbgcakcdhagadccabdacdabaaabadbkaegaededbkdhdakddhebccccgbebbkdaeffdhcbfcegefagcbdakekhhgfkcabakdkhbeaffhackbkkchdfdbdbadggdadacehbchcbkbdecebaaacagkfcekkcdgcfghgkcaaaeddeacfdcgahhgcdacecgkabkaageekcegfcbddfdaegfkecdggbbabbhaaakakcbcbcacgbcebbahheeaehgkadgkkkbadaehkheccffhbkbfghdcbbeafebhfkhgdffbckkbakfdfbeabkkckgfhgkeakacchdcdeakfdcgdkfhkekbfeekkaekgacecadbdecafhchkeggccaakcdehcedhggdhdkhabgffhhceackkfckbffaacdceaeckhekkhaddackehffdkkkcdkkbbbfbbfkgcagecbdcgeabeagdeackfebgdcbfffhkbheegkbbcdhgcaeehcdfecbecgefdheecgcackahakadcggackdgghedehfefaghbcgadedegbcabdehbhkabcefgabffhdhhdheagacffhfeehkfgadbfbfadbfgggeeehhbbgaaabfkhdegdggabgbgbgbeafhaadebkggadebeeececfgddaaahafdbfgakddbhdhhaabhkffacchefgbgbeaafedbfaefccaekachkcggdbbbaakggcdffbdkbkhkgkhchheahgahffeakhgefhfdaaehahkbafgbfhgcefkkkabbekhbegchcgckkeaghgdkhkgddfgdabfdkkgfcbkekbhdfgcdgfckbdkdgfbbbdecgghgeabhafhhdaaabkgggaecgkkkechggfcdeg",
+ "junk_flags": "000001001000000000000000000000000010001110000000001001100000000000000000000100000000001000000100001000000010000000000000000000000000100100000000000000000000000010001000000000000000000000000000000000010000001100000000000000000000000000000000000000000100000000000000100000000000000000000000000000000000000000000000000000000101000000100000000000001000010000000000100000110000000000000000100000000000000000000000000000000000001100000000000000000000000000000000000000001000001010000000001010000010000100100000110000101000000000000100000000001000000001000000001110000001000000001000001001000000000000000000000010000000000000000001010010000000000000000000100000000000000000000000100010000000001000000000000000000000100000001000000000000100100001000000000010000000000100010100000000001000000000000001000000000000000000000000000000011000000000010000000000000100000000010000000000010000000000000000000000000000100001000000100100000010000000100000000000000000000001100000000001000000010000000000000000000000011010000000001100000100110000000000000000000000000000000000000001000000000000000000001000000000000000000010000000000010100000000000000001000000000010100000000000000000000001000000000001001000001000000000000001000001000000000000000001001000000000100000000000000000000000000000000000000000000000000000000000000000001000000000000000000000000000010000000000000100000000000010000000000000000100000000000000001000000010000000000100000000000000100000010001001001000000100010000000000000000000000000010000000001011000000000000011100000000100000000000000010000000000000010000010000000000100000010000000000000000000001000001010000000001010000010010000000010000100001000000000000000000000011000000000010000000000000100000000000000000000000010000000000000000000110000000000000000000000000000010000101000000101000100000000000000000001000000000000000010101010100010010000000000000000010000010010000000000000000000000000000000100001100000000010000000100100000001000000000000000000000000100000001010001011001000100101000010000000000000001000000000000000000000010100000010100010000000001001000000000000000000000000010101000000000000000001000000101000000000000000000000000000011011000001010000000000000000000000000000000100101000001001000000000000100000100000000000000000000000000100000000000001000100010011000000000001000000000000000000000000000000001000010000001000000001000000010000000100000001000001001000100000000000000000000000000000000000000000000000000000011000110000000000010000001001000000000000000010000000000010000000000000000000000001001000000000000000000000000000000000000000010000010010010000000001000000000000000000000000000000000001000000000000001010000001000000000000000000000000000010000000010000000000000000010000010000000000000000000001000000000001100000100000000000101000001000000000000100000000000001000000000000000000100000100001000000000011100000010000000000000100000000000100000101000000000000000010000001000000100000000000000010000010000001100000000000000000000000000001000010000000000000000000010001000010000000001000000000000000000000000000010001000000000001000000000000000000010000000000011000000000000000000000000000000000000000010000000000000001000000000101100000001000000000000000000000001000000001000000001000100000000001000000000000100011000001000000010000000001000000000000010000000000000000000000010100000000000000000010000000000010001000000100000000010000000011000000100000001101000010000000000000000000000100000000100000000111000000000000000000000000000000000000000100000000000000000000000000000100000000001000000010010000000001000000000010000000000000010100000000000000000000000001000000000000000001000001000010000000000100000000000000000000000001000000000000000000001000000000001000000000000000000000010000011000100000000000001100000010010000100000100100010000000000000000000010010000000000010000010000001011000010000000000000010000000000000100000000000010000000000000000100000001000000100000001000000000100000000000000010000000000010010001000000010010110000011001000000000000100000000100000000001000000000001010000100001000000000000000000000000000000000001000000000000000000000000000010000000000000000001001010000001011000001011000000010001000000000001001001000000000010000001010000000100000000011000000010000001000000000000000000000000000000000100000010000000000000000000000000000000001000000000000100000000000000100000000000000000000010000011100000100010000000000000000001000100000000000000000000000000000000000000000010000000000000000000000010001100001000000000000000000000000"
+}

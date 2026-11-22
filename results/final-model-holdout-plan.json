@@ -1,8 +1,14 @@
 {
  "plan": "Pre-registered hold-out test of the frozen final model",
  "registered": "2026-11-21",
- "status": "approved",
+ "status": "scored",
  "approved": "2026-11-22",
+ "scored": {
+  "date": "2026-11-22",
+  "result_file": "results/final-model-holdout-result.json",
+  "plan_sha256_when_scored": "691288a44d10d42dd00dbb87334dc0bf754ea8d9de958e5e4bdd5dc29491f405",
+  "scored_at_commit": "565c12f"
+ },
  "status_lifecycle": [
   "registered, awaiting approval: written, not yet reviewed; the scorer refuses to run",
   "approved: set by the author after review, committed together with the scorer; the scorer may run once",
