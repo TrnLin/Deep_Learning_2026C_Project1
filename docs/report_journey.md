@@ -137,7 +137,7 @@ Lesson: at most a few tenths, seed-dependent, for ×3 cost. The f/k pair resiste
   and 23 validation images pass the junk detector but are single strokes (1s) with random labels, so the real
   validation ceiling is ≈ 90.3%, not 90.7%.
 
-### 5.6 Source-domain augmentation (`p1.augment` `src_*`, `ADR` still to write)
+### 5.6 Source-domain augmentation (`p1.augment` `src_*`, `ADR-source-domain-augmentation`)
 
 - Each epoch every training digit is turned ±12°, sheared ±0.2, resized ±8%, stretched ±8% in aspect and bent by a
   smooth random field (σ 4 px, up to 1 px RMS; Simard et al., 2003), redrawn at 3× resolution, and pushed through the
@@ -214,14 +214,17 @@ points vs 30); pretrained backbones are no more accurate at 100× the size.
 
 - The augmentation setting was picked on the validation part from six pilots; cross-validation (87.02% pooled,
   smaller training sets) is the cautious figure. The hold-out test is the final check, once.
-- Cell 1 must rebuild the junk detector and the digits: ~1.3 min of retrieval on a GPU, ~85 min on a CPU.
+- Cell 1 must rebuild the junk detector and the digits. With the final model's retrieval settings (8 starts,
+  800 + 100 iterations) that is ~5.2 min on one GPU and ~7.4 h on a 64-thread CPU, and Cell 1 takes ~10 min on a GPU
+  and ~9 h on that CPU in all. Cheaper settings (4 starts, 400 iterations) would take ~1.3 min / ~85 min, but they
+  were kept out of Cell 1 so it retrains the frozen model.
 - Not tried: removing the hidden 1s from training; keeping a share of original spectra (`src_keep`); training on
   train + validation.
 - No external data: the digits resemble a public handwritten-digit set, but the rules forbid external datasets.
 
 ## 10. Still to do
 
-1. Notebook section and an ADR for source-domain augmentation.
+1. Notebook section for source-domain augmentation (the ADR is `ADR-source-domain-augmentation`).
 2. Reduced notebook Cell 1 (all code inline) and Cell 2 (load the exported `.keras`); both paths from a fresh kernel.
 3. Export the final model to `exports/` with its manifest entry.
 4. Score the hold-out test once; write the report.

@@ -48,7 +48,7 @@ The 2026-11-16 Status entry has the tier-1 summary.
 | ⬜ | C9 | CoordConv (radius/angle channels) | needs one registered custom layer, copied into Cell 1 and Cell 2 |
 | ⬜ | D1 | distillation from the best big model into the best small CNN | in scope? |
 | ⬜ | E1 | 3-seed ensemble | accuracy upper bound only; efficiency cost rules it out for submission |
-| ⬜ | A1 | source-domain augmentation: rebuild each training digit by phase retrieval (`p1.phase`), transform and redraw it, take its spectrum again (`p1.augment`, the `src_*` settings) | runs logged 2026-11-20 (Status); notebook section and ADR to write once reviewed; Cell 1 would need the retrieval (1.3 min on a GPU, about 85 min on the CPU) |
+| ⬜ | A1 | source-domain augmentation: rebuild each training digit by phase retrieval (`p1.phase`), transform and redraw it, take its spectrum again (`p1.augment`, the `src_*` settings) | runs logged 2026-11-20 (Status); `ADR-source-domain-augmentation`; notebook section to write; Cell 1 runs the retrieval with the final settings (8 starts, 800 + 100 iterations): 5.2 min on one GPU, about 7.4 h on a 64-thread CPU |
 
 ## Training-setting ablations on `cnn_base` (EDA §10.2)
 
@@ -233,6 +233,8 @@ head for 20 epochs, then every layer except BatchNorm for 80 more (`ExperimentCo
       ahead for thicker or thinner strokes and brighter or fainter ink; with heavy pixel noise on the digit (σ 0.05)
       rotation is ahead (94.2% against 93.5%).
   - Cost of the retrieval for Cell 1: 4 starts and 400 iterations give the same quality (99.85% within 0.02) in
-    1.3 min on the GPU; the same settings on the CPU take about 85 min for the 18,785 training images.
+    1.3 min on the GPU; the same settings on the CPU take about 85 min for the 18,785 training images. Cell 1 keeps
+    the final model's settings (8 starts, 800 + 100 iterations) so it retrains the frozen model: 5.2 min on one GPU,
+    about 7.4 h on a 64-thread CPU, for all 21,000 training images.
 - Next: a notebook section and an ADR for source-domain augmentation, then Cell 1; rotation range and the remaining
   training-setting ablations.
