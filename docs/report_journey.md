@@ -107,7 +107,7 @@ width 8 −1.09 points for a quarter of the parameters.
 - Augmentation (`ADR-small-centred-rotation-augmentation`): rotation ±10° about the DC term (cubic, periodic):
   **86.51%, +0.88 [+0.02, +1.75]**; mixup +0.33 (nothing on top of rotation); gamma + noise no gain.
 
-### 5.4 Ensembles and specialists (`results/*validation.json`)
+### 5.4 Ensembles and specialists (`05_sources_and_final_model.ipynb` §1)
 
 | System | Correct of 4,500 | Val all |
 |---|---|---|
@@ -120,7 +120,7 @@ width 8 −1.09 points for a quarter of the parameters.
 
 Lesson: at most a few tenths, seed-dependent, for ×3 cost. The f/k pair resisted every targeted fix (§6 explains why).
 
-### 5.5 The key finding: the images are spectra of handwritten digits (2026-11-20)
+### 5.5 The key finding: the images are spectra of handwritten digits (2026-11-20, notebook 05 §2)
 
 - Phase retrieval: Fienup's hybrid input-output algorithm (1982) with a 22×22 support box and non-negativity, 8
   random starts, 800 HIO + 100 error-reduction iterations, the log range (removed by min-max) searched per image.
@@ -137,7 +137,7 @@ Lesson: at most a few tenths, seed-dependent, for ×3 cost. The f/k pair resiste
   and 23 validation images pass the junk detector but are single strokes (1s) with random labels, so the real
   validation ceiling is ≈ 90.3%, not 90.7%.
 
-### 5.6 Source-domain augmentation (`p1.augment` `src_*`, `ADR-source-domain-augmentation`)
+### 5.6 Source-domain augmentation (notebook 05 §3, `ADR-source-domain-augmentation`)
 
 - Each epoch every training digit is turned ±12°, sheared ±0.2, resized ±8%, stretched ±8% in aspect and bent by a
   smooth random field (σ 4 px, up to 1 px RMS; Simard et al., 2003), redrawn at 3× resolution, and pushed through the
@@ -164,7 +164,7 @@ Lesson: at most a few tenths, seed-dependent, for ×3 cost. The f/k pair resiste
   ~290 ms CPU; width 8 85.20% (seed 19); width 48 87.40% (seed 19, ×2.2 parameters). 200 epochs: one seed only, not
   adopted.
 
-### 5.7 Hybrids on the new base (all validation, `results/source-hybrid-validation.json`)
+### 5.7 Hybrids on the new base (all validation, notebook 05 §4)
 
 | System | Correct | Val all |
 |---|---|---|
@@ -178,7 +178,7 @@ The specialist no longer helps (the remaining 6/9 cases are an information limit
 trained on exact spectra, and distillation stayed within seed noise. The ensemble's +0.26 over one model costs ×3
 parameters and about ×2 CPU time.
 
-## 6. Final model (candidate)
+## 6. Final model (notebook 05 §6)
 
 `cnn_base` width 32: Conv-BN-ReLU stages 32-32 / 64-64 / 128 with max pooling, Flatten head, dropout 0.3, Dense 9
 softmax. 157,609 trainable parameters, 29 M MACs, ~0.6 s CPU and ~45 ms GPU for 4,500 images. Training: junk-cleaned
@@ -189,7 +189,7 @@ Run `20261120-172448_cnn_base_7abc102c`.
 Why not the alternatives: the ensemble +0.26 for ×3 cost; width 16 −0.60 for ×0.28 parameters (accuracy weighs 50
 points vs 30); pretrained backbones are no more accurate at 100× the size.
 
-## 7. Robustness: what if the private set differs? (`results/shift-robustness-validation.json`)
+## 7. Robustness: what if the private set differs? (notebook 05 §5)
 
 - Prediction never uses phase retrieval; `predict_fn` classifies the given image. A wrong theory could only make the
   augmentation useless, and the gain is measured on real, untouched images.
@@ -224,10 +224,11 @@ points vs 30); pretrained backbones are no more accurate at 100× the size.
 
 ## 10. Still to do
 
-1. Notebook section for source-domain augmentation (the ADR is `ADR-source-domain-augmentation`).
-2. Reduced notebook Cell 1 (all code inline) and Cell 2 (load the exported `.keras`); both paths from a fresh kernel.
-3. Export the final model to `exports/` with its manifest entry.
-4. Score the hold-out test once; write the report.
+Done: notebook 05 (ensembles, phase retrieval, source-domain augmentation, hybrids, robustness, final model);
+`ADR-source-domain-augmentation`; the reduced notebook, both paths run from a fresh kernel; the export
+(`exports/final_model.json`); the one hold-out score (3,918 / 4,500 = 87.07%).
+
+1. Write the report: one notebook, at most 30 A4 pages as a PDF, built from notebooks 01–05 and these notes.
 
 ## 11. Sources to cite (check each before the reference list)
 
