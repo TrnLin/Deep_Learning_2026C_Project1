@@ -46,9 +46,9 @@ The 2026-11-16 Status entry has the tier-1 summary.
 | Tested | # | What | Open point |
 |---|---|---|---|
 | ⬜ | C9 | CoordConv (radius/angle channels) | needs one registered custom layer, copied into Cell 1 and Cell 2 |
-| ⬜ | D1 | distillation from the best big model into the best small CNN | in scope? |
-| ⬜ | E1 | 3-seed ensemble | accuracy upper bound only; efficiency cost rules it out for submission |
-| ⬜ | A1 | source-domain augmentation: rebuild each training digit by phase retrieval (`p1.phase`), transform and redraw it, take its spectrum again (`p1.augment`, the `src_*` settings) | runs logged 2026-11-20 (Status); `ADR-source-domain-augmentation`; notebook section to write; Cell 1 runs the retrieval with the final settings (8 starts, 800 + 100 iterations): 5.2 min on one GPU, about 7.4 h on a 64-thread CPU |
+| ✅ 05 §4 | D1 | distillation from the best big model into the best small CNN | in scope? |
+| ✅ 05 §1, §4 | E1 | 3-seed ensemble | accuracy upper bound only; efficiency cost rules it out for submission |
+| ✅ 05 §2–3 | A1 | source-domain augmentation: rebuild each training digit by phase retrieval (`p1.phase`), transform and redraw it, take its spectrum again (`p1.augment`, the `src_*` settings) | runs logged 2026-11-20 (Status); `ADR-source-domain-augmentation`; `05_sources_and_final_model.ipynb` §2–3; Cell 1 runs the retrieval with the final settings (8 starts, 800 + 100 iterations): 5.2 min on one GPU, about 7.4 h on a 64-thread CPU |
 
 ## Training-setting ablations on `cnn_base` (EDA §10.2)
 
