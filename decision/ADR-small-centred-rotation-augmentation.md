@@ -1,5 +1,5 @@
 ---
-status: Accepted
+status: Superseded by ADR-source-domain-augmentation # changing the rebuilt digit gives exact spectra and beat spectrum rotation on 3 seeds and 3-fold CV; the rejections here carry over
 date: 2026-11-19
 areas: [data, training]
 ---

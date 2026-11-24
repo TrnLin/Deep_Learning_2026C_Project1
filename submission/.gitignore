@@ -1,0 +1,4 @@
+# Data, model copies and executed notebooks stay out of git (scripts/check_reduced_notebook.py stages them).
+*.npz
+*.keras
+executed/

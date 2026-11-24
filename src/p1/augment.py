@@ -1,5 +1,6 @@
-"""On-the-fly training augmentation for centred Fourier-magnitude spectra. The protocol default is none; small
-rotations ({"rotate": 10}) are the one adopted setting (ADR-small-centred-rotation-augmentation), the others are
+"""On-the-fly training augmentation for centred Fourier-magnitude spectra. The protocol default is none; the
+source-domain transforms (the "src_*" settings) are the adopted setting (ADR-source-domain-augmentation), which
+replaced small spectrum rotations ({"rotate": 10}, ADR-small-centred-rotation-augmentation); the others are
 ablations that did not help.
 
 Every image is the centred, log-scaled magnitude spectrum of a real image, min-max scaled to [0, 1], with the
