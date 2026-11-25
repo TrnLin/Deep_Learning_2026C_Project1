@@ -1,0 +1,291 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Project 1 HTML Hub</title>
+<style>
+  :root {
+    --bg: #f7f7f5; --card: #ffffff; --fg: #1d1d1b; --muted: #6b6b66;
+    --border: #e2e2dc; --accent: #2f6fdd; --chip: #eef1f6; --chip-on: #2f6fdd; --chip-on-fg: #fff;
+    --code: #f0f0ec;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #141413; --card: #1e1e1c; --fg: #ecece8; --muted: #a0a09a;
+      --border: #33332f; --accent: #6ea0ff; --chip: #2a2c31; --chip-on: #6ea0ff; --chip-on-fg: #111;
+      --code: #26262a;
+    }
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--bg); color: var(--fg);
+    font: 15px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif;
+  }
+  main { max-width: 920px; margin: 0 auto; padding: 32px 16px 64px; }
+  h1 { font-size: 26px; margin: 0 0 4px; }
+  .sub { color: var(--muted); margin: 0 0 24px; }
+  .bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 20px; }
+  input[type=search] {
+    flex: 1 1 240px; padding: 9px 12px; border-radius: 8px; font: inherit;
+    border: 1px solid var(--border); background: var(--card); color: var(--fg);
+  }
+  .chip {
+    border: 0; border-radius: 999px; padding: 5px 12px; font: inherit; font-size: 13px;
+    background: var(--chip); color: var(--fg); cursor: pointer;
+  }
+  .chip.on { background: var(--chip-on); color: var(--chip-on-fg); }
+  .grid { display: grid; gap: 14px; }
+  .card { background: var(--card); border: 1px solid var(--border);
+    border-radius: 10px; padding: 16px 18px; color: inherit; text-decoration: none;
+  }
+  .card:hover { border-color: var(--accent); }
+  .card h2 { font-size: 17px; margin: 0 0 4px; }
+  .card h2 a { color: var(--accent); text-decoration: none; }
+  .card h2 a::after { content: " →"; }
+  .card h2 a:hover { text-decoration: underline; }
+  .meta { font-size: 13px; color: var(--muted); margin-bottom: 8px; }
+  .meta .tag { background: var(--chip); border-radius: 4px; padding: 1px 6px; margin-left: 4px; }
+  .card p { margin: 0; }
+  details { margin-top: 10px; font-size: 13px; color: var(--muted); }
+  code { background: var(--code); padding: 2px 5px; border-radius: 4px; font-size: 12px; word-break: break-all; }
+  .empty { color: var(--muted); padding: 24px 0; }
+  footer { margin-top: 32px; font-size: 13px; color: var(--muted); }
+</style>
+</head>
+<body>
+<main>
+  <h1>Project 1 HTML Hub</h1>
+  <p class="sub">Personal, git-ignored pages for Deep Learning Project 1. Newest first.</p>
+
+  <div class="bar">
+    <input type="search" id="q" placeholder="Search titles, summaries, tags…" aria-label="Search pages">
+  </div>
+  <div class="bar" id="tags"></div>
+  <div class="grid" id="list"></div>
+
+  <footer>
+    Pages live in <code>personal/pages/&lt;slug&gt;/</code> and are listed in the PAGE LIST block inside <code>personal/index.html</code>.
+    This folder is excluded through <code>.git/info/exclude</code>, so nothing here is committed.
+  </footer>
+</main>
+
+<script>
+// ===== PAGE LIST: edit this block to add a page =====
+// Kept inline (not a separate file) so the hub works in any viewer, including
+// sandboxed previews and file:// where loading sibling files can be blocked.
+// To add a page: put it in pages/<slug>/ and add an entry below, newest first.
+//   path        relative to this folder
+//   date        YYYY-MM-DD it was created or last rebuilt
+//   tags        free-form, used by the filter chips
+//   rebuild     optional: how to regenerate it
+window.HUB_PAGES = [
+  {
+    title: "Hold-out score of the final model (the one pre-registered test score)",
+    path: "pages/holdout-score/holdout_score.html",
+    date: "2026-11-22",
+    tags: ["results", "evaluation", "holdout", "final model", "interactive"],
+    summary:
+      "The single hold-out score of the frozen final model (cnn_base width 32, source-domain augmentation, seed 19; run 20261120-172448_cnn_base_7abc102c), scored once on CPU under results/final-model-holdout-plan.json at commit 565c12f. 3,918 / 4,500 = 87.07% [86.05, 88.02] (validation 87.47%); non-junk 95.39% (validation 95.93%); junk 11.2% (chance); ceiling 91.21%. Charts: accuracy with 95% Wilson interval against validation and the ceiling; per-class recall on all and non-junk images (f 85.5%, k 91.0%); 9x9 confusion matrix with a non-junk / all toggle (f<->k is 71 of 187 non-junk errors); provenance (hashes, checks, device). Report-only: the model does not change.",
+    rebuild:
+      "cd pages/holdout-score && python3 build.py   (reads results/final-model-holdout-result.json and the plan; template in src/)",
+  },
+  {
+    title: "Explainer: source-domain augmentation (what it is, what we did, why), with live demos",
+    path: "pages/source-augmentation-explained/source_augmentation_explained.html",
+    date: "2026-11-21",
+    tags: ["explainer", "augmentation", "phase retrieval", "interactive", "q&a", "book"],
+    summary:
+      "The augmentation of the final run (rotate 12, shear 0.2, scale 0.08, aspect 0.08, elastic 1; run 20261120-172448_cnn_base_7abc102c). The page carries JavaScript ports of p1.augment.redraw and p1.phase (they match TensorFlow to 1e-5) and two trained networks (no augmentation, source-domain), so everything is computed live on 36 validation digits. Sections: the idea as an epoch-by-epoch loop; why the digit and not the spectrum (sliders for move, turn, size, slant, bend with the Fourier rule for each); phase retrieval running live (HIO from random noise, control experiment, log range); the five changes with previews, twelve random epochs, and the redraw detail; where it sits in training and the training curves; results (3 seeds 85.63 / 86.51 / 87.30, 3-fold CV, per-class recall, recipe pilots, robustness to stronger handwriting changes with a live two-network test); limits (6/9 demo, junk, noise); 27 likely teacher questions; map to Deep Learning with Python chapters.",
+    rebuild:
+      "cd pages/source-augmentation-explained && ../../../.venv/bin/python3 build.py && node src/test_aug.js   (sources in src/, run data in src_data/)",
+  },
+  {
+    title: "Explainer: one conv block step by step (Conv 3x3 -> BatchNorm -> ReLU, live demos, Q&A prep)",
+    path: "pages/conv-block-explained/conv_block_explained.html",
+    date: "2026-11-21",
+    tags: ["explainer", "modelling", "cnn", "interactive", "q&a", "book"],
+    summary:
+      "The first block of cnn_base width 32 (run 20261120-172448_cnn_base_7abc102c) taken apart with its real weights, computed in the browser (matches Keras to 1e-7). At a glance: input -> conv -> batch norm -> ReLU for any of 9 images and 32 filters, one pixel traced through all steps. Convolution: one output value by hand with the padding border, a kernel you can edit by dragging (edge, blur, sharpen, learned), padding and stride on a 7x7 example, filters over many input maps with parameter and multiply-add counts for all five conv layers (288 weights vs 33.6 million for a Dense layer), conv 2 as 32 per-map contributions. Batch norm: all 32 filters before and after, the four steps animated with gamma and beta sliders, batch statistics against the stored ones, the merge into the kernel (y = a x + b). ReLU: the function with the filter's values, share of active values per filter (no dead filter), why a non-linearity is needed, ReLU vs sigmoid vs tanh slopes. Block totals (352 trained, 64 not trained, 294,912 multiply-adds) and 19 likely teacher questions.",
+    rebuild:
+      "cd pages/conv-block-explained && python3 build.py && node src/test.js   (reads ../cnn-w32-explained/src_data/page_data.json; sources in src/)",
+  },
+  {
+    title: "Explainer: our CNN layer by layer, with a live demo (width 32 + source-domain augmentation, Q&A prep)",
+    path: "pages/cnn-w32-explained/cnn_w32_explained.html",
+    date: "2026-11-20",
+    tags: ["explainer", "modelling", "cnn", "interactive", "q&a", "book"],
+    summary:
+      "cnn_base at width 32, label smoothing 0.05, source-domain augmentation, 100 epochs, seed 19 (run 20261120-172448_cnn_base_7abc102c, 87.47% validation, 95.93% non-junk). The trained weights are inside the page and a JavaScript copy of the network runs in the browser (same top class as Keras on 60 of 60 sample images, probabilities within 0.00001). Sections: task and pipeline; architecture diagram (click a Conv stage to open its blocks and trace one output value back to the image: receptive field 1 -> 3x3 -> 5x5) and every layer with its parameter and MAC arithmetic (157,609 trainable); live demo that shows every layer's feature maps for a validation image or a digit you draw, with receptive fields and the class evidence per grid cell; convolution, batch norm, ReLU and max pooling by hand with real numbers; dropout and label smoothing; training recipe and curves; results (ingredient chain 84.55 -> 87.30, width 8-48, confusion matrix, f/k = 6/9); 31 likely teacher questions with a one-sentence answer and the detail; map to Deep Learning with Python chapters.",
+    rebuild:
+      "cd pages/cnn-w32-explained && ../../../.venv/bin/python3 build.py && node src/test_engine.js   (sources in src/, run data in src_data/)",
+  },
+  {
+    title: "Findings: the images are spectra of handwritten digits",
+    path: "pages/digit-spectra-findings/digit_spectra_findings.html",
+    date: "2026-11-20",
+    tags: ["findings", "data", "augmentation", "results", "validation", "interactive"],
+    summary:
+      "Each image is minmax(log1p(|fftshift(fft2(digit))|)) of a 32x32 handwritten digit (a=0 ... k=9, junk bars = 1), shown by Fienup phase retrieval (round-trip median 0.0026 vs 0.13 same-class). Pipeline diagrams, a retrieval player, class gallery, the 6/9 twin (f vs k), hidden 1s (ceiling ~90.3%), source-domain augmentation (87.30% vs 86.51% rotation vs 85.63% none, 3 seeds), then two answers: how we know it is correct (round trip, fake-spectrum controls, consistency checks, end-to-end test, 3-fold cross-validation: +0.76 points over rotation, every fold up) and what happens if the private set differs (junk share, handwriting shift, pipeline change). A short view with only the answers, gallery and results is next to it: digit_spectra_answers.html.",
+    rebuild:
+      "cd personal/pages/digit-spectra-findings/src && ../../../../.venv/bin/python3 compute.py && ../../../../.venv/bin/python3 build_html.py",
+  },
+  {
+    title: "Explainer: kernel size 3x3 vs 5x5 in cnn_base",
+    path: "pages/kernel-size-explained/kernel_size_explained.html",
+    date: "2026-11-20",
+    tags: ["explainer", "modelling", "cnn", "interactive"],
+    summary:
+      "What changes when cnn_base goes from 3x3 to 5x5 kernels: an interactive receptive-field explorer per layer (24 px vs 44 px at the last conv), two stacked 3x3 vs one 5x5 (18 vs 25 weights), cost (conv weights 34,704 -> 96,400, trainable 44,249 -> 105,945, MACs 7.2 M -> 20.1 M), zero padding on the 8x8 map (16% vs 28% of taps), and what the comparison run can and cannot show.",
+    rebuild: "hand-written, no build step",
+  },
+  {
+    title: "Explainer: every model so far, tiers 1-2 and refinements (layer by layer)",
+    path: "pages/models-explained/models_explained.html",
+    date: "2026-11-19",
+    tags: ["explainer", "modelling", "models", "cnn", "pretrained", "results", "interactive"],
+    summary:
+      "All 177 runs under the 100-epoch protocol, for a learner: a leaderboard (provisional leader cnn_center + label smoothing 85.68%, a tie with width 32 + LS 85.63% and rings 85.62%; ResNet50 at 224 86.27% on one seed), an index of 38 configurations, the classical references, cnn_base (C1) layer by layer, an architecture explorer (widths 8-40), the three tier-1 knobs and the 2x2x2 factorial (GAP +0.21 [-0.01, +0.43], half -0.75, width 8 -1.09), the MLP, the tier-2 families (separable -1.35, dilated 0.00, ResNet-20 -0.64, mini-Xception) with parameter breakdowns, ImageNet backbones frozen vs fine-tuned (with curves) and ResNet50 at 224, the refinements (label smoothing +0.33 [+0.09, +0.56] on own CNNs, width 40, F1 central branch, F2 ring profile, SupCon, gamma augmentation), accuracy vs parameters and CPU time by family, the f<->k errors for every model, the protocol history (early stopping, 60 vs 100 epochs), measures, glossary and takeaways. Numbers from src/p1, results/runs.jsonl, run histories in every worktree and side_results/.",
+    rebuild:
+      "cd pages/models-explained && ../../../.venv/bin/python3 build.py",
+  },
+  {
+    title: "Explainer: Adam, step by step (the optimiser we train with)",
+    path: "pages/adam-explained/adam_explained.html",
+    date: "2026-11-16",
+    tags: ["explainer", "modelling", "optimiser", "interactive"],
+    summary:
+      "SGD, SGD + momentum, RMSProp and Adam racing down the same narrow valley (one flat weight, one 80x steeper) with the same gradients: sliders for steps, gradient noise and both learning rates, then inside Adam for each weight (gradient vs its average m-hat, Adam's step vs SGD's on a log scale, and a per-step table of g, m-hat, sqrt(v-hat) and the m-hat/sqrt(v-hat) confidence score). Ends with takeaways tied to our AdamW + ReduceLROnPlateau setup.",
+    rebuild: "hand-written, no build step",
+  },
+  {
+    title: "Experiment runs: every model run, side by side",
+    path: "pages/experiments/experiments.html",
+    date: "2026-11-20",
+    tags: ["experiments", "modelling", "results", "interactive"],
+    summary:
+      "Every run logged by p1.runner (results/runs.jsonl in main and all worktrees), except the superseded 60-epoch cosine runs: headline tiles, accuracy vs trainable params / MACs / CPU / GPU time with the SVM baseline re-run on this split and the 90.7% ceiling, configurations across seeds (mean ± sd), runs coloured by family (plain / separable / dilated / residual CNN, pretrained, MLP, classical), a sortable and filterable run table, overlaid validation curves for up to 3 runs, and a per-run view with loss / accuracy / learning-rate curves, per-class recall, a clickable non-junk confusion matrix and the misclassified images.",
+    rebuild:
+      "cd pages/experiments/src && ../../../../.venv/bin/python3 compute.py && ../../../../.venv/bin/python3 build_html.py",
+  },
+  {
+    title: "Explainer: RBF similarity, three ways (SVM step 3)",
+    path: "pages/eda-svm-kernel/eda_svm_kernel.html",
+    date: "2026-11-16",
+    tags: ["explainer", "eda", "baselines", "svm", "kernel", "interactive"],
+    summary:
+      "Step 3 of PCA-100 + RBF-SVM from three angles: (1) support vectors as lamps in a 2-D playground with a real small SVM, a movable probe, light totals and gamma 0.1/1/10; (2) one real validation image against all 16,957 support vectors with a gamma slider, showing similarities squeezed into 0.02-0.37 and that unweighted similarity picks the right class for only 3 of 9 images (SVM: 7 of 9); (3) a dimension slider showing distances bunching up (nearest 0.79x the median at 100-D).",
+    rebuild:
+      "cd pages/eda-svm-kernel/src && ../../../../.venv/bin/python3 compute.py && ../../../../.venv/bin/python3 build_html.py",
+  },
+  {
+    title: "Explainer: inside PCA-100 + RBF-SVM (best §9 baseline)",
+    path: "pages/eda-svm-explained/eda_svm_explained.html",
+    date: "2026-11-16",
+    tags: ["explainer", "eda", "baselines", "svm", "pca", "interactive"],
+    summary:
+      "Step-by-step look inside the best classical baseline, refitted with the notebook's exact settings (reproduces 79.2% / 86.7%): eigen-images and a live PCA reconstruction slider, why scaling matters, the RBF similarity bump against real distances (curse of dimensionality), support vectors (16,957 = 79% of training images; 100% training accuracy), a 2-D cartoon of gamma and C, one prediction traced through its 36 one-vs-one duels, and where the 1.9M stored values go.",
+    rebuild:
+      "cd pages/eda-svm-explained/src && ../../../../.venv/bin/python3 compute.py && ../../../../.venv/bin/python3 build_html.py",
+  },
+  {
+    title: "Explainer: the baseline ladder, model by model (EDA §9)",
+    path: "pages/eda-s9-baselines/eda_s9_baselines.html",
+    date: "2026-11-16",
+    tags: ["explainer", "eda", "baselines", "models", "interactive"],
+    summary:
+      "Visual walk through Section 9 of notebooks/01_eda.ipynb (SEED 19, same numbers): why baselines, the shared protocol, one image described four ways (all pixels, half-plane, hand features, PCA reconstructions), then each of the 8 models (input, what it is, how it decides, why we tried it, result) with learned logistic weight maps, a k-NN neighbour vote, SVM and tree sketches; scoreboard, accuracy vs size and speed, junk-cleaning gains, PCA sweep, per-class recall and confusions, and what it means for the CNN (beat 79.2%).",
+    rebuild:
+      "cd pages/eda-s9-baselines/src && ../../../../.venv/bin/python3 compute.py && ../../../../.venv/bin/python3 build_html.py",
+  },
+  {
+    title: "Explainer: duplicates and leakage (EDA §8)",
+    path: "pages/eda-s8-duplicates/eda_s8_duplicates.html",
+    date: "2026-11-15",
+    tags: ["explainer", "eda", "duplicates", "leakage", "interactive"],
+    summary:
+      "Visual walk through Section 8 of notebooks/01_eda.ipynb (SEED 19, same numbers): why a duplicate split across train/validation inflates accuracy, the 5 exact-copy checks (all 0, incl. mirrored/rotated), what an RMS distance looks like, nearest-neighbour distance histogram with a near-copy threshold slider (0 images below 0.03; closest pair 0.048, both junk), the 12 closest pairs, a random-pair browser, label agreement by distance decile (91% → 62%, smooth) with the class mix of the closest group, and the leakage checklist.",
+    rebuild:
+      "cd pages/eda-s8-duplicates/src && ../../../../.venv/bin/python3 compute.py && ../../../../.venv/bin/python3 build_html.py",
+  },
+  {
+    title: "Explainer: class confusion and suspect labels (EDA §7)",
+    path: "pages/eda-s7-confusion/eda_s7_confusion.html",
+    date: "2026-11-15",
+    tags: ["explainer", "eda", "confusion", "interactive"],
+    summary:
+      "Visual walk through Section 7 of notebooks/01_eda.ipynb (SEED 19, same numbers), non-junk images only: neighbour-label heatmap with orientation groups (or SVM / 15-NN confusion), most confused pairs within vs across groups, t-SNE with junk and class toggles, the purity ladder with a noise slider (random label noise < 0.5%), all 170 suspects next to typical d/g and f/k, and what it means for modelling.",
+    rebuild:
+      "cd pages/eda-s7-confusion/src && ../../../../.venv/bin/python3 compute.py && ../../../../.venv/bin/python3 build_html.py",
+  },
+  {
+    title: "Explainer: how the junk detector works (EDA §6)",
+    path: "pages/junk-detector-explained/junk_detector_explained.html",
+    date: "2026-11-15",
+    tags: ["explainer", "eda", "junk", "interactive"],
+    summary:
+      "Visual walk through Section 6 of notebooks/01_eda.ipynb (SEED 19, same numbers): label evenness, a clickable explorer of the 30 clusters with label mixes and images, stability, out-of-fold scoring, junk-score histogram with a threshold slider and images either side, random-label tests, orientation/brightness, cleaning gain per fold, and the 90.7% ceiling.",
+    rebuild:
+      "cd pages/junk-detector-explained/src && ../../../../.venv/bin/python compute.py && ../../../../.venv/bin/python build_html.py",
+  },
+  {
+    title: "Interactive: from picture to spectrum",
+    path: "pages/fourier-demo/fourier_demo.html",
+    date: "2026-11-14",
+    tags: ["explainer", "fourier", "interactive"],
+    summary:
+      "Draw or pick a 32×32 picture and watch it become a dataset-style image: 2-D FFT → magnitude (phase thrown away) → log → fftshift → min–max. Hover the spectrum to see each pixel's stripe pattern; move, rotate and grow animations; going back from magnitude-only vs phase-only; real class examples to compare.",
+    rebuild:
+      "cd pages/fourier-demo/src && ../../../../.venv/bin/python build.py",
+  },
+  {
+    title: "Visual EDA: student_dataset.npz",
+    path: "pages/eda-overview/eda_overview.html",
+    date: "2026-11-13",
+    tags: ["eda", "data"],
+    summary:
+      "12-section visual overview of the 30k × 32×32 dataset: how the images were made (log Fourier magnitude), class gallery, intensity, radial and orientation structure, junk single-line detector (~9–11%), t-SNE and neighbour labels, near-duplicates, quick baselines (53–70%), and a findings → decisions table.",
+    rebuild:
+      "cd pages/eda-overview/src && ../../../../.venv/bin/python compute.py && ../../../../.venv/bin/python build_html.py",
+  },
+];
+// ===== END PAGE LIST =====
+</script>
+<script>
+  const pages = (window.HUB_PAGES || []).slice().sort((a, b) => b.date.localeCompare(a.date));
+  const allTags = [...new Set(pages.flatMap(p => p.tags || []))].sort();
+  let activeTag = null;
+
+  const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+
+  function renderTags() {
+    const el = document.getElementById("tags");
+    el.innerHTML = ["all", ...allTags].map(t => {
+      const on = (t === "all" && !activeTag) || t === activeTag;
+      return `<button class="chip${on ? " on" : ""}" data-tag="${esc(t)}">${esc(t)}</button>`;
+    }).join("");
+    el.querySelectorAll("button").forEach(b => b.onclick = () => {
+      activeTag = b.dataset.tag === "all" ? null : b.dataset.tag;
+      renderTags(); renderList();
+    });
+  }
+
+  function renderList() {
+    const q = document.getElementById("q").value.trim().toLowerCase();
+    const shown = pages.filter(p =>
+      (!activeTag || (p.tags || []).includes(activeTag)) &&
+      (!q || [p.title, p.summary, ...(p.tags || [])].join(" ").toLowerCase().includes(q)));
+    document.getElementById("list").innerHTML = shown.length ? shown.map(p => `
+      <div class="card">
+        <h2><a href="${esc(p.path)}">${esc(p.title)}</a></h2>
+        <div class="meta">${esc(p.date)}${(p.tags || []).map(t => `<span class="tag">${esc(t)}</span>`).join("")}</div>
+        <p>${esc(p.summary || "")}</p>
+        ${p.rebuild ? `<details><summary>Rebuild</summary><code>${esc(p.rebuild)}</code></details>` : ""}
+      </div>`).join("") : `<div class="empty">No pages match.</div>`;
+  }
+
+  document.getElementById("q").addEventListener("input", renderList);
+  renderTags(); renderList();
+</script>
+</body>
+</html>

@@ -1,0 +1,283 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>cnn_base width 32, explained</title>
+<style>
+/*__STYLE__*/
+</style>
+</head>
+<body>
+<main>
+
+<h1>Our CNN, layer by layer</h1>
+<p class="lede"><code>cnn_base</code> at width 32, trained with source-domain augmentation and label smoothing 0.05 for 100 epochs (seed 19).
+The trained weights are inside this page, so every picture below is computed by the real network in your browser.</p>
+
+<div class="tiles">
+  <div class="tile"><div class="v" id="t-params">157,609</div><div class="l">trainable parameters<br>(plus 640 BatchNorm statistics)</div></div>
+  <div class="tile"><div class="v">23</div><div class="l">Keras layers: 5 conv blocks,<br>3 poolings, 1 dense</div></div>
+  <div class="tile"><div class="v" id="t-acc">87.47%</div><div class="l">validation accuracy<br><span id="t-accnj">95.93%</span> without the junk images</div></div>
+  <div class="tile"><div class="v">28.6 M</div><div class="l">multiply-adds per image<br><span id="t-ms">–</span> ms here in JavaScript</div></div>
+</div>
+
+<nav class="toc" aria-label="Sections">
+  <a href="#s-task">1 Task</a><a href="#s-arch">2 Architecture</a><a href="#s-live">3 Live demo</a><a href="#s-ops">4 Operations by hand</a>
+  <a href="#s-head">5 Classifier head</a><a href="#s-train">6 Training</a><a href="#s-results">7 Results</a><a href="#s-qa">8 Q&amp;A</a><a href="#s-book">9 Book map</a>
+</nav>
+
+<!-- ============================================================ 1 -->
+<h2 id="s-task"><span class="num">1</span>What goes in, what comes out</h2>
+<p class="lede">Each image is not a digit but the Fourier spectrum of one: how strongly each stripe pattern (spatial frequency) occurs in the handwritten digit.
+The model reads that 32×32 spectrum and returns nine probabilities, one per class letter.</p>
+<div class="box">
+  <div class="pipe">
+    <div class="step"><canvas id="p-digit" width="32" height="32" style="width:64px;height:64px"></canvas>handwritten digit</div>
+    <div class="op">FFT, |·|<i></i></div>
+    <div class="op">log1p, min-max<i></i></div>
+    <div class="step"><canvas id="p-spec" width="32" height="32" style="width:64px;height:64px"></canvas>32×32 spectrum<br><b style="color:var(--fg)">model input</b></div>
+    <div class="op">157,609 weights<i></i></div>
+    <div class="step"><div class="netbox">Conv ×5<br>Pool ×3<br>Dense</div>this model</div>
+    <div class="op">softmax<i></i></div>
+    <div class="step"><div class="answer" id="p-answer">–</div>class letter</div>
+  </div>
+  <p class="small mut" style="margin-top:12px">Letters stand for digits: a=0, b=2, c=3, d=4, e=5, f=6, g=7, h=8, k=9. The digit 1 has no class: its spectra carry random labels ("junk", about 10% of the data).
+  Training removes the flagged junk; validation keeps it, so the best possible validation accuracy is about <span id="t-ceil">90.7</span>%, not 100%.
+  The centre pixel (16, 16) is frequency zero, the average brightness. Pixels further out are finer stripes; the direction from the centre is the stripe direction.</p>
+</div>
+
+<!-- ============================================================ 2 -->
+<h2 id="s-arch"><span class="num">2</span>The architecture</h2>
+<p class="lede">A plain stack: three stages of 3×3 convolutions with 32, 64 and 128 filters. Each stage ends with max pooling, which halves the map.
+The picture gets smaller (32 → 16 → 8 → 4) while the number of feature maps grows. Click a Conv stage to open it, or a table row for the arithmetic.</p>
+<div class="box">
+  <svg id="arch" viewBox="0 0 720 250" role="img" aria-label="Tensor shapes through the network"></svg>
+  <div class="legend" id="arch-legend"></div>
+  <p class="small mut" id="arch-note" style="min-height:38px;margin-top:8px"></p>
+  <div id="inside" hidden></div>
+</div>
+
+<div class="box">
+  <h3>Every layer, with its parameters</h3>
+  <p class="small mut">This is <code>model.summary()</code> with the arithmetic shown. Shapes are rows × columns × channels. MACs are multiply-adds for one image.</p>
+  <div class="share" id="share" aria-hidden="true"></div>
+  <div class="sharelabels" id="sharelabels" aria-hidden="true"></div>
+  <p class="small mut" id="sharenote" style="margin-top:6px"></p>
+  <div style="overflow-x:auto">
+  <table id="layers">
+    <thead><tr><th class="l">Layer</th><th class="l">Output shape</th><th>Trainable</th><th>Frozen</th><th>MACs</th></tr></thead>
+    <tbody></tbody>
+    <tfoot></tfoot>
+  </table>
+  </div>
+</div>
+
+<!-- ============================================================ 3 -->
+<h2 id="s-live"><span class="num">3</span>Live demo: follow one image through the network</h2>
+<p class="lede">Pick a validation image or draw a digit. The page runs the real forward pass and shows what every layer produces.</p>
+<div class="box" id="live">
+  <div class="tabs" role="tablist">
+    <button role="tab" id="tab-val" aria-selected="true">Validation images</button>
+    <button role="tab" id="tab-draw" aria-selected="false">Draw a digit</button>
+  </div>
+  <div id="pane-val">
+    <div class="gallery" id="gallery"></div>
+    <p class="small mut" style="margin-top:8px">Four correctly classified and up to two misclassified images per class (red dot = the model is wrong), chosen at random from the validation split.</p>
+  </div>
+  <div id="pane-draw" hidden>
+    <div class="drawwrap">
+      <div>
+        <canvas id="pad" width="448" height="448" aria-label="Drawing area"></canvas>
+        <div class="ctl" style="margin-top:6px"><button id="pad-clear">Clear</button><button id="pad-undo">Undo stroke</button></div>
+      </div>
+      <div class="grow small" style="min-width:220px">
+        <p style="margin-top:0"><b>Draw 0, 2, 3, 4, 5, 6, 7, 8 or 9.</b> The page scales your drawing into a 20×20 box, the way the digits in the data sit, takes its spectrum with the dataset's formula, and feeds that to the network.</p>
+        <p class="mut">Your handwriting and this pen are not the training data, so expect some misses. A 6 and a 9 are the same shape turned by 180°, and that turn does not change the spectrum's magnitude, so the network has very little to tell them apart. A 1 has no class at all.</p>
+        <p class="mut">Moving the digit around changes nothing: a shift only changes the phase of the Fourier transform, and the phase is thrown away.</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="now">
+    <div class="img"><canvas id="now-digit" width="32" height="32" style="width:96px;height:96px"></canvas><span id="now-digit-cap">digit behind it</span></div>
+    <div class="img"><canvas id="now-spec" width="32" height="32" style="width:96px;height:96px"></canvas>input spectrum</div>
+    <div class="grow" style="min-width:240px">
+      <div class="verdict" id="verdict"></div>
+      <div class="bars" id="bars"></div>
+    </div>
+  </div>
+
+  <div class="stages" id="stages"></div>
+  <div class="stagebar">
+    <div class="seg" id="substep" role="group" aria-label="Which output of the block"></div>
+    <div class="seg" id="scale" role="group" aria-label="Colour scale">
+      <button data-v="map" aria-pressed="true" title="Each map uses its own brightest value">scale each map</button>
+      <button data-v="layer" aria-pressed="false" title="All maps share one scale, so weak maps stay dark">one scale for the layer</button>
+    </div>
+    <button id="play" class="primary">▶ Play through</button>
+  </div>
+  <div id="caption"></div>
+  <div id="mapwrap">
+    <canvas id="maps" width="10" height="10"></canvas>
+    <div id="headview"></div>
+  </div>
+  <div class="scalebar" id="scalebar"><span id="sb-lo">0</span><canvas id="sb" width="120" height="1"></canvas><span id="sb-hi">max</span><span id="sb-note"></span></div>
+  <div class="zoom" id="zoom">
+    <div><canvas id="z-map" width="32" height="32" style="width:168px;height:168px"></canvas><div class="cap" id="z-mapcap">hover a map</div></div>
+    <div><canvas id="z-in" width="336" height="336" style="width:168px;height:168px;image-rendering:auto"></canvas><div class="cap">what that cell can see (receptive field)</div></div>
+    <div class="txt" id="z-txt"></div>
+  </div>
+</div>
+
+<!-- ============================================================ 4 -->
+<h2 id="s-ops"><span class="num">4</span>The four operations, by hand</h2>
+<p class="lede">Everything above is built from four small operations. Each one is shown here with the real numbers of the image selected in section 3.</p>
+
+<div class="box">
+  <h3>Convolution: slide a 3×3 filter, multiply, add <span class="chip book">book ch. 8</span></h3>
+  <p class="small mut">One filter of the first layer. Move over the input to place the 3×3 window. The output pixel is the sum of nine products. The hatched cells are the zero padding (<code>padding="same"</code>) that keeps the output 32×32.</p>
+  <div class="byhand">
+    <div class="cv"><canvas id="c-in" width="448" height="448" style="width:224px;height:224px;image-rendering:auto"></canvas>input spectrum, 32×32</div>
+    <div class="sum">
+      <div class="lab"><span>input patch</span><span id="c-pos" style="margin-left:8px"></span></div><div class="g3" id="c-patch"></div>
+      <div class="lab"><span>× filter weights (learned)</span></div><div class="g3" id="c-kernel"></div>
+      <div class="chain" id="c-chain"></div>
+    </div>
+    <div class="cv"><canvas id="c-out" width="448" height="448" style="width:224px;height:224px;image-rendering:auto"></canvas><span id="c-outcap">feature map of this filter (after ReLU)</span></div>
+  </div>
+  <div class="ctl" style="margin-top:10px"><button id="c-slide" class="primary">▶ Slide the filter</button><span>Filter:</span></div>
+  <div class="kstrip" id="kstrip"></div>
+  <p class="small mut" style="margin-top:8px">The first layer has 32 such filters, each 3×3×1 = 9 weights: 288 weights in total. Later filters are 3×3×(input channels), so one filter of the last conv layer has 3·3·64 = 576 weights and reads all 64 maps at once.</p>
+</div>
+
+<div class="cards">
+  <div class="box">
+    <h3>Batch normalisation <span class="chip book">book ch. 9</span></h3>
+    <p class="small mut">Per channel: subtract a mean, divide by a standard deviation, then scale by γ and shift by β (both learned). Shown for the filter selected above.</p>
+    <div class="formula" id="bn-formula"></div>
+    <div class="chart"><svg id="bn-hist" viewBox="0 0 320 158"></svg></div>
+    <p class="small mut" style="margin-top:2px">Same shape, new scale and position. The dashed line marks 0: everything left of it is removed by the ReLU that follows.</p>
+    <p class="small mut" style="margin-top:6px">In training μ and σ² come from the current batch of 128 images. At inference the layer uses running averages collected during training (the "frozen" numbers in the table). β does the job of a bias, which is why the convolutions have none.</p>
+  </div>
+  <div class="box">
+    <h3>ReLU <span class="chip book">book ch. 2</span></h3>
+    <p class="small mut"><code>max(0, x)</code>: negative responses become 0. Without a non-linearity, five conv layers would collapse into one linear filter.</p>
+    <div class="chart"><svg id="relu-bars" viewBox="0 0 320 132"></svg></div>
+    <p class="small mut" style="margin-top:4px">Share of values that ReLU sets to zero for this image, per block. Deeper features are more selective, so more of them are silent.</p>
+  </div>
+  <div class="box" style="grid-column:1/-1">
+    <h3>Max pooling: keep the strongest of each 2×2 <span class="chip book">book ch. 8</span></h3>
+    <p class="small mut">The last pooling, 8×8 → 4×4, for the most active of the 128 maps. Hover a cell on the right to see which four values it came from. No weights are learned here.</p>
+    <div class="poolgrid">
+      <div class="pg" id="pool-in" style="grid-template-columns:repeat(8,30px);grid-auto-rows:30px"></div>
+      <div class="mono mut" style="font-size:18px">→</div>
+      <div class="pg" id="pool-out" style="grid-template-columns:repeat(4,44px);grid-auto-rows:44px"></div>
+      <div class="grow small mut" style="min-width:180px" id="pool-note"></div>
+    </div>
+  </div>
+</div>
+
+<!-- ============================================================ 5 -->
+<h2 id="s-head"><span class="num">5</span>The classifier head: Flatten → Dropout → Dense → softmax</h2>
+<p class="lede">After the last pooling there are 128 maps of 4×4. Flatten lines them up as 4·4·128 = 2,048 numbers, and one dense layer turns those into nine scores.</p>
+<div class="cards">
+  <div class="box">
+    <h3>Dropout 0.3 <span class="chip book">book ch. 5, 8</span></h3>
+    <p class="small mut">Each square is one of the 2,048 flattened features of the selected image. In training, every step switches off a random 30% and multiplies the rest by 1/0.7, so the dense layer cannot rely on any single feature.</p>
+    <canvas id="drop" width="384" height="192"></canvas>
+    <div class="ctl" style="margin-top:8px">
+      <div class="seg" id="dropmode"><button data-v="train" aria-pressed="true">training</button><button data-v="infer" aria-pressed="false">inference</button></div>
+      <button id="dropnext">Next batch</button>
+    </div>
+    <p class="small mut" id="dropnote" style="margin-top:6px;min-height:36px"></p>
+  </div>
+  <div class="box">
+    <h3>Softmax, cross-entropy and label smoothing <span class="chip book">book ch. 4</span><span class="chip extra">smoothing: beyond the book</span></h3>
+    <p class="small mut">Softmax turns the nine scores into probabilities that add to 1. The loss compares them with the target. Label smoothing ε moves a little of the target from the true class to all nine classes.</p>
+    <div class="ctl"><label for="eps">ε =</label><input type="range" id="eps" min="0" max="0.3" step="0.01" value="0.05"><output id="epsv" class="mono">0.05</output></div>
+    <div class="target" id="target" style="margin-top:8px"></div>
+    <div class="loss">
+      <div><div class="v" id="loss-v">–</div><div class="l">loss for this image</div></div>
+      <div><div class="v" id="loss-floor">–</div><div class="l">lowest loss possible at this ε</div></div>
+    </div>
+    <p class="small mut" id="loss-note" style="margin-top:6px"></p>
+  </div>
+</div>
+
+<!-- ============================================================ 6 -->
+<h2 id="s-train"><span class="num">6</span>How it was trained</h2>
+<p class="lede">The recipe behind the name "width 32, source-domain augmentation, seed 19, label smoothing 0.05, 100 epochs".</p>
+<div class="box">
+  <div class="recipe" id="recipe"></div>
+</div>
+<div class="box">
+  <div class="row">
+    <div class="grow chart" style="min-width:280px"><div class="title">Accuracy per epoch</div><svg id="ch-acc" viewBox="0 0 340 200"></svg></div>
+    <div class="grow chart" style="min-width:280px"><div class="title">Loss per epoch</div><svg id="ch-loss" viewBox="0 0 340 200"></svg></div>
+  </div>
+  <div class="key" style="margin-top:4px"><span><i style="border-color:var(--s1)"></i>training (augmented images, dropout on, junk removed)</span><span><i style="border-color:var(--s2)"></i>validation (all 4,500 images, junk included)</span></div>
+  <div class="chart" style="margin-top:14px"><div class="title">Learning rate: cosine from 0.001 to 0</div><svg id="ch-lr" viewBox="0 0 700 90"></svg></div>
+  <p class="note" id="train-note"></p>
+</div>
+
+<!-- ============================================================ 7 -->
+<h2 id="s-results"><span class="num">7</span>Results</h2>
+<p class="lede">What each ingredient added, measured on the same validation split. Every row is the mean of seeds 19, 20 and 21; the small dots are the single seeds.</p>
+<div class="box">
+  <div class="chart"><div class="title">Validation accuracy (all images), from the first CNN to this model</div><svg id="ch-ladder" viewBox="0 0 700 210"></svg></div>
+  <p class="small mut" id="ladder-note"></p>
+</div>
+<div class="cards">
+  <div class="box">
+    <div class="chart"><div class="title">Why width 32: accuracy by width (seed 19)</div><svg id="ch-width" viewBox="0 0 320 190"></svg></div>
+    <p class="small mut" id="width-note"></p>
+  </div>
+  <div class="box">
+    <div class="title" style="font-size:12.5px;font-weight:600">Mistakes on the non-junk validation images</div>
+    <p class="small mut">Rows: true class. Columns: predicted. Diagonal (correct) in grey.</p>
+    <div id="cm"></div>
+    <p class="small mut" id="cm-note" style="margin-top:8px"></p>
+  </div>
+</div>
+
+<!-- ============================================================ 8 -->
+<h2 id="s-qa"><span class="num">8</span>Questions the teacher may ask</h2>
+<p class="lede">Each answer starts with one sentence you can say out loud, then the detail and the number behind it.</p>
+<div class="qatools">
+  <input type="search" id="qa-q" placeholder="Search the questions…" aria-label="Search the questions">
+  <div class="seg" id="qa-tags"></div>
+  <button id="qa-all">Open all</button>
+  <button id="qa-quiz">Ask me one</button>
+</div>
+<div id="qa-list"></div>
+
+<!-- ============================================================ 9 -->
+<h2 id="s-book"><span class="num">9</span>Where each idea is in the book</h2>
+<p class="lede"><i>Deep Learning with Python</i>, 3rd edition (Chollet &amp; Watson). The last row lists the parts of our recipe that come from outside the book.</p>
+<div class="box" style="overflow-x:auto">
+  <table id="book">
+    <thead><tr><th class="l">Chapter</th><th class="l">Idea</th><th class="l">Where it is in this model</th></tr></thead>
+    <tbody></tbody>
+  </table>
+</div>
+
+<footer>
+  Model: run <span class="mono" id="f-run"></span>, <code>src/p1/models/cnn.py</code>. Numbers: <code>results/runs.jsonl</code>.
+  <span id="f-test"></span>
+  Chapter numbers follow the 3rd edition's table of contents as noted in the project; check them against your copy before citing.
+</footer>
+</main>
+<div class="tip" id="tip"></div>
+
+<script>
+/*__DATA__*/
+</script>
+<script>
+/*__ENGINE__*/
+</script>
+<script>
+/*__APP__*/
+</script>
+</body>
+</html>

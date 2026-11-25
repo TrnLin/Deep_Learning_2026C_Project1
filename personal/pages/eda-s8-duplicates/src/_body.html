@@ -1,0 +1,140 @@
+<style>
+.checks { display:grid; gap:8px; margin: 8px 0; }
+.chk { display:flex; align-items:center; gap:12px; border:1px solid var(--grid); border-radius:10px; background:var(--card); padding:8px 14px; }
+.chk .n { font-size:22px; font-weight:600; min-width:36px; text-align:center; font-variant-numeric: tabular-nums; color: var(--s1); }
+.chk .ok { margin-left:auto; font-size:12.5px; color:var(--ink2); border:1px solid var(--grid); border-radius:999px; padding:1px 9px; }
+.ruler { display:grid; grid-template-columns: repeat(5, 1fr); gap: 10px; }
+.ruler figure { margin:0; text-align:center; font-size:12.5px; color:var(--ink2); line-height:1.35; }
+.ruler img { width:100%; max-width:140px; aspect-ratio:1; image-rendering: pixelated; border-radius:6px; display:block; margin:0 auto 6px; }
+.ruler figure.hl img { outline: 3px solid var(--s2); outline-offset: -3px; }
+.ruler figure.nb img { outline: 3px solid var(--s1); outline-offset: -3px; }
+.ruler b { color: var(--ink); }
+@media (max-width: 640px) { .ruler { grid-template-columns: repeat(3, 1fr); } }
+.pairs { display:grid; grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: 10px; }
+.pair { border:1px solid var(--grid); border-radius:10px; background:var(--card); padding:6px; text-align:center; font-size:11.5px; color:var(--ink2); font-variant-numeric: tabular-nums; }
+.pair .im { display:grid; grid-template-columns: 1fr 1fr; gap:4px; }
+.pair img { width:100%; aspect-ratio:1; image-rendering: pixelated; border-radius:4px; display:block; }
+.pair .lab { display:grid; grid-template-columns: 1fr 1fr; gap:4px; margin-top:2px; }
+.pair .same { color: var(--s1); font-weight:600; } .pair .diff { color: var(--s2); font-weight:600; }
+.jtag { font-size:10px; border:1px solid var(--s2); color:var(--s2); border-radius:4px; padding:0 3px; margin-left:2px; }
+.big { font-size: 34px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.diagram text { font-size: 12.5px; }
+</style>
+</head>
+<body><main>
+<div class="top">
+<div>
+<h1>Are there duplicate images, and can validation data leak into training?</h1>
+<p class="lead">A visual walk through Section 8 of <code>notebooks/01_eda.ipynb</code> (<code>SEED = 19</code>, same numbers).
+"Distance" here is the <b>RMS pixel difference</b>: the typical amount by which two images differ per pixel, with pixel values
+between 0 and 1. A distance of 0 means identical images.</p>
+</div>
+<button class="theme" id="themeBtn" type="button">Light / dark</button>
+</div>
+
+<div class="tiles" id="tiles"></div>
+
+<section>
+<h2>Why duplicates matter</h2>
+<p>We will split the 30,000 images at random into a training part and a validation part. If the same image (or an almost
+identical one) is in the file twice, the split can put one copy on each side. The model then gets "tested" on an image it has
+already learned, and validation accuracy looks better than it will be on the hidden test set.</p>
+<svg class="chart diagram" id="why" viewBox="0 0 720 170" role="img" aria-label="A duplicate split across train and validation"></svg>
+<p class="muted">If copies existed, the fix would be a <i>group-aware</i> split that keeps each group of copies on one side.
+The checks below show that this is not needed.</p>
+</section>
+
+<section id="s81">
+<h2><span class="step-no">8.1</span>Exact copies</h2>
+<p>Every image is turned into a fingerprint (a hash of its 1,024 pixel values) and the fingerprints are compared. The check is
+repeated after rounding to 3 decimals, and after mirroring, transposing or rotating each image about the centre. That would
+catch a copy that was augmented and saved as a separate image.</p>
+<div class="checks" id="checks"></div>
+</section>
+
+<section id="s82">
+<h2><span class="step-no">8.2</span>Near copies</h2>
+<p>A fingerprint misses copies whose pixels differ slightly. So for every image we find its <b>single closest other image</b>
+in the whole dataset and measure how different the two are.</p>
+
+<h3>First, what does a distance look like?</h3>
+<p class="small muted">One typical image, the same image with random noise added at three distances, and its real nearest neighbour.
+At 0.01 or 0.03 you can hardly see the change; those would count as near copies. The closest pair in the whole dataset
+(orange frame) is already further apart than that.</p>
+<div class="ruler" id="ruler"></div>
+
+<h3>Distance from each image to its closest other image</h3>
+<div class="legend"><span><i style="background:var(--s1)"></i>non-junk</span><span><i style="background:var(--s2)"></i>junk (Section 6)</span></div>
+<svg class="chart" id="hist" viewBox="0 0 720 270" role="img" aria-label="Histogram of nearest-neighbour distances"></svg>
+<div class="ctrl">
+  <label for="thr">Call two images "near copies" if they differ by less than</label>
+  <input type="range" id="thr" min="0" max="58" step="1" value="12">
+  <span><b id="thrV"></b> → <b id="thrN"></b> images have such a neighbour</span>
+</div>
+<p class="small muted">The stacked bars start at a distance of 0, so a group of near copies would show up on the left. There is none:
+all distances form one hump that starts well away from 0. Junk bars look alike, so their neighbours are a little closer.</p>
+<div class="tw"><table class="t" id="quant"></table></div>
+
+<h3>The 12 closest pairs in the whole dataset</h3>
+<p class="small muted">Each card is one pair. All of them are junk bars, and nearly all carry <b>different</b> labels: they look alike
+but their labels are random, so a model gains nothing from seeing one of them in training.</p>
+<div class="pairs" id="closest"></div>
+
+<h3>Try it: random images and their closest neighbour</h3>
+<div class="ctrl"><span class="seg" id="brFilter"><button data-v="all" class="on">All</button><button data-v="clean">Non-junk only</button><button data-v="same">Same label</button><button data-v="diff">Different label</button></span>
+<span class="small muted" id="brCount"></span></div>
+<div class="pairs" id="browse"></div>
+</section>
+
+<section id="s83">
+<h2><span class="step-no">8.3</span>Do close neighbours give away the label?</h2>
+<p>A last check for hidden copies among the real (non-junk) images. Sort them by how close their nearest non-junk neighbour is,
+split them into ten equal groups (D1 = the closest 10%), and ask how often the neighbour has the <b>same label</b>.</p>
+<div class="grid2">
+  <div>
+    <svg class="chart" id="dec" viewBox="0 0 480 300" role="img" aria-label="Label agreement by distance decile"></svg>
+  </div>
+  <div>
+    <div class="callout"><b>How to read it.</b> Copies would give a sudden jump to almost 100% for the closest group, at a distance
+    near 0. Instead the agreement falls <b>smoothly</b> from <span id="d1"></span> to <span id="d10"></span>, and even the 100 closest
+    pairs agree only <span id="c100"></span> of the time.</div>
+    <p class="small">Close neighbours share labels more often because some classes are <b>compact</b>: their members look alike.
+    The closest group is mostly made of a few classes (chart below). This matches Section 7, where <code>a</code> had the purest
+    neighbourhoods.</p>
+  </div>
+</div>
+<h3>Which classes are in the closest group (D1)?</h3>
+<div class="legend"><span><i style="background:var(--s1)"></i>share of D1</span><span><i style="background:var(--ctx)"></i>share of all non-junk images</span></div>
+<svg class="chart" id="mix" viewBox="0 0 720 230" role="img" aria-label="Class mix of the closest decile"></svg>
+</section>
+
+<section id="s84">
+<h2><span class="step-no">8.4</span>Other ways validation data can leak into training</h2>
+<p>The file is clean, so the remaining risks are in how the pipeline is built.</p>
+<div class="tw"><table class="t" style="max-width:960px">
+<tr><th>Route</th><th style="text-align:left">Risk here</th><th style="text-align:left">Rule for the modelling notebooks</th></tr>
+<tr><td><b>Statistics fitted on all data</b></td><td style="text-align:left">This EDA fitted normalisation, PCA and the junk detector on all 30,000 images</td><td style="text-align:left">Fit anything with parameters on the <b>training split only</b>, then apply it to validation</td></tr>
+<tr><td><b>Tuning on one validation split</b></td><td style="text-align:left">Many rounds of choosing settings slowly fit that split</td><td style="text-align:left">Keep a final hold-out split untouched until the end, or use k-fold for the main comparisons</td></tr>
+<tr><td><b>File order</b></td><td style="text-align:left">None: Section 1.4 found the file already shuffled</td><td style="text-align:left">Shuffle with a recorded seed and stratify by class</td></tr>
+<tr><td><b>Hidden test set</b></td><td style="text-align:left">Same source and format; we cannot check it for overlap</td><td style="text-align:left">Nothing to do: overlap could only help</td></tr>
+</table></div>
+</section>
+
+<section id="model">
+<h2>What this means for modelling</h2>
+<div class="callout">
+<ul>
+<li><b>Nothing to remove:</b> there are no exact, near, mirrored or rotated copies.</li>
+<li><b>A plain stratified, shuffled split is safe.</b> No group-aware split is needed. Record the seed.</li>
+<li><b>Validation accuracy will not be inflated by duplicates.</b> The remaining risk is in the pipeline: fit scalers, the junk
+detector and any PCA on the training split only.</li>
+<li><b>Keep a final hold-out split</b> (or use k-fold) so that many rounds of tuning do not overfit one validation split
+(Chollet &amp; Watson, 2025, ch. 5).</li>
+</ul>
+</div>
+<p class="small muted">Caveat: "near copy" is judged by pixel distance. Two images of the same underlying object that were
+transformed in a way not tested here (for example shifted) would not be caught. Shifts are not valid on these centred spectra
+(Section 2), so this is unlikely.</p>
+</section>
+</main>
+<div id="tip"></div>

@@ -1,0 +1,270 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>One conv block, explained</title>
+<style>
+/*__STYLE__*/
+</style>
+</head>
+<body>
+<main>
+
+<h1>One convolution block, step by step</h1>
+<p class="lede">Our network repeats one small unit five times: <b style="color:var(--fg)">Conv 3×3 → BatchNorm → ReLU</b>. This page takes the first of the five apart.
+All numbers come from the trained model (<code>cnn_base</code>, width 32, seed 19) and are computed in your browser.</p>
+
+<nav class="toc" aria-label="Sections">
+  <a href="#s-flow">1 At a glance</a>
+  <a href="#s-conv"><i style="background:var(--k-conv)"></i>2 Convolution</a>
+  <a href="#s-bn"><i style="background:var(--k-bn)"></i>3 Batch norm</a>
+  <a href="#s-relu"><i style="background:var(--k-relu)"></i>4 ReLU</a>
+  <a href="#s-sum">5 In numbers</a>
+  <a href="#s-qa">6 Q&amp;A</a>
+</nav>
+
+<!-- ============================================================ 1 -->
+<h2 id="s-flow"><span class="num">1</span>The block at a glance</h2>
+<p class="lede">The block receives one 32×32 image and returns 32 feature maps of the same size, one per filter.
+Pick an image and a filter, then move the pointer over any of the four pictures: the same pixel is marked in all of them, with its value after each step. Click to keep a pixel.</p>
+<div class="box">
+  <div class="ctl"><span>Image</span><div class="thumbs" id="thumbs"></div></div>
+  <div class="flow" id="flow">
+    <div class="pn" data-p="in"><div class="map"><canvas width="32" height="32"></canvas><i class="mk"></i></div>
+      <div class="pt"><b>Input</b><span>the 32×32 spectrum</span></div><div class="pv" id="v-in">–</div></div>
+    <div class="ar" style="--c:var(--k-conv)"><b>Conv 3×3</b><i></i>288 weights</div>
+    <div class="pn" data-p="conv"><div class="map"><canvas width="32" height="32"></canvas><i class="mk"></i></div>
+      <div class="pt"><b>After conv 3×3</b><span id="t-conv">filter 1 of 32</span></div><div class="pv" id="v-conv">–</div></div>
+    <div class="ar mid" style="--c:var(--k-bn)"><b>Batch norm</b><i></i>4 numbers per filter</div>
+    <div class="pn" data-p="bn"><div class="map"><canvas width="32" height="32"></canvas><i class="mk"></i></div>
+      <div class="pt"><b>After batch norm</b><span>rescaled and shifted</span></div><div class="pv" id="v-bn">–</div></div>
+    <div class="ar" style="--c:var(--k-relu)"><b>ReLU</b><i></i>no weights</div>
+    <div class="pn" data-p="relu"><div class="map"><canvas width="32" height="32"></canvas><i class="mk"></i></div>
+      <div class="pt"><b>After ReLU</b><span>negatives set to 0</span></div><div class="pv" id="v-relu">–</div></div>
+  </div>
+  <div class="trace" id="trace"></div>
+  <p class="small mut" style="margin:10px 0 0">Colours: the input is grey (white = 1). In the other three, <b style="color:#e0705a">red is positive</b>, <b style="color:#5b9be6">blue is negative</b>, dark is 0.
+  The last picture is the third one with the blue removed.</p>
+  <div class="ctl" style="margin-top:14px"><span><b style="color:var(--fg)">Filter</b>: the layer has 32. Each thumbnail is one filter's output for this image (after ReLU).</span></div>
+  <div id="fgrid"></div>
+</div>
+
+<!-- ============================================================ 2 -->
+<h2 id="s-conv"><span class="num">2</span><i class="k" style="background:var(--k-conv)"></i>Convolution: slide a small pattern over the image <span class="chip book">book ch. 8</span></h2>
+<p class="lede">A filter (also called a kernel) is a 3×3 grid of learned weights. Lay it on a 3×3 patch of the image, multiply the nine pairs of numbers, add the nine products: that is one output value.
+Then move one pixel and repeat. The output is large where the patch looks like the filter.</p>
+
+<div class="box">
+  <h3>One output value by hand</h3>
+  <p class="small mut">Move over the input or the output. The orange window is the 3×3 patch that produces the marked output pixel.</p>
+  <div class="byhand">
+    <div class="cv"><canvas id="c-in" class="hot" width="306" height="306" style="width:272px;height:272px"></canvas>input 32×32, plus a border of zeros (hatched)</div>
+    <div class="cv"><canvas id="c-out" class="hot" width="288" height="288" style="width:256px;height:256px"></canvas><span id="c-outcap">output of filter 1 (before batch norm)</span></div>
+    <div class="side">
+      <button id="c-slide">▶ Slide the filter</button>
+      <p style="margin-top:10px">The same nine weights are used at all 1,024 positions. This is called <b style="color:var(--fg)">weight sharing</b>: a pattern learned in one place is found everywhere.</p>
+    </div>
+  </div>
+  <div class="eq">
+    <div><div class="lab">image patch</div><div class="g3" id="c-patch"></div></div>
+    <span class="op">×</span>
+    <div><div class="lab" id="c-klab">filter 1</div><div class="g3" id="c-kernel"></div></div>
+    <span class="op">=</span>
+    <div><div class="lab">the nine products</div><div class="g3 wide" id="c-prod"></div></div>
+    <span class="op">→</span>
+    <div class="res">their sum<b id="c-sum">–</b>the output at <span id="c-pos"></span></div>
+  </div>
+</div>
+
+<div class="box">
+  <h3>Edit the kernel yourself</h3>
+  <p class="small mut">The weights decide what the filter detects. Start with a preset, then drag any cell up or down to change its weight (arrow keys work too, double-click sets it to 0).
+  A handwritten digit is the default input because edges are easy to see there; switch to the spectrum to see what the model really gets.</p>
+  <div class="ctl">
+    <div class="seg" id="k-presets">
+      <button data-v="vert" aria-pressed="true">Vertical edges</button><button data-v="horiz" aria-pressed="false">Horizontal edges</button>
+      <button data-v="blur" aria-pressed="false">Blur</button><button data-v="sharp" aria-pressed="false">Sharpen</button>
+      <button data-v="ident" aria-pressed="false">Identity</button><button data-v="learned" aria-pressed="false" id="k-learned">Learned filter 1</button>
+    </div>
+    <div class="seg" id="k-input"><button data-v="digit" aria-pressed="true">Handwritten digit</button><button data-v="spec" aria-pressed="false">Spectrum</button></div>
+  </div>
+  <div class="klab">
+    <div class="cv"><div class="kedit" id="kedit"></div><span style="display:block;margin-top:5px">kernel (drag a cell)</span></div>
+    <div class="cv"><canvas id="k-in" width="32" height="32" style="width:150px;height:150px"></canvas>input</div>
+    <div class="cv"><canvas id="k-out" width="32" height="32" style="width:150px;height:150px"></canvas>convolution output</div>
+    <div class="cv"><canvas id="k-relu" width="32" height="32" style="width:150px;height:150px"></canvas>after ReLU</div>
+  </div>
+  <p class="note" id="k-note"></p>
+</div>
+
+<div class="box">
+  <h3>Padding and stride decide the output size</h3>
+  <p class="small mut">A small 7×7 example. <b style="color:var(--fg)">Padding</b> adds a border of zeros so the window can also sit on the edge pixels. <b style="color:var(--fg)">Stride</b> is how far the window moves each step. Move over an output cell to see where its window sits.</p>
+  <div class="ctl">
+    <span>Padding</span><div class="seg" id="ps-pad"><button data-v="same" aria-pressed="true">same (ours)</button><button data-v="valid" aria-pressed="false">valid (none)</button></div>
+    <span>Stride</span><div class="seg" id="ps-stride"><button data-v="1" aria-pressed="true">1 (ours)</button><button data-v="2" aria-pressed="false">2</button></div>
+  </div>
+  <div class="chart" style="margin-top:8px"><svg id="ps" viewBox="0 0 680 240" role="img" aria-label="Sliding window with padding and stride"></svg></div>
+  <div class="formula" id="ps-formula"></div>
+  <p class="small mut" id="ps-note"></p>
+</div>
+
+<div class="box">
+  <h3>Many filters, many input maps</h3>
+  <p class="small mut">The first layer reads 1 input map. Every later convolution reads all the maps of the layer before it, so each of its filters is a 3×3 block that is as deep as the input: 3×3×C<sub>in</sub> weights, and still one output number per position.</p>
+  <div class="ctl"><div class="seg" id="ch-layer">
+    <button data-v="0" aria-pressed="true">Conv 1</button><button data-v="1" aria-pressed="false">Conv 2</button><button data-v="2" aria-pressed="false">Conv 3</button>
+    <button data-v="3" aria-pressed="false">Conv 4</button><button data-v="4" aria-pressed="false">Conv 5</button></div></div>
+  <div class="chart" style="margin-top:6px"><svg id="ch" viewBox="0 0 680 172" role="img" aria-label="Input maps, one filter, output maps"></svg></div>
+  <div class="tiles6" id="ch-nums"></div>
+  <h3 style="margin-top:16px" id="contrib-title">Conv 2 with real numbers</h3>
+  <p class="small mut" id="contrib-note"></p>
+  <div class="chart"><svg id="contrib" viewBox="0 0 680 130"></svg></div>
+</div>
+
+<!-- ============================================================ 3 -->
+<h2 id="s-bn"><span class="num">3</span><i class="k" style="background:var(--k-bn)"></i>Batch normalisation: one standard scale for every map <span class="chip book">book ch. 9</span></h2>
+<p class="lede">After the convolution, every filter's output has its own centre and its own spread, and both keep changing while the weights are trained.
+BatchNorm brings each of the 32 maps to a centre near 0 and a spread near 1, then lets the network choose a new scale and offset.</p>
+
+<div class="box">
+  <h3>Before and after, all 32 filters at once</h3>
+  <p class="small mut">Each line is one filter for the chosen image: the bar spans the middle 90% of its 1,024 values, the dot is the median. Click a filter to select it.</p>
+  <div class="chart"><svg id="bn-all" viewBox="0 0 680 150"></svg></div>
+</div>
+
+<div class="box">
+  <h3>The four steps, for one filter</h3>
+  <div class="ctl">
+    <div class="seg" id="bn-steps">
+      <button data-v="0" aria-pressed="false">conv output</button><button data-v="1" aria-pressed="false">1 · subtract mean</button>
+      <button data-v="2" aria-pressed="false">2 · divide by σ</button><button data-v="3" aria-pressed="false">3 · times γ</button>
+      <button data-v="4" aria-pressed="true">4 · plus β</button></div>
+    <button id="bn-play">▶ Play the steps</button>
+  </div>
+  <div style="margin-top:8px"><span class="formula" id="bn-formula"></span></div>
+  <div class="chart"><svg id="bn-hist" viewBox="0 0 680 200" role="img" aria-label="Histogram of the selected filter's values at this step"></svg></div>
+  <div class="statline" id="bn-stats"></div>
+  <p class="note" id="bn-note" style="min-height:58px"></p>
+  <div class="sl">
+    <label for="bn-g">γ, the learned scale</label><input id="bn-g" type="range" min="0" max="3" step="0.01"><span class="v" id="bn-gv"></span>
+    <label for="bn-b">β, the learned offset</label><input id="bn-b" type="range" min="-3" max="3" step="0.01"><span class="v" id="bn-bv"></span>
+  </div>
+  <p class="small mut" style="margin-top:8px">Move the sliders to see what training can change. The pictures in section 1 and the ReLU plot in section 4 follow. <button class="link" id="bn-reset">Reset to the learned values</button></p>
+</div>
+
+<div class="box">
+  <h3>Training and prediction use different statistics</h3>
+  <div class="cards" style="margin-top:8px">
+    <div class="mode"><b class="h">During training (<code>fit</code>)</b>Mean and variance are measured on the <b>current batch</b>: for one filter that is 128 images × 32 × 32 = 131,072 values.
+      After every batch the stored values move a little towards them: <span class="mono">stored ← 0.99 · stored + 0.01 · batch</span>.</div>
+    <div class="mode"><b class="h">During prediction (<code>predict</code>)</b>The <b>stored</b> mean and variance are used and nothing is updated.
+      The answer for one image is then always the same, whatever other images are in the batch, even for a batch of one.</div>
+  </div>
+  <p class="small mut" style="margin-top:12px">Try it: draw random batches from the 60 validation images inside this page and compare their statistics (dots) with the values stored in the model (line), for the selected filter.</p>
+  <div class="ctl">
+    <span>Batch size</span><div class="seg" id="bd-n"><button data-v="1" aria-pressed="false">1</button><button data-v="2" aria-pressed="false">2</button><button data-v="4" aria-pressed="false">4</button>
+      <button data-v="8" aria-pressed="true">8</button><button data-v="16" aria-pressed="false">16</button><button data-v="32" aria-pressed="false">32</button></div>
+    <button id="bd-draw">Draw a batch</button><button id="bd-draw10">Draw 10</button><button id="bd-clear">Clear</button>
+  </div>
+  <div class="chart" style="margin-top:6px"><svg id="bd" viewBox="0 0 680 132"></svg></div>
+  <p class="note" id="bd-note"></p>
+</div>
+
+<div class="box">
+  <h3>At prediction time, BatchNorm is one multiplication and one addition</h3>
+  <p class="small mut">The stored mean, variance, γ and β are fixed numbers then, so the four steps collapse into <span class="mono">y = a · x + b</span> per filter. They can even be merged into the convolution: scale the kernel by <span class="mono">a</span> and use <span class="mono">b</span> as the bias.</p>
+  <div class="formula" id="fold-formula"></div>
+  <div class="eq" style="border-top:0;padding-top:0;margin-top:6px">
+    <div><div class="lab" id="fold-klab">filter 1</div><div class="g3" id="fold-k"></div></div>
+    <span class="op">×</span><div class="res"><span>a</span><b id="fold-a"></b></div>
+    <span class="op">=</span>
+    <div><div class="lab">merged kernel</div><div class="g3" id="fold-k2"></div></div>
+    <span class="op">+</span><div class="res"><span>bias b</span><b id="fold-b"></b></div>
+  </div>
+  <p class="note" id="fold-note"></p>
+</div>
+
+<!-- ============================================================ 4 -->
+<h2 id="s-relu"><span class="num">4</span><i class="k" style="background:var(--k-relu)"></i>ReLU: keep the positive, drop the rest <span class="chip book">book ch. 2, 8</span></h2>
+<p class="lede"><span class="mono">ReLU(x) = max(0, x)</span>. It has no weights. A positive value means "the pattern is here, this strongly" and passes unchanged; a negative value becomes 0, "not here".
+It is also what makes the network more than one big linear formula.</p>
+
+<div class="box">
+  <div class="split">
+    <div class="chart"><svg id="relu-plot" viewBox="0 0 400 270" role="img" aria-label="ReLU function with the selected filter's values"></svg></div>
+    <div class="txt">
+      <div class="big" id="relu-pct">–</div>
+      <div class="mut small" id="relu-pctl"></div>
+      <p id="relu-pix" style="margin-top:12px"></p>
+      <p class="small mut">The bars under the axis are the 1,024 values of the selected filter after batch norm. The dot is the marked pixel from section 1.
+      Change β in section 3 and watch how many values survive.</p>
+    </div>
+  </div>
+  <h3 style="margin-top:16px">How often is each filter switched on?</h3>
+  <p class="small mut">Share of positive values per filter over all 60 images (bar) and for the chosen image (tick). A filter that is never positive would be "dead": it would output 0 for everything and receive no gradient. Click a bar to select the filter.</p>
+  <div class="chart"><svg id="relu-filters" viewBox="0 0 680 120"></svg></div>
+  <p class="note" id="relu-dead"></p>
+</div>
+
+<div class="cards">
+  <div class="box">
+    <h3>Why a non-linearity at all?</h3>
+    <p class="small mut">Three units feed one output: <span class="mono">y = v₁·h₁ + v₂·h₂ + v₃·h₃</span> with <span class="mono">hᵢ = act(x − tᵢ)</span>. Move the weights, then switch the ReLU off.</p>
+    <div class="ctl"><div class="seg" id="toy-act"><button data-v="relu" aria-pressed="true">with ReLU</button><button data-v="none" aria-pressed="false">without</button></div></div>
+    <div class="chart"><svg id="toy" viewBox="0 0 320 190"></svg></div>
+    <div class="sl" style="grid-template-columns:28px 1fr 44px;margin-top:4px">
+      <label for="toy-1">v₁</label><input id="toy-1" type="range" min="-2" max="2" step="0.1" value="1"><span class="v" id="toy-1v"></span>
+      <label for="toy-2">v₂</label><input id="toy-2" type="range" min="-2" max="2" step="0.1" value="-2"><span class="v" id="toy-2v"></span>
+      <label for="toy-3">v₃</label><input id="toy-3" type="range" min="-2" max="2" step="0.1" value="2"><span class="v" id="toy-3v"></span>
+    </div>
+    <p class="note" id="toy-note" style="min-height:74px"></p>
+  </div>
+  <div class="box">
+    <h3>Why ReLU and not sigmoid?</h3>
+    <p class="small mut">Solid: the function. Dashed: its slope, which is the factor the gradient is multiplied by on the way back through this layer. Move over the plot.</p>
+    <div class="ctl"><div class="seg" id="act-kind"><button data-v="relu" aria-pressed="true">ReLU</button><button data-v="sigmoid" aria-pressed="false">Sigmoid</button><button data-v="tanh" aria-pressed="false">Tanh</button></div></div>
+    <div class="chart"><svg id="act" viewBox="0 0 320 190"></svg></div>
+    <div class="statline" id="act-read" style="min-height:20px"></div>
+    <p class="note" id="act-note" style="min-height:92px"></p>
+  </div>
+</div>
+
+<!-- ============================================================ 5 -->
+<h2 id="s-sum"><span class="num">5</span>The whole block in numbers</h2>
+<div class="box">
+  <table>
+    <thead><tr><th>Layer</th><th class="l">What it does</th><th>Output</th><th>Trained</th><th>Not trained</th></tr></thead>
+    <tbody>
+      <tr><td><i class="dotk" style="background:var(--k-conv)"></i>Conv2D 3×3</td><td class="l">32 filters, padding same, stride 1, no bias</td><td>32×32×32</td><td>288</td><td>0</td></tr>
+      <tr><td><i class="dotk" style="background:var(--k-bn)"></i>BatchNormalization</td><td class="l">per filter: γ, β, stored mean and variance</td><td>32×32×32</td><td>64</td><td>64</td></tr>
+      <tr><td><i class="dotk" style="background:var(--k-relu)"></i>ReLU</td><td class="l">max(0, x) on every value</td><td>32×32×32</td><td>0</td><td>0</td></tr>
+    </tbody>
+    <tfoot><tr><td>Block 1</td><td class="l">3 × 3 × 1 × 32 = 288 · 2 × 32 = 64</td><td>32,768 values</td><td>352</td><td>64</td></tr></tfoot>
+  </table>
+  <p class="small mut" style="margin-top:10px">Work per image: 32 × 32 positions × 9 weights × 32 filters = <b style="color:var(--fg)">294,912</b> multiply-adds, about 1% of the network's 28.6 million. The block in our code (<code>src/p1/models/cnn.py</code>):</p>
+<pre>x = layers.Conv2D(filters, 3, padding="same", use_bias=False)(x)  <span class="c"># 3×3, same size, no bias</span>
+x = layers.BatchNormalization()(x)                               <span class="c"># momentum 0.99, eps 0.001</span>
+x = layers.ReLU()(x)</pre>
+  <p class="small mut" style="margin-top:10px">The same three lines are used five times, with 32, 32, 64, 64 and 128 filters. A max pooling follows blocks 2, 4 and 5.</p>
+</div>
+
+<!-- ============================================================ 6 -->
+<h2 id="s-qa"><span class="num">6</span>Questions a teacher may ask about this block</h2>
+<p class="lede">Each answer starts with one sentence you can say out loud, then the detail and the number behind it.</p>
+<div class="ctl" style="margin-top:8px"><button id="qa-all">Open all</button><button id="qa-one">Ask me one</button></div>
+<div id="qa"></div>
+
+<footer>
+  <p>Model: run <span class="mono" id="f-run"></span>. Weights of the first two blocks and 60 validation images are inside this page. <span id="f-check"></span></p>
+  <p>Book: <i>Deep Learning with Python</i>, 3rd edition (Chollet &amp; Watson). The chapter tags follow our notes of the book's outline and were not checked against the book's website; check your copy before quoting a chapter number.</p>
+</footer>
+</main>
+<div class="tip" id="tip"></div>
+<script>
+/*__DATA__*/
+/*__APP__*/
+</script>
+</body>
+</html>

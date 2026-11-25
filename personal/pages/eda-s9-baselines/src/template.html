@@ -1,0 +1,509 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Baselines Explained</title>
+<style>
+:root { color-scheme: light;
+  --page:#f9f9f7; --surface:#fcfcfb; --card:#ffffff; --ink:#0b0b0b; --ink2:#52514e; --muted:#898781; --grid:#e4e3df; --axis:#c3c2b7;
+  --s1:#2a78d6; --s2:#eb6834; --s1-soft:#e8f0fb; --s2-soft:#fdf0ea; --ctx:#c9c8c1; --code:#f0efea; --tipbg:#0b0b0b; --tipfg:#ffffff; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { color-scheme: dark;
+  --page:#0d0d0d; --surface:#1a1a19; --card:#222220; --ink:#f0efec; --ink2:#c3c2b7; --muted:#898781; --grid:#2c2c2a; --axis:#383835;
+  --s1:#3987e5; --s2:#d95926; --s1-soft:#15253a; --s2-soft:#33201a; --ctx:#4a4a46; --code:#2a2a28; --tipbg:#f0efec; --tipfg:#0b0b0b; } }
+:root[data-theme="dark"] { color-scheme: dark;
+  --page:#0d0d0d; --surface:#1a1a19; --card:#222220; --ink:#f0efec; --ink2:#c3c2b7; --muted:#898781; --grid:#2c2c2a; --axis:#383835;
+  --s1:#3987e5; --s2:#d95926; --s1-soft:#15253a; --s2-soft:#33201a; --ctx:#4a4a46; --code:#2a2a28; --tipbg:#f0efec; --tipfg:#0b0b0b; }
+* { box-sizing: border-box; }
+body { margin:0; background:var(--page); color:var(--ink); font: 15px/1.55 system-ui, -apple-system, "Segoe UI", sans-serif; }
+main { max-width: 1080px; margin: 0 auto; padding: 24px 16px 80px; }
+h1 { font-size: 28px; margin: 8px 0 4px; } h2 { font-size: 20px; margin: 0 0 6px; } h3 { font-size: 15px; margin: 16px 0 6px; }
+.top { display:flex; justify-content:space-between; align-items:flex-start; gap:12px; }
+.lead { color: var(--ink2); margin: 0 0 16px; max-width: 820px; }
+section { background: var(--surface); border: 1px solid var(--grid); border-radius: 12px; padding: 18px 20px; margin: 0 0 20px; }
+.step-no { display:inline-block; font-size:12px; font-weight:600; color:var(--ink2); border:1px solid var(--grid); border-radius:6px; padding:0 6px; margin-right:6px; vertical-align:2px; }
+p { max-width: 860px; margin: 6px 0 10px; } .muted { color: var(--ink2); } .small { font-size: 13px; }
+code { background:var(--code); border-radius:4px; padding:0 4px; font-size: 13px; }
+button.theme { background:var(--card); color:var(--ink); border:1px solid var(--grid); border-radius:8px; padding:6px 10px; cursor:pointer; font:inherit; font-size:13px; }
+.tiles { display:grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 12px; margin: 8px 0 20px; }
+.tile { border:1px solid var(--grid); background:var(--card); border-radius:10px; padding:12px 14px; }
+.tile .v { font-size: 26px; font-weight: 650; line-height:1.15; } .tile .k { font-size: 13px; color: var(--ink2); }
+.callout { border-left: 3px solid var(--s1); background: var(--s1-soft); border-radius: 0 8px 8px 0; padding: 10px 14px; margin: 10px 0; max-width: 860px; }
+.callout.warn { border-left-color: var(--s2); background: var(--s2-soft); }
+/* protocol flow */
+.flow { display:flex; flex-wrap:wrap; gap:8px; align-items:stretch; margin: 10px 0; }
+.flow .box { flex: 1 1 150px; background:var(--card); border:1px solid var(--grid); border-radius:10px; padding:10px 12px; font-size:13px; }
+.flow .box b { display:block; font-size:14px; margin-bottom:2px; }
+.flow .arrow { align-self:center; color:var(--muted); font-size:18px; }
+/* example views */
+.views { display:grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 14px; }
+.view { background:var(--card); border:1px solid var(--grid); border-radius:10px; padding:12px; }
+.view h4 { margin:0 0 4px; font-size:14px; } .view .n { font-size:12px; color:var(--ink2); }
+.pix { image-rendering: pixelated; display:block; border-radius:4px; }
+.strip { display:flex; gap:8px; flex-wrap:wrap; }
+.strip figure { margin:0; text-align:center; font-size:12px; color:var(--ink2); }
+/* model cards */
+.nav { display:flex; flex-wrap:wrap; gap:6px; margin: 4px 0 14px; }
+.nav a { font-size:12.5px; text-decoration:none; color:var(--ink); border:1px solid var(--grid); background:var(--card); border-radius:999px; padding:3px 10px; }
+.nav a:hover { border-color: var(--s1); }
+.model { background:var(--card); border:1px solid var(--grid); border-radius:12px; padding:16px 18px; margin: 0 0 14px; scroll-margin-top: 12px; }
+.model.flash { outline: 2px solid var(--s1); }
+.mhead { display:flex; justify-content:space-between; gap:12px; flex-wrap:wrap; align-items:baseline; }
+.mhead h3 { margin:0; font-size:17px; } .mno { color: var(--muted); font-weight:600; margin-right:6px; }
+.chips { display:flex; gap:6px; flex-wrap:wrap; } .chip { font-size:12px; border-radius:6px; padding:1px 8px; background:var(--code); color:var(--ink2); }
+.chip.acc { background:var(--s1-soft); color:var(--ink); font-weight:600; }
+.mgrid { display:grid; grid-template-columns: 1fr 1fr; gap: 6px 24px; margin-top: 8px; }
+.mgrid div h5 { margin: 6px 0 2px; font-size: 12px; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); }
+.mgrid div p { margin: 0 0 6px; font-size: 14px; }
+.verdict { margin-top:8px; font-size:14px; padding:8px 12px; border-radius:8px; background:var(--surface); border:1px dashed var(--grid); }
+.mvis { margin-top: 10px; }
+.minibar { position:relative; height:10px; background:var(--grid); border-radius:5px; margin: 6px 0 2px; max-width: 420px; }
+.minibar span { position:absolute; left:0; top:0; bottom:0; background:var(--s1); border-radius:5px; }
+.minibar i { position:absolute; top:-3px; bottom:-3px; width:2px; background:var(--s2); }
+.wmaps { display:grid; grid-template-columns: repeat(9, minmax(0, 1fr)); gap:6px; max-width: 640px; }
+.wmaps figure { margin:0; text-align:center; font-size:12px; color:var(--ink2); }
+.wmaps img { width:100%; }
+.nbrs { display:grid; grid-template-columns: repeat(15, minmax(0, 1fr)); gap:4px; max-width: 760px; }
+.nbrs figure { margin:0; text-align:center; font-size:11.5px; } .nbrs img { width:100%; border:2px solid transparent; border-radius:3px; }
+.nbrs figure.hit img { border-color: var(--s1); } .nbrs figure.hit { color: var(--s1); font-weight:700; }
+.votes { display:flex; gap:10px; flex-wrap:wrap; font-size:13px; margin-top:6px; }
+.votes span b { color: var(--s1); }
+/* charts */
+.chart { width:100%; display:block; }
+.chart text { fill: var(--ink2); font-size: 12px; font-family: inherit; }
+.chart .lbl { fill: var(--ink); } .chart .gridl { stroke: var(--grid); } .chart .axisl { stroke: var(--axis); }
+.toggle { display:inline-flex; border:1px solid var(--grid); border-radius:8px; overflow:hidden; margin: 4px 0 8px; }
+.toggle button { background:var(--card); color:var(--ink2); border:0; padding:5px 10px; font:inherit; font-size:13px; cursor:pointer; }
+.toggle button.on { background:var(--s1); color:#fff; }
+.legend { display:flex; gap:14px; flex-wrap:wrap; font-size:12.5px; color:var(--ink2); margin: 4px 0; }
+.legend i { display:inline-block; width:10px; height:10px; border-radius:2px; margin-right:5px; vertical-align:-1px; }
+.two { display:grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+table { border-collapse: collapse; font-size: 13.5px; width:100%; }
+th, td { text-align:left; padding: 5px 8px; border-bottom: 1px solid var(--grid); } th { color: var(--ink2); font-weight:600; }
+td.num, th.num { text-align:right; font-variant-numeric: tabular-nums; }
+.tip { position:fixed; pointer-events:none; background:var(--tipbg); color:var(--tipfg); font-size:12.5px; padding:6px 9px; border-radius:6px; max-width:280px; opacity:0; transition:opacity .1s; z-index:10; }
+.takeaways li { margin: 0 0 8px; max-width: 860px; }
+@media (max-width: 760px) {
+  .mgrid, .two { grid-template-columns: 1fr; }
+  .wmaps { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+  .nbrs { grid-template-columns: repeat(8, minmax(0, 1fr)); }
+  h1 { font-size: 23px; }
+}
+</style></head>
+<body>
+<main>
+<div class="top">
+  <div>
+    <div class="muted small">EDA · Section 9 · notebooks/01_eda.ipynb · SEED 19</div>
+    <h1>The baseline ladder, model by model</h1>
+  </div>
+  <button class="theme" id="themeBtn" type="button">Toggle theme</button>
+</div>
+<p class="lead">Before building a CNN we trained eight classical models, from trivial to strong, on the same split. Each one answers a question about the data, and together they set the bar the CNN has to clear. This page explains what each model is, how it decides, why we tried it, and what it showed.</p>
+
+<div class="tiles" id="tiles"></div>
+
+<section>
+  <h2><span class="step-no">1</span>Why bother with baselines?</h2>
+  <p>A deep model is only worth its parameters and inference time if it clearly beats the simplest methods that work. Chollet &amp; Watson (2025, ch. 5–6) call this the <b>common-sense baseline</b>. Here it does three jobs:</p>
+  <ul class="takeaways">
+    <li><b>A bar to clear.</b> 79% on all validation images is what a CNN must beat.</li>
+    <li><b>A test of what we learned.</b> Each model sees the data a different way (brightness only, our hand-made features, compressed pixels, all pixels). How well it does tells us where the class information lives.</li>
+    <li><b>An efficiency reference.</b> The project ranks models by parameter count and inference time too. The baselines show what accuracy each size buys.</li>
+  </ul>
+  <h3>The protocol: identical for every model</h3>
+  <div class="flow" id="flow"></div>
+  <p class="small muted">Scalers and PCA are fitted inside each model on the training rows only. The junk flags come from the Section 6 detector, which saw all images, so the cleaned results are slightly optimistic.</p>
+</section>
+
+<section>
+  <h2><span class="step-no">2</span>One image, four ways to describe it</h2>
+  <p>Each model gets the same images but a different description of them. Here is one validation image of class <code id="exLabel"></code> (#<span id="exIdx"></span>) in each form. The models that differ only in their description can be compared directly.</p>
+  <div class="views" id="views"></div>
+</section>
+
+<section>
+  <h2><span class="step-no">3</span>The eight models</h2>
+  <p class="muted small">In the notebook's order. Click a chip to jump to a model. The bar under each title is accuracy on all validation images; the orange tick is the ≈91.1% ceiling set by the junk.</p>
+  <div class="nav" id="nav"></div>
+  <div id="models"></div>
+</section>
+
+<section>
+  <h2><span class="step-no">4</span>The scoreboard</h2>
+  <div class="toggle" id="ladderToggle"><button data-k="all" class="on">All validation images</button><button data-k="clean">Non-junk validation images</button></div>
+  <div class="legend"><span><i style="background:var(--s1)"></i>sees pixels (raw or compressed)</span><span><i style="background:var(--s2)"></i>sees summaries (statistics or hand-made features)</span><span><i style="background:var(--ctx)"></i>no input</span><span>dashed line: ceiling ≈ 91.1%</span></div>
+  <svg class="chart" id="ladder"></svg>
+  <p class="small muted">Click a bar to jump to that model.</p>
+</section>
+
+<section>
+  <h2><span class="step-no">5</span>Accuracy against size and speed</h2>
+  <p>The project also ranks models by size and inference time. Here are both against accuracy. Up and to the left is better. Model size uses a log scale, because the models range from hundreds to millions of stored values.</p>
+  <div class="toggle" id="effToggle"><button data-k="stored" class="on">Stored values (≈ parameters)</button><button data-k="ms">Prediction time per image</button></div>
+  <svg class="chart" id="eff"></svg>
+  <p class="small muted">"Stored values" counts the numbers a fitted model needs at prediction time: scaler means and scales, PCA components, weights, support vectors, or stored neighbours. It is a rough stand-in for a CNN's parameter count. Gradient boosting (trees) and the majority class are not shown here because their sizes were not counted. Times come from one machine, so compare them only with each other.</p>
+</section>
+
+<section>
+  <h2><span class="step-no">6</span>Does removing junk from training help?</h2>
+  <p>The same four models trained twice, once on all training images and once without the junk, and scored on the same validation images. Every model improves.</p>
+  <svg class="chart" id="clean"></svg>
+</section>
+
+<section>
+  <div class="two">
+    <div>
+      <h2><span class="step-no">7</span>How much detail does the SVM need?</h2>
+      <p>The best model compresses each image to <i>k</i> PCA components first. More components keep finer detail.</p>
+      <svg class="chart" id="sweep"></svg>
+      <p class="small muted">Accuracy rises up to 100 components, then dips at 200. Medium-scale detail matters. Beyond that, the extra dimensions add more noise than signal for this kernel. This does not tell us whether a CNN can use the finest detail; it only says not to throw detail away early.</p>
+    </div>
+    <div>
+      <h2><span class="step-no">8</span>Where the best model fails</h2>
+      <p>Recall per class for PCA-100 + RBF-SVM, on non-junk validation images.</p>
+      <svg class="chart" id="recall"></svg>
+      <h3>Most common confusions (share of its errors)</h3>
+      <svg class="chart" id="conf"></svg>
+      <p class="small muted">These are the same hard pairs as in Section 7: <code>f</code>–<code>k</code> first, then <code>c</code>–<code>e</code>. They are where a CNN can gain the most.</p>
+    </div>
+  </div>
+</section>
+
+<section>
+  <h2><span class="step-no">9</span>What this means for the CNN</h2>
+  <ul class="takeaways">
+    <li><b>Target: clearly above 79.2% on all validation images</b> (86.7% on non-junk ones). The ceiling is about 91%, so only about 12 points are left to win, and differences between runs of a few tenths of a point will be noise. Use several seeds.</li>
+    <li><b>Aim for SVM accuracy at linear-model size.</b> Logistic regression on the 514 half-plane pixels already gets 71.9% with 5,663 values. The SVM needs 1.9 million values and is about 100× slower. The goal for a small CNN is to sit between them in size while beating both in accuracy.</li>
+    <li><b>Use the point symmetry.</b> Half the pixels repeat the other half (2.2). Dropping them costs nothing; logistic regression on all 1,024 pixels did not do better (71.6% in an early probe).</li>
+    <li><b>Do not compress early.</b> PCA-50 hurts the linear model a lot (61.2% vs 71.9%). Give the CNN the pixels.</li>
+    <li><b>Train on non-junk images</b> and confirm it with an ablation: cleaning helped every baseline by 1–2 points.</li>
+    <li><b>Watch <code>f</code>–<code>k</code></b> in the confusion matrix. It is 19% of the best baseline's errors.</li>
+  </ul>
+</section>
+
+<p class="small muted">Source: Section 9 of <code>notebooks/01_eda.ipynb</code> (cells 86–96). The results tables are copied from the executed notebook and checked against it at build time. The illustrations (example image, PCA reconstructions, weight maps, neighbours) are recomputed on the same split. Reference: Chollet, F. &amp; Watson, M. (2025). <i>Deep Learning with Python</i>, 3rd ed.</p>
+</main>
+<div class="tip" id="tip"></div>
+
+<script>
+const D = /*DATA*/null;
+const $ = (s, el=document) => el.querySelector(s);
+const NS = "http://www.w3.org/2000/svg";
+const pct = (v, d=1) => (v*100).toFixed(d) + "%";
+const fmt = v => v == null ? "not counted" : v.toLocaleString("en-US");
+const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const tip = $("#tip");
+function showTip(e, html) { tip.innerHTML = html; tip.style.opacity = 1;
+  const x = Math.min(e.clientX + 14, innerWidth - 290); tip.style.left = x + "px"; tip.style.top = (e.clientY + 14) + "px"; }
+function hideTip() { tip.style.opacity = 0; }
+function el(tag, attrs={}, parent) { const n = document.createElementNS(NS, tag);
+  for (const [k, v] of Object.entries(attrs)) n.setAttribute(k, v); if (parent) parent.appendChild(n); return n; }
+function txt(parent, x, y, s, attrs={}) { const t = el("text", {x, y, ...attrs}, parent); t.textContent = s; return t; }
+
+// theme
+$("#themeBtn").onclick = () => { const r = document.documentElement;
+  const dark = r.dataset.theme ? r.dataset.theme === "dark" : matchMedia("(prefers-color-scheme: dark)").matches;
+  r.dataset.theme = dark ? "light" : "dark"; drawAll(); };
+
+// ---------- model descriptions ----------
+const KIND = { "majority class": "none", "intensity stats + logistic": "summary", "hand features + logistic": "summary",
+  "hand features + gradient boosting": "summary" };
+const kindColor = n => ({none: css("--ctx"), summary: css("--s2")}[KIND[n]] || css("--s1"));
+const SLUG = n => n.replace(/[^a-z0-9]+/gi, "-").toLowerCase();
+
+const INFO = {
+ "majority class": {
+   input: "Nothing. It ignores the image.",
+   what: "Always answers the most common class in the training data (<code>g</code>).",
+   how: "No learning at all: it counts the labels once and always predicts the most frequent one.",
+   why: "The floor. A model that does not beat it has learned nothing. Classes are almost balanced, so this floor is low (11.6%, close to 1/9).",
+   verdict: "11.6%, as expected. Every other model clears it easily."},
+ "intensity stats + logistic": {
+   input: "28 numbers per image: mean, contrast, bright share, five percentiles and a 20-bin histogram of pixel values. <b>Where</b> a pixel sits is thrown away.",
+   what: "Logistic regression: for each class it adds up the inputs with learned weights to get a score, and softmax turns the 9 scores into probabilities.",
+   how: "A linear model. It can only say \"more of this, less of that\", with no interactions between inputs.",
+   why: "Tests whether the brightness distribution alone tells the classes apart (from Section 4). If it did, the spatial layout would barely matter.",
+   verdict: "45.0%. Brightness carries some information (four times chance) but far from enough. The classes are told apart by <b>spatial structure</b>."},
+ "hand features + logistic": {
+   input: "60 numbers built from what the EDA found: the radial profile (17), brightness in 18 direction bands of 10° (18), the histogram (20), mean and contrast (2), orientation as a doubled-angle vector (2) and the spiral direction (1).",
+   what: "The same logistic regression as above, on features we designed ourselves.",
+   how: "Weighted sum per class, then softmax. It works only if our features already make the classes separable along straight lines.",
+   why: "Tests how much of the class information our EDA understanding (Sections 4–5) captures. It is also tiny and fast.",
+   verdict: "68.3% with only 669 stored values, a big jump from 45%. Orientation, radial shape and spiral direction carry most of the signal, but something is still missing."},
+ "hand features + gradient boosting": {
+   input: "The same 60 hand-made features.",
+   what: "Gradient boosting builds hundreds of small decision trees one after another. Each new tree corrects the mistakes of the trees before it.",
+   how: "Trees ask yes/no questions (\"is the orientation above 140°? is the spiral sign negative?\"), so the model can combine features: <i>diagonal <b>and</b> counter-clockwise → f</i>.",
+   why: "Separates two explanations. If it beats the linear model by a lot, our features are fine and the linear model was the limit. If not, the features themselves are missing information.",
+   verdict: "72.8%: +4.5 points from combining features, but still below the best pixel models. The hand features miss detail that is in the pixels."},
+ "PCA-50 + logistic": {
+   input: "Each image compressed to 50 numbers: its coordinates along the 50 directions in which the images vary most (PCA, fitted on the training images).",
+   what: "PCA compression followed by logistic regression.",
+   how: "Linear all the way: one linear compression, then a weighted sum per class.",
+   why: "The standard cheap compression, and the representation Sections 6–7 used for clustering and neighbours. It checks how much 50 components keep.",
+   verdict: "61.2%, the weakest pixel-based model. For a linear classifier the fine detail PCA throws away matters. Almost all of its 52,783 stored values are the PCA matrix (50 × 1,024)."},
+ "half-plane pixels + logistic": {
+   input: "The 514 pixels that are not mirror copies. Every image is point-symmetric about its centre (Section 2.2), so the other half repeats these values exactly.",
+   what: "Logistic regression with one weight per pixel per class (strongly regularised, C = 0.01).",
+   how: "For each class it learns a <b>template</b> of pixels that vote for (blue) or against (orange) that class, adds up the votes, and picks the class with the highest score.",
+   why: "The simplest model that sees all the detail. It also tests whether the symmetry trick is safe, and it is tiny.",
+   verdict: "71.9% with 5,663 values: better than the hand features or PCA-50 with a model 10× smaller than PCA-50 + logistic. The weight maps show the orientation and ring patterns it relies on."},
+ "PCA-50 + 15-NN": {
+   input: "The 50 PCA numbers per image.",
+   what: "k-nearest neighbours (k = 15). There is no training: it stores every training image and, for a new image, finds the 15 most similar and takes a vote.",
+   how: "\"You are like your neighbours.\" Similarity is straight-line distance between the 50-number descriptions.",
+   why: "Asks directly whether similar-looking images share a class. It links to the neighbour analysis of Sections 7–8.",
+   verdict: "70.9%, decent but expensive: it stores all 21,476 training images (1.1 million values) and gets slower as data grows. The votes are often close, as in the example below."},
+ "PCA-100 + RBF-SVM": {
+   input: "The first 100 PCA numbers per image (more detail than PCA-50).",
+   what: "A support vector machine with an RBF (Gaussian) kernel. It keeps the training images near class borders, the <b>support vectors</b>, and scores a new image by its similarity to each of them. Because the classes overlap so much, 79% of the training images end up as support vectors (see the SVM explainer page).",
+   how: "Similarity is a bump that fades with distance, which lets the borders between classes bend freely. It is the strongest general-purpose classical method for a dataset of this size.",
+   why: "Sets the strongest classical bar. If a CNN cannot beat it, the CNN is not worth its cost.",
+   verdict: "<b>79.2%</b> (86.7% on non-junk images), the best here. But it stores 1.9 million values and needs about 1.5 ms per image, roughly 100× slower than the linear models. This is the bar for the CNN."},
+};
+
+// ---------- tiles ----------
+function tiles() {
+  const L = D.ladder, best = L.find(r => r.name === "PCA-100 + RBF-SVM"), half = L.find(r => r.name.startsWith("half"));
+  const T = [
+    [pct(best.all), "best baseline on all validation images (PCA-100 + RBF-SVM)"],
+    [pct(best.clean), "the same model on non-junk validation images"],
+    ["≈ " + pct(D.split.ceiling), "ceiling on all validation images (junk labels are random)"],
+    [fmt(half.stored), "stored values in the half-plane logistic model (71.9%)"],
+    ["+1.0 to +2.0", "points gained by removing junk from training, all 4 models tested"],
+    ["f–k", "the hardest pair: 19% of the best model's errors"],
+  ];
+  $("#tiles").innerHTML = T.map(([v, k]) => `<div class="tile"><div class="v">${v}</div><div class="k">${k}</div></div>`).join("");
+}
+
+function flow() {
+  const s = D.split;
+  const B = [
+    ["30,000 images", "the full dataset"],
+    ["80 / 20 split", `stratified by class, shuffled with SEED 19: ${s.train.toLocaleString()} training, ${s.val.toLocaleString()} validation`],
+    ["Drop junk from training", `${s.train_clean.toLocaleString()} non-junk training images remain (Section 6 cleaning)`],
+    ["Fit the model", "scaler and PCA are fitted inside, on training rows only"],
+    ["Score twice", `all ${s.val.toLocaleString()} validation images (what the test measures) and the ${s.val_clean.toLocaleString()} non-junk ones (what can be learned)`],
+  ];
+  $("#flow").innerHTML = B.map(([t, d], i) => `${i ? '<div class="arrow">→</div>' : ""}<div class="box"><b>${t}</b>${d}</div>`).join("");
+}
+
+// ---------- example views ----------
+function lineChart(svg, ys, opt) {
+  svg.innerHTML = ""; const W = 260, H = 110, m = {l: 30, r: 6, t: 8, b: 22};
+  svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
+  const n = ys.length, ymax = opt.ymax ?? Math.max(...ys) * 1.1;
+  const x = i => m.l + i * (W - m.l - m.r) / (n - 1), y = v => H - m.b - v / ymax * (H - m.t - m.b);
+  el("line", {x1: m.l, x2: W - m.r, y1: y(0), y2: y(0), class: "axisl"}, svg);
+  if (opt.bars) { const bw = (W - m.l - m.r) / n * 0.8;
+    ys.forEach((v, i) => el("rect", {x: m.l + i * (W - m.l - m.r) / n + 1, y: y(v), width: bw, height: y(0) - y(v), fill: css("--s2"), rx: 1}, svg));
+  } else {
+    el("polyline", {points: ys.map((v, i) => `${x(i)},${y(v)}`).join(" "), fill: "none", stroke: css("--s2"), "stroke-width": 2}, svg);
+    ys.forEach((v, i) => el("circle", {cx: x(i), cy: y(v), r: 2, fill: css("--s2")}, svg)); }
+  txt(svg, m.l, H - 6, opt.x0, {"font-size": 10}); txt(svg, W - m.r, H - 6, opt.x1, {"font-size": 10, "text-anchor": "end"});
+  txt(svg, m.l - 4, y(0) + 3, "0", {"font-size": 10, "text-anchor": "end"});
+  txt(svg, m.l - 4, y(ymax) + 9, ymax.toFixed(2), {"font-size": 10, "text-anchor": "end"});
+}
+function views() {
+  const E = D.example; $("#exLabel").textContent = E.label; $("#exIdx").textContent = E.index;
+  const rec = D.recon;
+  $("#views").innerHTML = `
+   <div class="view"><h4>All pixels</h4><div class="n">1,024 numbers (32 × 32)</div>
+     <img class="pix" src="${E.img}" width="128" height="128" alt="example image">
+     <p class="small muted">What a CNN will see.</p></div>
+   <div class="view"><h4>Half-plane pixels</h4><div class="n">514 numbers, used by model 6</div>
+     <img class="pix" src="${E.half}" width="128" height="128" alt="half-plane mask">
+     <p class="small muted">The orange-tinted pixels are exact mirror copies of the others (point symmetry about the centre), so dropping them loses nothing.</p></div>
+   <div class="view"><h4>Hand-made features</h4><div class="n">60 numbers, used by models 3–4</div>
+     <div class="small">Radial profile (brightness by distance from centre)</div><svg class="chart" id="vRad"></svg>
+     <div class="small">Brightness by direction (0°–180°)</div><svg class="chart" id="vAng"></svg>
+     <p class="small muted">Plus a 20-bin histogram, mean ${E.mean.toFixed(2)}, contrast ${E.std.toFixed(2)}, orientation and spiral sign.</p></div>
+   <div class="view"><h4>PCA compression</h4><div class="n">25–200 numbers, used by models 5, 7, 8</div>
+     <div class="strip">${["25","50","100","200"].map(k => `<figure><img class="pix" src="${rec[k].img}" width="64" height="64" alt="PCA ${k}"><figcaption>${k}<br>${pct(D.var_kept[k],0)} var.</figcaption></figure>`).join("")}</div>
+     <p class="small muted">The image rebuilt from its first <i>k</i> components. "var." is the share of the dataset's variation kept. Fewer components blur away fine detail.</p></div>`;
+  lineChart($("#vRad"), E.radial, {x0: "centre", x1: "edge (16 px)"});
+  lineChart($("#vAng"), E.angular, {x0: "0° (horizontal)", x1: "180°", bars: true});
+}
+
+// ---------- model cards ----------
+function models() {
+  const L = D.ladder;
+  $("#nav").innerHTML = L.map((r, i) => `<a href="#m-${SLUG(r.name)}">${i + 1}. ${r.name}</a>`).join("");
+  $("#models").innerHTML = L.map((r, i) => { const I = INFO[r.name];
+    return `<article class="model" id="m-${SLUG(r.name)}">
+      <div class="mhead"><h3><span class="mno">${i + 1}</span>${r.name}</h3>
+        <div class="chips"><span class="chip acc">${pct(r.all)} all</span><span class="chip">${pct(r.clean)} non-junk</span>
+        <span class="chip">${r.stored == null ? "size not counted" : fmt(r.stored) + " stored values"}</span><span class="chip">${r.ms < 0.001 ? "< 0.001" : r.ms.toFixed(3)} ms / image</span></div></div>
+      <div class="minibar" title="accuracy on all validation images"><span style="width:${r.all * 100}%;background:${kindColor(r.name)}"></span><i style="left:${D.split.ceiling * 100}%"></i></div>
+      <div class="mgrid">
+        <div><h5>Input</h5><p>${I.input}</p><h5>What it is</h5><p>${I.what}</p></div>
+        <div><h5>How it decides</h5><p>${I.how}</p><h5>Why we tried it</h5><p>${I.why}</p></div>
+      </div>
+      <div class="mvis" id="vis-${SLUG(r.name)}"></div>
+      <div class="verdict"><b>Result.</b> ${I.verdict}</div></article>`; }).join("");
+
+  // extra visuals
+  const lr = $("#vis-" + SLUG("half-plane pixels + logistic"));
+  const P = D.probs, order = Object.keys(P).sort((a, b) => P[b] - P[a]);
+  lr.innerHTML = `<div class="small" style="margin-bottom:6px"><b>The learned templates.</b> One weight map per class (blue: brightness here votes <i>for</i> the class; orange: <i>against</i>), next to a typical image of the class.</div>
+    <div class="wmaps">${"abcdefghk".split("").map(c => `<figure><img class="pix" src="${D.wmaps[c]}" alt="weights ${c}"><img class="pix" src="${D.typical[c]}" alt="typical ${c}" style="margin-top:3px"><figcaption><b>${c}</b></figcaption></figure>`).join("")}</div>
+    <div class="small muted" style="margin-top:6px">On the example image (true class <code>${D.example.label}</code>): ${order.slice(0, 3).map(c => `<code>${c}</code> ${pct(P[c], 0)}`).join(", ")}.</div>`;
+
+  const kn = $("#vis-" + SLUG("PCA-50 + 15-NN"));
+  const V = D.nbr_votes, vo = Object.keys(V).filter(c => V[c] > 0).sort((a, b) => V[b] - V[a]);
+  kn.innerHTML = `<div class="small" style="margin-bottom:6px"><b>The example's 15 nearest training images</b> (true class <code>${D.example.label}</code>; matches outlined).</div>
+    <div style="display:flex;gap:12px;align-items:flex-start;flex-wrap:wrap"><figure style="margin:0;text-align:center;font-size:12px"><img class="pix" src="${D.example.img}" width="64" height="64" alt="query"><figcaption>query</figcaption></figure>
+    <div class="nbrs" style="flex:1">${D.nbrs.map(n => `<figure class="${n.label === D.example.label ? "hit" : ""}"><img class="pix" src="${n.img}" alt="${n.label}"><figcaption>${n.label}</figcaption></figure>`).join("")}</div></div>
+    <div class="votes">Votes: ${vo.map(c => `<span>${c === D.example.label ? `<b>${c} ${V[c]}</b>` : `${c} ${V[c]}`}</span>`).join("")}</div>
+    <div class="small muted">The right class wins with only ${V[D.example.label]} of 15 votes. This image was chosen as one that 15-NN gets right (it gets 77% of non-junk validation images right), and the narrow margin is typical. Similar-looking images often belong to other classes, as Section 7 showed.</div>`;
+
+  const pl = $("#vis-" + SLUG("PCA-50 + logistic"));
+  pl.innerHTML = `<div class="small"><b>What 50 components keep of the example:</b></div>
+    <div class="strip" style="margin-top:4px"><figure><img class="pix" src="${D.example.img}" width="72" height="72"><figcaption>original</figcaption></figure>
+    <figure><img class="pix" src="${D.recon["50"].img}" width="72" height="72"><figcaption>50 components</figcaption></figure></div>`;
+
+  const sv = $("#vis-" + SLUG("PCA-100 + RBF-SVM"));
+  sv.innerHTML = `<svg class="chart" id="svmSketch" style="max-width:520px"></svg><div class="small muted">A cartoon in two dimensions. A linear model can only draw straight borders (dashed). The RBF-SVM bends the border around the data, guided by the support vectors (ringed). The real model does this in 100 dimensions.</div>`;
+  const hg = $("#vis-" + SLUG("hand features + gradient boosting"));
+  hg.innerHTML = `<svg class="chart" id="treeSketch" style="max-width:520px"></svg><div class="small muted">One illustrative tree, not taken from the fitted model. The real model adds up the votes of hundreds of such trees.</div>`;
+  sketches();
+}
+
+function sketches() {
+  // SVM cartoon
+  const s = $("#svmSketch"); if (!s) return; s.innerHTML = ""; s.setAttribute("viewBox", "0 0 520 200");
+  let seed = 7; const r = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  const A = [], B = [];
+  for (let i = 0; i < 70; i++) { const t = r() * Math.PI * 2, d = r() * 55; A.push([260 + Math.cos(t) * d * 1.6, 100 + Math.sin(t) * d]); }
+  for (let i = 0; i < 90; i++) { const t = r() * Math.PI * 2, d = 75 + r() * 25; B.push([260 + Math.cos(t) * d * 1.9, 100 + Math.sin(t) * d * 0.95]); }
+  el("line", {x1: 120, y1: 10, x2: 400, y2: 190, stroke: css("--muted"), "stroke-dasharray": "5 4", "stroke-width": 1.5}, s);
+  el("ellipse", {cx: 260, cy: 100, rx: 128, ry: 70, fill: "none", stroke: css("--ink"), "stroke-width": 2}, s);
+  A.forEach(([x, y]) => el("circle", {cx: x, cy: y, r: 3.2, fill: css("--s1")}, s));
+  B.filter(([x, y]) => y > 4 && y < 196).forEach(([x, y]) => el("circle", {cx: x, cy: y, r: 3.2, fill: css("--s2")}, s));
+  [...A, ...B].filter(([x, y]) => { const q = ((x - 260) / 128) ** 2 + ((y - 100) / 70) ** 2; return q > 0.8 && q < 1.25; })
+    .forEach(([x, y]) => el("circle", {cx: x, cy: y, r: 6.5, fill: "none", stroke: css("--ink2"), "stroke-width": 1.2}, s));
+  txt(s, 8, 18, "class A", {fill: css("--s1"), "font-weight": 600}); txt(s, 8, 34, "class B", {fill: css("--s2"), "font-weight": 600});
+  txt(s, 404, 186, "straight border", {"font-size": 11}); txt(s, 392, 52, "curved RBF border", {"font-size": 11, class: "lbl"});
+
+  // tree cartoon
+  const t = $("#treeSketch"); t.innerHTML = ""; t.setAttribute("viewBox", "0 0 520 170");
+  const node = (x, y, w, label, leaf) => { el("rect", {x: x - w / 2, y, width: w, height: 30, rx: 7, fill: leaf ? css("--s1-soft") : css("--card"), stroke: leaf ? css("--s1") : css("--grid")}, t);
+    txt(t, x, y + 19, label, {"text-anchor": "middle", class: "lbl", "font-size": 12}); };
+  const link = (x1, y1, x2, y2, l) => { el("line", {x1, y1, x2, y2, stroke: css("--axis"), "stroke-width": 1.5}, t);
+    txt(t, (x1 + x2) / 2 + (x2 < x1 ? -8 : 8), (y1 + y2) / 2, l, {"font-size": 11, "text-anchor": x2 < x1 ? "end" : "start"}); };
+  node(260, 6, 210, "orientation diagonal (125°–160°)?");
+  link(220, 36, 130, 66, "yes"); link(300, 36, 390, 66, "no");
+  node(130, 66, 190, "spiral sign negative (CCW)?"); node(390, 66, 170, "orientation vertical?");
+  link(100, 96, 60, 130, "yes"); link(160, 96, 200, 130, "no"); link(370, 96, 330, 130, "yes"); link(410, 96, 450, 130, "no");
+  node(60, 130, 100, "votes f, k", true); node(200, 130, 110, "votes a, d, g", true);
+  node(330, 130, 100, "votes b, c, e", true); node(460, 130, 100, "votes h", true);
+}
+
+// ---------- ladder chart ----------
+let ladderKey = "all";
+function ladder() {
+  const svg = $("#ladder"), L = D.ladder, W = 900, rowH = 34, m = {l: 250, r: 60, t: 10, b: 30}, H = m.t + m.b + rowH * L.length;
+  svg.innerHTML = ""; svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
+  const x = v => m.l + v * (W - m.l - m.r);
+  for (let g = 0; g <= 1.0001; g += 0.2) { el("line", {x1: x(g), x2: x(g), y1: m.t, y2: H - m.b, class: "gridl"}, svg);
+    txt(svg, x(g), H - 10, pct(g, 0), {"text-anchor": "middle"}); }
+  L.forEach((r, i) => { const y = m.t + i * rowH, v = r[ladderKey];
+    txt(svg, m.l - 10, y + rowH / 2 + 4, `${i + 1}. ${r.name}`, {"text-anchor": "end", class: "lbl"});
+    const b = el("rect", {x: x(0), y: y + 6, width: x(v) - x(0), height: rowH - 12, rx: 4, fill: kindColor(r.name), style: "cursor:pointer"}, svg);
+    txt(svg, x(v) + 6, y + rowH / 2 + 4, pct(v), {class: "lbl", "font-weight": 600});
+    b.onmousemove = e => showTip(e, `<b>${r.name}</b><br>all validation ${pct(r.all)} · non-junk ${pct(r.clean)}<br>${fmt(r.stored)} stored values`);
+    b.onmouseleave = hideTip;
+    b.onclick = () => { const a = $("#m-" + SLUG(r.name)); a.scrollIntoView({behavior: "smooth"}); a.classList.add("flash"); setTimeout(() => a.classList.remove("flash"), 1600); };
+  });
+  if (ladderKey === "all") { el("line", {x1: x(D.split.ceiling), x2: x(D.split.ceiling), y1: m.t, y2: H - m.b, stroke: css("--s2"), "stroke-dasharray": "5 4", "stroke-width": 1.5}, svg);
+    txt(svg, x(D.split.ceiling) + 4, m.t + 10, "ceiling", {fill: css("--s2"), "font-size": 11}); }
+}
+$("#ladderToggle").onclick = e => { const k = e.target.dataset.k; if (!k) return; ladderKey = k;
+  [...$("#ladderToggle").children].forEach(b => b.classList.toggle("on", b.dataset.k === k)); ladder(); };
+
+// ---------- efficiency scatter ----------
+let effKey = "stored";
+function eff() {
+  const svg = $("#eff"), W = 900, H = 330, m = {l: 56, r: 24, t: 14, b: 44};
+  svg.innerHTML = ""; svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
+  const pts = D.ladder.filter(r => r.stored != null && (effKey === "stored" || r.ms > 0));
+  const vals = pts.map(r => effKey === "stored" ? r.stored : Math.max(r.ms, 0.0005));
+  const lo = effKey === "stored" ? 100 : 0.0001, hi = effKey === "stored" ? 1e7 : 10;
+  const x = v => m.l + (Math.log10(v) - Math.log10(lo)) / (Math.log10(hi) - Math.log10(lo)) * (W - m.l - m.r);
+  const y = v => H - m.b - (v - 0.4) / (0.9 - 0.4) * (H - m.t - m.b);
+  for (let e = Math.log10(lo); e <= Math.log10(hi); e++) { const v = 10 ** e;
+    el("line", {x1: x(v), x2: x(v), y1: m.t, y2: H - m.b, class: "gridl"}, svg);
+    txt(svg, x(v), H - m.b + 16, effKey === "stored" ? (v >= 1e6 ? v / 1e6 + "M" : v >= 1e3 ? v / 1e3 + "k" : v) : (v >= 1 ? v + " ms" : v + ""), {"text-anchor": "middle"}); }
+  for (let a = 0.4; a <= 0.9001; a += 0.1) { el("line", {x1: m.l, x2: W - m.r, y1: y(a), y2: y(a), class: "gridl"}, svg);
+    txt(svg, m.l - 6, y(a) + 4, pct(a, 0), {"text-anchor": "end"}); }
+  txt(svg, (m.l + W - m.r) / 2, H - 6, effKey === "stored" ? "stored values (log scale)" : "prediction time per image, ms (log scale)", {"text-anchor": "middle"});
+  pts.forEach((r, i) => { const v = vals[i], cx = x(v), cy = y(r.all);
+    const c = el("circle", {cx, cy, r: 7, fill: kindColor(r.name), stroke: css("--card"), "stroke-width": 2}, svg);
+    const right = cx < W - 220;
+    txt(svg, cx + (right ? 11 : -11), cy + 4, r.name, {"text-anchor": right ? "start" : "end", class: "lbl", "font-size": 12});
+    c.onmousemove = e => showTip(e, `<b>${r.name}</b><br>${pct(r.all)} all validation<br>${fmt(r.stored)} values · ${r.ms.toFixed(3)} ms/image`);
+    c.onmouseleave = hideTip; });
+  if (effKey === "ms") txt(svg, W - m.r, m.t + 10, "intensity and hand-feature logistic models take < 0.001 ms; shown at the left edge", {"text-anchor": "end", "font-size": 11});
+}
+$("#effToggle").onclick = e => { const k = e.target.dataset.k; if (!k) return; effKey = k;
+  [...$("#effToggle").children].forEach(b => b.classList.toggle("on", b.dataset.k === k)); eff(); };
+
+// ---------- cleaning dumbbell ----------
+function cleanChart() {
+  const svg = $("#clean"), C = D.cleaning, W = 900, rowH = 40, m = {l: 220, r: 230, t: 26, b: 30}, H = m.t + m.b + rowH * C.length;
+  svg.innerHTML = ""; svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
+  const x = v => m.l + (v - 0.55) / (0.82 - 0.55) * (W - m.l - m.r);
+  for (let g = 0.55; g <= 0.8201; g += 0.05) { el("line", {x1: x(g), x2: x(g), y1: m.t, y2: H - m.b, class: "gridl"}, svg);
+    txt(svg, x(g), H - 10, pct(g, 0), {"text-anchor": "middle"}); }
+  el("circle", {cx: m.l, cy: 10, r: 5, fill: css("--ctx")}, svg); txt(svg, m.l + 9, 14, "trained on all images", {});
+  el("circle", {cx: m.l + 160, cy: 10, r: 5, fill: css("--s1")}, svg); txt(svg, m.l + 169, 14, "trained without junk", {});
+  C.forEach((r, i) => { const y = m.t + i * rowH + rowH / 2;
+    txt(svg, m.l - 10, y + 4, r.name, {"text-anchor": "end", class: "lbl"});
+    el("line", {x1: x(r.all_train_all), x2: x(r.clean_train_all), y1: y, y2: y, stroke: css("--axis"), "stroke-width": 3}, svg);
+    el("circle", {cx: x(r.all_train_all), cy: y, r: 6, fill: css("--ctx")}, svg);
+    el("circle", {cx: x(r.clean_train_all), cy: y, r: 6, fill: css("--s1")}, svg);
+    txt(svg, W - m.r + 10, y + 4, `+${(r.d_all * 100).toFixed(1)} pts all · +${(r.d_clean * 100).toFixed(1)} pts non-junk`, {class: "lbl", "font-size": 11.5}); });
+}
+
+// ---------- sweep ----------
+function sweep() {
+  const svg = $("#sweep"), S = D.sweep, W = 440, H = 240, m = {l: 44, r: 16, t: 14, b: 38};
+  svg.innerHTML = ""; svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
+  const xs = S.map(r => r.k), x = k => m.l + xs.indexOf(k) / (xs.length - 1) * (W - m.l - m.r);
+  const y = v => H - m.b - (v - 0.65) / (0.9 - 0.65) * (H - m.t - m.b);
+  for (let a = 0.65; a <= 0.9001; a += 0.05) { el("line", {x1: m.l, x2: W - m.r, y1: y(a), y2: y(a), class: "gridl"}, svg);
+    txt(svg, m.l - 6, y(a) + 4, pct(a, 0), {"text-anchor": "end"}); }
+  xs.forEach(k => txt(svg, x(k), H - m.b + 16, k, {"text-anchor": "middle"}));
+  txt(svg, (m.l + W - m.r) / 2, H - 4, "PCA components", {"text-anchor": "middle"});
+  [["clean", css("--s1"), "non-junk"], ["all", css("--s2"), "all"]].forEach(([k, c, lab]) => {
+    el("polyline", {points: S.map(r => `${x(r.k)},${y(r[k])}`).join(" "), fill: "none", stroke: c, "stroke-width": 2.5}, svg);
+    S.forEach(r => { const p = el("circle", {cx: x(r.k), cy: y(r[k]), r: 4.5, fill: c}, svg);
+      p.onmousemove = e => showTip(e, `PCA-${r.k}: ${pct(r[k])} (${lab})<br>${fmt(r.stored)} values · ${r.ms.toFixed(2)} ms/image`); p.onmouseleave = hideTip; });
+    const last = S[S.length - 1]; txt(svg, x(last.k) - 4, y(last[k]) - 10, lab, {fill: c, "text-anchor": "end", "font-weight": 600}); });
+}
+
+// ---------- recall + confusions ----------
+function recall() {
+  const svg = $("#recall"), R = D.recall, K = Object.keys(R), W = 440, H = 200, m = {l: 36, r: 10, t: 16, b: 26};
+  svg.innerHTML = ""; svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
+  const bw = (W - m.l - m.r) / K.length, y = v => H - m.b - v * (H - m.t - m.b);
+  [0, 0.5, 1].forEach(a => { el("line", {x1: m.l, x2: W - m.r, y1: y(a), y2: y(a), class: "gridl"}, svg); txt(svg, m.l - 6, y(a) + 4, pct(a, 0), {"text-anchor": "end"}); });
+  K.forEach((c, i) => { const v = R[c], low = v < 0.85;
+    el("rect", {x: m.l + i * bw + bw * 0.15, y: y(v), width: bw * 0.7, height: y(0) - y(v), rx: 3, fill: low ? css("--s2") : css("--s1")}, svg);
+    txt(svg, m.l + i * bw + bw / 2, y(v) - 4, pct(v, 0), {"text-anchor": "middle", class: "lbl", "font-size": 11});
+    txt(svg, m.l + i * bw + bw / 2, H - 8, c, {"text-anchor": "middle", class: "lbl", "font-weight": 600}); });
+}
+function conf() {
+  const svg = $("#conf"), C = D.confusions, W = 440, rowH = 24, m = {l: 44, r: 50, t: 4, b: 4}, H = m.t + m.b + rowH * C.length;
+  svg.innerHTML = ""; svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
+  const x = v => m.l + v / 0.2 * (W - m.l - m.r);
+  C.forEach(([p, v], i) => { const y = m.t + i * rowH;
+    txt(svg, m.l - 8, y + 16, p, {"text-anchor": "end", class: "lbl", "font-weight": 600});
+    el("rect", {x: x(0), y: y + 4, width: x(v) - x(0), height: rowH - 8, rx: 3, fill: i === 0 ? css("--s2") : css("--s1")}, svg);
+    txt(svg, x(v) + 6, y + 16, pct(v, 0), {class: "lbl"}); });
+}
+
+function drawAll() { ladder(); eff(); cleanChart(); sweep(); recall(); conf(); sketches();
+  lineChart($("#vRad"), D.example.radial, {x0: "centre", x1: "edge (16 px)"});
+  lineChart($("#vAng"), D.example.angular, {x0: "0° (horizontal)", x1: "180°", bars: true}); }
+tiles(); flow(); views(); models(); drawAll();
+</script>
+</body></html>

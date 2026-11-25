@@ -1,0 +1,717 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Picture to Spectrum</title>
+<script>if (window.self !== window.top) document.documentElement.classList.add('embedded');</script>
+<style>
+  :root {
+    --bg: var(--background, #f7f7f5);
+    --fg: var(--foreground, #1d1d1b);
+    --muted-fg: var(--muted-foreground, #66665f);
+    --panel: var(--card, #ffffff);
+    --line: var(--border, #e0e0d8);
+    --acc: var(--primary, #2f6fdd);
+    --acc-fg: var(--primary-foreground, #ffffff);
+    --soft: var(--secondary, #eef1f6);
+    --bad: var(--destructive, #d64545);
+    --rad: var(--radius, 10px);
+    --hot: #ff5a36;
+    --twin: #2ea8ff;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: var(--background, #141413);
+      --fg: var(--foreground, #ecece8);
+      --muted-fg: var(--muted-foreground, #a0a09a);
+      --panel: var(--card, #1e1e1c);
+      --line: var(--border, #34342f);
+      --acc: var(--primary, #6ea0ff);
+      --acc-fg: var(--primary-foreground, #111111);
+      --soft: var(--secondary, #2a2c31);
+      --bad: var(--destructive, #ff6b6b);
+    }
+  }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  html:not(.embedded) body { background: var(--bg); }
+  body { margin: 0; color: var(--fg); font: 14.5px/1.5 var(--font-sans, system-ui, -apple-system, "Segoe UI", sans-serif); }
+  main { max-width: 1080px; margin: 0 auto; padding: 28px 16px 56px; }
+  html.embedded main { padding: 0; max-width: none; }
+  h1 { font-size: 24px; margin: 0 0 6px; }
+  h2 { font-size: 16px; margin: 0; }
+  p { margin: 6px 0; }
+  .lede { color: var(--muted-fg); margin: 0 0 16px; max-width: 80ch; }
+  code { font-family: var(--font-mono, ui-monospace, monospace); font-size: 0.92em; }
+  .panel { background: var(--panel); border: 1px solid var(--line); border-radius: var(--rad); padding: 16px; margin-bottom: 16px; }
+  .note { color: var(--muted-fg); font-size: 13px; max-width: 85ch; }
+
+  .play { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 20px; }
+  @media (max-width: 640px) { .play { grid-template-columns: minmax(0, 1fr); } }
+  .cap-row { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
+  .tag { font-size: 12px; color: var(--muted-fg); background: var(--soft); border-radius: 999px; padding: 1px 9px; }
+  .tag.ok { color: var(--acc); }
+
+  canvas { display: block; image-rendering: pixelated; image-rendering: crisp-edges; border-radius: 6px; background: #000; }
+  canvas.big { width: 100%; max-width: 320px; aspect-ratio: 1; margin: 8px 0 10px; }
+  canvas.draw, canvas.probe { cursor: crosshair; touch-action: none; }
+
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 4px 0 10px; }
+  button { font: inherit; font-size: 13px; color: var(--fg); background: var(--soft); border: 1px solid transparent; border-radius: 999px; padding: 4px 11px; cursor: pointer; }
+  button:hover { border-color: var(--acc); }
+  button.on { background: var(--acc); color: var(--acc-fg); }
+  button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px solid var(--acc); outline-offset: 2px; }
+  select, input[type=text] { font: inherit; font-size: 13px; color: var(--fg); background: var(--panel); border: 1px solid var(--line); border-radius: 6px; padding: 2px 6px; }
+  input[type=text] { width: 5em; }
+
+  .sl { display: grid; grid-template-columns: 10.5em minmax(0, 1fr) 3.2em; align-items: center; gap: 8px; font-size: 13px; margin: 3px 0; }
+  .sl output { text-align: right; font-variant-numeric: tabular-nums; color: var(--muted-fg); }
+  input[type=range] { width: 100%; accent-color: var(--acc); }
+  .row { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-top: 8px; font-size: 13px; }
+  .row .lbl { color: var(--muted-fg); margin-right: 2px; }
+
+  .inspector { display: grid; grid-template-columns: 128px minmax(0, 1fr); gap: 12px; align-items: start; }
+  .inspector canvas { width: 128px; height: 128px; }
+  .wave-text { font-size: 13px; }
+  .sw { display: inline-block; width: 10px; height: 10px; border: 2px solid; border-radius: 2px; vertical-align: -1px; }
+  .sw.hot { border-color: var(--hot); }
+  .sw.twin { border-color: var(--twin); }
+
+  .watch { margin-top: 10px; padding: 10px 12px; border-radius: 8px; background: var(--soft); font-size: 13.5px; min-height: 2.6em; }
+
+  .steps { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; margin-top: 12px; }
+  .step { margin: 0; border: 1px solid var(--line); border-radius: 8px; padding: 10px; }
+  .step canvas { width: 100%; aspect-ratio: 1; }
+  .step-h { font-weight: 600; font-size: 13px; margin-bottom: 6px; display: flex; gap: 6px; align-items: center; flex-wrap: wrap; min-height: 22px; }
+  .num { display: inline-grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; background: var(--acc); color: var(--acc-fg); font-size: 12px; flex: none; }
+  .step figcaption { font-size: 12.5px; color: var(--muted-fg); margin-top: 6px; }
+  .rng { font-size: 12px; font-variant-numeric: tabular-nums; margin-top: 4px; }
+  .step.gone { border-style: dashed; }
+  .step.gone canvas { opacity: 0.55; }
+  .x { color: var(--bad); font-weight: 700; }
+  .step.final { border-color: var(--acc); }
+
+  .recon { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; margin-top: 12px; }
+
+  .real-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); gap: 10px; margin-top: 12px; }
+  .real { margin: 0; }
+  .real canvas { width: 100%; aspect-ratio: 1; }
+  .real figcaption { font-size: 12px; color: var(--muted-fg); text-align: center; margin-top: 3px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>From picture to spectrum</h1>
+  <p class="lede">
+    Every image in <code>student_dataset.npz</code> looks like the <b>Fourier magnitude spectrum</b> of a hidden 32×32 picture.
+    Pick or draw a picture on the left. The right side shows the image the dataset would store, and the step-by-step strip below shows how it gets there.
+    The recipe fits every EDA check (brightest pixel at the centre, exact 180° symmetry, log-like values), but it is still our best guess, not a known fact.
+  </p>
+
+  <section class="panel" id="play">
+    <div class="play">
+      <div>
+        <div class="cap-row"><h2>The hidden picture</h2><span class="tag">drag to draw on it</span></div>
+        <canvas id="cvPic" class="big draw" width="320" height="320" aria-label="Picture, 32 by 32 pixels; drag to draw"></canvas>
+        <div class="chips" id="presetChips" aria-label="Picture presets"></div>
+        <div id="sliders"></div>
+        <label class="sl" id="letterRow" hidden><span class="sl-l">Text</span><input id="letterIn" type="text" maxlength="3" value="a"><output></output></label>
+        <div class="row"><span class="lbl">Animate:</span><span class="chips" id="animSeg" style="margin:0"></span></div>
+        <div class="row">
+          <button id="btnErase" type="button">Eraser: off</button>
+          <button id="btnClear" type="button">Clear drawing</button>
+          <button id="btnNoise" type="button">New noise</button>
+        </div>
+      </div>
+      <div>
+        <div class="cap-row"><h2>What the dataset stores</h2><span class="tag" id="invTag"></span></div>
+        <canvas id="cvFinal" class="big probe" width="320" height="320" aria-label="Spectrum; hover to inspect a pixel"></canvas>
+        <p class="note" style="margin-top:0">Hover or tap a pixel. <span class="sw hot"></span> = that pixel, <span class="sw twin"></span> = its twin.</p>
+        <div class="inspector">
+          <canvas id="cvWave" width="128" height="128" aria-label="The stripe pattern for the selected pixel"></canvas>
+          <div id="waveText" class="wave-text"></div>
+        </div>
+      </div>
+    </div>
+    <div class="row" style="margin-top:14px"><span class="lbl">Try:</span><span class="chips" id="tryChips" style="margin:0"></span></div>
+    <div class="watch" id="watch">Pick an experiment above, or play with the presets and sliders. Every panel on this page updates live.</div>
+  </section>
+
+  <section class="panel">
+    <h2>How the picture becomes the dataset image</h2>
+    <p class="note">The same picture as above, one step at a time. Read left to right.</p>
+    <div class="steps">
+      <figure class="step">
+        <div class="step-h"><span class="num">1</span>Picture</div>
+        <canvas id="st1" width="160" height="160"></canvas>
+        <figcaption>32×32 brightness values. The dataset never shows us this.</figcaption>
+        <div class="rng" id="r1"></div>
+      </figure>
+      <figure class="step">
+        <div class="step-h"><span class="num">2</span>2-D FFT: magnitude |F|</div>
+        <canvas id="st2" width="160" height="160"></canvas>
+        <figcaption>The picture rewritten as 1,024 stripe patterns; each pixel = how strong one pattern is. The ringed pixel (DC, overall brightness) sits in the top-left corner and is so big that the rest looks black.</figcaption>
+        <div class="rng" id="r2"></div>
+      </figure>
+      <figure class="step gone">
+        <div class="step-h"><span class="num">2</span>2-D FFT: phase <span class="x">✗ thrown away</span></div>
+        <canvas id="st2b" width="160" height="160"></canvas>
+        <figcaption>Where each stripe pattern sits (colour = how far its stripes are slid along). The dataset drops this, so position is lost.</figcaption>
+      </figure>
+      <figure class="step">
+        <div class="step-h"><span class="num">3</span>
+          <select id="scaleSel" aria-label="Scaling">
+            <option value="log1p">log(1 + |F|)</option>
+            <option value="logeps">log(|F| + 0.001)</option>
+            <option value="sqrt">√|F| (no log)</option>
+            <option value="linear">|F| (no log)</option>
+          </select>
+        </div>
+        <canvas id="st3" width="160" height="160"></canvas>
+        <figcaption>Squash the huge range so faint patterns show. DC is still in the corner. The four quadrants A–D are marked. The EDA found the real data matches a log best.</figcaption>
+        <div class="rng" id="r3"></div>
+      </figure>
+      <figure class="step">
+        <div class="step-h"><span class="num">4</span>fftshift</div>
+        <canvas id="st4" width="160" height="160"></canvas>
+        <figcaption>Swap the quadrants diagonally (A↔D, B↔C), so DC lands at the centre (16, 16) and coarse stripes sit near the middle.</figcaption>
+        <div class="rng" id="r4"></div>
+      </figure>
+      <figure class="step final">
+        <div class="step-h"><span class="num">5</span>Min–max to [0, 1]</div>
+        <canvas id="st5" width="160" height="160"></canvas>
+        <figcaption>Stretch so the darkest pixel is 0 and the brightest is 1. Looks the same as step 4; only the numbers change. This is a <code>student_dataset.npz</code> image.</figcaption>
+        <div class="rng" id="r5"></div>
+      </figure>
+    </div>
+  </section>
+
+  <section class="panel">
+    <h2>Going back: what the phase was holding</h2>
+    <p class="note">The FFT can be undone exactly, but only if you keep the phase. These are inverse FFTs of the current picture's spectrum.</p>
+    <div class="recon">
+      <figure class="step">
+        <div class="step-h">Magnitude + phase</div>
+        <canvas id="rc1" width="160" height="160"></canvas>
+        <figcaption>Exactly the picture again.</figcaption>
+      </figure>
+      <figure class="step">
+        <div class="step-h"><span>Magnitude only <span class="x">(what we have)</span></span></div>
+        <canvas id="rc2" width="160" height="160"></canvas>
+        <figcaption>Phase set to 0. Everything collapses into one symmetric shape at the centre: where things were is gone. Shown centred.</figcaption>
+      </figure>
+      <figure class="step">
+        <div class="step-h">Phase only</div>
+        <canvas id="rc3" width="160" height="160"></canvas>
+        <figcaption>Magnitude set to 1. The edges stay in the right places: the phase holds the "where". This is the part the dataset dropped.</figcaption>
+      </figure>
+      <figure class="step">
+        <div class="step-h"><span>Strongest <span id="kOut">K</span> patterns</span></div>
+        <canvas id="rc4" width="160" height="160"></canvas>
+        <input id="kSl" type="range" min="0" max="100" value="45" aria-label="Number of stripe patterns kept">
+        <figcaption>Any picture is a sum of stripe patterns. Keep only the strongest few and it is blurry; add more and it sharpens. <span id="kEnergy"></span></figcaption>
+      </figure>
+    </div>
+  </section>
+
+  <section class="panel">
+    <h2>Compare with real dataset images</h2>
+    <p class="note">Real <code>student_dataset.npz</code> images: two typical ones per class (low junk score, neighbours agree on the label), then three junk single-line images. They already went through step 5, so their pictures and phases were never given to us. Any resemblance to your spectrum above is a hint, not proof.</p>
+    <div class="real-grid" id="realGrid"></div>
+  </section>
+</main>
+
+<script>
+(() => {
+'use strict';
+const N = 32, C = 16, NN = N * N, D2R = Math.PI / 180, TAU = 2 * Math.PI;
+const HOT = '#ff5a36', TWIN = '#2ea8ff', QUAD = '#ffd23f';
+const $ = id => document.getElementById(id);
+const REAL = {"items":[{"label":"a","idx":28233,"b64":"FxUZIx0YJikuFzoaMk1ZTDNMWU0yGjoXLikmGB0jGRUWABUqMhRHQDZSSzcsLTpOWE47LTFCPUQzJTMSJCUKITkoLz80GzQ3QlVGMgtCV0gYTks+OUdGOiksOSIvFjAVNDAsMCIyLkg/NDQ1KzRYXVhDOgkyIis+IDMnMzMMJxsHHigjRjdIURxRWTAvOEQ+GkY9MjtAOAUxFzgUMhkTFgZFNj1UIUY+NEc1Cw0ZGElQOQ4gDCg+QAoyICknNAkyKUA1P0oPQhVAFEYoRlpcVS9DQSw6ISU6KiY0GC01NDA5JxY3KSkiGRwPRjhBJig9W1NHPS8+LiYhKSEsJRM5JxE2KTMtKT0OLCc6KlV3iYVpR2hkSjVCMiU9NTU2IyJBNjwmNDYjSDIWVk5uiXljcoaBV29XUg9FHTBELT4VMkEzOhsqLjA6PEdqVYqMV5yffHh7NGBIUjlBKi81GQ8nHz8rLCwdIEVGYGlTflSSqa2ok3V/JmZMVDtLJilDDSY0WxNMMCQ5RkpqVm9Bn6FamXOGinqLM3M+V006FE0+TSleKVkpPUQ6QnBGiF60kLnV0KmCcpSIblpnR1E2MlZQUVFIVw1INEhJdkqXb7Q3vbWtwZuULqNYe05pWC4gWzNeOVJQH0QjW2J2LKBwsoyzxOJwvHedlpN5O3hcNzxNPVggU0o1QD5fdGpWonGxf7rU/9S6f7FxolZqdF8+QDVKUzlYPU08N1x4O3mTlp13vHDixLOMsnCgLHZiWyNEH1BSUV4zWyAuWGlOe1ijLpSbwa21vTe0b5dKdklINEgNV0heUVBWMjZRR2daboiUcoKp0NW5kLReiEZwQjpEPSlZKVspTT5NFDpNVz5zM4t6ioZzmVqhn0FvVmpKRjkkMEwTPzQmDUMpJks7VExmJn91k6itqZJUflNpYEZFIB0sLCszHycPGTUvKkE5UkhgNHt4fJ+cV4yKVWpHPDowLiobOjZBMhU+LUQwHUUPUldvV4GGcmN5iW5OVhYySCM2NCY8EUEiIzY1NT0lMkI1SmRoR2mFiXdVKjonLA49KS0zKTY5JzkTJSwhKSEmLj4vPUdTWz0oJkE4Rg8cGSIpKTcWJykwNDUtGDQmKjolITosQUMvVVxaRihGFEAVQg9KPzVABjIJNCcpIDIKQD4oDCAOOVBJGBkNCzVHND5GIVQ9NkUHFhMZMhQ4FzEFOEA7Mj1GGj5EOC8wWVEcUUg3RiMoHjQbJwwzMyczID4rIjIJOkNYXVg0KzU0ND9ILjIiMCwwORUwFi8iOSwpOkZHOT5LThhIV0ILMkZVQjc0GzQ/LygWIQolJBIzJTNEPUIxLTtOWE46LSw3S1I2QEcUMioVAA=="},{"label":"a","idx":18270,"b64":"J0lCKSoxKhA5WVc5BzdPTkZOTzcHOVdZORAqMSopQkklLCAtMiYQFBoPKz9OVE9OTUlOVlM+HC0bGyohIDEqGSM8OBwZHisdOktWSSJHQ01gYE4xGzxDNigvMCAjJjciKysQFCEoEyIOOD0hIigkKT9CQUU5HEhKOBoMFwodGw0ZMSUaHBgwOzxPTyVHTkxRVFJFOkw8MUJJUCs9QBYrHx4sDzQrRiA2KxguOTtANw8aKEA+R1FSUUA5QissGQ4QMQkjDTg6Kk4qPSxKT0A4KyYhOkVJPjBGV0QaPTYeOhwyEC47AFA9NDBCSklSWllfYEdOUDk+W1chSTkUMhtAJxYjIydFTj9aMhw/V0YtQ2dzaUg/LEFBRkU2Lk0+KhItLC4eNi8/VkMxOUZMb3NmUVhpWVlaO0ZdUl1gTU03ODYtRAlJJl9OMEVDXHVlYYqSkpGLchZiX05aVWoGWxdANSw6JD4qR0BOWlFiLnCCZW10XWd5eGhYMVRJWTJeRS8bKzdXOiAvRV9cPRh/eHyosKqloZdddmUhQVk8UzNBIzg2U10zSxozZ1Rcbod1pYqGn5RMrqwtgUlXRUFlNzUyWUxFSFZRQlxqcU+MYpptsr+0xMqbqoN2UmUkSEo5Sh9YSiRLU0FhV1dpeJOTp5rDlNmS1cOTo0VfOjtbNRRLOTM+FE5FN1xXU1N/faulvcHZ/9nBvaWrfX9TU1dcN0VOFEozOUsUNVs7Ol9Fo5PD1ZLZlMOap5OTeGlXV2FBU0skTFgfSjlKSCRlUnaDqpvKxLS/sm2aYoxPcWpcQlFWSEU2WTI1N2VBRVdJgS2srkyUn4aKpXWHblxUZzMaSzNdUys4I0EzUzxZQSFldl2XoaWqsKh8eH8YPVxfRS8gOlc3LBsvRV4yWUlUMVhoeHlnXXRtZYJwLmJRWk5ARyo+JDotNUAXWwZqVVpOX2IWcouRkpKKYWV1XENFME5fJkkJRCw2ODdNTWBdUl1GO1pZWWlYUWZzb0xGOTFDVj8vNh4uFi0SKj5NLjZFRkFBLD9IaXNnQy1GVz8cMlo/TkUnIyMyJ0AbMhQ5SSFXWz45UE5HYF9ZWlJJSkIwND1QADsuEDEcOh42PRpEV0YwPklFOiEmKzhAT0osPSpOKjo4DSMJHhAOGSwrQjlAUVJRRz5AKBoPN0A7OS4YKzYgRis0DywZHysWQD0rUElCMTxMOkVSVFFMTkclT088OzAYHBolMSsNGx0KFwwaOEpIHDlFQUI/KSQoIiE9OA4iEyghFBArIyI3JiMgMC8oNkM8GzFOYGBNQ0ciSVZLOh0rHhkcODwlGSoxICEqGxstHD5TVk5JTU5PVE4/Kw8aFBAmMi0gLA=="},{"label":"b","idx":26191,"b64":"HSErGy0tAx0gLSxHJlZiVxJXYlYmRywtIB0DLS0bKyEaIh0ADAgmMRlHSQgoQ1QNVDRIZGQ2NTkoGDI2PhwwKwYYMzAYITcpQSc7MA8vU145ME4/UWc+LisZLjcmJhcdDhwcNycgJxxNXz8xVlUkPThCLV9YJz8DFxwcHysSFBcnHDQZKxY3KD9GVkNDY0s7Xz9JQVRcTDEeFxsyNSkiGBUgJiU7QT4pUVUzNWl5O0kYXDpUUlFOLSUaLR0oMiw8MxwSGzpNKxBQYj9mVoBsOiFGPjU/EBZDPCooHzQgKyoMOyo9Fz43Qw8yOmdAcH1gQHFqSEBHWkFOQScmF0Q9OkgLNiMeTlMzNFMmbGNWeXBre298W0hSZBE4JCY2JEM1NzQ1FEUfOy89PDJzeG6MgGKUd2xyQVJWP1NENzg7ODMrLTE2PEUGH0BBL2R6TnCCdXSHdi9TT0IfMUkHMC43PiBFMEEmRCtAL1JHc5KSmaWno3iBj1NSTFIoMCk0Qw1GTyIyNTksLT5URnJWfFM6fqWaeXWCfS9YRyhLJRhGRj9MKjFBNCwLKlE9hneBlbvPwHWJQH1EX0JJQCseJBY8BkRBHDIySkBGRXRyjZe3o83Yy1yVg40/aVpESxs2NSwmOkg+NEwzUEJJg1OZk7w+3tWVvWKSeG9pW1sUNy47NDlHKjUjPTlIOWhUfYGbo6rg/+Cqo5uBfVRoOUg5PSM1Kjo5NDsuNxRbW2lveJJivZXV3j68k5lTg0lCUDNMND5IRCYsNTYbS0RaaT+Ng5Vcy9jNo7eXjXJ0RUZASjIyHEFMBjwWJB4rQElCX0R9QIl1wM+7lYF3hj1RKgssNEExKk8/RkYYJUsoR1gvfYJ1eZqlfjpTfFZyRlQ+LSw5NTIiIEYNQzQpMChSTFJTj4F4o6elmZKSc0dSL0ArRCZBMEUrPjcuMAdJMR9CT1Mvdod0dYJwTnpkL0FAHwZFPDYxLTczODs4N0RTP1ZSQXJsd5RigIxueHMyPD0vOx9FFDU0SDVDJDYmJDgRZFJIW3xve2tweVZjbCZTNDNTTh4jNgsMOj1EFyYnQU5BWkdASGpxQGB9cEBnOjIPQzc+Fz0qOzMqKyA0HygqPEMWED81PkYhOmyAVmY/YlAQK006GxIcFTwsMigdLRolLU5RUlQ6XBhJO3lpNTNVUSk+QTslJiAnGCIpNTIbFx4xTFxUQUk/XztLY0NDVkY/KDcWKxk0HA4XFBIrHxwcFwM/J1hfLUI4PSRVVjE/X00cJyAnNxwcBh0XJiY3LhkrLj5nUT9OMDleUy8PMDsnQSk3IRgwMxgaKzAcPjYyGCg5NTZkZEg0VA1UQygISUcZMSYIDAAdIg=="},{"label":"b","idx":17801,"b64":"AxUZFiUUOTAZFCMzRjocOx47HDpGMyMUGTA5FCUWGRUtLwIDMx1DTT1MXkonU1RGTDkpRDsuT1NEP0MqGh8XIhggMDM0QDEwIyZBPzRIQyMuMzYZHDQyMkpBPD0eDSIvGTAZOQcyPz0uI0E9QllwVxxCQERHLUNGEiktICAlEyYOMDU0HzAuOUMnMRdLQl9NW1Q2HxsrLTlCLjA5ECINMjEtJ0cvJiczSyg6PWhdbkBeaEwaKjUqEDIuEwcgJgQoIDQdLCIOKytXPlRKXHF7X21iHyISETNFMDIoMC0zES4/LA0uMiQqHE4/JFt4iY90kIpbHzMmQBEwHD4pGiUvIC08HB4rIjQZPEVvZ11ziG+Yj2VuO0lCOkgYNykTFDcuDCsZIyYiPi5PHVpRVaCvg5KcZmt1J2I6UUIjKRcdLjctQjAuJT8+OEFkYoiURYh6n6F9eE5gZFc2MzsUJ0IQOTtHPiIVQzFEDGt6ZY2irJycnINxjVluZklNIxMZMDUnLxM5EywmHlhJbm9/lkOGZ3xNV3VWe1VlQU1EHy8yJh8yRS8OHihAZXl5k5K0paTJyISfGpZnempFRDUuLkcPQUQ+SxMvO2VmhX+ciqKacL/XwTiFUI9nfVRkVkcpRTRFSio/MjhKYm1xgpKae6Km4ttpwHicU4I/ak9jT0AsQxoAOzInIEdJXDx1cp+JsrDi/+KwsomfcnU8XElHICcyO0oaQyxAT2NPaj+CU5x4wGnb4qaie5qSgnFtYko4Mj8qREU0RSlHVmRUfWePUIU4wde/cJqiipx/hWZlOy8TSz4yQQ9HLi41REVqemeWGp+EyMmkpbSSk3l5ZUAoHg4vRS8fJjIvH0RNQWVVe1Z1V018Z4ZDln9vbklYHiYsEzkTOyc1MBkTI01JZm5ZjXGDnJycrKKNZXprDEQxQxUiPkctORBCJxQ7MzZXZGBOeH2hn3qIRZSIYmRBOD4/JS4wQgw3Lh0XKSNCUTpiJ3VrZpySg6+gVVFaHU8uPiImIxkrLS43FBMpNxhIOkJJO25lj5hviHNdZ29FPBk0IiseHDw/IC8lGik+HDARQCYzH1uKkHSPiXhbJD9OHCokMi4NLCAuETMtMCgyMEUzERIiH2JtX3txXEpUPlcrKw4iLB00MSgEJiAHEy4yECo1KhpMaF5Abl1oPTooSzMnJi9HJy0OMg0iEDkwLkI5LSsbHzZUW01fQksXMSdDOS4wHzQ1MBkmEyUgIC0pEkZDLUdEQEIcV3BZQj1BIy49PzIHORkwGC8iDR49PEFKMjI0HBk2My4jQ0g0P0EmIzAxQDQzMCAtIhcfGipDP0RTTy47RCk5TEZUUydKXkw9TUMdMwMCLw=="},{"label":"c","idx":6741,"b64":"PTIVBwojNDs8NyMXLS0jGgwaIy0tFyM3PDs0IwoHFTI0IyElDx0mIRoOKzk7RFRgY1pJQ0tHMTlGQC0vOS0BLhQCEwYnPT0lDycgGCAtMiUhN0JDNiQoKBsHESMrIgoZIBcpKRoWND4yHRYpRVBQTkgzGERUTzknJRMhP0lBLSkNGyMNGColIhoAFwcyRT0qO0M7JSk7PzYpKy4sKikqJAsVIBkDISsdKSgQRVVPPDhLWFtXSScVMDEuJhsjGx0iFCMiGBAGGwc2SThFZGVSQk1QTEZMVVNGOTAdFiMnIhchFhQUOkApOElHTVpjY1pOS1Vlb2pcYWNOOTUjP0IwKBscDR87Mx5VWx9ge3JHbIePjHxTNlpZU003MSwlNSgNCyIqJCovHiFEQydOTixmdWllhJSOb2RwXBU4OywdGhkqOC0bLwxSYkJphoJ3k6mzta6WaIiRfXFwS1VgQw8hBQwcEg4oLzMtJmJuQYCjp5V4an2DdHl/Y0pdTktIIyYiJRsQLiBAYVkpaHNgVoqoucTFtoqDkXgvVFtOIyY0FhcWDBk2LixVOWSNgW2suamPeHustaWVjm1sdVYKMhkWEiQRHyYAOktHSU5Bc5SPd7bLwJWkqX9yhWRjZzVCSiUXLiM0SCRSb1Nhh3Fhi3acvsO5saN4O3BrRS9IJDtPOwceHhwYCjxbS1eDe4Wlo8/0//TPo6WFe4NXS1s8ChgcHi4HO087JEgvRWtwO3ijsbnDvpx2i2Fxh2FTb1IkSDQjJBclSkI1Z2NkhXJ/qaSVwMu2d4+Uc0FOSUdLOgAmHxEWEhYZMgpWdWxtjpWltax7eI+puaxtgY1kOVUsLjYZDCUXFjQmI05bVC94kYOKtsXEuaiKVmBzaClZYUAgLhAbDCImI0hLTl1KY395dIN9aniVp6OAQW5iJi0zLygOEhwqBSEPQ2BVS3BxfZGIaJautbOpk3eChmlCYlIMLxstOAsZGh0sOzgVXHBkb46UhGVpdWYsTk4nQ0QhHi8qJCoiGw0oNSUsMTdNU1laNlN8jI+HbEdye2AfW1UeMzsfDRwhKDBCPyM1OU5jYVxqb2VVS05aY2NaTUdJOClAOhQUFhQXIicjFh0wOUZTVUxGTFBNQlJlZEU4STYHGwYQGCIjCyIdGyMbJi4xMBUnSVdbWEs4PE9VRRAoKR0rIQMZIBUNJCopKiwuKyk2PzspJTtDOyo9RTIHFwAaIiUqGA0jGyApLUFJPyETJSc5T1REGDNITlBQRSkWHTI+NBYaKSkXFBkKIisjEQcbKCgkNkNCNyElMi0gGCAnDyU9PScGEwI0LgEtOS8tQEY5MUdLQ0laY2BURDs5Kw4aISYdDyUhIw=="},{"label":"c","idx":24965,"b64":"CiosBTYyGTIrMhQ4PRopQ01DKRo9OBQyKzIZMjYFLCoqFi0tGRsoFQgtSEUgW21sZ2ZkXUowRi5ITB1LSRktOTInJioYDg8nNkI5By5BT1teV0UpOUZMLDZMNi1AKxEvMSQRCxg2Py0yRz8yV2djVk1LRjcqJhwaQD8jMyYAHSwVJCAGM0EwOEINT1k8L1hlZ2JURUYsJzomLUItLywLHTI8Gy9DNxhGTF1iTVRWPCxBMDpCR1tTNks9FDg3KTAKPDsgHjtAIzRQQTJQPypNW2NbVk4PP0EpLj82Gi0+MRclGS8sIysXPDdXVxc7J0hYR0JRT0JAYF8jQTceJRgoFiUnLRM+QToITVg/HScoGVd5h4NpUz45U01GK0EpOTYdNh4tMy9FPEI4BzdiWSlVUmiGkIBCXG4+WWE8JDIiEyxJQEIhSklCVR4nJ01jc5Sglns9bnAta1ExT0g8NTg/MzZJQyBOMkNCLEJRcnOcoGiEggx7b0JWQSksE0k2NjMQFREmCzAuPT1BUFlYeoakyM7DrYh6ik5oUjooKCgeKxcrO0E0VC1KPDVBVGtBqrqWLX6um2GHOFk8EQY0QCs+Gz87PT1DFz4rQz+Fg5m4d8LLqZZYeF5mXGIYQw4eJCRFKS8lOxooNDxjT4RpjYh6j8zSpauUfG5naCFQREIzUE9EN1RMRDgrSChVRVB0pKzt/+2spHRQRVUoSCs4RExUNylPUDNCRFAhaGdufJSrpdLMj3qIjWmET2M8NCgaOyUvP0UkJB4OQxhiXGZeeFiWqcvCd7iZg4U/Qys+F0M9PTsrGz4rQDQGETxZOIdhm65+LZa6qkFrVEE1PEotVDRBOxUXKx4oKCg6UmhOinqIrcPOyKSGelhZUEE9PS4wCyYRNhAzNjZJEywpQVZCb3sMgoRooJxzclFCLEJDMk4gQ0lJMz84NTxITzFRay1wbj17lqCUc2NNJyceVUJJSiFCQDYsEyIyJDxhWT5uXEKAkIZoUlUpWWI3BzhCPEUvMy0eJR02OSlBK0ZNUzk+U2mDh3lXGSgnHT9YTQg6QT4TLSclFigYJR43QSNfYEBCT1FCR1hIJzsXV1c3PBcrIywvGTwXMT4tGjY/LilBPw9OVltjW00qP1AyQVA0I0A7HiA7MgowKTc4FD1LNlNbR0I6MEEsPFZUTWJdTEYYN0MvGzwVHQssLy1CLSY6JyxGRVRiZ2VYLzxZTw1CODBBMwYgJDEsHQAmMyM/QBocJio3RktNVmNnVzI/RzItPzYYCxEkMi8RK0AtNkw2LExGOSlFV15bT0EuBzlCNicPDhgqJicqOS0ZSUsdTEguRjBKXWRmZ2xtWyBFSC0IFSgbGS0tFg=="},{"label":"d","idx":8726,"b64":"EwoTFhUwOTIwLyISBAkZMjsyGQkEEiIvMDI5MBUWEwoZDhglJBYjGiI7Lxc4MSo6Kh02KTZGNhMYJz82ByskCi4RMz81Hzc4HiABN0UsLUhIOywkNz8tKTw3IRkzMAAvOBstNSkrMzY3MCksJx4pRVhXQR8jMysbJQ4iIBIoDC8kIg4bHSYnKw82TUM1TlhfX0cUJhA/PgouHTA/HzA4ESULJDk9LBYrG0FJRWJoTj1dYVMyGjMzOEhGLA4tNCsiRjYvTk1LUlJKQDMiR1hYUmV4dE8sSD0uJBUfGi5ALic7OBk/NDc7JTouNERIZ3uBfXJZHy8wLh8kLBA8Myg8JRUjMSodNScLETpNVXSFhXxwcHBWRk4lPk09Dzc2Iz45Hh49O0tfXFVTTjg0YW6CjYKGknwzbWhITz4VODgqHiYiKzQcNU5MU2RkU0k/O3uUmZWHVVVyXRdJRRYxNwU4PkEcP0IrGD9BF0JRMld9j5eVjol0G2pvRS5FPDs7KTZNRypjcU5kf2pCb1xAdXqWs7SSj6KGYol7XF5VSR8sNENVQk93VmuLYXeWfE97dYijqJaSmGd6moIse3Y9Pkk9PFtXZ5KHXZ+eVoabim2Ffnacq6yXRImPZmx0UklfSRAkQSxeg2eKs6mJx82dw9i3w+bcoZunnZJIgIxpVWFWRSlQQw9KYHN7TJa8rpDZ3aDp/+mg3dmQrryWTHtzYEoPQ0EpRVZhVWmMgEiSnaebodzmw7fYw53Nx4mps4png14sWyQQSV9JUnRsZo+JRJesq5x2foVtipuGVp6fXYeSZ1dVPD1JPj12eyyCmnpnmJKWqKOIdXtPfJZ3YYtrVndPQkdDNCwfSVVeXHuJYoaij5K0s5Z6dUBcb0Jqf2ROcWMqQU02KTs7PEUuRW9qG3SJjpWXj31XMlFCF0E/GCtCPxwiPjgFNzEWRUkXXXJVVYeVmZR7Oz9JU2RkU0xONRw0Kx4mHio4OBU+T0hobTN8koaCjYJuYTQ4TlNVXF9LOz0eFTk+IzY3Dz1NPiVORlZwcHB8hYV0VU06EQsnNR0qMSM7JTwoMzwQLCQfLjAvH1lyfYF7Z0hENC46JTs3ND8ZOEYnLkAuGh8VJC49SCxPdHhlUlhYRyIzQEpSUktNTi82JSIrNC0OLEZIODMzGjJTYV09TmhiRUlBGysWLD05JAskETgwHz8wHS4KPj8QJhRHX19YTjVDTTYPKycmHRsOIjgvDCgSICIOJRsrMyMfQVdYRSkeJywpMDc2MyspNS0bLi8AMDMZITc8KS0/NyQsO0hILSxFNwEgHjg3HzU/MxEZCiQrBzY/JxgTNkY2KTYdKjoqMTgXLzsiGiMWJCUYDg=="},{"label":"d","idx":8193,"b64":"JBknGi8yETI/MRwUHSkgHyQfICkdFBwxPzIRMi8aJxkIKCAjHxgLHhQ1PjEyLjY0ERwXLkI0NElCLS0pFQAfJxwaKRMcIjQhMTc3PB8jNioPOUNEP0ZGLiwzHhQgFBwmJTYaIQ4tKUAmLzMKIiooJChEQSYyMhYOFRckIhIfLR00FRYZLh1FKDM0PSA/Mh0jEBYMECgtI0g5LEYlJjgtGAwVHDMNOShFHU4/LTM9HURQMwEnNiVCPCtGMi8pMyMUGhQkFjAaTC43NSsYSidHUDowRkQ0LR89PhI0MBkqHxcaGR8oFDweJws0ET8/Ui5KDmRyY0IwSj4nFSkBLhInIyAaGiEuFzkJNToqUmYnU0p2d2JkYjVGVy5ORiY9BSkaJxYoIyA8Oiw/RjtaQ0Nki31TUmxkPDQ/N1E8PRU+NC0sJxwtKj1HKkcMMTw9Z4ZqS4OZgWlpNSk1Q0gYTE0tSD1UOi4dPDFRLDArQnJpR1GKsqiCeF5pUyEjGjhJLlxKZ1cUIwItUk0yMXWHZGZxjauhmJdde4AfV0g0SE5maDlhQR4vQ0VLVipwiGxHe6qqiGajnjGIM3dGVhhWUWpMU1lFJU1BNktINWuJhXm2p26dxsFdvqOcnWxxB0M0UihDVCc1Pz8rLkAdfZRhnaeufObvqtTTl7WTZ1sfOSBOOUhBNR9NPB8TPi5ompqc2Lrg/+C62JyammguPhMfPE0fNVRIOU4gOR9bZ5O1l9PUqu/mfK6nnWGUfR1ALis/PzUnWUMoUjRDB3FsnZyjvl3Bxp1up7Z5hYlrNUhLNkFNJUVhU0xqUVYYVkZ3M4gxnqNmiKqqe0dsiHAqVktFQy8eQWc5aGZOSDRIVx+Ae12XmKGrjXFmZId1MTJNUi0CIxRXPUpcLkk4GiMhU2leeIKosopRR2lyQiswLFExPB0uOlQsSC1NTBhIQzUpNWlpgZmDS2qGZz08MQxHKkc9Ki0cJyctND4VPTxRNz80PGRsUlN9i2RDQ1o7Rj8sOjwgIygWIBopBT0mRk4uV0Y1YmRid3ZKUydmUio6NQk5Fy4hGhoaIycSLgEpFSc+SjBCY3JkDkouUj8/ETQLJx48FCgfGRoXHyoZMDQSPj0fLTRERjA6UEcnShgrNTcuTBowFiQUDBQjMykvMkYrPEIlNicBM1BEHT0zLT9OHUUoOQ0zHBU0GC04JiVGLDlIIy0oEAwWECMdMj8gPTQzKEUdLhkWFSUdLR8SIiQXFQ4WMjImQUQoJCgqIgozLyZAKS0OIRo2HCYcFCAUHjMsLkZGP0RDOQ8qNiMfPDc3MSE0IhwTKRoIJx8AFSktLUJJNDRCLhccETQ2LjIxPjUUHgsYHyMgKA=="},{"label":"e","idx":199,"b64":"ATEvGiIpKQExGTEzMEdKSENISkcwMzEZMQEpKSIaLzEUER0UEBopPjcVNAJKNHFfMEpTFkUaPiE/QC8wLRoIBiUqNDEsEg0ANRUhNz5MVmFZPVISWEpNOhkZLCIWByY5HxU4JUAyL0hARTggUTyCeDdBUEpEVz48RDkqHw0GFyItGTQWKwAqQ04yLz9HX2t5ZUpCaWlcXDk5Oy8gGwIMIyEbLSI4PEQtEk85KmZekJhSUGVhgGZNH0EkJy4bDgwVMhwxFTUiJDlEPUJPXXxrhI9Wd19jXBgwUzAcMDQSGhIlKyszPSxKSh9RTkp1faiuUnZefWBWVjAoIDElEAwPIR4TKxgtLhwcRlBfWGSBKaKgYZCPlW5JMTsWGCMmEgcJCTMZLDxBKj83UF5lWG+ou5dIjJKOcD5faS05KicIDxElBCQrLTk4PiJRbENZjmGouZF1i3FEXWhUJFEvNSsrKw8ZGyE5F0VCGltlaFR7ssaUmaOReUhaXCg+SiM8QioqHzYtLUdBU1JkcEtMfaGQwdCnt6BxVXdRI00fKjQ0ESYkNismVVJcdYBsfZyJMaLCrqKVmTljeE1ASzwxGyE4KgIhIhI6O1ptcH6bkmWqssjIpJ+CS2xgOE5PNhwuES8rPyUTJCdUWlp3iIdzoatyw8u3v3J/jGtBTEApFyIYFhc/RCAuE09HQ3J5d5uvjbDm/+awja+bd3lyQ0dPEy4gRD8XFhgiFylATEFrjH9yv7fLw3KroXOHiHdaWlQnJBMlAisvES4cNk9OOGBsS4KfpMjIsqplkpt+cG1aOzoSIiEkKjghGzE8S0BNeGM5mZWirsKiMYmcfWyAdVxSVSYrNh8mETQ0Kh9NI1F3VXGgt6fQwZChfUxLcGRSU0FHLS02DyoqQjwjSj4oXFpIeZGjmZTGsntUaGVbGkJFFzkhGxklKysrNS9RJFRoXURxi3WRuahhjllDbFEiPjg5LSskBAkRDwgnKjktaV8+cI6SjEiXu6hvWGVeUDc/KkE8LBkzHgkHEiYjGBY7MUlulY+QYaCiKYFkWF9QRhwcLi0YKxMlIQ8MECUxICgwVlZgfV52Uq6ofXVKTlEfSkosPTMrKzISGhI0MBwwUzAYXGNfd1aPhGt8XU9CPUQ5JCI1FTEcIRUMDhsuJyRBH01mgGFlUFKYkF5mKjlPEi1EPDgiLRstIwwCGyAvOzk5XFxpaUJKZXlrX0c/LzJOQyoAKxY0GR8iFwYNHyo5RDw+V0RKUEE3eII8USA4RUBILzJAJTgVJTkmBxYiLBkZOk1KWBJSPVlhVkw+NyEVNQANEiwxNCoUBggaLTAvQD8hPhpFFlNKMF9xNEoCNBU3PikaEBQdEQ=="},{"label":"e","idx":26980,"b64":"LzYlEQ4FBx4vQ0hWTxdCTRFNQhdPVkhDLx4HBQ4RJTYjLCUWKhsUKy9HXVVLWUgeQBZMVkQtTDAVGRkHJS4sNB4uLgoAHjEyJBtGXF1BQEMTLR4pSk46MxcsLyY5PzY0GB8tCiEmMkhAGyc8VVs3LjggKiRNTTApFhcsPz9ORTUROkEtEhApOS4OJSoeRUEyPStMHzBYXTIxQT0wMgAgFSEtSkY0LDVJSjs6L00zQURXR05gDDBWZ1NXS0dJUUM0MhYpSVBEOksyRklXSEstX2FVUExlKztgY1hbLzQ8QjgfIxgtT1Q/SlxbaExZYYBsZGxOWExsVWlfPkRFFDYuIEdBNSMYJSxTS1pTc3Njco18YHhJPWpqa3RKHiMSITlCPkk/IztMVXJ/en9leIWdnHtxb4Jld3tbZVcCPzEbDjA3MjEaSmBYVm53aXd2c4qioV97inlsgm1SUx1BNjgvEBQwHS08UUVaepCaiomStMCeil2SnXhmZDRST0xAGkVHTR0xIUVIMk56goqOiYuPrsCbbVubnoZoRFEpOj0wQE1ORygyP2llPVKCiJKtuc3WqJ2mXVCJhHtRZWNMSCQ2VFNIS0EvR29UOIGhmpGbcbrSnK63kWtaXFkfY2FhWj4rK0M+VlVMR29OVoeOIJTR48l8cbGrkl92bVk0SUtZWVBYTEQ3UVBdZX5CV3SFmLvs/+y7mIV0V0J+ZV1QUTdETCtQWVlLSTRZbXZfkquxcXzJ49GUII6HVk5vR0xVVj5DUys+WmFhYx9ZXFprkbeunNK6cZuRmqGBOFRvRy9BS0hOVDYkSExjZVF7hIlQXaadqNbNua2SiIJSPWVpPzIoR01NQDA9OilRRGiGnptbbZvAro+LiY6KgnpOMkhFITEdFEdFGkBMT1I0ZGZ4nZJdip7AtJKJipqQelpFUTwtHTA3EC84NkEdU1Jtgmx5intfoaKKc3Z3aXduVlhgShoxMj4wDhsxPwJXZVt7d2WCb3F7nJ2FeGV/en9yVUw7Iz9JR0I5IRIjHkp0a2pqPUl4YHyNcmNzc1NaS1MsJRgjNUEfIC42FEVEPl9pVWxMWE5sZGyAYVlMaFtcSj9UTy0YIzI4Qjw0L1tYY2A7K2VMUFVhXy1LSFdJRjJLOkRQSSkWITRDUUlHS1dTZ1YwDGBOR1dEQTNNLzo7Skk1LDRGSi0RFSAAMjA9QTEyXVgwH0wrPTJBRR4qJQ4uOSkQEi1BOhg1RU4/PywXFikwTU0kKiA4LjdbVTwnG0BIMiYhCi0fHjQ2PzkmLywXMzpOSikeLRNDQEFdXEYbJDIxHgAKLi4jNCwuJQcZGRUwTC1EVkwWQB5IWUtVXUcvKxQbKhYlLA=="},{"label":"f","idx":23989,"b64":"My8kFSsyIAIWEgkUFRQAIy4jABQVFAkSFgIgMisVJC8qNzEdERoXHh0bERg5QzMGJSAUFwghLCUZEic5MRcoGi86JgUhKSYlJiMZDDRCNiIqEihBQCQWKS01JhsqICkXND4sFgsRIScoLTk/NRYbNDs0IRIuIhs3KysvNEQ1AxobJRgZIRA5TU9JSk9GLDQ+Jx06PU1UOxo4IBUsOi8xNxc1KBgsJENZW1JPWV9fX19VRlJWQEJJSFE8LUAwKSgbLBoJHCg2T19jWUlERkJLYWpcD1ReTEMmMzYMMStAPDAtDgklOD9IVlxJIC0YH0Zlen9sQVU8PllJMTc/KyIsNCMXIzAjT2dqX0djc3V0cGJfdXQ+Wm5PPEEOOTkmDwIeFRQfMVtuZDM8ZoKMjIqFfGlrhX9CWlRTbVobFhotHx0JIRg8VDtkf3IlgZienZqeoIxSZj9oekxQUDNJKiYhHw8vGzo8aZCRgZ2urqSSe4Wcm252gjZrY0xZOFA/NioDKyYYUERigW+UpohbgW9Vc5ern1N4XnB8PE08KxE7OiYyBy9XT2FyKYuIosK8mJymjHuddHB5RIJpPD9ASCcaMRoeJ0g8VGg6fW+zxrfCyMTBnJ2WYI9le3EeUCZAGx4nGCwUQkU2UVOKeJqdmMWfveLMO5pLi2x9hT9EC0o6HwopHwdESipWM35wl55AnaTs/+yknUCel3B+M1YqSkQHHxgKHzpKC0Q/hX1si0uaO8zivZ/FmJ2aeIpTUTZFQhQsGiceG0AmUB5xe2WPYJadnMHEyMK3xrNvfTpoVDxIJx4yMRonSEA/PGmCRHlwdJ17jKacmLzCooiLKXJhT1cvBysmOjsRKzxNPHxwXnhTn6uXc1VvgVuIppRvgWJEUBgmDwMqNj9QOFlMY2s2gnZum5yFe5Kkrq6dgZGQaTw6Gy8JHyEmKkkzUFBMemg/ZlKMoJ6anZ6YgSVyf2Q7VDwYIRUdHy0aFhtabVNUWkJ/hWtpfIWKjIyCZjwzZG5bMR8UIx4CDyY5OQ5BPE9uWj50dV9icHR1c2NHX2pnTyMwIxctNCwiKz83MUlZPjxVQWx/emVGHxgtIElcVkg/OCUJDiwwPEArMQw2MyZDTF5UD1xqYUtCRkRJWWNfTzYoHAkaFxsoKTBALTxRSElCQFZSRlVfX19fWU9SW1lDJCwYKDUbNzEvOiwVIDgaO1RNPTodJz40LEZPSklPTTkQIRkYJTQaAzVENC8rKzcbIi4SITQ7NBsWNT85LSgnIRELFiw+LxcpICobJjUtKRYkQEEoEioiNkI0DBkjJiUmKSEFJjoqGigXMTknEhklLCEIFxQgJQYzQzkYERsdHhcaER0xNw=="},{"label":"f","idx":3536,"b64":"EQcEJjMmIhgSHTtBQUZEOCo4REZBQTsdEhgiJjMmBAcUHBodMTA8MwwwNyoBKDc6Ojk1LyY2OQwxLAQbJCQQEiMgFRofIzY1IzA+QTg2SldYTDAHFRsrGig4JBIXEAsfKiYhHiAcGi80RVhgXU4nK0hOR0JKSi0hByksFBQRFSMhJBkSHhE4R0xUW11bV1NOR0RMSCA7NA8mBw0IGAUKFwMLABkpSEctS1RNQEBFOyUIFDRPTUJMOQooESMkGCAPFwkfKStBJE5hWU1COjY7QD1HQjxIKDtHJzImERsRERQVDio/NTFUYlAuPDUuRVhbVEEuOkNIJTs2LD4qJCcNIxQhGhYxS1JEJT9IXVZIQi1QVyFBLzU0MUktMSw4PS4pHCUpK1RUPUhLKkM1YHh1Wipqb1RHV0wENjEmLw8jMjQRATEzTUtiXDMnQW2Vn5ybkWdqaEhkUBcPOSk8PS0SKSY1EzFMNlxKQjRqV3V9hJOWdXGHcVBOIjA1PT9AOzMkCTQ8QktCTz9YL2V+oaWdmKCafEJxWW5DMRMcQ003MDQkJC0wHkdYJToyXJypgIyinW2IbY5wZFpCJDkJPj0kGCMyJAIyP0k4OkFdlJG2wrm9ipmEdH5hTEo9QTg7IQwECyUvICQPJDZDP2N+icGsxubPWp9gbDNNND9NL0I/KiUfGwsVFj9QBS8LXYRcp6ns/+ypp1yEXQsvBVA/FhULGwslKj9CL00/NE0zbGCfWs/mxqzBiX5jP0M2JA8kIC8lIwQMITs4QT1KTGF+dISZir25wraRlF1BOjhJPzICJDIkGCQ9Pgk5JEJaZHCObYhtnaKMgKmcXDI6JVhHHjAtJAk0MDdNQxwTMUNuWXFCfJqgmJ2loX5lL1g/T0JLQjw0JiQzO0A/PTUwIk5QcYdxdZaThH11V2o0QkpcNkwxEzURKRItPTwpOQ8XUGRIaGpnkZucn5VtQSczXGJLTTMxARw0MiMPLyYxNgRMV0dUb2oqWnV4YDVDKktIPVRUKyklFCkuPTgsMS1JMTQ1L0EhV1AtQkhWXUg/JURSSzEWGiEVIw0nJCo+LDY7JUhDOi5BVFtYRS41PC5QYlQxNT8qDhcUEREbESYyJ0c7KEg8Qkc9QDs2OkJNWWFOJEErKR8JAw8gGCQjESgKOUxCTU80FAglO0VAQE1USy1HSCkZAAshFwoFGAgNByYPNDsgSExER05TV1tdW1RMRzgRHhIZJCojFREUFCwpByEtSkpCR05IKydOXWBYRTQvGhwgHiEmIx8LEBcSJDgoGisbFQcwTFhXSjY4QT4wIzU2Ix8aFSAUEhAkJBsELDEMOTYmLzU5Ojo3KAEqNzAMMzwwMR0aHA=="},{"label":"g","idx":3268,"b64":"GR8mJyYkHBIUIjtJRj0+NRk1Pj1GSTsiFBIcJCYnJh8tLC4tJBwgLDEmKD5GREEyIkZSSzknFis1Lx8NCxgiKwENHCAbHCUnJCxDU1VJMB8PJTYvFhETJisbESAlJRwKIyIiLTQvJi0uICpDTkg4NDYhDyUiFQogJg8dLCgaFhwwNTUpIB0hMDMtOUpTUD4nODsvLzQxKBwcIistGhwxMywcFB4qKRwmJg4iNjw6MjVLVk4xABscGh4gJS0oCCQyCis8QDs1MDEtIh0dHjpSWU5FRjcRDwYYJi0vKiksLCIzJR4nJyMgGB42RlNXRTRaY19fWk5MRi8SCQoUEwUeMUA3HAkiNDw7OkA3BTAsXH6Gdk05OzU1Ji41NkFFOCc3ZE8iKDY/QjQaJC1IYmEraoeFbE1BSVZMMTc0IipAWGZoVUhRS0hORS8dRlRHPmeJm5uHWikbSFA5Hx4WJydQZyRTcXVfOE5QVkwkWVZCa3d/iYRpPzhSWT4iRTkTGw0lRUBeZkwkV3KGf02El4+ToqObkX5lVi8zRTQqHRgnGj47IDFAGiwad52jkJChlJavq4JehX5kUEY+IUBKNzE1NjcZOVE5MlJRa4ix0NvPrLfHuY5qZ1BaUE1PMigwHQYpGSsjMCQtOShpfaHG1c2+0NrJkZWmk3JgOyYyODUUJRsSCSE/PQtGSlZnQmVokNb2//bWkGhlQmdWSkYLPT8hCRkbJRQ1ODImO2Byk6aVkcna0L7N1cahfWkoOS0kMCMrNykGHTAoMk9NUFpQZ2qOuce3rM/b0LGIa1FSMjlRORk7NjUxN0pAIT5GUGR+hV6Cq6+WlKGQkKOddxosGkAxIEU+GicYHSo0RTMvVmV+kZujopOPl4RNf4ZyVyRMZl5AJCUNGxM5RSI+WVI4P2mEiX93a0JWWSRMVlBOOF91cVNoZ1AnJxYeHzlQSBspWoebm4lnPkdURh0vRU5IS1FIVWRmWEAqIjQ3MUxWSUFNbIWHaithYkgtJBo0Qj82KCJPQDcnOEVBNjUuJjU1OzlNdoZ+XCwwBTdAOjs8NCIJHDczMR4FExQKCRIvRkxOWl9fY1o0RVdTRjYeGCAjJyceJQoiLCwpKi8tJhgGDxE3RkVOWVI6Hh0dIi0xMDU7QDwrLDIkCCgtJSAeGhwbADFOVks1Mjo8NiIOJiYcKSoeFBwwMzEcGi0rIhwcKDE0Ly87OCc+UFNKOS0zMCEdICk1NSMcFhooLB0PJiAKFSIlDyE2NDhITkMqIC4tJi80LSIiAQocJSUgERsrJhMRFi82JQ8fMElVU0MsJCclHBsgHA0tKyIYCw0fLzUrFic5S1JGIjJBREY+KCYxLCAcJC0uLA=="},{"label":"g","idx":13914,"b64":"FykwIA4dFx4sJxkrNDEtJBkkLTE0KxknLB4XHQ4gMCkbFgUVGBYdHxQAEhggMz88KBUvPD44KhsLExsUEhgNCy4xLi06OR8ZMDU8OSI9VVlKJx82Pz0sCyQyNTMrISovISwzLhcRJSYZDxMbMENLRzknHSAhFRUhGw0lMTEmDg43ODZCRjgoLCIoNy0nQ0xHPTYnAjNIRzEgODknIykbJDJERzspKyoeHCMfDg8XDBosLCEdISErMScKIi0jBhQfOExXWVA7LyodHyIpLCgwMxsiOjkeITs9KCIyLDZFPRw+Ul5gXFNELx0SFyc2QEVEPjIhEScuKCsxJxwiEyg7OkxGSV9nYVE4HykzLQRCXGltYT5KVTY/WUoVQjsRMyEzLzc1Q05LPS0nKiw0R1pqd315ZTIuQjMwQDwmGCMtJBEjDjQ1OkQrLE5QVFlJTHuWn5RoRm1eTF1KMVFEGDkzKBgkLysvMAxVd4J8Z2F6jZmdlX9OOE0+FRwXESkzMSceAjI+OCwaQDlsnK+tklaFqLezkxR8f1hJWk5AMyo4PTInLiQuNSFDVEx/prq/ubGxs6uVcWhsX0s9MSAFGS0uIyo9MR8BNjsxcnpVrdDXxazDyrBEjJFdV29QJEMfNEUuNjItNSIkRTlFbnV7p8bW2tG9n4yIeGVbRjI/OCo0MSw6KTA5JEM4RHBhX5ycZ9H1//XRZ5ycX2FwRDhDJDkwKTYsMTQqOD8yRltleIiMn73R2tbGp3t1bkU5RSQiNS0yKi5FNB9DJFBvV12RjESwysOsxdfQrVV6cjE7NgEfMT0nIy4tGQUgMT1LX2xocZWrs7Gxub+6pn9MVEMhNS4kLgIyPTgqM0BOWklYf3wUk7O3qIVWkq2vnGw5QBosOD4yGB4nMTMpERccFT5NOE5/lZ2ZjXphZ3yCd1UMMC8rLyQjKDM5GERRMUpdTF5tRmiUn5Z7TElZVFBOLCtEOjU0Di8RJC0jGCY8QDAzQi4yZXl9d2paRzQsKictPUtOQzU3TDMhMxE7QhVKWT82VUo+YW1pXEIELTMpHzhRYWdfSUY+OjsoEyIcJzErKC4nESEyPkRFQDYnFxIdL0RTXGBeUjgcPUU2LDIiKD07IR45OiIbMzAoLCkiHx0qLztQWVdMMh8UBiMtIgonMSshIR0hLCwaDBcPDh8jHB4qKyk7R0Q3JBspIyc5OCAxR0gzAic2PUdMQyctNygiLCg4RkI2OCEODiYxMSUNGyEVFSEgHSc5R0tDMBsTDxkmJREXLjMsLi8qISszNTIkCyw9PzYfJ0pZVT0iOTw1MBkfOTotLjEbCw0YEhQbEwsbKjg+PC8VKDw/MyAYEgAUHx0WGBUFFg=="},{"label":"h","idx":10397,"b64":"IiQlIiYqFiM3Kh07MRtBPQ89QRsxOx0qNyMWKiYiJSQ2Mi4rJyUqKSEwMxs1RTUXQUAaJSwkMzElJhIgLx4XMT0/OjUsGSM4QTwkHygPOUxCKD46K0VKOBUSISIhIRMqGiIlHx4jICc3OzUsMEdRQw8tMjlAKitFQC0sMSsXBxYmGwckJxUiLyQcLSYpMxU9V1dFLAAvNyAdLDE5NR8KIB8MJR0QISA5UFdPQjUMSlxPGztFQDkqLjMpFB8uJBIoOikeLB48UVRKSFhiZmxoSzpYVTocHzE0LTU3KQ8dJTQwMBMkN1JqdHRvY0orNFt1emcyMTgvQk1IMBoqIggiKSMyPC4dHFRraVdRUE5UZGVWYWteTlA/EUBJOBUfExkqFSNKWV5iTT1kXlhxdXJiJml2YSArKU5cTh0qJw0mHggbFSBCS1tmM3SZmnxnfY2XjFlRa1tWWTI8TC0hMB0oKiwiJyUtJlNcQZy7v6uEZSN6kolqb2tab2k9HxctPzYvKS4sL0dZQ0dxc5i0tqF7hY55SGdfbXdZXm1ZPTINLCwgN0pXZ4CPh3qap6WdeYCafGSRf2JqMWBfDU5UUk42DSA8TlxmboeZj2aPjImtpIKvrnFxfYWYim1zZUI8RUMqMT5AO0RdYDVfWYaqqMPl69KCm5yCe5Knoot8cFMrAB83ODY0SmCBmJZ/gaS7vNL0//TSvLukgX+WmIFgSjQ2ODEfACtTcHyLoqeSe4Kcm4LS6+XDqKqGWV81YF1EO0A+ICpDRTxCZXNtipiFfXFxrq+CpK2JjI9mj5mHbmZcTjwgDTZOUlRODV9gMWpif5FkfJqAeZ2lp5p6h4+AZ1dKNyksLA0yPVltXll3bV9nSHmOhXuhtrSYc3FHQ1lHLywuLC82Py0XHz1pb1prb2qJknojZYSrv7ucQVxTJi0lJyIbKigdMCEtTDwyWVZba1FZjJeNfWd8mpl0M2ZbS0IgFRUIHiYNJyodTlxOKSsgYXZpJmJydXFYXmQ9TWJeWUojIyoZEx8VOElAET9QTl5rYVZlZFROUFFXaWtUHB0uPDIwKSIIIioaMEhNQi84MTJnenVbNCtKY290dGpSNyQTMDo0JR0PKTc1LTQxHxw6VVg6S2hsZmJYSEpUUTweLB4pHygSJC4fFCkzLio5QEU7G09cSgw1Qk9XUDkgIRAdJQwmIAofNTkxLB0gNy8ALEVXVz0VMykmLRwkLyIVJyQHGxoWBxcrMSwtQEUrKkA5Mi0PQ1FHMCw1OzcnICMeHyUiPSoTISEiIRIVOEpFKzo+KEJMOQ8oHyQ8QTgjGSw1Oj82MRceLyASJiUxMyQsJRpAQRc1RTUbMzAhKSolJysuMg=="},{"label":"h","idx":9276,"b64":"DSpBPyEnJjE9JS5ANyEmKRgpJiE3QC4lPTEmJyE/QSo1LSMNJz4wHkI8Hzk6Iyo6PkM9MC45Oy4wHyU0IiwzMCsiMDc5ODZEU1E7FB05S0s6NDo+Pz5GPysUFycZOUI4MyYYEgMQL0JOUkM5Tk9AKxclLRUNEC4uGy8qHR4mHyREODEvJw0pLjhZW0hQW1dHMD5VUz8zP0IfLUA4KBUdOwAhMigfDyYqLU1CRmFeSU1aUVBdYFk7LTMfIxweGhANLxkhJhgTGw1IWkZXalspR1g2TnBzaVQ5MSYtJR8ZCyoRFSkzNiwbCy9EaoiOfmx5iIZ0YUE7SS4hGA4SDRsPDCQeHysyLzZQYlNEdHI6X2Ndb3RxVTlhXT4fHxwvOzIlEis1FCREYHN3aHqNgFt+fnCFk5iSd1BMOTQ9NRElMjAZLUA6IVJqZUlggIFGh6SjjHJlanJaV2RHLDcvOD5AORsrOkZITEYuNUiEj3aJn5qEendZanl3Zy5DSDUaNEQyLCk3NEBJUklOjqehh6e0r623u6tvZHtqaGxPMkMhJzFFHzU5PlpdT4OUi4yosZlSYo6tqIeEdSRscVkiLCs1SDcqJTZGU0pUd4OeqJKWrK2YOXZqiJt/Sm1WMSggDjQ8NCwtHjAwGihjlKiVcKeZuNfVsoGopYd8aitbSRsLMzo5IhgdCzRFS4ieln6Pbcjz//PIbY9+lp6IS0U0Cx0YIjQ6MwsbSVsranyHpaiBstXXuJmncJWolGMoGjAwHi0sNzw0DiAoMVZtSn+biGp2OZitrJaSqJ6Dd1RKU0Y2JSpFSDUrLCJZcWwkdYSHqK2OYlKZsaiMi5SDT11aPjk1HywxJyFDMk9saGp7ZG+ru7etr7Snh6Gnjk5JUklANDcpGzJENBo1SEMuZ3d5all3eoSan4l2j4RINS5GTEhGOisZOUA+OC83LEdkV1pyamVyjKOkh0aBgGBJZWpSITpALRIwMiURNT00OUxQd5KYk4Vwfn5bgI16aHdzYEQkFDUrJCUyOy8cHx8+XWE5VXF0b11jXzpydERTYlA2LzIrHx4RDA8bDRIOGCEuSTtBYXSGiHlsfo6IakQvCxssNjMpFS8qCxkfJS0mMTlUaXNwTjZYRylbaldGWkgNGxMYJiEZAA0QGh4cIx8zLTtZYF1QUVpNSV5hRkJNLSomDx8oMiFEOx0VKDhALR9CPzM/U1U+MEdXW1BIW1k4LikNJy8xODMkHyYeHSovGy4uEA0VLSUXK0BPTjlDUk5CLxADEhgmKzhCORknFxQrP0Y+Pz46NDpLSzkdFDtRU0Q2ODk3MCI1MDMsIjQlHzAuOzkuMD1DPjoqIzo5HzxCHjA+Jw0jLQ=="},{"label":"k","idx":21309,"b64":"MCwfDA8aHRwkNkVKQy8PGiQaDy9DSkU2JBwdGg8MHywnJygsLScXCxAPIDI8Pj05NCscIS8vHwQiKykmJSMiJTUrIigyNCsYABMfKS4uKyYiKTQ4ODpARUQ8MSUSFCw2KSopKCUiIygqKDRGTks7IAkPDhUbGg0IHSgrKCEVFyM0JRYjKSEHHTQ+PjkxJyUuMy8tOEFFQTUeCyQrIQgkND01IyMpIhUpPUZFOykPIj5OU05ALzVIUlBBJSozIw80NyoTMDw+P0E/PD9HSkMtCig1ODk9QDcaGCsjDCIfBi0DARMeHC5GU1ZWW2ZwdXRvaWJTNUVmcWtRKkFGPDEpGCMQCREMM0xWVExEQD07ODpKYHF0ZTVDYF5FLD8+KhokKCwuOURIPhBCZ3uDhoWCemUsT3N8cUonU1dDJC4vGBMzNj5DPBZEaX2GiYqKjJKZm5aFXjBqeHFUI0dQQiEeLkxCJClCR1ZwfoB6cmRBQWh5gISDdU5ObW1PJlVbSTpHTEYdP1A6W4CJdkmJpa+xrKGHT3mUlHg5cHpjFElOKzNTVCBOaFlFd35Wha69vbSsq62mizVxf2E4a2YtTmBLJVpLTHyLfm+WoYZXpbWqhGVYhqqwmWSPmoVRZWpQJzJMWy9efYR1i6qwnKfGyKCW0t/TpUSOgnWHeU14gmpSbXAFWWhUCElviIdwpsK+mdH1//XRmb7CpnCHiG9JCFRoWVtwbVJqgnhNeYd1go5EpdPf0pagyMannLCqi3WEfV4vWkwyJ1BqZVGFmo9kmbCqhlhlhKq1pVeGoZZvfot8TEtTJUtgTi1mazhhf3E1i6atq6y0vb2uhVZ+d0VZaE4gVEwzK05JFGN6cDl4lJR5T4ehrLGvpYlJdomAWzpQPx1GTEc6SVtVJk9tbU5OdYOEgHloQUFkcnqAfnBWR0IpJEIzLh4hQlBHI1RxeGowXoWWm5mSjIqKiYZ9aUQWPEM+NigTGC8uJENXUydKcXxzTyxleoKFhoN7Z0IQPkhEOS4sIyQaKj4/LEVeYEM1ZXRxYEo6ODs9QERMVFZMMwwRCRADGCkxPEZBKlFrcWZFNVNiaW90dXBmW1ZWU0YuHB4TATctBh8iDCMrGBo3QD05ODUoCi1DSkc/PD9BPz48MBMqPTQPIzMqJUFQUkg1L0BOU04+Ig8pO0VGPSkVIikjIzU0NCQIISskCx41QUVBOC0vMy4lJzE5Pj40HQchKSMWJSkjFxUhKCsoHQgNGhsVDg8JIDtLTkY0KCooIyIlKCkqNTYsFBIlMTxERUA6ODg0KSImKy4uKR8TABgrNDIoIisnJSIjJSYpKyIEHy8vIRwrNDk9PjwyIA8QCxcnLSwoJw=="},{"label":"k","idx":6961,"b64":"CCw9PTMbKjkmFy0yLRUOExQTDhUtMi0XJjkqGzM9PSwjLCgXEB0jLTIjFSg6QDksIik4O0ZOQBkqPC4XOjUlHxEhKygeHjE0FwYXOkExCi9ANiU+OhUFJDIzOB0qKC8yGDo3IiosGh8RPDYwWGJgUi0jLBM1KR4fFh83NTY1HxkZLSktODAuRkVAUU1KRkJPSz5GMC5HMxYkNTk2NDgeGQQrLxYEFiQvNBVQXFhUSkpXQytRQQwuHxooJA0fMiwfFSc6NCgwQEhTWmx8f397YS1oXw1CMB4lCgMMGywtKiw/LRccLyInSl1XPlpmcoaKbDFgM1FhSTAoKC0gBh02REFKPh8+STpLYlpWaGZWb4iBPmFqPUdIHgMkOjIbBhUwJj5FNSNTVGN5bStae4Z2V3d0QEVSMTo1KSUNEyEmICMlKDY9GkFQdYNnUYedqKaUZT9gMU9YCkk+GBQYEisXIB4oMjBCRTV7h2VOgJqkopyMVW15UmtfHzseMBsXFQUmMCYmMjY7KGJmgpubqK+no6qkcGxzNkwpXEEjLBkVICMTAiU5NzgmJVOYrZVicWiWboWHUoFZW1tPWDIgKCsWGBcgKyc5UUgxW3KPo8XIiaqxd5+AeYApajs5Fj0gJzU0KRUYIjQfSy5ZJ1R2v9DB2+O6katpYx9sSlZaJBsVDC4AFCYhPzJJE2VbcX1gkrLu/+6ykmB9cVtlE0kyPyEmFCkuDBUbJFpWSmwfY2mrkbrj28HQv3ZUJ1kuSx80IhgVFzQ1JyA9Fjk7aimAeYCfd7GqicjFo49yWzFIUTknKyATGBYrKCAyWE9bW1mBUoeFbpZocWKVrZhTJSY4NzklAjAjIBUZLCNBXClMNnNscKSqo6evqJubgmZiKDs2MiYmHiYFFRcbMB47H19rUnltVYycoqSagE5lh3s1RUIwMiglIBcrEhgUGD5JClhPMWA/ZZSmqJ2HUWeDdVBBGj02KCYjICYhEw0lKTU6MVJFQHR3V3aGe1orbXljVFMjNUU+QTAVBhsyOiQDHkhHPWphPoGIb1ZmaFZaYks6ST4fPko/RDYdBiAtKCgwSWFRM2AxbIqGcmZaPlddSiciLxwXLRUsKi0sGwwDCiUeMEINX2gtYXt/f3xsWlNIQDAoNDonBB8sMh8NJCgaHy4MQVErQ1dKSlRYXFAVNC8kFgQWLysZGR44NDY5NSQWM0cuMEY+S09CRkpNUUBFRi4wOC0pLRgZHzU2NTcfFh8eKTUTLCMtUmBiWDA2PBEfGiwqIjc6ETIvKCodODMyJAUVOj4lNkAvCjFBOhcGFzQxHh4oKyEjHyU1OhcuPCoZQE5GOzgpIiw5QDooFSMyLSMdEBcoLA=="}],"junk":[{"label":"d","idx":13153,"b64":"ISQnJBkVJjAsGQ0nLygYGyEbGCgvJw0ZLDAmFRkkJyQjJR0UHiYjEhAiJhsSIicbABwjFxgzQD8xGSMyMykVFRsIGiEaDhwmJBwlMC8bDi03MBoZJyIEJjxDPSgOJTAsJCQgJCklFiE1PDQaITg+MRUrPT0uFSQtJRMiMTMnERgqLScUGzQ/OyUVOUlINQkrPDklIThBOiYUJSoiEBIeJQgZLjg2JRY1R0o+HSE/R0AmCisyJxAnODw1JhwiJiQbQEA3IgomMjIrMD5GRDUaHi8yJw4QICMZBxgnLS0tMToqOERKSkMyGiAwNCwgIScoJSUkHRUSDQgbKCwmGhMYHzszJxoYKTc+PDY5PjkiFzU+MxIcLisVFiktKCg0PUFARElGQDw6OUFMTkEmPVJRNCpWZmNOIhwqFyVDT01AMDdCKDI3KAElLTVWcHp0VgdTY1UxWXJ2aUofJiMyUGFkWmFWNhAzLypXb3ReDWiHjH1OQ2hpS0NpdW5VMjU4NUpcMTE0P2B4gXdFV4udmn4lcYyKbT5kcWEuS2VkTzZFTUNcWEg8WX+es726pmpsoq+mgy5xgnNHWG5pSBlKUT81TytPX19WV3Sau9Lf49rCh2eiq5ttOGloREFiZE4TNEEvPy4VRlhVQTVckbzb7vf26s6XPIqPdC1MWT4fTldGGDAWOkk8BD9SRAlMUUGbzOr6//rqzJtBUUwJRFI/BDxJOj8wGEZXTh8+WUwtdI+KPJfO6vb37tu8kVw1QVVYRhUuKy9BNBNOZGJBRGhpOG2bq6Jnh8La49/Su5p0V1ZfX09cTzU/UUoZSGluWEdzgnEug6avomxqprq9s55/WTxIWDFDTUU2T2RlSy5hcWQ+bYqMcSV+mp2LV0V3gXhgPzQxYVxKNTg1MlVudWlDS2loQ059jIdoDV50b1cqLzMQNlZCWmRhUDIjJh9KaXZyWTFVY1MHVnR6cFY1LSUBKDcyKEQ3MEBNT0MlFyocIk5jZlYqNFFSPSZBTkxBOTo8QEZJO0BBPTQoKC0pFhUrLhwSMz41FyI5Pjk2PD43KRgaJzMqHxgTGiYsKBsIDRIVHSQlJSgnISAsNDAgGjJDSkpEOEA6MS0tLScYBxkjIBAOJzIvHho1REY+MCsyMiYKIjdACBskJiIcJjU8OCcQJzIrCiZARz8hHT5KRzUWJTY4LhkqJR4SECIqJRQmOkE4ISU5PCsJNUhJORUlOz80GxQnLSQYESczMSITJS0kFS49PSsVMT44IRo0PDUhFiUpJCAkGywwJQ4oPUM8JgQiJxkaMDctDhsvMCUcJCYcDhohGggjFRUpMzIjGTE/QDMYFyMcABsnIhIbJiIQEiMmHhQdJQ=="},{"label":"b","idx":14936,"b64":"GBsbIR8gJyQhKTUzJBwiHxAfIhwkMzUpISQnIB8hGxsUHQYMDh4YBhwfIBcrMS8oJS4rJAwPChMiHRgGHhkKDSolHyIrLCQgIysmGh8wNTAvNDk5ODYxKx8RBBofGhwjJDAhBREkGR00NCsvPTkoHRUgMD02Iyg6PCsWIzMtFQkjGwQVIyMNGxQHGikrLDo6MygrKyQeBhYPEgoVGgAJECYeChcfHRcwMiMdLi0KGhwVK0BCNjU+QTcuMzUvHyAgGRIaBBsfHxgfNjkzKTQ2LCQMAyA2MhoFHSgcGwcWFhAdFScyKyIqNzImIyAoPU5OR0lRTz4rLDAiEB4iIRsmJQsxPiYYLCgIPVBEIyM3LzxJPDlTYFU3OklEHBgmMzAWBRkZIC4wLSUfBh81PUNKT0xCOTQtGgkEGhcIBhchFQU5QDsKKzQjGkNCEigqB0djZFdda2pUQU9QOSpIRzURLhAeFychBRYdECZERDAmMi0yRUI9SFBGJg0cMzYyHgoYXE0hOVBAFThDIE1jWmN/ioFxdnlpOSc6OiY8U1A6NFdSJT9WRT5MOSNfblUYTzxGf46Fg5OWg1xaW1daUx5NYWteOkZMIEFXTEpxenF+kJKHhIh7V1ZhRRw+RElRSUllmIFkcn2KioB0ZXOfs6yfw9nYx8nW0rOGnJeFkpBRd5mfm4lmlqSVmaaJqtvq5eP2//bj5erbqommmZWklmaJm5iZd1GQkoWXnIaz0tbJx9jZw5+ss59zZXSAiop9cmSBa2VJSVFJRD4cRWFWV3uIhIeSkH5xenFKTFdBIExGOl5SYU0eU1pXW1pcg5aTg4WOf0Y8TxhVbl8jOUw+RVY/JVxXNDpQUzwmOjonOWl5dnGBin9jWmNNIEM4FUBQOSFNEBgKHjI2MxwNJkZQSD1CRTItMiYwREQmEB0WBSEnFx45LhE1R0gqOVBPQVRqa11XZGNHByooEkJDGiM0Kwo7QAUFFSEXBggXGgQJGi00OUJMT0pDPTUfBh8lLTAuIBkZCxYwMyYYHERJOjdVYFM5PEk8LzcjI0RQPQgoLBgmPjEdJSYbISIeECIwLCs+T1FJR05OPSggIyYyNyoiKzInFRkQFhYHGxwoHQUaMjYgAwwkLDY0KTM5Nh8YHx8bBBoSJiAgHy81My43QT41NkJAKxUcGgotLh0jMjAXHR8XCh4jEAkAGhUKEg8WBh4kKysoMzo6LCspGgcUGw0jIxUEGyQJFS0zIxYrPDooIzY9MCAVHSg5PS8rNDQdGSQRBSEwKiMcGh8aBBEfKzE2ODk5NC8wNTAfGiYrIyAkLCsiHyUUDQoZHgYYHSITCg8MJCsuJSgvMSsXIB8cBhgeDgwGHQ=="},{"label":"f","idx":14106,"b64":"LCwsLCsqKCYjHhoUDwoGAgECBgoPFBoeIyYoKissLCwEBwoNEBMXGx4hIyQkIyIgHyAiJCcpKiooJiIdFxELBRwcHB0eHyEiIyUmKCosLi8wLy0qJSAaFRISFRgbHB0dHx4cGhgWFBIQDg0MCgcEAAMKEBcdIiUoKisrKigmJCISFBQUExISFBYaHiMoLTE1OTs8PTw5NjErIxoQBgMJDx0gIyYpLC4wMTEyMTAvLCkkHxgQBwEHDhMXGRobGhobDgcAAQQGBwYFBAQGCg8UGh8kKS4xNDU2NjQxLikjHRUTDwsJDRQbIicrLzI2OTs+P0BAPz05My0lHBMODhEUFDAyNDY4Ojs8PT4+Pj07OTUwKiQeHB8jKCsuLzAwLy8vNDs/QD89OTQvLCosMTg/Rk1SV1tcXVtYUko/MSATHCk1PUVMUFJTU1FQUFFTVVZXVVJMQzgqGRAZJCosLCoqLRAPFRocGxoZGh0hJScpKiwvMzlARUpOT09NSUM8MiYaJA8QJTQ8QD86NThGV2Zye4GEhYN+d21gUUA1NDk7OTEfJjJCUmBtdn2ChISCfHRpW0o8OUFJTU5LRDkqFwIOGS4UMk5ib3l+gH97dG1qb3qGkJidn6CempWOhXxxZlhHRFVyjKCxv8rT2t/i4+Hd18/EtaOPfXh/iI2Oi4V6a1U+Sl9zhZeouMfU4Onx9/z+//789/Hp4NTHuKiXhXNfSkRVa3qFi46NiH94fY+jtcTP193h4+Lf2tPKv7GgjHJVLkdYZnF8hY6Vmp6gn52YkIZ6b2ptdHt/gH55b2JOMhQfGQ4CFyo5REtOTUlBOTxKW2l0fIKEhIJ9dm1gUkIyJiQxOTs5NDVAUWBtd36DhYSBe3JmV0Y4NTo/QDw0JRAPEBomMjxDSU1PT05KRUA5My8sKiknJSEdGhkaGxwaFQ81LSoqLCwqJBkQGSo4Q0xSVVdWVVNRUFBRU1NSUExFPTQpHBMgMT9KUlhbXVxbV1JNRj84MSwqLC80OT0/QD87MC8vLzAwLy4rKCMfHB4kKjA1OTs9Pj4+PTw7Ojg2NDITFBQRDg4THCUtMzk9P0BAPz47OTYyLysnIhsUDQkLDw4VHSMpLjE0NjY1NDEuKSQfGhQPCgYEBAUGBwYEAQAHHRsaGhsaGRcTDgcBBxAYHyQpLC8wMTIxMTAuLCkmIyASDwkDBhAaIysxNjk8PTw7OTUxLSgjHhoWFBISExQUFB8iJCYoKisrKiglIh0XEAoDAAQHCgwNDhASFBYYGhweHB0dHBsYFRISFRogJSotLzAvLiwqKCYlIyIhHx4dHBwEBQsRFx0iJigqKiknJCIgHyAiIyQkIyEeGxcTEA0KBw=="}]};
+
+/* ---------- FFT: radix-2, in place ---------- */
+function fft1(re, im, inv) {
+  const n = re.length;
+  for (let i = 1, j = 0; i < n; i++) {
+    let bit = n >> 1;
+    for (; j & bit; bit >>= 1) j ^= bit;
+    j ^= bit;
+    if (i < j) { let t = re[i]; re[i] = re[j]; re[j] = t; t = im[i]; im[i] = im[j]; im[j] = t; }
+  }
+  for (let len = 2; len <= n; len <<= 1) {
+    const ang = (inv ? TAU : -TAU) / len, wr = Math.cos(ang), wi = Math.sin(ang), h = len >> 1;
+    for (let i = 0; i < n; i += len) {
+      let cr = 1, ci = 0;
+      for (let j = 0; j < h; j++) {
+        const p = i + j, q = p + h;
+        const br = re[q] * cr - im[q] * ci, bi = re[q] * ci + im[q] * cr;
+        re[q] = re[p] - br; im[q] = im[p] - bi;
+        re[p] += br; im[p] += bi;
+        const t = cr * wr - ci * wi; ci = cr * wi + ci * wr; cr = t;
+      }
+    }
+  }
+  if (inv) for (let i = 0; i < n; i++) { re[i] /= n; im[i] /= n; }
+}
+const rowR = new Float64Array(N), rowI = new Float64Array(N);
+function fft2(re, im, inv) {
+  for (let y = 0; y < N; y++) {
+    for (let x = 0; x < N; x++) { rowR[x] = re[y * N + x]; rowI[x] = im[y * N + x]; }
+    fft1(rowR, rowI, inv);
+    for (let x = 0; x < N; x++) { re[y * N + x] = rowR[x]; im[y * N + x] = rowI[x]; }
+  }
+  for (let x = 0; x < N; x++) {
+    for (let y = 0; y < N; y++) { rowR[y] = re[y * N + x]; rowI[y] = im[y * N + x]; }
+    fft1(rowR, rowI, inv);
+    for (let y = 0; y < N; y++) { re[y * N + x] = rowR[y]; im[y * N + x] = rowI[y]; }
+  }
+}
+function ifftReal(re, im) { const r = Float64Array.from(re), i = Float64Array.from(im); fft2(r, i, true); return r; }
+
+/* ---------- helpers ---------- */
+function range(a) { let lo = Infinity, hi = -Infinity; for (let i = 0; i < a.length; i++) { const v = a[i]; if (v < lo) lo = v; if (v > hi) hi = v; } return [lo, hi]; }
+function minmaxNorm(a) { const [lo, hi] = range(a), d = hi - lo, o = new Float64Array(a.length); for (let i = 0; i < a.length; i++) o[i] = d > 0 ? (a[i] - lo) / d : 0; return o; }
+function fftshift(a) { const o = new Float64Array(NN); for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) o[((y + C) % N) * N + (x + C) % N] = a[y * N + x]; return o; }
+function circShift(a, sx, sy) {
+  const o = new Float64Array(NN);
+  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) o[(((y + sy) % N + N) % N) * N + (((x + sx) % N + N) % N)] = a[y * N + x];
+  return o;
+}
+const fmt = v => { const a = Math.abs(v); return a === 0 ? '0' : a >= 1000 ? v.toFixed(0) : a >= 10 ? v.toFixed(1) : a >= 0.01 ? v.toFixed(3) : v.toExponential(1); };
+const gauss2 = (a, b, s) => Math.exp(-(a * a + b * b) / (2 * s * s));
+const barF = (a, b, L, t) => Math.exp(-(b * b) / (t * t)) * Math.exp(-(a * a) / (2 * L * L));
+
+function mulberry32(s) { return () => { s |= 0; s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+function makeNoise(seed) { const r = mulberry32(seed), a = new Float64Array(NN); for (let i = 0; i < NN; i++) { const u = Math.max(r(), 1e-12), v = r(); a[i] = Math.sqrt(-2 * Math.log(u)) * Math.cos(TAU * v); } return a; }
+let noiseSeed = 1, noiseField = makeNoise(noiseSeed);
+
+/* ---------- canvas painting ---------- */
+const off = document.createElement('canvas'); off.width = off.height = N;
+const offCtx = off.getContext('2d'), offImg = offCtx.createImageData(N, N);
+function blit(cv) { offCtx.putImageData(offImg, 0, 0); const ctx = cv.getContext('2d'); ctx.imageSmoothingEnabled = false; ctx.clearRect(0, 0, cv.width, cv.height); ctx.drawImage(off, 0, 0, cv.width, cv.height); return ctx; }
+function paintGray(cv, a, lo, hi) {
+  const d = offImg.data, s = hi > lo ? 255 / (hi - lo) : 0;
+  for (let i = 0; i < NN; i++) { const g = Math.max(0, Math.min(255, (a[i] - lo) * s)); d[4 * i] = d[4 * i + 1] = d[4 * i + 2] = g; d[4 * i + 3] = 255; }
+  return blit(cv);
+}
+const paintNorm = (cv, a) => { const [lo, hi] = range(a); return paintGray(cv, a, lo, hi); };
+function hsl(h, s, l) { const f = n => { const k = (n + h * 12) % 12, a = s * Math.min(l, 1 - l); return 255 * (l - a * Math.max(-1, Math.min(k - 3, 9 - k, 1))); }; return [f(0), f(8), f(4)]; }
+function paintPhase(cv, ph, mag) {
+  const d = offImg.data, mx = range(mag)[1];
+  for (let i = 0; i < NN; i++) {
+    if (mag[i] <= mx * 1e-9) { d[4 * i] = d[4 * i + 1] = d[4 * i + 2] = 70; }
+    else { const [r, g, b] = hsl((ph[i] + Math.PI) / TAU, 0.8, 0.55); d[4 * i] = r; d[4 * i + 1] = g; d[4 * i + 2] = b; }
+    d[4 * i + 3] = 255;
+  }
+  return blit(cv);
+}
+function ringAt(ctx, cv, x, y, color) {
+  const s = cv.width / N; ctx.save(); ctx.strokeStyle = color; ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.arc((x + 0.5) * s, (y + 0.5) * s, Math.max(7, s * 1.5), 0, TAU); ctx.stroke(); ctx.restore();
+}
+function boxAt(ctx, cv, x, y, color) { const s = cv.width / N; ctx.save(); ctx.strokeStyle = color; ctx.lineWidth = 2.5; ctx.strokeRect(x * s + 1, y * s + 1, s - 2, s - 2); ctx.restore(); }
+function quadrants(ctx, cv, labels) {
+  const W = cv.width, h = W / 2; ctx.save();
+  ctx.setLineDash([4, 3]); ctx.strokeStyle = QUAD; ctx.globalAlpha = 0.8; ctx.lineWidth = 1;
+  ctx.beginPath(); ctx.moveTo(h, 0); ctx.lineTo(h, W); ctx.moveTo(0, h); ctx.lineTo(W, h); ctx.stroke();
+  ctx.setLineDash([]); ctx.globalAlpha = 1; ctx.font = 'bold 11px system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  [[h / 2, h / 2], [1.5 * h, h / 2], [h / 2, 1.5 * h], [1.5 * h, 1.5 * h]].forEach(([x, y], k) => {
+    ctx.fillStyle = 'rgba(0,0,0,.6)'; ctx.fillRect(x - 8, y - 8, 16, 16); ctx.fillStyle = QUAD; ctx.fillText(labels[k], x, y + 0.5);
+  });
+  ctx.restore();
+}
+
+/* ---------- pictures ---------- */
+const S = { preset: 'disk', size: 6, thick: 1.5, aspect: 1, angle: 0, angle2: 70, sx: 0, sy: 0, noise: 0, bright: 1, bg: 0, letter: 'a', scaling: 'log1p', erase: false, anim: 'none' };
+const P = {
+  blob:    { label: 'Blob', uses: ['size', 'aspect', 'angle'], sizeLabel: 'Size', grow: [2, 12], def: { size: 5, aspect: 1, angle: 0 },
+             f: (a, b, p) => Math.exp(-(a * a + (p.aspect * b) ** 2) / (2 * (0.45 * p.size) ** 2)) },
+  disk:    { label: 'Disk', uses: ['size', 'aspect', 'angle'], sizeLabel: 'Radius (px)', grow: [2, 12], def: { size: 6, aspect: 1, angle: 0 },
+             f: (a, b, p) => (a * a + (p.aspect * b) ** 2) <= p.size * p.size ? 1 : 0 },
+  ring:    { label: 'Ring', uses: ['size', 'thick', 'aspect', 'angle'], sizeLabel: 'Radius (px)', grow: [3, 13], def: { size: 8, thick: 1.5, aspect: 1, angle: 0 },
+             f: (a, b, p) => Math.abs(Math.hypot(a, p.aspect * b) - p.size) <= p.thick / 2 ? 1 : 0 },
+  bar:     { label: 'Thin bar', uses: ['size', 'thick', 'angle'], sizeLabel: 'Length', grow: [2, 14], def: { size: 9, thick: 1, angle: 20 },
+             f: (a, b, p) => barF(a, b, p.size, p.thick) },
+  cross:   { label: 'Crossed bars', uses: ['size', 'thick', 'angle', 'angle2'], sizeLabel: 'Length', grow: [2, 14], def: { size: 9, thick: 1, angle: 20, angle2: 70 },
+             f: (a, b, p) => { const t = p.angle2 * D2R, c = Math.cos(t), s = Math.sin(t); return Math.max(barF(a, b, p.size, p.thick), barF(a * c - b * s, a * s + b * c, p.size, p.thick)); } },
+  dots:    { label: 'Two dots', uses: ['size', 'thick', 'angle'], sizeLabel: 'Distance apart (px)', grow: [2, 16], def: { size: 8, thick: 1.5, angle: 20 },
+             f: (a, b, p) => { const s = 0.7 * p.thick; return gauss2(a - p.size / 2, b, s) + gauss2(a + p.size / 2, b, s); } },
+  grid:    { label: 'Dot grid', uses: ['size', 'thick', 'angle'], sizeLabel: 'Spacing (px)', sizeMin: 3, grow: [3, 9], def: { size: 5, thick: 1.2, angle: 0 },
+             f: (a, b, p) => { const sp = p.size, da = a - Math.round(a / sp) * sp, db = b - Math.round(b / sp) * sp; return gauss2(da, db, 0.5 * p.thick) * gauss2(a, b, 8); } },
+  stripes: { label: 'Stripes', uses: ['size', 'angle'], sizeLabel: 'Stripe period (px)', sizeMin: 2, grow: [2, 16], def: { size: 8, angle: 0 },
+             f: (a, b, p) => 0.5 + 0.5 * Math.cos(TAU * a / p.size) },
+  spiral:  { label: 'Spiral', uses: ['size', 'angle'], sizeLabel: 'Arm spacing (px)', grow: [3, 12], def: { size: 7, angle: 0 },
+             f: (a, b, p) => { const r = Math.hypot(a, b), ph = Math.atan2(b, a); return (0.5 + 0.5 * Math.cos(2 * ph + TAU * r / p.size)) * gauss2(a, b, 9); } },
+  letter:  { label: 'Letter', uses: ['size', 'angle'], sizeLabel: 'Font size (px)', sizeMin: 8, sizeMax: 32, grow: [10, 30], def: { size: 22, angle: 0 }, bitmap: true },
+  noise:   { label: 'Pure noise', uses: [], def: { noise: 0.3 }, f: () => 0 },
+  custom:  { label: 'Your drawing', uses: ['thick', 'angle'], thickLabel: 'Brush size', def: { thick: 1.2, angle: 0 }, bitmap: true },
+};
+let customBase = new Float64Array(NN);
+let letterCache = { key: '', bmp: null };
+function letterBitmap() {
+  const key = S.letter + '|' + S.size;
+  if (letterCache.key === key) return letterCache.bmp;
+  const M = 4, W = N * M, cv = document.createElement('canvas'); cv.width = cv.height = W;
+  const ctx = cv.getContext('2d'); ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, W);
+  ctx.fillStyle = '#fff'; ctx.font = `bold ${S.size * M}px system-ui, -apple-system, "Segoe UI", Arial, sans-serif`;
+  ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic';
+  const txt = S.letter || ' ', m = ctx.measureText(txt);
+  const asc = m.actualBoundingBoxAscent || S.size * M * 0.7, desc = m.actualBoundingBoxDescent || 0;
+  const left = m.actualBoundingBoxLeft || 0, right = m.actualBoundingBoxRight || 0;
+  const c0 = C * M + M / 2;
+  ctx.fillText(txt, c0 + (left - right) / 2, c0 + (asc - desc) / 2);
+  const d = ctx.getImageData(0, 0, W, W).data, bmp = new Float64Array(NN);
+  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+    let s = 0; for (let j = 0; j < M; j++) for (let i = 0; i < M; i++) s += d[4 * ((y * M + j) * W + x * M + i)];
+    bmp[y * N + x] = s / (255 * M * M);
+  }
+  letterCache = { key, bmp };
+  return bmp;
+}
+function bilinear(B, X, Y) {
+  const x0 = Math.floor(X), y0 = Math.floor(Y), fx = X - x0, fy = Y - y0;
+  const g = (x, y) => (x < 0 || y < 0 || x >= N || y >= N) ? 0 : B[y * N + x];
+  return (1 - fy) * ((1 - fx) * g(x0, y0) + fx * g(x0 + 1, y0)) + fy * ((1 - fx) * g(x0, y0 + 1) + fx * g(x0 + 1, y0 + 1));
+}
+// Rotated picture × brightness + background + noise, before the (circular) move.
+// full = false gives the bare shape (used when a picture is turned into a drawing).
+function generate(full, bright = S.bright, bg = S.bg) {
+  const p = P[S.preset], out = new Float64Array(NN);
+  const th = S.angle * D2R, c = Math.cos(th), s = Math.sin(th);
+  if (p.bitmap) {
+    const B = S.preset === 'letter' ? letterBitmap() : customBase;
+    for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+      const u = x - C, v = y - C;
+      out[y * N + x] = bilinear(B, u * c - v * s + C, u * s + v * c + C);
+    }
+  } else {
+    const sub = [-1 / 3, 0, 1 / 3];
+    for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+      let acc = 0;
+      for (const dv of sub) for (const du of sub) {
+        const u = x - C + du, v = y - C + dv;
+        acc += p.f(u * c - v * s, u * s + v * c, S);
+      }
+      out[y * N + x] = acc / 9;
+    }
+  }
+  if (full) for (let i = 0; i < NN; i++) out[i] = Math.max(0, bright * out[i] + bg + S.noise * noiseField[i]);
+  return out;
+}
+
+/* ---------- spectrum ---------- */
+const SCALE = { log1p: m => Math.log1p(m), logeps: m => Math.log(m + 1e-3), sqrt: m => Math.sqrt(m), linear: m => m };
+function spectrumOf(pic) {
+  const re = Float64Array.from(pic), im = new Float64Array(NN);
+  fft2(re, im, false);
+  const mag = new Float64Array(NN), ph = new Float64Array(NN), sc = new Float64Array(NN), f = SCALE[S.scaling];
+  for (let i = 0; i < NN; i++) { mag[i] = Math.hypot(re[i], im[i]); ph[i] = Math.atan2(im[i], re[i]); sc[i] = f(mag[i]); }
+  const sh = fftshift(sc);
+  return { re, im, mag, ph, sc, sh, fin: minmaxNorm(sh) };
+}
+
+/* ---------- UI: sliders ---------- */
+const SL = {
+  size:   { label: 'Size', min: 1, max: 16, step: 0.5 },
+  thick:  { label: 'Thickness', min: 0.5, max: 6, step: 0.25 },
+  aspect: { label: 'Squash', min: 1, max: 3, step: 0.05 },
+  angle:  { label: 'Rotation (°)', min: 0, max: 180, step: 1 },
+  angle2: { label: 'Angle between (°)', min: 0, max: 180, step: 1 },
+  sx:     { label: 'Move right (px)', min: -16, max: 16, step: 1 },
+  sy:     { label: 'Move down (px)', min: -16, max: 16, step: 1 },
+  noise:  { label: 'Noise', min: 0, max: 0.5, step: 0.01 },
+  bright: { label: 'Brightness ×', min: 0.25, max: 4, step: 0.05 },
+  bg:     { label: 'Background +', min: 0, max: 0.5, step: 0.01 },
+};
+const PRESET_KEYS = ['size', 'thick', 'aspect', 'angle', 'angle2'];
+const ANIM_KEYS = { move: ['sx', 'sy'], rotate: ['angle'], grow: ['size'], brighten: ['bright'], backdrop: ['bg'] };
+const slRows = {};
+function buildSliders() {
+  const host = $('sliders');
+  for (const [k, spec] of Object.entries(SL)) {
+    const row = document.createElement('label'); row.className = 'sl';
+    row.innerHTML = `<span class="sl-l"></span><input type="range" min="${spec.min}" max="${spec.max}" step="${spec.step}"><output></output>`;
+    const inp = row.querySelector('input');
+    inp.addEventListener('input', () => {
+      S[k] = parseFloat(inp.value);
+      if ((ANIM_KEYS[S.anim] || []).includes(k)) setAnim('none');
+      onChange();
+    });
+    host.appendChild(row); slRows[k] = row;
+  }
+}
+function syncSliders() {
+  const p = P[S.preset];
+  for (const [k, row] of Object.entries(slRows)) {
+    row.hidden = PRESET_KEYS.includes(k) && !p.uses.includes(k);
+    const inp = row.querySelector('input'), spec = SL[k];
+    let label = spec.label, min = spec.min, max = spec.max;
+    if (k === 'size') { label = p.sizeLabel || label; min = p.sizeMin ?? min; max = p.sizeMax ?? max; }
+    if (k === 'thick' && p.thickLabel) label = p.thickLabel;
+    inp.min = min; inp.max = max; inp.value = S[k];
+    row.querySelector('.sl-l').textContent = label;
+    row.querySelector('output').textContent = spec.step >= 1 ? Math.round(S[k]) : (+S[k]).toFixed(spec.step < 0.1 ? 2 : 1);
+  }
+  $('letterRow').hidden = S.preset !== 'letter';
+  document.querySelectorAll('#presetChips button').forEach(b => b.classList.toggle('on', b.dataset.k === S.preset));
+  document.querySelectorAll('#animSeg button').forEach(b => b.classList.toggle('on', b.dataset.k === S.anim));
+  $('btnErase').textContent = 'Eraser: ' + (S.erase ? 'on' : 'off');
+  $('btnErase').classList.toggle('on', S.erase);
+}
+function setPreset(name) {
+  if (S.preset === 'noise' && name !== 'noise') S.noise = 0;
+  S.preset = name; Object.assign(S, P[name].def); S.sx = 0; S.sy = 0;
+  userSel = false;
+  onChange();
+}
+function fresh(name) { S.noise = 0; S.bright = 1; S.bg = 0; setPreset(name); }   // clean start for experiments
+
+/* ---------- animation ---------- */
+let rafId = null, lastTs = 0, animT = 0;
+function setAnim(mode) {
+  S.anim = mode; lastTs = 0;
+  if (mode !== 'none' && rafId === null) rafId = requestAnimationFrame(tick);
+  syncSliders();
+}
+function tick(ts) {
+  rafId = null;
+  if (S.anim === 'none') return;
+  const dt = lastTs ? Math.min(0.1, (ts - lastTs) / 1000) : 0; lastTs = ts; animT += dt;
+  if (S.anim === 'move') { S.sx = Math.round(9 * Math.cos(animT * 0.9)); S.sy = Math.round(7 * Math.sin(animT * 1.4)); }
+  else if (S.anim === 'rotate') S.angle = (S.angle + dt * 30) % 180;
+  else if (S.anim === 'grow' && P[S.preset].grow) { const [lo, hi] = P[S.preset].grow; S.size = lo + (hi - lo) * (0.5 - 0.5 * Math.cos(animT * 0.8)); }
+  else if (S.anim === 'brighten') S.bright = 0.25 * Math.pow(16, 0.5 - 0.5 * Math.cos(animT * 0.8));
+  else if (S.anim === 'backdrop') S.bg = 0.5 * (0.5 - 0.5 * Math.cos(animT * 0.8));
+  syncSliders(); render();
+  rafId = requestAnimationFrame(tick);
+}
+
+/* ---------- render ---------- */
+let sel = { x: 20, y: 16 }, userSel = false;
+function onChange() { syncSliders(); render(); }
+function render() {
+  const base = generate(true);
+  const pic = circShift(base, S.sx, S.sy);
+  const sp = spectrumOf(pic);
+  const [pLo, pHi] = range(pic), picHi = Math.max(1, pHi);
+
+  paintGray($('cvPic'), pic, 0, picHi);
+
+  // step strip
+  paintGray($('st1'), pic, 0, picHi);
+  $('r1').textContent = `values ${fmt(pLo)} … ${fmt(pHi)}`;
+  const [mLo, mHi] = range(sp.mag);
+  let ctx = paintGray($('st2'), sp.mag, 0, mHi); ringAt(ctx, $('st2'), 0, 0, HOT);
+  $('r2').textContent = `|F| ${fmt(mLo)} … ${fmt(mHi)}; DC = ${fmt(sp.mag[0])}`;
+  paintPhase($('st2b'), sp.ph, sp.mag);
+  const [sLo, sHi] = range(sp.sc);
+  ctx = paintGray($('st3'), sp.sc, sLo, sHi); quadrants(ctx, $('st3'), ['A', 'B', 'C', 'D']); ringAt(ctx, $('st3'), 0, 0, HOT);
+  $('r3').textContent = `values ${fmt(sLo)} … ${fmt(sHi)}`;
+  ctx = paintGray($('st4'), sp.sh, sLo, sHi); quadrants(ctx, $('st4'), ['D', 'C', 'B', 'A']); ringAt(ctx, $('st4'), C, C, HOT);
+  $('r4').textContent = `values ${fmt(sLo)} … ${fmt(sHi)} (same numbers, moved)`;
+  paintGray($('st5'), sp.fin, 0, 1);
+  $('r5').textContent = 'values 0 … 1';
+
+  // how much do move / brightness / background change the spectrum vs. the plain picture?
+  const tag = $('invTag'), what = [];
+  if (S.sx || S.sy) what.push(`moved (${S.sx}, ${S.sy}) px`);
+  if (S.bright !== 1) what.push(`brightness ×${S.bright.toFixed(2)}`);
+  if (S.bg !== 0) what.push(`background +${S.bg.toFixed(2)}`);
+  if (what.length) {
+    const fin0 = spectrumOf(generate(true, 1, 0)).fin; let d = 0;
+    for (let i = 0; i < NN; i++) d = Math.max(d, Math.abs(fin0[i] - sp.fin[i]));
+    tag.textContent = `${what.join(', ')} → spectrum change ${d < 1e-9 ? '0 (identical)' : d.toFixed(3)} (0–1 scale)`;
+    tag.classList.add('ok');
+  } else { tag.textContent = 'plain picture: not moved, ×1, no background'; tag.classList.remove('ok'); }
+
+  // final view + inspector
+  if (!userSel) {
+    let best = -1, bi = 0;
+    for (let i = 0; i < NN; i++) { if (i === C * N + C) continue; if (sp.fin[i] > best) { best = sp.fin[i]; bi = i; } }
+    sel = { x: bi % N, y: (bi / N) | 0 };
+  }
+  const tw = { x: (N - sel.x) % N, y: (N - sel.y) % N };
+  ctx = paintGray($('cvFinal'), sp.fin, 0, 1);
+  if (tw.x !== sel.x || tw.y !== sel.y) boxAt(ctx, $('cvFinal'), tw.x, tw.y, TWIN);
+  boxAt(ctx, $('cvFinal'), sel.x, sel.y, HOT);
+  inspect(sp, tw);
+
+  // going back
+  paintGray($('rc1'), ifftReal(sp.re, sp.im), 0, picHi);
+  paintNorm($('rc2'), fftshift(ifftReal(sp.mag, new Float64Array(NN))));
+  const pr = new Float64Array(NN), pi = new Float64Array(NN);
+  for (let i = 0; i < NN; i++) if (sp.mag[i] > mHi * 1e-9) { pr[i] = sp.re[i] / sp.mag[i]; pi[i] = sp.im[i] / sp.mag[i]; }
+  paintNorm($('rc3'), ifftReal(pr, pi));
+  const K = Math.max(1, Math.round(Math.pow(NN, +$('kSl').value / 100)));
+  const order = Array.from({ length: NN }, (_, i) => i).sort((a, b) => sp.mag[b] - sp.mag[a]);
+  const kr = new Float64Array(NN), ki = new Float64Array(NN); let eK = 0, eAll = 0;
+  for (let i = 0; i < NN; i++) eAll += sp.mag[i] ** 2;
+  for (let n = 0; n < K; n++) { const i = order[n]; kr[i] = sp.re[i]; ki[i] = sp.im[i]; eK += sp.mag[i] ** 2; }
+  paintGray($('rc4'), ifftReal(kr, ki), 0, picHi);
+  $('kOut').textContent = K;
+  $('kEnergy').textContent = `Now: ${K} of 1,024 patterns, ${eAll > 0 ? (100 * eK / eAll).toFixed(1) : '0'}% of the energy.`;
+}
+
+function inspect(sp, tw) {
+  const kx = sel.x - C, ky = sel.y - C, idx = ((ky + N) % N) * N + ((kx + N) % N);
+  const m = sp.mag[idx], ph = sp.ph[idx], val = sp.fin[sel.y * N + sel.x];
+  const w = new Float64Array(NN);
+  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) w[y * N + x] = Math.cos(TAU * (kx * x + ky * y) / N + ph);
+  const cv = $('cvWave'), ctx = paintGray(cv, w, -1, 1);
+  let html;
+  if (kx === 0 && ky === 0) {
+    html = `<b>Centre pixel = frequency 0 (DC).</b> No stripes at all. Its strength is the picture's total brightness (sum of all pixels = ${fmt(m)}). That is why it is the brightest pixel in every dataset image.`;
+  } else {
+    const f = Math.hypot(kx, ky), period = N / f;
+    const dir = ((Math.atan2(-ky, kx) / D2R) % 180 + 180) % 180, run = (dir + 90) % 180;
+    const L = Math.min(48, cv.width * 0.38), ux = kx / f, uy = ky / f, c0 = cv.width / 2;
+    ctx.save(); ctx.strokeStyle = HOT; ctx.fillStyle = HOT; ctx.lineWidth = 2.5;
+    ctx.beginPath(); ctx.moveTo(c0 - ux * L, c0 - uy * L); ctx.lineTo(c0 + ux * L, c0 + uy * L); ctx.stroke();
+    const hx = c0 + ux * L, hy = c0 + uy * L;
+    ctx.beginPath(); ctx.moveTo(hx, hy); ctx.lineTo(hx - ux * 10 - uy * 6, hy - uy * 10 + ux * 6); ctx.lineTo(hx - ux * 10 + uy * 6, hy - uy * 10 - ux * 6); ctx.closePath(); ctx.fill();
+    ctx.restore();
+    const where = `${Math.abs(kx)} px ${kx >= 0 ? 'right' : 'left'}, ${Math.abs(ky)} px ${ky >= 0 ? 'down' : 'up'} of the centre`;
+    html = `<b><span class="sw hot"></span> ${where}</b><br>` +
+      `= one stripe pattern: a light–dark cycle every <b>${period.toFixed(1)} px</b>. Brightness changes along the arrow (${dir.toFixed(0)}°), so the stripes run at ${run.toFixed(0)}°. ` +
+      `Further from the centre = finer stripes; direction from the centre = direction of change.<br>` +
+      `Strength: |F| = ${fmt(m)} → dataset value <b>${val.toFixed(3)}</b>. Its phase, ${(ph / D2R).toFixed(0)}° (where the stripes sit), is thrown away.<br>`;
+    if (tw.x === sel.x && tw.y === sel.y) html += `This pixel is its own twin.`;
+    else html += `<span class="sw twin"></span> Its twin always has the same value: together they make one real stripe pattern, which is why every image is symmetric under a 180° turn.`;
+    if (kx === -C || ky === -C) html += ` It sits on the top row or left column: the finest stripes the 32-px grid can hold along that axis. Those lines pair only with themselves, so they have no partner across the centre.`;
+  }
+  $('waveText').innerHTML = html;
+}
+
+/* ---------- drawing on the picture ---------- */
+const cvPic = $('cvPic'); let drawing = false, lastPt = null;
+function toBase(e) {
+  const r = cvPic.getBoundingClientRect();
+  let gx = (e.clientX - r.left) / r.width * N - 0.5, gy = (e.clientY - r.top) / r.height * N - 0.5;
+  gx = ((gx - S.sx) % N + N) % N; gy = ((gy - S.sy) % N + N) % N;
+  const u = gx - C, v = gy - C, th = S.angle * D2R, c = Math.cos(th), s = Math.sin(th);
+  return { x: u * c - v * s + C, y: u * s + v * c + C };
+}
+function dab(bx, by, erase) {
+  const r = S.thick;
+  for (let y = Math.max(0, Math.floor(by - r - 1)); y <= Math.min(N - 1, Math.ceil(by + r + 1)); y++)
+    for (let x = Math.max(0, Math.floor(bx - r - 1)); x <= Math.min(N - 1, Math.ceil(bx + r + 1)); x++) {
+      const w = Math.max(0, Math.min(1, r + 0.5 - Math.hypot(x - bx, y - by)));
+      if (w <= 0) continue;
+      const i = y * N + x;
+      customBase[i] = erase ? Math.min(customBase[i], 1 - w) : Math.max(customBase[i], w);
+    }
+}
+function strokeTo(e) {
+  const p = toBase(e), erase = S.erase || e.buttons === 2;
+  if (lastPt && Math.hypot(p.x - lastPt.x, p.y - lastPt.y) < 8) {
+    const n = Math.max(1, Math.ceil(Math.hypot(p.x - lastPt.x, p.y - lastPt.y) / 0.4));
+    for (let i = 1; i <= n; i++) dab(lastPt.x + (p.x - lastPt.x) * i / n, lastPt.y + (p.y - lastPt.y) * i / n, erase);
+  } else dab(p.x, p.y, erase);
+  lastPt = p;
+  if (S.anim === 'none') render();
+}
+function bake() {   // turn whatever is shown into an editable drawing
+  customBase = generate(false);
+  S.preset = 'custom'; S.angle = 0; S.thick = P.custom.def.thick;
+  syncSliders();
+}
+cvPic.addEventListener('contextmenu', e => e.preventDefault());
+cvPic.addEventListener('pointerdown', e => {
+  e.preventDefault(); cvPic.setPointerCapture(e.pointerId);
+  if (S.preset !== 'custom') bake();
+  drawing = true; lastPt = null; strokeTo(e);
+});
+cvPic.addEventListener('pointermove', e => { if (drawing) strokeTo(e); });
+['pointerup', 'pointercancel'].forEach(t => cvPic.addEventListener(t, () => { drawing = false; lastPt = null; }));
+
+const cvFinal = $('cvFinal');
+function probe(e) {
+  const r = cvFinal.getBoundingClientRect();
+  const x = Math.floor((e.clientX - r.left) / r.width * N), y = Math.floor((e.clientY - r.top) / r.height * N);
+  if (x < 0 || y < 0 || x >= N || y >= N) return;
+  if (userSel && sel.x === x && sel.y === y) return;
+  sel = { x, y }; userSel = true;
+  if (S.anim === 'none') render();
+}
+cvFinal.addEventListener('pointermove', probe);
+cvFinal.addEventListener('pointerdown', probe);
+
+/* ---------- experiments ---------- */
+const TRY = [
+  { t: 'Move it', w: 'The blob wanders around the picture, but the spectrum does not change at all (watch the tag above the spectrum). Position is stored in the phase, and the phase is thrown away.',
+    go: () => { fresh('blob'); setAnim('move'); } },
+  { t: 'Turn it', w: 'The bar turns and its spectrum line turns with it, always at 90° to the bar.',
+    go: () => { fresh('bar'); setAnim('rotate'); } },
+  { t: 'Grow it', w: 'As the blob grows its spectrum shrinks: big, smooth shapes are made of coarse stripes, which sit near the centre.',
+    go: () => { fresh('blob'); setAnim('grow'); } },
+  { t: 'Sharp edge', w: 'A hard-edged disk gives concentric rings in the spectrum, a bit like classes a and k below.',
+    go: () => { fresh('disk'); setAnim('grow'); } },
+  { t: 'Squash it', w: 'An oval disk gives oval rings, stretched the other way: narrow in the picture means wide in the spectrum.',
+    go: () => { fresh('disk'); S.aspect = 1.7; S.angle = 30; setAnim('none'); onChange(); } },
+  { t: 'One thin bar', w: 'A single bright line at 90° to the bar: the look of the junk single-line images.',
+    go: () => { fresh('bar'); setAnim('none'); } },
+  { t: 'Crossed bars', w: 'Two crossing bars give two crossing lines, a bit like class g.',
+    go: () => { fresh('cross'); setAnim('none'); } },
+  { t: 'Two dots', w: 'Fringes. Their spacing tracks the distance between the dots, not where the dots are. Compare with class d.',
+    go: () => { fresh('dots'); setAnim('grow'); } },
+  { t: 'Dot grid', w: 'A regular grid of dots in the picture gives a grid of dots in the spectrum.',
+    go: () => { fresh('grid'); setAnim('none'); } },
+  { t: 'Spiral', w: 'Spiral arms give a spiral-looking spectrum. Mirroring the picture would reverse its direction. Compare with classes e and f.',
+    go: () => { fresh('spiral'); setAnim('none'); } },
+  { t: 'Add noise', w: 'Random speckle in the picture fills the spectrum background with texture, much like the real images.',
+    go: () => { S.noise = 0.2; setAnim('none'); onChange(); } },
+  { t: 'Draw your own', w: 'Drag on the picture to paint; right-drag or the Eraser button erases. Try one short line, then a second one crossing it.',
+    go: () => { customBase = new Float64Array(NN); setPreset('custom'); setAnim('none'); } },
+  { t: 'Brighten it', w: 'Brightness sweeps from ×0.25 to ×4. The spectrum changes only a little (about 0.07–0.14 on the 0–1 scale): the log and the min–max undo most of it. Switch step 3 to "√|F|" or "|F|" and it does not change at all; the log versions keep a small change because of the +1 or +0.001 inside the log.',
+    go: () => { fresh('disk'); setAnim('brighten'); } },
+  { t: 'Brighter background', w: 'The background rises from 0 to 0.5. Only the centre pixel (DC) grows, but min–max uses it as the top of the scale, so the rings fade. Watch DC in step 2 and the change in the tag.',
+    go: () => { fresh('disk'); setAnim('backdrop'); } },
+];
+
+/* ---------- build controls ---------- */
+function chip(host, label, key, onClick) {
+  const b = document.createElement('button'); b.type = 'button'; b.textContent = label; b.dataset.k = key; b.onclick = onClick; host.appendChild(b); return b;
+}
+for (const [k, p] of Object.entries(P)) chip($('presetChips'), p.label, k, () => setPreset(k));
+[['none', 'off'], ['move', 'move'], ['rotate', 'rotate'], ['grow', 'grow'], ['brighten', 'brighten'], ['backdrop', 'background']].forEach(([k, l]) => chip($('animSeg'), l, k, () => setAnim(k)));
+TRY.forEach(t => chip($('tryChips'), t.t, '', () => { t.go(); $('watch').innerHTML = `<b>${t.t}:</b> ${t.w}`; }));
+buildSliders();
+$('scaleSel').addEventListener('change', e => { S.scaling = e.target.value; render(); });
+$('kSl').addEventListener('input', render);
+$('letterIn').addEventListener('input', e => { S.letter = e.target.value; render(); });
+$('btnErase').onclick = () => { S.erase = !S.erase; syncSliders(); };
+$('btnClear').onclick = () => { customBase = new Float64Array(NN); if (S.preset !== 'custom') setPreset('custom'); else render(); };
+$('btnNoise').onclick = () => { noiseSeed += 1; noiseField = makeNoise(noiseSeed); if (S.noise === 0) S.noise = 0.15; onChange(); };
+
+/* ---------- real dataset images ---------- */
+function decode(b64) { const s = atob(b64), a = new Float64Array(NN); for (let i = 0; i < NN; i++) a[i] = s.charCodeAt(i) / 255; return a; }
+(function buildReal() {
+  const host = $('realGrid');
+  const all = REAL.items.map(o => ({ ...o, cap: `class ${o.label}` }))
+    .concat(REAL.junk.map(o => ({ ...o, cap: `junk (label ${o.label})` })));
+  for (const o of all) {
+    const fig = document.createElement('figure'); fig.className = 'real'; fig.title = `student_dataset.npz index ${o.idx}`;
+    const cv = document.createElement('canvas'); cv.width = cv.height = 96;
+    const cap = document.createElement('figcaption'); cap.textContent = o.cap;
+    fig.append(cv, cap); host.appendChild(fig);
+    paintGray(cv, decode(o.b64), 0, 1);
+  }
+})();
+
+/* ---------- self-check (console only) ---------- */
+(function selfTest() {
+  const r = mulberry32(42), a = new Float64Array(NN); let sum = 0;
+  for (let i = 0; i < NN; i++) { a[i] = r(); sum += a[i]; }
+  const re = Float64Array.from(a), im = new Float64Array(NN); fft2(re, im, false);
+  const back = ifftReal(re, im); let err = 0, sym = 0;
+  for (let i = 0; i < NN; i++) err = Math.max(err, Math.abs(back[i] - a[i]));
+  for (let ky = 1; ky < N; ky++) for (let kx = 1; kx < N; kx++) sym = Math.max(sym, Math.abs(Math.hypot(re[ky * N + kx], im[ky * N + kx]) - Math.hypot(re[(N - ky) * N + N - kx], im[(N - ky) * N + N - kx])));
+  console.info(`fft self-test: DC-sum diff ${Math.abs(re[0] - sum).toExponential(1)}, round-trip ${err.toExponential(1)}, symmetry ${sym.toExponential(1)}`);
+})();
+
+setPreset('disk');
+})();
+</script>
+</body>
+</html>

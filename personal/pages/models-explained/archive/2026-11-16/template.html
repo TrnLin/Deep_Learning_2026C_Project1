@@ -1,0 +1,1279 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tier-1 Models Explained</title>
+<style>
+  :root {
+    color-scheme: light;
+    --page: #f9f9f7; --surface: #fcfcfb; --ink: #0b0b0b; --ink2: #52514e; --muted: #898781;
+    --grid: #e1e0d9; --axis: #c3c2b7; --border: rgba(11,11,11,0.10); --chip: #f0efec; --hover: rgba(11,11,11,0.04);
+    --s1: #2a78d6; --s2: #eb6834; --s3: #1baf7a; --neutral: #898781;
+    --wash1: rgba(42,120,214,0.10); --wash2: rgba(235,104,52,0.10);
+    --rf1: #86b6ef; --rf2: #5598e7; --rf3: #2a78d6; --rf4: #1c5cab; --rf5: #104281; --rf6: #0d366b;
+    --good: #006300;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      color-scheme: dark;
+      --page: #0d0d0d; --surface: #1a1a19; --ink: #f0efec; --ink2: #c3c2b7; --muted: #898781;
+      --grid: #2c2c2a; --axis: #383835; --border: rgba(255,255,255,0.10); --chip: #2a2a28; --hover: rgba(255,255,255,0.05);
+      --s1: #3987e5; --s2: #d95926; --s3: #199e70; --neutral: #898781;
+      --wash1: rgba(57,135,229,0.16); --wash2: rgba(217,89,38,0.16);
+      --rf1: #cde2fb; --rf2: #9ec5f4; --rf3: #6da7ec; --rf4: #3987e5; --rf5: #256abf; --rf6: #184f95;
+      --good: #0ca30c;
+    }
+  }
+  :root[data-theme="dark"] {
+    color-scheme: dark;
+    --page: #0d0d0d; --surface: #1a1a19; --ink: #f0efec; --ink2: #c3c2b7; --muted: #898781;
+    --grid: #2c2c2a; --axis: #383835; --border: rgba(255,255,255,0.10); --chip: #2a2a28; --hover: rgba(255,255,255,0.05);
+    --s1: #3987e5; --s2: #d95926; --s3: #199e70; --neutral: #898781;
+    --wash1: rgba(57,135,229,0.16); --wash2: rgba(217,89,38,0.16);
+    --rf1: #cde2fb; --rf2: #9ec5f4; --rf3: #6da7ec; --rf4: #3987e5; --rf5: #256abf; --rf6: #184f95;
+    --good: #0ca30c;
+  }
+  * { box-sizing: border-box; }
+  html { scroll-padding-top: 12px; }
+  body { margin: 0; background: var(--page); color: var(--ink); font: 15px/1.6 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  main { max-width: 1000px; margin: 0 auto; padding: 28px 16px 72px; }
+  h1 { font-size: 26px; line-height: 1.2; margin: 0 0 6px; }
+  h2 { font-size: 20px; line-height: 1.3; margin: 0 0 8px; }
+  h3 { font-size: 16px; margin: 22px 0 6px; }
+  h4 { font-size: 13px; margin: 16px 0 4px; color: var(--ink2); text-transform: uppercase; letter-spacing: 0.04em; }
+  p { margin: 0 0 12px; }
+  ul, ol { margin: 0 0 12px; padding-left: 22px; }
+  li { margin: 4px 0; }
+  a { color: var(--s1); }
+  a.t { color: inherit; text-decoration: underline dotted var(--muted); text-underline-offset: 3px; }
+  a.t:hover { color: var(--s1); }
+  code, .mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.88em; overflow-wrap: anywhere; }
+  .lede { color: var(--ink2); font-size: 16px; margin-bottom: 18px; }
+  .sub { color: var(--ink2); }
+  .small { font-size: 13px; }
+  .topbar { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
+  .theme-btn { font: inherit; font-size: 13px; background: var(--chip); color: var(--ink); border: 0; border-radius: 999px; padding: 5px 14px; cursor: pointer; flex: none; }
+  .theme-btn:focus-visible, .seg button:focus-visible { outline: 2px solid var(--s1); outline-offset: 2px; }
+  section.card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 20px 22px; margin: 0 0 18px; min-width: 0; }
+  @media (max-width: 600px) { section.card { padding: 16px 14px; } main { padding-top: 20px; } h1 { font-size: 23px; } }
+  .eyebrow { font-size: 12px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.06em; margin: 0 0 2px; }
+  .qa { display: grid; grid-template-columns: 150px 1fr; gap: 6px 18px; margin: 10px 0 12px; }
+  .qa > dt { font-weight: 600; color: var(--ink2); font-size: 13px; padding-top: 2px; }
+  .qa > dd { margin: 0; }
+  @media (max-width: 640px) { .qa { grid-template-columns: 1fr; } .qa > dd { margin-bottom: 8px; } }
+  .note { background: var(--chip); border-radius: 8px; padding: 10px 14px; font-size: 14px; margin: 10px 0 14px; }
+  .note b:first-child { color: var(--ink); }
+  .tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin: 12px 0; }
+  .tile { background: var(--page); border: 1px solid var(--border); border-radius: 10px; padding: 10px 14px; min-width: 0; }
+  .tile .label { color: var(--ink2); font-size: 12px; }
+  .tile .value { font-size: 21px; font-weight: 600; line-height: 1.3; }
+  .tile .unit { color: var(--muted); font-size: 12px; }
+  .tablewrap { overflow-x: auto; margin: 8px 0 12px; -webkit-overflow-scrolling: touch; }
+  table { border-collapse: collapse; width: 100%; font-size: 13px; font-variant-numeric: tabular-nums; }
+  th, td { padding: 6px 9px; text-align: right; border-bottom: 1px solid var(--grid); vertical-align: top; white-space: nowrap; }
+  th { color: var(--ink2); font-weight: 600; font-size: 12px; vertical-align: bottom; }
+  th.left, td.left { text-align: left; }
+  table.index td:first-child { text-align: left; }
+  tr.minor td { color: var(--ink2); font-size: 12px; padding-top: 3px; padding-bottom: 3px; }
+  td.wrap { white-space: normal; min-width: 150px; }
+  td.prose { white-space: normal; min-width: 280px; line-height: 1.5; }
+  td .what, .what { color: var(--muted); font-size: 11.5px; white-space: normal; }
+  span.what { white-space: nowrap; }
+  @media (max-width: 640px) {
+    table.ltable thead { display: none; }
+    table.ltable, table.ltable tbody { display: block; }
+    table.ltable tr { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 12px; padding: 8px 0; border-bottom: 1px solid var(--grid); }
+    table.ltable tr.stage-end, table.ltable tr.total { border-bottom: 2px solid var(--axis); }
+    table.ltable td, table.ltable tr.stage-end td, table.ltable tr.total td { border: 0; padding: 1px 0; text-align: left; white-space: normal; }
+    table.ltable td:nth-child(2) { text-align: right; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; }
+    table.ltable td:nth-child(4) { text-align: right; }
+    table.ltable td[data-l]::before { content: attr(data-l) " "; color: var(--muted); font-size: 11.5px; }
+    table.ltable td[data-l] .what { display: inline; margin-left: 4px; }
+    table.ltable td.prose { grid-column: 1 / -1; min-width: 0; margin-top: 3px; }
+    table.ltable tr.minor td.prose { display: none; }
+    .formula { white-space: normal; }
+  }
+  .swipe { display: none; color: var(--muted); font-size: 12px; margin: 0; }
+  @media (max-width: 640px) { .swipe { display: block; } }
+  td .why { color: var(--ink2); }
+  tr.hi td { background: var(--wash1); }
+  tr.total td { border-top: 2px solid var(--axis); }
+  tr.stage-end td { border-bottom: 2px solid var(--axis); }
+  table.index td:first-child a { font-weight: 600; text-decoration: none; }
+  table.index tbody tr { cursor: pointer; }
+  table.index tbody tr:hover td { background: var(--hover); }
+  table.index tbody tr.hi:hover td { background: var(--wash1); }
+  .toc { columns: 2; column-gap: 28px; padding-left: 20px; font-size: 14px; }
+  @media (max-width: 600px) { .toc { columns: 1; } }
+  .figrow { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; align-items: start; margin: 10px 0; }
+  @media (max-width: 720px) { .figrow { grid-template-columns: 1fr; } }
+  .figrow > * { min-width: 0; }
+  figure { margin: 0; min-width: 0; }
+  figcaption { font-size: 12.5px; color: var(--ink2); margin-top: 6px; }
+  .imgfig svg { width: 100%; max-width: 300px; height: auto; display: block; }
+  .pair { display: flex; gap: 14px; flex-wrap: wrap; }
+  .pair figure { flex: 1 1 130px; max-width: 160px; }
+  .pair img { width: 100%; max-width: 160px; image-rendering: pixelated; border-radius: 4px; border: 1px solid var(--border); display: block; }
+  /* charts */
+  .chart { position: relative; width: 100%; }
+  .chart svg { display: block; width: 100%; overflow: visible; }
+  .chart svg text { fill: var(--muted); font-size: 11px; font-variant-numeric: tabular-nums; }
+  .chart svg text.lab { fill: var(--ink2); font-size: 11.5px; }
+  .chart svg text.axt { fill: var(--ink2); font-size: 11.5px; }
+  .ctitle { font-size: 14px; font-weight: 600; margin: 4px 0 2px; }
+  .cnote { font-size: 12.5px; color: var(--ink2); margin: 0 0 6px; }
+  .legend { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 12.5px; color: var(--ink2); margin: 4px 0 6px; }
+  .legend span { display: inline-flex; align-items: center; gap: 6px; }
+  .legend svg { overflow: visible; }
+  #tip { position: fixed; pointer-events: none; z-index: 20; background: var(--surface); color: var(--ink); border: 1px solid var(--border);
+    border-radius: 8px; padding: 7px 10px; font-size: 12px; line-height: 1.45; box-shadow: 0 4px 16px rgba(0,0,0,0.14); display: none; max-width: 300px; }
+  #tip .tv { font-weight: 600; font-variant-numeric: tabular-nums; }
+  #tip .tl { color: var(--ink2); }
+  #tip .row { display: flex; align-items: center; gap: 6px; }
+  #tip .key { display: inline-block; width: 12px; border-top: 2px solid; }
+  .hit { cursor: default; }
+  .hit:focus { outline: none; }
+  .hit:focus-visible .ring { stroke: var(--ink); }
+  /* explorer */
+  .controls { display: flex; flex-wrap: wrap; gap: 10px 18px; align-items: center; margin: 8px 0 10px; }
+  .ctl { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--ink2); }
+  .seg { display: inline-flex; border: 1px solid var(--axis); border-radius: 7px; overflow: hidden; }
+  .seg button { font: inherit; font-size: 13px; color: var(--ink); background: transparent; border: 0; padding: 5px 11px; cursor: pointer; }
+  .seg button + button { border-left: 1px solid var(--axis); }
+  .seg button[aria-pressed="true"] { background: var(--chip); font-weight: 600; box-shadow: inset 0 -2px 0 var(--s1); }
+  .seg button:hover { background: var(--hover); }
+  .xcall { font-size: 13px; margin: 2px 0 8px; color: var(--ink2); }
+  .layers { border-top: 1px solid var(--grid); }
+  .lrow { display: grid; grid-template-columns: 76px minmax(0, 1fr) 150px; gap: 4px 12px; align-items: center; padding: 6px 4px 6px 8px; border-bottom: 1px solid var(--grid); border-left: 3px solid transparent; }
+  .lrow.minor { padding-top: 2px; padding-bottom: 2px; }
+  .lrow.minor .glyph { visibility: hidden; height: 4px; }
+  .lrow.minor .lname { font-weight: 400; color: var(--ink2); font-size: 13px; }
+  .lrow.changed { border-left-color: var(--s1); background: var(--wash1); }
+  .lrow .glyph svg { display: block; overflow: visible; }
+  .lname { font-weight: 600; font-size: 14px; }
+  .lshape { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12.5px; color: var(--ink2); }
+  .lchg { font-size: 11px; color: var(--s1); font-weight: 600; margin-left: 6px; white-space: nowrap; }
+  .lnums { font-size: 12px; color: var(--ink2); font-variant-numeric: tabular-nums; text-align: right; }
+  .lnums b { color: var(--ink); font-weight: 600; }
+  .pbar { height: 6px; background: var(--grid); border-radius: 3px; margin-top: 3px; overflow: hidden; }
+  .pbar i { display: block; height: 100%; background: var(--s1); border-radius: 0 3px 3px 0; }
+  @media (max-width: 560px) {
+    .lrow { grid-template-columns: 60px minmax(0, 1fr); }
+    .lnums { grid-column: 2; text-align: left; }
+    .lrow.minor .lnums { display: none; }
+  }
+  .kicker { font-weight: 600; }
+  .glossary dt { font-weight: 600; margin-top: 10px; }
+  .glossary dd { margin: 2px 0 0 0; color: var(--ink2); }
+  .glossary { columns: 2; column-gap: 32px; }
+  .glossary div { break-inside: avoid; }
+  @media (max-width: 720px) { .glossary { columns: 1; } }
+  .learned li { margin: 8px 0; }
+  .foot { color: var(--muted); font-size: 12px; margin-top: 24px; }
+  .formula { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 13px; background: var(--chip); border-radius: 6px; padding: 8px 12px; margin: 6px 0 12px; overflow-x: auto; white-space: nowrap; }
+</style>
+</head>
+<body>
+<main>
+  <div class="topbar">
+    <div>
+      <p class="eyebrow">COSC3007 Project 1 · tier 1</p>
+      <h1>Tier-1 models, explained</h1>
+    </div>
+    <button class="theme-btn" id="themeBtn" type="button" title="Switch light / dark">Theme</button>
+  </div>
+  <p class="lede">Every model trained so far in tier 1: what it is, what each layer does to the image, what a setting such as
+    “width 32” or “GAP head” actually changes, what the model costs, and how well it did. Written for someone learning
+    the material: every technical term is explained where it first appears, and again in the <a href="#glossary">glossary</a>.</p>
+
+  <section class="card" id="intro">
+    <h2>How to read this page</h2>
+    <p><b>The task.</b> Each input is a 32×32 grey image with values between 0 and 1, and the model must say which of
+      nine letters it shows: a, b, c, d, e, f, g, h or k. The images are not photos of letters, though. Each one is a
+      <a class="t" href="#g-spectrum">centred log-magnitude Fourier spectrum</a> of a letter image: a map of which
+      stripe patterns (spacings and directions) the original picture contains. The next section shows one.</p>
+    <p><b>Junk.</b> About {{junk_share}} of the images are “junk”: a single line with a random label. No model can
+      predict a random label better than chance (1 in 9), so even a perfect model would score at most
+      1 − {{junk_share}} × 8/9 = <b>{{ceiling}}</b> on all images. That is the <a class="t" href="#g-ceiling">ceiling</a>.
+      Every result is therefore given twice: <b>accuracy (all)</b> on every <a class="t" href="#g-val">validation</a>
+      image, and <b>accuracy (non-junk)</b> with the {{n_val_junk}} validation images flagged as junk left out.</p>
+    <p><b>The data split.</b> The 30,000 images are split 70 / 15 / 15, with every letter in the same proportion in each
+      part (<a class="t" href="#g-strat">stratified</a>): {{n_train}} for training, {{n_val}} for validation (where every
+      number on this page is measured) and 4,500 kept as an untouched <a class="t" href="#g-test">hold-out test</a>.
+      Junk is removed from training only ({{n_removed}} images, leaving {{n_used}}).</p>
+    <p><b>What counts.</b> The marking rubric ranks accuracy on a hidden test set (50 points) and efficiency (30 points),
+      where efficiency means the number of <a class="t" href="#g-param">trainable parameters</a> and the
+      <a class="t" href="#g-time">inference time</a>. So every model below gets three cost numbers: parameters,
+      <a class="t" href="#g-mac">MACs</a> (the arithmetic it does per image) and CPU time for 4,500 images. Section
+      <a href="#s-measures">“What the measures mean”</a> explains each.</p>
+    <p><b>Conventions.</b> “84.30 ± 0.29%” means the <a class="t" href="#g-sd">mean ± standard deviation</a> over three
+      training runs with different random <a class="t" href="#g-seed">seeds</a> (19, 20, 21). A “point” is one
+      percentage point (84.3% → 85.3% is +1 point). Model IDs (R1, C1, C2 …) come from <code>docs/experiment_plan.md</code>;
+      registry names such as <code>cnn_base(width=8)</code> are the exact calls in <code>src/p1/models</code>.
+      All neural results use the same fixed training recipe (<a href="#s-training">“How every model was trained”</a>).</p>
+  </section>
+
+  <section class="card" id="index">
+    <h2>The models at a glance</h2>
+    <p class="sub small">Click a row to jump to its explanation. Neural models: mean ± sd over seeds 19–21 under the fixed
+      60-epoch protocol. Classical models: one fit (they have no random seed to vary) and “stored values” instead of
+      trainable parameters. CPU time: <code>predict_fn</code> on 4,500 images. The highlighted row is the most accurate.</p>
+    <p class="swipe">Swipe the table sideways for the cost and accuracy columns.</p>
+    <div class="tablewrap">
+      <table class="index">
+        <thead><tr><th class="left">ID</th><th class="left">Model</th><th>Trainable params</th><th>MACs / image</th>
+          <th>CPU ms</th><th>Accuracy (all), %</th><th>Non-junk, %</th></tr></thead>
+        <tbody>
+{{index_rows}}
+        </tbody>
+      </table>
+    </div>
+    <p class="small sub">Ceiling on all images: {{ceiling}}. Labels like “half · GAP · w8” read: input (full image or
+      top half), head (Flatten or GAP), width (filters in the first stage).</p>
+    <h3>Contents</h3>
+    <ol class="toc">
+      <li><a href="#s-data">The input: a picture of frequencies</a></li>
+      <li><a href="#m-refs">R1–R3: the classical references</a></li>
+      <li><a href="#m-c1">C1 <code>cnn_base</code>: the reference CNN</a></li>
+      <li><a href="#explorer">Architecture explorer</a></li>
+      <li><a href="#s-width">Setting 1: width (C2)</a></li>
+      <li><a href="#s-head">Setting 2: GAP head (C3)</a></li>
+      <li><a href="#s-input">Setting 3: half-plane input (C4)</a></li>
+      <li><a href="#s-factorial">All eight combinations (2×2×2)</a></li>
+      <li><a href="#m-mlp">M1 <code>mlp</code>: no convolution</a></li>
+      <li><a href="#s-cost">Accuracy against cost</a></li>
+      <li><a href="#s-errors">Where the errors are: f and k</a></li>
+      <li><a href="#s-training">How every model was trained</a></li>
+      <li><a href="#s-unfair">Why the first protocol was unfair</a></li>
+      <li><a href="#s-measures">What the measures mean</a></li>
+      <li><a href="#s-learned">What we learned</a></li>
+      <li><a href="#glossary">Glossary</a></li>
+    </ol>
+  </section>
+
+  <section class="card" id="s-data">
+    <h2>The input: a picture of frequencies</h2>
+    <p>Any image can be rebuilt by adding up stripe patterns (waves) of different spacings and directions. A
+      <a class="t" href="#g-spectrum">Fourier spectrum</a> records how strongly each stripe pattern is present. In these
+      images the centre pixel, at row 16, column 16, is the <a class="t" href="#g-dc">DC term</a> (the overall
+      brightness, frequency zero). Moving away from the centre means finer stripes (higher
+      <a class="t" href="#g-freq">frequency</a>); the direction from the centre is the stripes' orientation. “Log-magnitude”
+      means only the strength is kept, on a logarithmic scale, so weak patterns stay visible.</p>
+    <div class="figrow">
+      <figure class="imgfig">
+        <div id="figSample"></div>
+        <figcaption>A typical training image of the letter a (the one closest to the class average). The ring marks DC at
+          (16, 16). Dots: one pixel and its mirror partner through DC; they always hold the same value.</figcaption>
+      </figure>
+      <div>
+        <p><b>Three facts shape every design choice below.</b></p>
+        <ol>
+          <li><b>Position is meaning.</b> In a photo, a cat is a cat wherever it sits. In a spectrum, the same bright blob
+            means “vertical stripes” at one place and “horizontal stripes” at another. So a model should not throw away
+            where a feature is.</li>
+          <li><b>Fine detail sits near the centre.</b> The rings around DC are only a few pixels apart, so the first layers
+            should look at full resolution before shrinking the image.</li>
+          <li><b>Half the image is a copy.</b> The spectrum of a real image is point-symmetric about DC: pixel (r, c)
+            equals pixel (−r mod 32, −c mod 32). For this image the largest difference between mirrored pixels is
+            {{sym_err}} (floating-point rounding), i.e. none. So rows 0–16 already contain every independent value (514 of them).</li>
+        </ol>
+      </div>
+    </div>
+  </section>
+
+  <section class="card" id="m-refs">
+    <p class="eyebrow">R1 · R2 · R3</p>
+    <h2>The classical references</h2>
+    <p>Three non-neural models, re-run through exactly the same split, junk cleaning and measurement as the neural
+      ones, so the comparison is like for like. They are yardsticks, never candidates for submission.</p>
+    <dl class="qa">
+      <dt>R1 <code>majority()</code></dt>
+      <dd>Always predicts the most frequent letter in the training data. The letters are almost equally common, so this
+        scores about 1 in 9: <b>{{maj_acc}}</b>. It is the floor: any model that learns anything must beat it.</dd>
+      <dt>R2 <code>logreg_halfplane()</code></dt>
+      <dd><a class="t" href="#g-logreg">Logistic regression</a> on the 514 independent pixels of the half-plane: one
+        weight per pixel per letter, summed and turned into probabilities. Each pixel is standardised (shifted and scaled to
+        mean 0, spread 1) first, and C = 0.01 applies strong regularisation. It needs {{lr_stored}}
+        <a class="t" href="#g-stored">stored values</a> and scores <b>{{lr_acc}}</b> ({{lr_nj}} non-junk) in {{lr_cpu}}.
+        It shows what a purely linear “weighted sum of pixels” can do.</dd>
+      <dt>R3 <code>svm_pca100()</code></dt>
+      <dd>The <b>baseline to beat</b>. <a class="t" href="#g-pca">PCA</a> compresses the 1,024 pixels to 100 numbers,
+        those are standardised, and an <a class="t" href="#g-svm">RBF support-vector machine</a> (C = 10) classifies them
+        by similarity to stored training examples. It scores <b>{{svm_acc}}</b> ({{svm_nj}} non-junk), but must keep
+        {{svm_stored}} stored values (mostly those training examples) and takes {{svm_cpu}} on the CPU for 4,500 images.</dd>
+    </dl>
+    <p class="small sub">Stored values are the classical cousin of trainable parameters (the numbers needed to make a
+      prediction), but they are not the same thing, so they are never mixed into the parameter column.</p>
+  </section>
+
+  <section class="card" id="m-c1">
+    <p class="eyebrow">C1 · the reference CNN</p>
+    <h2><code>cnn_base()</code>: width 16, Flatten head</h2>
+    <dl class="qa">
+      <dt>What it is</dt>
+      <dd>A small <a class="t" href="#g-cnn">convolutional neural network</a> (CNN): three stages of 3×3
+        <a class="t" href="#g-conv">convolutions</a> with 16, 32 and 64 <a class="t" href="#g-filter">filters</a>,
+        each followed by 2×2 <a class="t" href="#g-pool">max pooling</a>, then a
+        <a class="t" href="#g-flatten">Flatten</a> head and one <a class="t" href="#g-dense">dense</a> output layer.
+        Registry call <code>cnn_base()</code>, i.e. <code>width=16, convs_per_stage=(2, 2, 1), head="flatten",
+        dropout=0.3</code>. Every other CNN on this page is C1 with one or more settings changed.</dd>
+      <dt>Size and speed</dt>
+      <dd><b>{{c1_params}}</b> trainable parameters (plus {{c1_nt}} fixed BatchNorm statistics), <b>{{c1_macs_m}}</b>
+        MACs per image, <b>{{c1_cpu}}</b> on the CPU for 4,500 images (about {{c1_cpu_per_img}} per image).</dd>
+      <dt>How it did</dt>
+      <dd><b>{{c1_acc}}</b> on all validation images, {{c1_nj}} on non-junk ones: about 6 points above the SVM
+        baseline with 2.5% of its stored numbers and 1/20 of its CPU time.</dd>
+    </dl>
+
+    <h3>How it works, layer by layer</h3>
+    <p>A neural network is a chain of <a class="t" href="#g-layer">layers</a>; each takes a block of numbers
+      (a <a class="t" href="#g-tensor">tensor</a>) and produces a new one. Shapes are written height × width ×
+      <a class="t" href="#g-channel">channels</a>; the batch dimension (how many images at once) is left out.
+      Read the table top to bottom as the path of one image.</p>
+    <div class="tablewrap">
+      <table class="ltable">
+        <thead><tr><th class="left">Layer</th><th>Output shape</th><th>Trainable params</th><th>MACs</th><th class="left">What it does · <span class="why">why it is there</span></th></tr></thead>
+        <tbody>
+{{c1_rows}}
+        </tbody>
+      </table>
+    </div>
+    <p class="small sub">“Fixed” values are BatchNorm's running mean and variance: stored and used at prediction time, but
+      not learned by gradient descent, so they are not trainable parameters. A thick rule marks the end of each stage.</p>
+
+    <h3>Where the parameters and the arithmetic go</h3>
+    <p>A 3×3 convolution with <i>c</i><sub>in</sub> input channels and <i>c</i><sub>out</sub> filters has
+      3 × 3 × <i>c</i><sub>in</sub> × <i>c</i><sub>out</sub> weights, and it applies all of them at every output position.
+      So parameters depend only on the channel counts, while MACs also depend on the map size:</p>
+    <div class="formula">MACs of a conv layer = output height × output width × (3 · 3 · c_in · c_out)</div>
+    <p>The convolutions hold {{c1_conv}} of the {{c1_params}} parameters, the dense layer {{c1_dense}}. The arithmetic is
+      concentrated elsewhere: the second convolution of stage 1 and of stage 2 each do {{c1_conv_big}} MACs, together
+      {{c1_conv_big_share}} of the total, because they run many filters on big maps. Use the
+      <a href="#explorer">explorer</a> below to see the per-layer bars.</p>
+
+    <h3>What each unit can “see”: the receptive field</h3>
+    <div class="figrow">
+      <figure class="imgfig"><div id="figRF"></div>
+        <figcaption>Receptive fields of a unit near the centre, drawn on the example image (darker = deeper layer).</figcaption></figure>
+      <div>
+        <p>The <a class="t" href="#g-rf">receptive field</a> is the patch of input pixels that can influence one number in a
+          layer. Each 3×3 convolution widens it by 2 × (the current step between neighbouring units); each pooling doubles
+          that step.</p>
+        <div class="tablewrap"><table><thead><tr><th class="left">After</th><th>Map</th><th>Receptive field</th></tr></thead>
+          <tbody>
+{{rf_rows}}
+          </tbody></table></div>
+        <p>After the last pooling every one of the 4×4 cells sees 28×28 of the 32×32 pixels, DC included, so the
+          classifier combines information from the whole spectrum.</p>
+      </div>
+    </div>
+
+    <h3>Why it is built this way</h3>
+    <ul>
+      <li><b>Two convolutions before the first pooling.</b> The fine rings near DC are a few pixels apart; pooling
+        immediately would merge them. Two 3×3 convolutions at full 32×32 resolution first describe each 5×5 neighbourhood.</li>
+      <li><b>Filters double as maps halve</b> (16 → 32 → 64 while 32 → 16 → 8 → 4). Each stage has fewer positions but
+        needs more kinds of pattern, which keeps the work per stage similar. It is the standard CNN layout.</li>
+      <li><b>Flatten, not averaging.</b> The 4×4 grid is a coarse map of frequency regions; Flatten keeps each cell in its own slot
+        so the classifier knows where a feature was. <a href="#s-head">Setting 2</a> tests this.</li>
+      <li><b>Conv → BatchNorm → ReLU, no bias.</b> BatchNorm subtracts the mean anyway, so a bias before it is wasted.</li>
+      <li><b>Light regularisation, no augmentation.</b> <a class="t" href="#g-dropout">Dropout</a> 0.3 and
+        <a class="t" href="#g-wd">weight decay</a> 1e-4. Flipping or rotating a spectrum would change its meaning, so the
+        usual image augmentations are not used.</li>
+    </ul>
+  </section>
+
+  <section class="card" id="explorer">
+    <h2>Architecture explorer</h2>
+    <p class="sub">Pick an input, a head and a width. The list shows every layer of the resulting model as built by
+      <code>src/p1/models/cnn.py</code>: the tensor shape it outputs (the sketch: the face is height × width, the depth
+      grows with the number of channels; a bar is a flat vector), its trainable parameters, with a bar showing its
+      share of the total, and its MACs. Rows that differ from C1 are highlighted.</p>
+    <div class="controls">
+      <div class="ctl">Input <span class="seg" role="group" aria-label="Input" id="segInput">
+        <button type="button" data-v="full" aria-pressed="true">full 32×32</button><button type="button" data-v="half" aria-pressed="false">half (rows 0–16)</button></span></div>
+      <div class="ctl">Head <span class="seg" role="group" aria-label="Head" id="segHead">
+        <button type="button" data-v="flatten" aria-pressed="true">Flatten</button><button type="button" data-v="gap" aria-pressed="false">GAP</button></span></div>
+      <div class="ctl">Width <span class="seg" role="group" aria-label="Width" id="segWidth">
+        <button type="button" data-v="8" aria-pressed="false">8</button><button type="button" data-v="16" aria-pressed="true">16</button><button type="button" data-v="24" aria-pressed="false">24</button><button type="button" data-v="32" aria-pressed="false">32</button></span></div>
+    </div>
+    <p class="xcall" id="xCall"></p>
+    <div class="tiles" id="xTiles"></div>
+    <div class="layers" id="xLayers"></div>
+    <p class="small sub" id="xNote" style="margin-top:10px"></p>
+  </section>
+
+  <section class="card" id="s-settings">
+    <p class="eyebrow">What the settings change</p>
+    <h2>Three knobs on the same network</h2>
+    <p>Each variant changes one thing in C1. For each: which layers change, what that does to size and speed, what we
+      expected, and what happened. The effects quoted are from the <a href="#s-factorial">2×2×2 experiment</a>, which
+      measures each knob 12 times (paired by seed) instead of 3.</p>
+
+    <h3 id="s-width">Setting 1 · width (C2): <code>cnn_base(width=w)</code></h3>
+    <dl class="qa">
+      <dt>What changes</dt>
+      <dd>The number of filters in every convolution: <i>w</i>, 2<i>w</i>, 4<i>w</i> in the three stages (C1 has
+        <i>w</i> = 16, so 16 / 32 / 64). Map sizes, depth and the layer list stay the same. Only the channel count of
+        each tensor changes.</dd>
+      <dt>Size</dt>
+      <dd>A convolution's weights are 9 × <i>c</i><sub>in</sub> × <i>c</i><sub>out</sub>, and both channel counts scale
+        with <i>w</i>, so parameters and MACs grow with <b><i>w</i>²</b>: doubling the width gives about 4× the
+        parameters. For the Flatten head the exact count is
+        <span class="mono">135w² + 605w + 9</span> (convolutions 135<i>w</i>² + 9<i>w</i>, BatchNorm 20<i>w</i>, dense
+        576<i>w</i> + 9).</dd>
+      <dt>Why it might help</dt>
+      <dd>More filters means more distinct patterns per stage, so finer differences between letters can be represented.
+        The cost is size, compute and a greater ability to memorise the training set.</dd>
+      <dt>Result</dt>
+      <dd>Accuracy rises with width, with diminishing returns ({{width_steps}}). Width 32 is the most accurate model so far: <b>{{w32_acc}}</b> ({{w32_nj}} non-junk), {{w32_over_svm}}
+        points above the SVM and {{w32_gap_to_ceiling}} points under the ceiling. Halving 16 → 8 costs
+        <b>{{w8_d}} points [{{w8_lo}}, {{w8_hi}}]</b> for ×{{w8_params_x}} the parameters and ×{{w8_cpu_x}} the CPU time.</dd>
+    </dl>
+    <div class="tablewrap">
+      <table>
+        <thead><tr><th class="left">Width</th><th>Filters</th><th>Conv params</th><th>BN γ/β</th><th>Dense</th><th>Total (Flatten)</th><th>Total (GAP)</th><th>MACs</th><th>CPU ms</th><th>Accuracy (all)</th><th>Non-junk</th></tr></thead>
+        <tbody>
+{{width_rows}}
+        </tbody>
+      </table>
+    </div>
+    <p class="small sub">Width 8 has {{w8_params}} parameters and {{w8_cpu}} CPU time but only 0.26× the MACs of width 16:
+      CPU time does not shrink as fast as the arithmetic, because a prediction call also pays fixed costs (converting
+      the input, moving memory, starting each layer) that do not depend on width.</p>
+
+    <h3 id="s-head">Setting 2 · GAP head (C3): <code>cnn_base(head="gap")</code></h3>
+    <dl class="qa">
+      <dt>What changes</dt>
+      <dd>Only the step after the last pooling. <b>Flatten</b> lays the 4×4×64 block out as 1,024 numbers, one slot per
+        (cell, channel). <a class="t" href="#g-gap"><b>Global average pooling</b></a> (GAP) instead averages each channel
+        over the 16 cells, leaving 64 numbers. The dense layer then needs 64 × 9 + 9 = {{gap_dense}} parameters instead of
+        1,024 × 9 + 9 = {{c1_dense_full}}.</dd>
+      <dt>Size</dt>
+      <dd>For C1: {{c1_params}} → <b>{{c3_params}}</b> parameters (−{{gap_c1_saving}}, −{{gap_c1_pct}}%; across the
+        factorial the median saving is {{gap_params_pct}}%). MACs drop by only 8,640 of 7.2 M and CPU time is unchanged
+        (×{{gap_cpu_x}}): the head was never where the time went.</dd>
+      <dt>Why it might hurt or help</dt>
+      <dd>GAP forgets <em>where</em> in the 4×4 grid a feature was, and in a spectrum position means frequency and
+        orientation. That was the worry. On the other hand, fewer parameters can mean less memorisation. And each cell
+        already sees 28×28 pixels including DC, so a channel can encode position itself (for example “a ring this far from
+        the bright centre”), and the zero padding at the borders also tells filters where the edge is.</dd>
+      <dt>Result</dt>
+      <dd><b>{{gap_d}} points [{{gap_lo}}, {{gap_hi}}]</b>: no detectable change, with {{gap_params_pct}}% fewer
+        parameters. C3 alone: <b>{{c3_acc}}</b> ({{c3_nj}} non-junk), {{c3_cpu}}. The network learns position-aware
+        features before the head, so the head does not need to keep position. GAP is a free saving.</dd>
+    </dl>
+    <div class="figrow" style="grid-template-columns:1fr">
+      <figure><div class="chart" id="figHead"></div>
+        <figcaption>The two heads on the same 4×4×64 block. Flatten keeps 16 positions × 64 channels; GAP keeps one average per channel.</figcaption></figure>
+    </div>
+
+    <h3 id="s-input">Setting 3 · half-plane input (C4): <code>cnn_half()</code></h3>
+    <dl class="qa">
+      <dt>What changes</dt>
+      <dd>One extra layer right after the reshape: <code>Cropping2D(((0, 15), (0, 0)))</code> keeps rows 0–16 and drops
+        rows 17–31. Because the spectrum is point-symmetric, those 17 rows hold every independent value. Everything after
+        it is the same as C1, but on 17×32 maps: 17×32 → 8×16 → 4×8 → 2×4 after the three poolings.</dd>
+      <dt>Size</dt>
+      <dd>Convolution weights do not depend on the map size, so they are unchanged. With Flatten the head shrinks to
+        2×4×64 = 512 inputs, so the dense layer drops to {{half_dense}}: {{c4_params}} parameters in total
+        (−{{half_saving}}). With GAP the parameter count is identical to the full input. The arithmetic roughly halves:
+        {{c4_macs}} MACs (×{{half_macs_x}}), CPU time ×{{half_cpu_x}}.</dd>
+      <dt>Why it might help or hurt</dt>
+      <dd>Same information, half the work. But the crop has side effects: row 16 (through DC) now sits at the image edge,
+        where “same” padding fills in zeros instead of its true neighbours, and the first pooling (17 → 8 rows) drops that
+        row; rings around DC are cut in half; and the full image shows every pattern twice, which a CNN may use as a
+        free second look.</dd>
+      <dt>Result</dt>
+      <dd><b>{{half_d}} points [{{half_lo}}, {{half_hi}}]</b>: a small but real loss, for ×{{half_cpu_x}} the CPU time.
+        C4 alone: <b>{{c4_acc}}</b> ({{c4_nj}} non-junk), {{c4_cpu}}. A clear efficiency trade. Which side effect causes
+        the loss has not been tested.</dd>
+    </dl>
+    <div class="figrow">
+      <figure class="imgfig"><div id="figCrop"></div>
+        <figcaption>What <code>cnn_half</code> keeps: rows 0–16 (bright); rows 17–31 (dimmed) are mirror copies of rows 15 down to 1.</figcaption></figure>
+      <div>
+        <p class="small sub">Why exactly rows 0–16? Row r is the mirror of row (32 − r). Rows 1–15 mirror rows 31–17, and
+          rows 0 and 16 mirror themselves. Keeping 0–16 therefore keeps one copy of everything. Of those 17 × 32 = 544
+          pixels, 30 are still duplicates within rows 0 and 16, which is why the logistic regression (R2) uses 514
+          pixels; a CNN needs a rectangle, so it keeps all 544.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="card" id="s-factorial">
+    <p class="eyebrow">C2+C3 · C4+C3 · C4+C2 · C4+C2+C3</p>
+    <h2>All eight combinations (the 2×2×2 factorial)</h2>
+    <p>Each of the three cheap changes looked promising alone, but combining them might not add up. A
+      <a class="t" href="#g-factorial">factorial design</a> trains every combination of input (full / half) × head
+      (Flatten / GAP) × width (16 / 8): 8 configurations × 3 seeds = 24 runs. Combinations are built by passing several
+      arguments at once, e.g. <code>cnn_half(width=8, head="gap")</code> is “half · GAP · w8”.</p>
+    <div class="tablewrap">
+      <table>
+        <thead><tr><th class="left">ID</th><th class="left">Configuration</th><th class="left">Registry call</th><th>Params</th><th>MACs</th><th>CPU ms</th><th>Accuracy (all)</th><th>Seeds 19 / 20 / 21</th><th>Non-junk</th></tr></thead>
+        <tbody>
+{{factorial_rows}}
+        </tbody>
+      </table>
+    </div>
+    <h3>The effect of each change, measured 12 times</h3>
+    <p>For one factor, say the GAP head, every run with GAP is paired with the run that differs <em>only</em> in the head
+      (same input, same width, same seed). That gives 4 combinations × 3 seeds = 12
+      <a class="t" href="#g-paired">paired differences</a>. Pairing removes most of the seed-to-seed noise, because both runs
+      share the same random start. The dot is their mean, the line the 95% <a class="t" href="#g-ci">confidence
+      interval</a>: if it crosses 0, the data cannot tell the change from no change.</p>
+    <div class="legend" id="effLegend"></div>
+    <div class="chart" id="chEff"></div>
+    <div class="tablewrap">
+      <table>
+        <thead><tr><th class="left">Change</th><th>Accuracy effect (points)</th><th>95% CI</th><th>Params ×</th><th>MACs ×</th><th>CPU time ×</th><th class="left">Verdict</th></tr></thead>
+        <tbody>
+          <tr><td class="left">GAP head (vs Flatten)</td><td>{{gap_d}}</td><td>[{{gap_lo}}, {{gap_hi}}]</td><td>{{gap_params_x}}</td><td>1.00</td><td>{{gap_cpu_x}}</td><td class="left wrap">no detectable change, fewer parameters: use it</td></tr>
+          <tr><td class="left">half-plane input (vs full)</td><td>{{half_d}}</td><td>[{{half_lo}}, {{half_hi}}]</td><td>{{half_params_x}}</td><td>{{half_macs_x}}</td><td>{{half_cpu_x}}</td><td class="left wrap">small real loss, half the time</td></tr>
+          <tr><td class="left">width 8 (vs 16)</td><td>{{w8_d}}</td><td>[{{w8_lo}}, {{w8_hi}}]</td><td>{{w8_params_x}}</td><td>{{w8_macs_x}}</td><td>{{w8_cpu_x}}</td><td class="left wrap">the larger cut, the larger loss</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="small sub">Cost ratios are medians over the runs with and without the change. The smallest model,
+      half · GAP · w8, still scores {{tiny_acc}} with {{tiny_params}} parameters and {{tiny_cpu}}: {{tiny_over_svm}} points
+      above the SVM with {{tiny_stored_x}}× fewer stored numbers and {{tiny_cpu_x}}× less CPU time.</p>
+  </section>
+
+  <section class="card" id="m-mlp">
+    <p class="eyebrow">M1 · does convolution help at all?</p>
+    <h2><code>mlp()</code>: a dense network with no convolution</h2>
+    <dl class="qa">
+      <dt>What it is</dt>
+      <dd>A <a class="t" href="#g-mlp">multilayer perceptron</a>: Flatten the 32×32 image into 1,024 numbers →
+        Dense 64 (no bias) → BatchNorm → ReLU → Dropout 0.3 → Dense 9 with softmax. Registry call <code>mlp()</code>,
+        i.e. <code>units=64, dropout=0.3</code>.</dd>
+      <dt>How it works</dt>
+      <dd>Each of the 64 hidden units computes its own weighted sum of all 1,024 pixels, so it can learn any fixed
+        pattern of “which frequencies matter”. Like the Flatten head it knows every pixel's position. Unlike a CNN it has no
+        small filters that are reused across the image.</dd>
+      <dt>Size and speed</dt>
+      <dd><b>{{mlp_params}}</b> parameters, more than C1, but only {{mlp_macs}} MACs (each weight is used once per
+        image, not at every position), so it is the fastest model: <b>{{mlp_cpu}}</b>.</dd>
+      <dt>How it did</dt>
+      <dd><b>{{mlp_acc}}</b> ({{mlp_nj}} non-junk): {{mlp_below_svm}} points below the SVM and {{mlp_below_c1}} below C1.</dd>
+      <dt>Why it is worse</dt>
+      <dd>A ring segment or spoke can appear at many places in the spectrum. A CNN learns a 3×3 detector for it once and
+        applies it everywhere, and every position supplies training signal to the same few weights. The MLP must learn the
+        pattern separately at every place it occurs, with 65,536 first-layer weights and only {{n_used}} training images.
+        The CNN's built-in assumption (local patterns, shared across positions) is its
+        <a class="t" href="#g-bias-ind">inductive bias</a>, and here it is clearly the right one. Convolution is essential.</dd>
+    </dl>
+    <div class="tablewrap"><table><thead><tr><th class="left">Layer</th><th>Output shape</th><th>Trainable params</th><th>MACs</th></tr></thead><tbody>
+{{mlp_rows}}
+    </tbody></table></div>
+  </section>
+
+  <section class="card" id="s-cost">
+    <h2>Accuracy against cost</h2>
+    <p>Each point is one CNN configuration (mean of 3 seeds, whisker ±1 sd). Up and to the left is better. The line
+      joins the <a class="t" href="#g-pareto">frontier</a>: models that no other model beats on both accuracy and that
+      chart's cost. The two costs are separate charts because they are different units. The y-axis is zoomed to
+      82–86%, so the MLP ({{mlp_acc}}), the SVM ({{svm_acc}}) and the ceiling ({{ceiling}}) are off the chart.</p>
+    <div class="legend" id="scLegend"></div>
+    <div class="figrow">
+      <div><p class="ctitle">vs trainable parameters</p><div class="chart" id="chParams"></div></div>
+      <div><p class="ctitle">vs CPU time for 4,500 images</p><div class="chart" id="chCpu"></div></div>
+    </div>
+    <p class="small sub">Both x-axes are logarithmic (each gridline step multiplies). Hover or tab to a point for its
+      numbers; the <a href="#index">table at the top</a> has all of them. Differences under about 0.3 points or a few
+      milliseconds are within run-to-run noise.</p>
+  </section>
+
+  <section class="card" id="s-errors">
+    <h2>Where the errors are: f and k</h2>
+    <p>Accuracy hides <em>which</em> letters get confused. A <a class="t" href="#g-confusion">confusion matrix</a>
+      counts, for each true letter, which letter the model predicted. Summed over the three seeds of each configuration
+      (non-junk validation images only), one pair stands out: <b>f mistaken for k, and k for f</b>.</p>
+    <div class="tablewrap"><table>
+      <thead><tr><th class="left">ID</th><th class="left">Configuration</th><th>Accuracy</th><th>Non-junk errors (3 seeds)</th><th>f↔k errors</th><th>f↔k share</th><th>Recall f</th><th>Recall k</th></tr></thead>
+      <tbody>
+{{fk_rows}}
+      </tbody></table></div>
+    <p>Two readings of the same table. The f↔k <b>share</b> of errors is {{fk_w16_32}} for every CNN of width 16–32 and
+      {{fk_w8}} at width 8 (where other errors are more common). The f↔k <b>count</b> barely moves with model size ({{fk_min}}–{{fk_max}} over three seeds
+      for every CNN), while all other errors shrink as the models grow: width 32 makes {{w32_errs}} non-junk errors,
+      {{w32_fk}} of them f↔k; width 8 makes {{w8_errs}}, {{w8_fk}} of them f↔k. Extra capacity fixes other confusions but
+      not this one. <a class="t" href="#g-recall">Recall</a> (the share of true f's predicted as f) is lowest for f and k.</p>
+    <div class="pair">
+      <figure><img src="{{img_f}}" alt="Average spectrum of training images labelled f"><figcaption>average f ({{n_f}} training images)</figcaption></figure>
+      <figure><img src="{{img_k}}" alt="Average spectrum of training images labelled k"><figcaption>average k ({{n_k}} training images)</figcaption></figure>
+    </div>
+    <p class="small sub">The EDA found that f and k share their dominant orientation and spiral direction, so their spectra
+      look alike, as the averages show. Fixing this will need a targeted idea (an input feature or a training trick that
+      keeps the pair apart) rather than a bigger network.</p>
+  </section>
+
+  <section class="card" id="s-training">
+    <h2>How every model was trained</h2>
+    <p><a class="t" href="#g-training">Training</a> adjusts the parameters, a little at a time, to lower the
+      <a class="t" href="#g-loss">loss</a> (cross-entropy: how surprised the model is by the true letter) on training images.
+      Every neural model gets exactly the same recipe, so differences in results are due to the models:</p>
+    <dl class="qa">
+      <dt>Optimiser</dt>
+      <dd><a class="t" href="#g-adamw">AdamW</a>: Adam (which scales each parameter's step by its recent gradient size;
+        see the <a href="../adam-explained/adam_explained.html">Adam explainer</a>) plus decoupled
+        <a class="t" href="#g-wd">weight decay</a> of 1e-4 that gently pulls weights toward 0. The decay is not applied to
+        biases or BatchNorm's γ and β.</dd>
+      <dt>Batches</dt>
+      <dd>128 images per update step, reshuffled every epoch: ⌈{{n_used}} / 128⌉ = {{steps_per_epoch}} steps per
+        <a class="t" href="#g-epoch">epoch</a> (one pass over the training images).</dd>
+      <dt>Budget</dt>
+      <dd>Exactly <b>60 epochs</b> ({{total_steps}} steps) for every model, small or large.</dd>
+      <dt>Learning rate</dt>
+      <dd>The <a class="t" href="#g-lr">learning rate</a> (step size) starts at 1e-3 and follows a
+        <a class="t" href="#g-cosine">cosine decay</a> to exactly 0 at the last step: big steps early to explore, tiny steps
+        at the end to settle.</dd>
+      <dt>Which weights</dt>
+      <dd>The <b>final</b> weights after epoch 60. Validation images only measure; they never choose an epoch.</dd>
+      <dt>Seeds</dt>
+      <dd>19, 20 and 21 for every configuration. A seed fixes the random starting weights, the shuffle order and the
+        dropout pattern; TensorFlow's deterministic mode makes a run repeatable. Results are mean ± sd over the three.</dd>
+      <dt>Data</dt>
+      <dd>The {{n_used}} junk-cleaned training images, raw values 0–1; labels as integers 0–8 in the order a … k.</dd>
+    </dl>
+    <div class="figrow">
+      <div><p class="ctitle">Learning rate per epoch</p><div class="legend" id="lrLegend"></div><div class="chart" id="chLR"></div>
+        <p class="cnote">Width 32, seed 19. The first protocol (orange) halved the rate after 3 epochs without improvement and stopped at epoch {{es_w32_stopped}}.</p></div>
+      <div><p class="ctitle">Pilot: 60 or 100 epochs? (seed 19)</p>
+        <div class="tablewrap"><table><thead><tr><th class="left">Model</th><th>Epochs</th><th>Final</th><th>Best epoch</th><th>Train time</th></tr></thead><tbody>
+{{pilot_rows}}
+        </tbody></table></div>
+        <p class="small sub">100 epochs added {{pilot_gain}} points (within seed noise) for {{pilot_time}} more
+          training time (two-thirds more epochs), and at 60 epochs the final weights are at most {{pilot_gap}} points below
+          the best single epoch. So 60 it is. By epoch 60 training
+          accuracy reaches {{c1_train_final}} (C1) and {{w32_train_final}} (width 32): the models fit the training set
+          almost perfectly, so stronger regularisation is a lever for later.</p>
+      </div>
+    </div>
+
+    <h3 id="s-unfair">Why the first protocol was unfair</h3>
+    <p>The first pass used <a class="t" href="#g-es">early stopping</a>: train up to 100 epochs, halve the learning rate
+      when validation loss stalls for 3 epochs, stop when it has not improved for 10, and restore the weights from the
+      epoch with the lowest validation loss. That sounds sensible, but loss and accuracy disagree. A large model soon
+      becomes over-confident on the images it gets wrong, which raises the loss, while it keeps getting more images right.
+      Early stopping read the rising loss as “getting worse” and rolled the model back.</p>
+    <div class="legend" id="esLegend"></div>
+    <div class="chart" id="chES"></div>
+    <p class="cnote">Validation accuracy per epoch, width 32, seed 19. Early stopping kept epoch {{es_w32_restored}}
+      ({{es_w32_kept}}) although the run had reached {{es_w32_best}} by the time it stopped; the fixed protocol ends at {{es_w32_cos}}.
+      The first epochs start near chance (about 11%) and are cut off below 60%.</p>
+    <p>Across the first pass, the rule threw away up to {{max_lost}} points, and most from the widest models, so it, not
+      the models, decided their rank. Choosing the epoch with the best validation <em>accuracy</em> instead would be biased
+      the other way (the maximum of a noisy curve, picked on the very images it is reported on). A fixed budget avoids both.</p>
+    <div class="tablewrap"><table>
+      <thead><tr><th class="left">ID</th><th class="left">Configuration</th><th>Seed</th><th>Stopped at epoch</th><th>Restored epoch</th><th>Accuracy kept</th><th>Best reached</th><th>Lost (points)</th></tr></thead>
+      <tbody>
+{{first_rows}}
+      </tbody></table></div>
+    <p class="ctitle" style="margin-top:14px">Width sweep under both protocols</p>
+    <div class="legend" id="swLegend"></div>
+    <div class="chart" id="chSweep"></div>
+    <p class="cnote">First protocol: one seed per width (three for width 16). Fixed protocol: mean of three seeds, whisker ±1 sd.
+      Under early stopping wider looked <em>worse</em>; under the fair budget it is better. The C1 seed spread also
+      shrank, from {{c1_first_sd}} to {{c1_fixed_sd}} points.</p>
+  </section>
+
+  <section class="card" id="s-measures">
+    <h2>What the measures mean</h2>
+    <dl class="qa">
+      <dt>Trainable parameters</dt>
+      <dd>The numbers training adjusts: convolution and dense weights, dense biases, BatchNorm's γ and β. This is the
+        rubric's size measure. BatchNorm's running mean and variance are stored too but are not trained by gradients, so
+        they are reported separately as “fixed”.</dd>
+      <dt>MACs</dt>
+      <dd>Multiply-accumulates per image: one multiplication plus one addition, the basic step of every weighted sum.
+        Counted from the layer shapes for convolution and dense layers only (<code>p1.measure.count_macs</code>). It is a
+        hardware-independent measure of work, unlike time.</dd>
+      <dt>CPU time</dt>
+      <dd>Wall-clock time for <code>predict_fn</code> (array conversion, forward pass in batches of 1,024, picking the most
+        probable letter) on 4,500 images, in a separate process that cannot see a GPU. It is the median of 10 timed calls
+        after a warm-up, on an {{cpu_name}} with TensorFlow {{tf}}. This is the closest stand-in for an unknown grading
+        machine. For each configuration the page shows the median over its three seeds.</dd>
+      <dt>GPU time</dt>
+      <dd>Also logged (RTX A6000, C1 about {{c1_gpu}}), but GPU timings vary by several milliseconds between repeats, so
+        small GPU differences are treated as ties and the page uses CPU time.</dd>
+      <dt>Mean ± sd</dt>
+      <dd>The average of the three seeds and their standard deviation (the typical distance of one run from the average).
+        It shows how much of a difference between models could just be the luck of the seed.</dd>
+      <dt>95% interval</dt>
+      <dd>For paired differences: a range that, by the t-distribution, would contain the true average effect in 95% of
+        repeated experiments. Crossing 0 means “no detectable effect”, not “proven no effect”.</dd>
+    </dl>
+  </section>
+
+  <section class="card" id="s-learned">
+    <h2>What we learned</h2>
+    <ul class="learned">
+      <li><b>Every CNN beats every baseline.</b> Even the smallest, half · GAP · w8 ({{tiny_params}} parameters,
+        {{tiny_cpu}}), scores {{tiny_acc}} against the SVM's {{svm_acc}}.</li>
+      <li><b>Convolution is essential.</b> The MLP has more parameters than C1 and scores {{mlp_acc}}, below the SVM.
+        Small filters shared across the spectrum are the right building block.</li>
+      <li><b>Wider is more accurate, with diminishing returns.</b> Width 8 / 16 / 24 / 32: {{w8_acc}} / {{c1_acc}} /
+        {{w24_acc}} / {{w32_acc}}; the first step gains the most, later ones about half a point each.</li>
+      <li><b>The GAP head is free.</b> {{gap_d}} points [{{gap_lo}}, {{gap_hi}}] with {{gap_params_pct}}% fewer
+        parameters. Position still matters in a spectrum, but the convolutions already encode it.</li>
+      <li><b>The half-plane input is a clear trade.</b> {{half_d}} points [{{half_lo}}, {{half_hi}}] for ×{{half_cpu_x}}
+        the CPU time.</li>
+      <li><b>Width 8 is the bigger cut.</b> {{w8_d}} points [{{w8_lo}}, {{w8_hi}}] for ×{{w8_params_x}} the parameters.</li>
+      <li><b>f↔k is the stubborn error.</b> Its count stays flat across sizes, so it needs a targeted idea, not more capacity.</li>
+      <li><b>The protocol matters as much as the model.</b> Early stopping on validation loss made wide models look worse
+        than they are. Same budget, same seeds, final weights: only then are the comparisons fair.</li>
+      <li><b>Room at the top.</b> The best model, {{best_label}}, is {{w32_gap_to_ceiling}} points under the ceiling and fits
+        its training set almost perfectly. Next: separable, dilated and residual CNNs (tier 2), and regularisation.</li>
+    </ul>
+  </section>
+
+  <section class="card" id="glossary">
+    <h2>Glossary</h2>
+    <dl class="glossary">
+      <div><dt id="g-spectrum">Fourier spectrum (centred, log-magnitude)</dt><dd>A map of how strongly each stripe pattern (spacing and direction) is present in an image. Centred: frequency zero in the middle. Log-magnitude: strengths on a log scale, phase discarded.</dd></div>
+      <div><dt id="g-dc">DC term</dt><dd>The centre pixel (16, 16) of a centred spectrum: frequency zero, the image's average brightness.</dd></div>
+      <div><dt id="g-freq">Spatial frequency</dt><dd>How many stripes per unit of distance. Further from DC = finer stripes.</dd></div>
+      <div><dt id="g-ceiling">Ceiling</dt><dd>The best accuracy any model could reach: junk labels are random, so 8/9 of junk is wrong on average. Here {{ceiling}}.</dd></div>
+      <div><dt id="g-val">Validation set</dt><dd>Images held out from training and used to measure models while choosing between them.</dd></div>
+      <div><dt id="g-test">Hold-out test set</dt><dd>Images scored once, for the final model only, so the final estimate is not biased by the choices made on validation.</dd></div>
+      <div><dt id="g-strat">Stratified split</dt><dd>A split that keeps each class's share equal in every part.</dd></div>
+      <div><dt id="g-layer">Layer</dt><dd>One step of a network: takes a tensor, returns a new one.</dd></div>
+      <div><dt id="g-tensor">Tensor, shape</dt><dd>A block of numbers with named sizes, e.g. 16×16×32 = height × width × channels.</dd></div>
+      <div><dt id="g-channel">Channel</dt><dd>One 2-D map in a stack. The input has 1 (grey); after a convolution with 16 filters there are 16.</dd></div>
+      <div><dt id="g-cnn">CNN</dt><dd>Convolutional neural network: a network built mainly from convolution layers.</dd></div>
+      <div><dt id="g-conv">Convolution (Conv2D)</dt><dd>Slides small filters over the input; at each position it takes a weighted sum of the window (over all input channels) and writes one number per filter.</dd></div>
+      <div><dt id="g-filter">Filter (kernel)</dt><dd>The small set of weights a convolution slides around, here 3×3 per input channel. It responds strongly where the input looks like its pattern.</dd></div>
+      <div><dt id="g-fmap">Feature map</dt><dd>The output of one filter over all positions: where its pattern was found.</dd></div>
+      <div><dt id="g-pad">“Same” padding</dt><dd>Adds a border of zeros so a 3×3 window fits at the edges and the output keeps the input's height and width.</dd></div>
+      <div><dt id="g-bias">Bias</dt><dd>A learned constant added to a weighted sum. Left out before BatchNorm, whose β does the same job.</dd></div>
+      <div><dt id="g-bn">BatchNorm</dt><dd>Normalises each channel to a steady mean and spread (batch statistics in training, stored running averages at prediction), then applies a learned scale γ and shift β.</dd></div>
+      <div><dt id="g-relu">ReLU</dt><dd>Rectified linear unit: max(0, x). The non-linearity that lets stacked layers represent more than one linear map.</dd></div>
+      <div><dt id="g-pool">Max pooling 2×2</dt><dd>Keeps the largest value in each 2×2 block: halves height and width, keeps “was the pattern here somewhere”.</dd></div>
+      <div><dt id="g-rf">Receptive field</dt><dd>The patch of input pixels that can influence one unit of a layer.</dd></div>
+      <div><dt id="g-flatten">Flatten</dt><dd>Lays a block out as one long vector, each number in a fixed slot, so position is kept.</dd></div>
+      <div><dt id="g-gap">Global average pooling (GAP)</dt><dd>Averages each channel over all positions: one number per channel, position discarded.</dd></div>
+      <div><dt id="g-dropout">Dropout</dt><dd>During training, sets a random share (here 30%) of values to 0 at each step, so the network cannot rely on any single one. Off at prediction time.</dd></div>
+      <div><dt id="g-dense">Dense (fully connected) layer</dt><dd>Every output is a weighted sum of every input, plus a bias.</dd></div>
+      <div><dt id="g-softmax">Softmax</dt><dd>Turns 9 scores into 9 positive probabilities that add up to 1; bigger scores get bigger shares.</dd></div>
+      <div><dt id="g-param">Trainable parameter</dt><dd>A number adjusted by training (weights, biases, γ, β). The rubric's size measure.</dd></div>
+      <div><dt id="g-stored">Stored values</dt><dd>For classical models: the numbers kept for prediction (PCA components, support vectors, coefficients).</dd></div>
+      <div><dt id="g-mac">MAC</dt><dd>Multiply-accumulate: one multiplication plus one addition. MACs per image measure the arithmetic of a forward pass.</dd></div>
+      <div><dt id="g-time">Inference time</dt><dd>How long the model takes to predict. Here: CPU time for 4,500 images.</dd></div>
+      <div><dt id="g-training">Training</dt><dd>Repeatedly nudging the parameters against the gradient of the loss on batches of training images.</dd></div>
+      <div><dt id="g-loss">Loss (cross-entropy)</dt><dd>−log(probability given to the true letter): 0 when the model is sure and right, large when it is sure and wrong.</dd></div>
+      <div><dt id="g-epoch">Epoch</dt><dd>One pass over all training images.</dd></div>
+      <div><dt id="g-lr">Learning rate</dt><dd>How big each update step is.</dd></div>
+      <div><dt id="g-cosine">Cosine decay</dt><dd>A schedule where the learning rate follows half a cosine wave from its start value down to 0.</dd></div>
+      <div><dt id="g-adamw">AdamW</dt><dd>The Adam optimiser with weight decay applied separately from the gradient step.</dd></div>
+      <div><dt id="g-wd">Weight decay</dt><dd>Shrinks every weight slightly each step, which discourages large weights and over-fitting.</dd></div>
+      <div><dt id="g-es">Early stopping</dt><dd>Stopping training when a validation measure stops improving, often restoring the best epoch's weights.</dd></div>
+      <div><dt id="g-seed">Seed</dt><dd>The starting value of the random-number generator; fixes the initial weights, shuffle and dropout so a run can be repeated.</dd></div>
+      <div><dt id="g-sd">Mean ± standard deviation</dt><dd>The average of several runs and the typical spread around it.</dd></div>
+      <div><dt id="g-paired">Paired difference</dt><dd>The difference between two runs that share everything except the one change being tested.</dd></div>
+      <div><dt id="g-ci">95% confidence interval</dt><dd>A range of plausible values for the true average effect, given the measured differences.</dd></div>
+      <div><dt id="g-factorial">Factorial design</dt><dd>An experiment that tries every combination of the factors' levels, so each factor's effect is measured in every context.</dd></div>
+      <div><dt id="g-pareto">Frontier (Pareto)</dt><dd>The models for which no other model is both more accurate and cheaper.</dd></div>
+      <div><dt id="g-confusion">Confusion matrix</dt><dd>A table of counts: rows are true letters, columns predicted letters.</dd></div>
+      <div><dt id="g-recall">Recall</dt><dd>Of the images that truly are letter x, the share the model labels x.</dd></div>
+      <div><dt id="g-mlp">MLP</dt><dd>Multilayer perceptron: dense layers only.</dd></div>
+      <div><dt id="g-bias-ind">Inductive bias</dt><dd>The assumptions built into a model's structure, e.g. “useful patterns are local and can appear anywhere” for a CNN.</dd></div>
+      <div><dt id="g-logreg">Logistic regression</dt><dd>A linear model: one weighted sum of the inputs per class, turned into probabilities.</dd></div>
+      <div><dt id="g-pca">PCA</dt><dd>Principal component analysis: re-expresses the data along the directions of largest variation and keeps the first few (here 100).</dd></div>
+      <div><dt id="g-svm">RBF-SVM</dt><dd>Support-vector machine with a radial-basis kernel: classifies by weighted similarity to stored training examples (support vectors).</dd></div>
+    </dl>
+  </section>
+
+  <p class="foot">Built by <code>personal/pages/models-explained/build.py</code> from <code>src/p1</code> (models built on the CPU
+    to read their shapes and parameters), <code>results/runs.jsonl</code> and the run histories. Nothing was trained.
+    Keras {{keras}}, TensorFlow {{tf}}.</p>
+</main>
+<div id="tip" role="tooltip"></div>
+
+<script>
+const DATA = /*__DATA__*/null;
+(() => {
+  "use strict";
+  const root = document.documentElement;
+  document.getElementById("themeBtn").onclick = () => {
+    const dark = root.dataset.theme ? root.dataset.theme === "dark" : matchMedia("(prefers-color-scheme: dark)").matches;
+    root.dataset.theme = dark ? "light" : "dark";
+  };
+
+  // ---------- helpers ----------
+  const NS = "http://www.w3.org/2000/svg";
+  function el(tag, attrs, parent, text) {
+    const e = document.createElementNS(NS, tag);
+    for (const k in attrs || {}) e.setAttribute(k, attrs[k]);
+    if (text != null) e.textContent = text;
+    if (parent) parent.appendChild(e);
+    return e;
+  }
+  function h(tag, attrs, parent, text) {
+    const e = document.createElement(tag);
+    for (const k in attrs || {}) { if (k === "class") e.className = attrs[k]; else e.setAttribute(k, attrs[k]); }
+    if (text != null) e.textContent = text;
+    if (parent) parent.appendChild(e);
+    return e;
+  }
+  const fmt = n => Math.round(n).toLocaleString("en-US");
+  const pc = (x, d = 2) => (100 * x).toFixed(d) + "%";
+  const minus = s => s.replace(/-/g, "−");
+  const lin = (d0, d1, r0, r1) => v => r0 + (v - d0) / (d1 - d0) * (r1 - r0);
+  const logs = (d0, d1, r0, r1) => v => r0 + (Math.log(v) - Math.log(d0)) / (Math.log(d1) - Math.log(d0)) * (r1 - r0);
+  const short = k => { const [i, hd, w] = k.split("|"); return i + (hd === "gap" ? " GAP" : "") + (w !== "16" ? " w" + w : ""); };
+
+  // ---------- tooltip ----------
+  const tip = document.getElementById("tip");
+  function showTip(evt, rows, target) {
+    tip.replaceChildren();
+    rows.forEach(r => {
+      const d = h("div", { class: "row" }, tip);
+      if (r.key) { const k = h("span", { class: "key" }, d); k.style.borderColor = r.key; }
+      if (r.v != null) h("span", { class: "tv" }, d, r.v);
+      if (r.l != null) h("span", { class: "tl" }, d, r.l);
+    });
+    tip.style.display = "block";
+    let x, y;
+    if (evt && evt.clientX != null && evt.type !== "focus") { x = evt.clientX; y = evt.clientY; }
+    else { const b = target.getBoundingClientRect(); x = b.left + b.width / 2; y = b.top; }
+    const tw = tip.offsetWidth, th = tip.offsetHeight;
+    let left = x + 14, top = y - th - 10;
+    if (left + tw > innerWidth - 8) left = x - tw - 14;
+    if (left < 8) left = 8;
+    if (top < 8) top = y + 16;
+    tip.style.left = left + "px"; tip.style.top = top + "px";
+  }
+  const hideTip = () => { tip.style.display = "none"; };
+  function bindTip(node, rowsFn) {
+    node.setAttribute("tabindex", "0");
+    node.classList.add("hit");
+    node.addEventListener("pointermove", e => showTip(e, rowsFn(), node));
+    node.addEventListener("pointerleave", hideTip);
+    node.addEventListener("focus", e => showTip(e, rowsFn(), node));
+    node.addEventListener("blur", hideTip);
+  }
+  addEventListener("scroll", hideTip, { passive: true });
+
+  // ---------- index table rows are clickable ----------
+  document.querySelectorAll("table.index tbody tr").forEach(tr => {
+    tr.addEventListener("click", e => { if (e.target.tagName !== "A") tr.querySelector("a").click(); });
+  });
+
+  // ---------- spectrum figures ----------
+  function spectrumSVG(container, opts) {
+    const S = 300, c = S / 32;
+    const svg = el("svg", { viewBox: `-2 -2 ${S + 4} ${S + 4}`, role: "img", "aria-label": opts.aria });
+    el("image", { href: DATA.img_a, x: 0, y: 0, width: S, height: S, style: "image-rendering:pixelated", opacity: opts.dim ? 0.55 : 1 }, svg);
+    el("rect", { x: 0, y: 0, width: S, height: S, fill: "none", stroke: "var(--axis)" }, svg);
+    if (opts.draw) opts.draw(svg, c, S);
+    container.replaceChildren(svg);
+  }
+  spectrumSVG(document.getElementById("figSample"), {
+    aria: "Example spectrum with DC and one symmetric pixel pair marked",
+    draw(svg, c) {
+      const p = [6, 10], q = [32 - 6, 32 - 10];
+      el("line", { x1: (p[1] + .5) * c, y1: (p[0] + .5) * c, x2: (q[1] + .5) * c, y2: (q[0] + .5) * c, stroke: "#ffffff", "stroke-width": 1.5, "stroke-dasharray": "4 3", opacity: .9 }, svg);
+      for (const [r, cc] of [p, q]) {
+        el("circle", { cx: (cc + .5) * c, cy: (r + .5) * c, r: 5, fill: "var(--s2)", stroke: "#ffffff", "stroke-width": 2 }, svg);
+      }
+      el("circle", { cx: 16.5 * c, cy: 16.5 * c, r: 9, fill: "none", stroke: "var(--s2)", "stroke-width": 2.5 }, svg);
+      el("text", { x: 16.5 * c + 12, y: 16.5 * c - 10, fill: "#ffffff", "font-size": 13, "font-weight": 600 }, svg, "DC");
+      el("text", { x: (p[1] + .5) * c + 9, y: (p[0] + .5) * c + 4, fill: "#ffffff", "font-size": 12 }, svg, "(6, 10)");
+      el("text", { x: (q[1] + .5) * c - 9, y: (q[0] + .5) * c + 4, fill: "#ffffff", "font-size": 12, "text-anchor": "end" }, svg, "(26, 22)");
+    }
+  });
+  spectrumSVG(document.getElementById("figCrop"), {
+    aria: "Rows 0 to 16 kept, rows 17 to 31 dimmed",
+    draw(svg, c, S) {
+      el("rect", { x: 0, y: 17 * c, width: S, height: 15 * c, fill: "#000000", opacity: 0.62 }, svg);
+      el("line", { x1: -2, x2: S + 2, y1: 17 * c, y2: 17 * c, stroke: "var(--s2)", "stroke-width": 2.5 }, svg);
+      const lab = (y, txt, bold) => el("text", { x: 8, y, fill: "#ffffff", "font-size": 13, "font-weight": bold ? 600 : 400, stroke: "#000000", "stroke-width": 3, "paint-order": "stroke" }, svg, txt);
+      lab(20, "kept: rows 0–16 (17 × 32)", true);
+      lab(17 * c + 60, "dropped: rows 17–31 (mirror copies)", false);
+      el("circle", { cx: 16.5 * c, cy: 16.5 * c, r: 8, fill: "none", stroke: "var(--s2)", "stroke-width": 2 }, svg);
+    }
+  });
+  spectrumSVG(document.getElementById("figRF"), {
+    aria: "Nested squares showing receptive field sizes 3, 5, 10, 14, 24 and 28 pixels",
+    dim: true,
+    draw(svg, c) {
+      const shown = DATA.rf.filter(r => r.after.startsWith("conv") || r.rf === 28);
+      shown.slice().reverse().forEach((r, i) => {
+        const idx = shown.length - i;
+        const s = r.rf * c, x0 = 16.5 * c - s / 2;
+        el("rect", { x: x0, y: x0, width: s, height: s, fill: "none", stroke: "#ffffff", "stroke-width": 4.5, opacity: .85 }, svg);
+        el("rect", { x: x0, y: x0, width: s, height: s, fill: "none", stroke: `var(--rf${idx})`, "stroke-width": 2 }, svg);
+        if (r.rf >= 10) el("text", { x: x0 + 4, y: x0 + 14, fill: "#ffffff", "font-size": 12, "font-weight": 600, stroke: "#000000", "stroke-width": 3, "paint-order": "stroke" }, svg, r.rf + "×" + r.rf);
+      });
+    }
+  });
+
+  // ---------- explorer ----------
+  const state = { input: "full", head: "flatten", width: "16" };
+  const C1 = DATA.arch["full|flatten|16"];
+  function roles(layers) {
+    let stage = 0, conv = 0;
+    return layers.map(l => {
+      if (l.type === "Conv2D") { conv += 1; return `s${stage}c${conv}`; }
+      if (l.type === "BatchNormalization") return `s${stage}c${conv}bn`;
+      if (l.type === "ReLU") return `s${stage}c${conv}relu`;
+      if (l.type === "MaxPooling2D") { const r = `pool${stage}`; stage += 1; conv = 0; return r; }
+      return l.type;
+    });
+  }
+  const c1Roles = roles(C1.layers);
+  const c1ByRole = Object.fromEntries(c1Roles.map((r, i) => [r, C1.layers[i]]));
+  function lname(l) {
+    if (l.type === "Conv2D") return `Conv2D 3×3, ${l.k[3]} filters`;
+    if (l.type === "Dense") return "Dense 9, softmax";
+    if (l.type === "BatchNormalization") return "BatchNorm → ReLU";
+    return ({ InputLayer: "Input", BatchNormalization: "BatchNorm", MaxPooling2D: "MaxPool 2×2",
+      GlobalAveragePooling2D: "GlobalAveragePooling2D", Cropping2D: "Cropping2D (rows 0–16)" })[l.type] || l.type;
+  }
+  function glyph(shape, color) {
+    const svg = el("svg", { width: 72, height: 50, viewBox: "0 0 72 50", "aria-hidden": "true" });
+    if (shape.length === 1) {
+      const hgt = Math.min(44, 4 + 3.6 * Math.log2(shape[0]));
+      el("rect", { x: 8, y: 48 - hgt, width: 7, height: hgt, rx: 2, fill: color, opacity: .85 }, svg);
+      return svg;
+    }
+    const [H, W, C] = shape.length === 3 ? shape : [shape[0], shape[1], 1];
+    const s = 1.15, fw = W * s, fh = H * s, d = C > 1 ? 2.6 * Math.log2(C) : 0;
+    const x = 2, y = 48 - fh;
+    if (d > 0) {
+      el("path", { d: `M${x} ${y} L${x + d} ${y - d} L${x + d + fw} ${y - d} L${x + fw} ${y} Z`, fill: color, opacity: .18, stroke: color, "stroke-width": 1 }, svg);
+      el("path", { d: `M${x + fw} ${y} L${x + fw + d} ${y - d} L${x + fw + d} ${y - d + fh} L${x + fw} ${y + fh} Z`, fill: color, opacity: .30, stroke: color, "stroke-width": 1 }, svg);
+    }
+    el("rect", { x, y, width: fw, height: fh, fill: color, "fill-opacity": .12, stroke: color, "stroke-width": 1.2 }, svg);
+    // fit everything into the view box
+    const totalW = fw + d + 4, totalH = fh + d + 4;
+    if (totalW > 72 || totalH > 50) svg.setAttribute("viewBox", `0 ${50 - totalH} ${Math.max(72, totalW)} ${Math.max(50, totalH)}`);
+    return svg;
+  }
+  function renderExplorer() {
+    const key = `${state.input}|${state.head}|${state.width}`;
+    const A = DATA.arch[key];
+    const call = document.getElementById("xCall");
+    call.replaceChildren();
+    h("span", null, call, "Registry call ");
+    h("code", null, call, A.call);
+    h("span", null, call, A.id ? `  ·  ID ${A.id}  ·  ${A.label}` : `  ·  ${A.label}`);
+    const tiles = document.getElementById("xTiles");
+    tiles.replaceChildren();
+    const tile = (label, value, unit) => { const t = h("div", { class: "tile" }, tiles); h("div", { class: "label" }, t, label); h("div", { class: "value" }, t, value); if (unit) h("div", { class: "unit" }, t, unit); };
+    const dP = A.tr - C1.tr;
+    tile("Trainable parameters", fmt(A.tr), dP ? `${dP > 0 ? "+" : "−"}${fmt(Math.abs(dP))} vs C1 (×${(A.tr / C1.tr).toFixed(2)})` : "same as C1");
+    tile("MACs per image", (A.macs / 1e6).toFixed(2) + " M", A.macs !== C1.macs ? `×${(A.macs / C1.macs).toFixed(2)} vs C1` : "same as C1");
+    if (A.res) {
+      tile("CPU time, 4,500 images", Math.round(A.res.cpu) + " ms", `×${(A.res.cpu / DATA.fixed["full|flatten|16"].cpu).toFixed(2)} vs C1`);
+      tile("Accuracy (all)", pc(A.res.acc), `± ${(100 * A.res.sd).toFixed(2)} · non-junk ${pc(A.res.nj)}`);
+    } else {
+      tile("Trained?", "not in tier 1", "this combination was not run");
+    }
+    const list = document.getElementById("xLayers");
+    list.replaceChildren();
+    const R = roles(A.layers);
+    const maxP = Math.max(...A.layers.map(l => l.tr));
+    A.layers.forEach((l, i) => {
+      if (l.type === "ReLU") return;  // shown together with the BatchNorm row before it
+      const ref = c1ByRole[R[i]];
+      const changed = !ref || ref.shape.join() !== l.shape.join() || ref.tr !== l.tr;
+      const minor = l.type === "ReLU" || l.type === "BatchNormalization";
+      const row = h("div", { class: "lrow" + (changed ? " changed" : "") + (minor ? " minor" : "") }, list);
+      const g = h("div", { class: "glyph" }, row);
+      if (!minor) g.appendChild(glyph(l.shape, l.shape.length === 1 ? "var(--s2)" : "var(--s1)"));
+      const mid = h("div", null, row);
+      const nm = h("div", { class: "lname" }, mid, lname(l));
+      if (changed) h("span", { class: "lchg" }, nm, ref ? "changed" : "new");
+      h("div", { class: "lshape" }, mid, "→ " + l.shape.join("×"));
+      const nums = h("div", { class: "lnums" }, row);
+      if (l.tr || !minor) {
+        const p = h("div", null, nums);
+        h("b", null, p, fmt(l.tr));
+        p.appendChild(document.createTextNode(` params${l.tr ? " · " + (100 * l.tr / A.tr).toFixed(1) + "%" : ""}`));
+        if (l.tr) { const bar = h("div", { class: "pbar" }, nums); const fill = h("i", null, bar); fill.style.width = (100 * l.tr / maxP).toFixed(1) + "%"; }
+        if (l.macs) h("div", null, nums, fmt(l.macs) + " MACs");
+      }
+    });
+    const note = document.getElementById("xNote");
+    const parts = [];
+    if (state.width !== "16") parts.push(`Width ${state.width}: every convolution has ${+state.width / 16}× the filters of C1, so its weights scale by about ${((+state.width / 16) ** 2).toFixed(2)}×.`);
+    if (state.head === "gap") parts.push("GAP head: the last pooled block is averaged over its positions, so the dense layer sees one number per channel.");
+    if (state.input === "half") parts.push("Half input: one Cropping2D layer; every map has 17 instead of 32 rows, so the convolutions do about half the arithmetic with the same weights.");
+    note.textContent = parts.length ? parts.join(" ") : "This is C1. Change a setting to see which layers it touches.";
+  }
+  for (const [id, k] of [["segInput", "input"], ["segHead", "head"], ["segWidth", "width"]]) {
+    const seg = document.getElementById(id);
+    seg.querySelectorAll("button").forEach(b => b.addEventListener("click", () => {
+      state[k] = b.dataset.v;
+      seg.querySelectorAll("button").forEach(x => x.setAttribute("aria-pressed", String(x === b)));
+      renderExplorer();
+    }));
+  }
+  renderExplorer();
+
+  // ---------- chart scaffolding ----------
+  function frame(container, height, m) {
+    const W = Math.max(260, container.clientWidth);
+    const svg = el("svg", { viewBox: `0 0 ${W} ${height}`, height, role: "img" });
+    container.replaceChildren(svg);
+    return { svg, W, H: height, x0: m.l, x1: W - m.r, y0: height - m.b, y1: m.t };
+  }
+  function yAxis(f, ticks, sy, fmtT, title) {
+    ticks.forEach(t => {
+      el("line", { x1: f.x0, x2: f.x1, y1: sy(t), y2: sy(t), stroke: "var(--grid)", "stroke-width": 1 }, f.svg);
+      el("text", { x: f.x0 - 6, y: sy(t) + 4, "text-anchor": "end" }, f.svg, fmtT(t));
+    });
+    if (title) el("text", { x: f.x0 - 6, y: f.y1 - 8, "text-anchor": "start", class: "axt", transform: "" }, f.svg, title);
+  }
+  function xAxis(f, ticks, sx, fmtT, title) {
+    el("line", { x1: f.x0, x2: f.x1, y1: f.y0, y2: f.y0, stroke: "var(--axis)", "stroke-width": 1 }, f.svg);
+    ticks.forEach(t => {
+      el("line", { x1: sx(t), x2: sx(t), y1: f.y0, y2: f.y0 + 4, stroke: "var(--axis)" }, f.svg);
+      el("text", { x: sx(t), y: f.y0 + 17, "text-anchor": "middle" }, f.svg, fmtT(t));
+    });
+    if (title) el("text", { x: f.x1, y: f.y0 + 33, "text-anchor": "end", class: "axt" }, f.svg, title);
+  }
+  function legend(id, items) {
+    const box = document.getElementById(id);
+    box.replaceChildren();
+    items.forEach(it => {
+      const s = h("span", null, box);
+      const svg = el("svg", { width: 18, height: 12, "aria-hidden": "true" }, s);
+      if (it.kind === "line") el("line", { x1: 1, x2: 17, y1: 6, y2: 6, stroke: it.color, "stroke-width": 2, "stroke-dasharray": it.dash || "" }, svg);
+      else el("circle", { cx: 9, cy: 6, r: 4.5, fill: it.hollow ? "var(--surface)" : it.color, stroke: it.color, "stroke-width": it.hollow ? 2 : 0 }, svg);
+      s.appendChild(document.createTextNode(it.label));
+    });
+  }
+  function boxesOverlap(a, b) { return a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h; }
+
+  // ---------- accuracy vs cost scatter ----------
+  const COLOR = { full: "var(--s1)", half: "var(--s2)" };
+  legend("scLegend", [
+    { label: "full input · Flatten", color: COLOR.full }, { label: "full input · GAP", color: COLOR.full, hollow: true },
+    { label: "half input · Flatten", color: COLOR.half }, { label: "half input · GAP", color: COLOR.half, hollow: true },
+    { label: "frontier", color: "var(--muted)", kind: "line" },
+  ]);
+  function scatter(id, costKey, dom, ticks, tfmt, title, frontKeys) {
+    const box = document.getElementById(id);
+    const f = frame(box, 300, { l: 42, r: 14, t: 26, b: 40 });
+    f.svg.setAttribute("aria-label", `Accuracy against ${title}`);
+    const sx = logs(dom[0], dom[1], f.x0, f.x1), sy = lin(0.82, 0.86, f.y0, f.y1);
+    yAxis(f, [0.82, 0.83, 0.84, 0.85, 0.86], sy, t => (100 * t).toFixed(0) + "%", "accuracy (all)");
+    ticks.forEach(t => el("line", { x1: sx(t), x2: sx(t), y1: f.y1, y2: f.y0, stroke: "var(--grid)" }, f.svg));
+    xAxis(f, ticks, sx, tfmt, title);
+    const pts = Object.entries(DATA.fixed).map(([k, s]) => ({ k, s, x: sx(s[costKey]), y: sy(s.acc) }));
+    const fr = frontKeys.map(k => pts.find(p => p.k === k));
+    el("polyline", { points: fr.map(p => `${p.x},${p.y}`).join(" "), fill: "none", stroke: "var(--muted)", "stroke-width": 1.5 }, f.svg);
+    pts.forEach(p => {
+      const col = COLOR[p.k.split("|")[0]];
+      el("line", { x1: p.x, x2: p.x, y1: sy(p.s.acc - p.s.sd), y2: sy(p.s.acc + p.s.sd), stroke: col, "stroke-width": 1.5, opacity: .55 }, f.svg);
+    });
+    const placed = [];
+    pts.forEach(p => {
+      const col = COLOR[p.k.split("|")[0]], gap = p.k.split("|")[1] === "gap";
+      const g = el("g", { "aria-label": `${p.s.label}: ${pc(p.s.acc)}` }, f.svg);
+      el("circle", { cx: p.x, cy: p.y, r: 12, fill: "transparent" }, g);
+      el("circle", { class: "ring", cx: p.x, cy: p.y, r: 6.5, fill: "var(--surface)", stroke: "var(--surface)", "stroke-width": 2 }, g);
+      el("circle", { cx: p.x, cy: p.y, r: gap ? 4.2 : 5, fill: gap ? "var(--surface)" : col, stroke: col, "stroke-width": gap ? 2.2 : 0 }, g);
+      bindTip(g, () => [{ v: p.s.label, l: p.s.id }, { v: `${pc(p.s.acc)} ± ${(100 * p.s.sd).toFixed(2)}`, l: "accuracy (all)" },
+        { v: pc(p.s.nj), l: "non-junk" }, { v: fmt(p.s.params), l: "trainable params" }, { v: Math.round(p.s.cpu) + " ms", l: "CPU, 4,500 images" }]);
+      placed.push({ x: p.x - 7, y: p.y - 7, w: 14, h: 14 });
+    });
+    // selective labels: frontier points first, then others if they fit
+    const order = fr.concat(pts.filter(p => !frontKeys.includes(p.k)));
+    order.forEach(p => {
+      const txt = short(p.k), w = txt.length * 6.3 + 2, hgt = 13;
+      const cands = [[p.x + 9, p.y - 10], [p.x - 9 - w, p.y - 10], [p.x - w / 2, p.y - 22], [p.x - w / 2, p.y + 9], [p.x + 9, p.y + 1], [p.x - 9 - w, p.y + 1],
+        [p.x + 3, p.y + 9], [p.x + 3, p.y - 22], [p.x - w - 3, p.y + 9], [p.x - w - 3, p.y - 22]];
+      for (const [x, y] of cands) {
+        const b = { x, y, w, h: hgt };
+        if (x < f.x0 + 2 || x + w > f.x1 + 10 || y < f.y1 - 18 || y + hgt > f.y0 - 2) continue;
+        if (placed.some(o => boxesOverlap(o, b))) continue;
+        placed.push(b);
+        el("text", { x, y: y + 10, class: "lab" }, f.svg, txt);
+        break;
+      }
+    });
+  }
+
+  // ---------- factor effects (forest plot) ----------
+  legend("effLegend", [{ label: "mean of 12 paired differences", color: "var(--s1)" }, { label: "95% interval", color: "var(--s1)", kind: "line" },
+    { label: "one pair", color: "var(--muted)" }]);
+  function forest() {
+    const box = document.getElementById("chEff");
+    const rows = [["gap", "GAP head (vs Flatten)"], ["half", "half-plane input (vs full)"], ["w8", "width 8 (vs 16)"]];
+    const rowH = 58, f = frame(box, rows.length * rowH + 40, { l: 12, r: 14, t: 6, b: 34 });
+    f.svg.setAttribute("aria-label", "Effect of each change on accuracy, mean and 95% interval");
+    const all = rows.flatMap(([k]) => DATA.eff[k].diffs.concat([DATA.eff[k].lo, DATA.eff[k].hi]));
+    const lo = Math.floor(Math.min(...all) * 2) / 2 - 0.1, hi = Math.ceil(Math.max(...all) * 2) / 2 + 0.1;
+    const sx = lin(lo, hi, f.x0, f.x1);
+    const ticks = []; for (let t = Math.ceil(lo * 2) / 2; t <= hi + 1e-9; t += 0.5) ticks.push(+t.toFixed(1));
+    ticks.forEach(t => el("line", { x1: sx(t), x2: sx(t), y1: f.y1, y2: f.y0, stroke: t === 0 ? "var(--axis)" : "var(--grid)", "stroke-width": t === 0 ? 1.5 : 1 }, f.svg));
+    xAxis(f, ticks, sx, t => minus((t > 0 ? "+" : "") + t.toFixed(1)), "change in accuracy (points)");
+    rows.forEach(([k, name], i) => {
+      const e = DATA.eff[k], yl = f.y1 + i * rowH + 14, y = yl + 20;
+      el("text", { x: f.x0, y: yl, class: "lab", "font-weight": 600 }, f.svg, name);
+      el("text", { x: f.x1, y: yl, class: "lab", "text-anchor": "end" }, f.svg,
+        minus(`${e.mean >= 0 ? "+" : ""}${e.mean.toFixed(2)} [${e.lo >= 0 ? "+" : ""}${e.lo.toFixed(2)}, ${e.hi >= 0 ? "+" : ""}${e.hi.toFixed(2)}]`));
+      e.diffs.forEach((d, j) => el("circle", { cx: sx(d), cy: y + ((j % 3) - 1) * 4, r: 2.6, fill: "var(--muted)", opacity: .55 }, f.svg));
+      el("line", { x1: sx(e.lo), x2: sx(e.hi), y1: y, y2: y, stroke: "var(--s1)", "stroke-width": 2.5, "stroke-linecap": "round" }, f.svg);
+      const g = el("g", null, f.svg);
+      el("rect", { x: sx(e.lo) - 6, y: y - 12, width: sx(e.hi) - sx(e.lo) + 12, height: 24, fill: "transparent" }, g);
+      el("circle", { class: "ring", cx: sx(e.mean), cy: y, r: 7, fill: "var(--surface)" }, g);
+      el("circle", { cx: sx(e.mean), cy: y, r: 5, fill: "var(--s1)" }, g);
+      bindTip(g, () => [{ v: name }, { v: minus(e.mean.toFixed(2)) + " points", l: "mean of " + e.n + " pairs" },
+        { v: minus(`[${e.lo.toFixed(2)}, ${e.hi.toFixed(2)}]`), l: "95% interval" },
+        { v: "×" + e.params.toFixed(2), l: "params" }, { v: "×" + e.cpu.toFixed(2), l: "CPU time" }]);
+    });
+  }
+
+  // ---------- line charts ----------
+  function lineChart(id, opt) {
+    const box = document.getElementById(id);
+    const f = frame(box, opt.height || 260, { l: 46, r: opt.r || 16, t: 24, b: 40 });
+    f.svg.setAttribute("aria-label", opt.aria);
+    const sx = lin(opt.x[0], opt.x[1], f.x0, f.x1), sy = lin(opt.y[0], opt.y[1], f.y0, f.y1);
+    const cid = "clip-" + id;
+    const cp = el("clipPath", { id: cid }, el("defs", null, f.svg));
+    el("rect", { x: f.x0 - 8, y: f.y1 - 8, width: f.x1 - f.x0 + 16, height: f.y0 - f.y1 + 8 }, cp);
+    yAxis(f, opt.yt, sy, opt.yf, opt.ytitle);
+    xAxis(f, opt.xt, sx, opt.xf || (t => String(t)), opt.xtitle);
+    (opt.refs || []).forEach(r => {
+      el("line", { x1: f.x0, x2: f.x1, y1: sy(r.y), y2: sy(r.y), stroke: "var(--muted)", "stroke-width": 1, "stroke-dasharray": "4 3" }, f.svg);
+      el("text", { x: f.x1 - 4, y: sy(r.y) - 5, class: "lab", "text-anchor": "end" }, f.svg, r.label);
+    });
+    opt.series.forEach(s => {
+      if (s.band) s.band.forEach(b => el("line", { x1: sx(b.x), x2: sx(b.x), y1: sy(b.lo), y2: sy(b.hi), stroke: s.color, "stroke-width": 1.5, opacity: .55 }, f.svg));
+      if (s.dots) s.dots.forEach(d => el("circle", { cx: sx(d.x), cy: sy(d.y), r: 2.6, fill: s.color, opacity: .4 }, f.svg));
+      el("polyline", { "clip-path": `url(#${cid})`, points: s.pts.map(p => `${sx(p[0])},${sy(p[1])}`).join(" "), fill: "none", stroke: s.color, "stroke-width": 2, "stroke-linejoin": "round", "stroke-linecap": "round", "stroke-dasharray": s.dash || "" }, f.svg);
+      if (s.markers) s.pts.forEach(p => { el("circle", { cx: sx(p[0]), cy: sy(p[1]), r: 6, fill: "var(--surface)" }, f.svg); el("circle", { cx: sx(p[0]), cy: sy(p[1]), r: 4.2, fill: s.color }, f.svg); });
+      if (s.endLabel) { const p = s.pts[s.pts.length - 1]; el("text", { x: sx(p[0]) + (s.endDx || 8), y: sy(p[1]) + (s.endDy || 4), class: "lab", "text-anchor": s.endAnchor || "start" }, f.svg, s.endLabel); }
+    });
+    (opt.notes || []).forEach(n => {
+      if (n.text && n.ly != null) {
+        el("line", { x1: sx(n.x), x2: sx(n.x), y1: sy(n.y) + 6, y2: sy(n.ly) - 12, stroke: "var(--muted)", "stroke-width": 1 }, f.svg);
+      }
+      el("circle", { cx: sx(n.x), cy: sy(n.y), r: 7, fill: "var(--surface)" }, f.svg);
+      el("circle", { cx: sx(n.x), cy: sy(n.y), r: 5, fill: "none", stroke: n.color, "stroke-width": 2.2 }, f.svg);
+      if (n.text) el("text", { x: sx(n.x) + (n.dx || 0), y: n.ly != null ? sy(n.ly) : sy(n.y) + (n.dy || 0), class: "lab", "text-anchor": n.anchor || "start" }, f.svg, n.text);
+    });
+    // crosshair
+    const hair = el("line", { y1: f.y1, y2: f.y0, stroke: "var(--axis)", "stroke-width": 1, visibility: "hidden" }, f.svg);
+    const hitR = el("rect", { x: f.x0, y: f.y1, width: f.x1 - f.x0, height: f.y0 - f.y1, fill: "transparent" }, f.svg);
+    hitR.addEventListener("pointermove", e => {
+      const b = f.svg.getBoundingClientRect(), px = (e.clientX - b.left) * (f.W / b.width);
+      const xv = opt.snap(opt.x[0] + (px - f.x0) / (f.x1 - f.x0) * (opt.x[1] - opt.x[0]));
+      hair.setAttribute("x1", sx(xv)); hair.setAttribute("x2", sx(xv)); hair.setAttribute("visibility", "visible");
+      const rows = [{ v: opt.xname(xv) }];
+      opt.series.forEach(s => { const p = s.pts.find(q => q[0] === xv); if (p) rows.push({ key: s.color, v: opt.vf(p[1]), l: s.name }); });
+      showTip(e, rows, hitR);
+    });
+    hitR.addEventListener("pointerleave", () => { hair.setAttribute("visibility", "hidden"); hideTip(); });
+  }
+
+  function drawAll() {
+    scatter("chParams", "params", [7000, 220000], [10000, 20000, 50000, 100000, 200000], t => (t / 1000) + "k", "trainable parameters (log)", DATA.front.params);
+    scatter("chCpu", "cpu", [50, 750], [50, 100, 200, 500], t => t + " ms", "CPU ms, 4,500 images (log)", DATA.front.cpu);
+    forest();
+    headFigure();
+
+    const C = DATA.curves;
+    const es = C.es.map((v, i) => [i + 1, v]), cos = C.cos.map((v, i) => [i + 1, v]);
+    const ymin = 0.6;  // epochs 1-3 start near chance (about 11%) and are cut off below
+    const rest = C.es_restored, bestI = C.es.indexOf(Math.max(...C.es));
+    const narrow = document.getElementById("chES").clientWidth < 520;
+    legend("esLegend", [{ label: "fixed protocol: 60 epochs, cosine, final weights", color: "var(--s1)", kind: "line" },
+      { label: "first protocol: early stopping", color: "var(--s2)", kind: "line" }]);
+    const yt = []; for (let t = ymin; t <= 0.9001; t += 0.05) yt.push(+t.toFixed(2));
+    lineChart("chES", {
+      aria: "Validation accuracy per epoch for width 32 under both protocols", height: 290,
+      x: [1, 60], y: [ymin, 0.92], xt: [1, 10, 20, 30, 40, 50, 60], yt, yf: t => (100 * t).toFixed(0) + "%",
+      ytitle: "validation accuracy", xtitle: "epoch", snap: v => Math.max(1, Math.min(60, Math.round(v))),
+      xname: v => "epoch " + v, vf: v => pc(v, 2),
+      refs: [{ y: DATA.ceiling, label: "ceiling " + pc(DATA.ceiling, 1) }],
+      series: [{ name: "fixed protocol", color: "var(--s1)", pts: cos }, { name: "early stopping", color: "var(--s2)", pts: es }],
+      notes: [
+        { x: rest, y: C.es[rest - 1], color: "var(--s2)", text: narrow ? "kept" : `kept: epoch ${rest}, ${pc(C.es[rest - 1], 1)}`, dx: -4, ly: 0.615, anchor: "start" },
+        { x: bestI + 1, y: C.es[bestI], color: "var(--s2)", text: narrow ? "stopped" : `stopped: epoch ${bestI + 1}, ${pc(C.es[bestI], 1)}`, dx: -4, ly: narrow ? 0.615 : 0.665, anchor: "start" },
+        { x: 60, y: C.cos[59], color: "var(--s1)", text: `final: ${pc(C.cos[59], 1)}`, dx: -8, dy: 22, anchor: "end" },
+      ],
+    });
+
+    legend("lrLegend", [{ label: "fixed protocol (cosine)", color: "var(--s1)", kind: "line" }, { label: "first protocol (halving, stopped)", color: "var(--s2)", kind: "line" }]);
+    lineChart("chLR", {
+      aria: "Learning rate per epoch", height: 220,
+      x: [1, 60], y: [0, 0.0011], xt: [1, 20, 40, 60], yt: [0, 0.0005, 0.001], yf: t => t === 0 ? "0" : (t * 1000).toFixed(1) + "e-3",
+      ytitle: "learning rate", xtitle: "epoch", snap: v => Math.max(1, Math.min(60, Math.round(v))),
+      xname: v => "end of epoch " + v, vf: v => v.toExponential(2),
+      series: [{ name: "cosine", color: "var(--s1)", pts: C.cos_lr.map((v, i) => [i + 1, v]) },
+        { name: "early stopping", color: "var(--s2)", pts: C.es_lr.map((v, i) => [i + 1, v]) }],
+    });
+
+    const SW = DATA.sweep;
+    legend("swLegend", [{ label: "fixed protocol (3 seeds)", color: "var(--s1)" }, { label: "first protocol (early stopping)", color: "var(--s2)" }]);
+    lineChart("chSweep", {
+      aria: "Accuracy against width under both protocols", height: 260, r: 16,
+      x: [6, 34], y: [0.815, 0.86], xt: [8, 16, 24, 32], xf: t => "w" + t, yt: [0.82, 0.83, 0.84, 0.85, 0.86], yf: t => (100 * t).toFixed(0) + "%",
+      ytitle: "accuracy (all)", xtitle: "width (filters in stage 1)",
+      snap: v => [8, 16, 24, 32].reduce((a, b) => Math.abs(b - v) < Math.abs(a - v) ? b : a), xname: v => "width " + v, vf: v => pc(v, 2),
+      series: [
+        { name: "fixed protocol", color: "var(--s1)", markers: true, pts: SW.fixed.map(p => [p.w, p.acc]),
+          band: SW.fixed.map(p => ({ x: p.w, lo: p.acc - p.sd, hi: p.acc + p.sd })), dots: SW.fixed.flatMap(p => p.vals.map(v => ({ x: p.w, y: v }))) },
+        { name: "first protocol", color: "var(--s2)", markers: true, pts: SW.first.map(p => [p.w, p.acc]),
+          dots: SW.first.filter(p => p.n > 1).flatMap(p => p.vals.map(v => ({ x: p.w, y: v }))) },
+      ],
+    });
+  }
+
+  // ---------- Flatten vs GAP figure ----------
+  function headFigure() {
+    const box = document.getElementById("figHead");
+    const narrow = box.clientWidth < 560;
+    const W = Math.max(300, box.clientWidth), Hh = narrow ? 330 : 190;
+    const svg = el("svg", { viewBox: `0 0 ${W} ${Hh}`, height: Hh, role: "img", "aria-label": "Flatten versus global average pooling" });
+    box.replaceChildren(svg);
+    const cell = 13;
+    function block(x, y) {
+      // 4x4 grid, a few channel slices behind
+      for (let c = 3; c >= 0; c--) {
+        const o = c * 5;
+        for (let r = 0; r < 4; r++) for (let q = 0; q < 4; q++)
+          el("rect", { x: x + q * cell + o, y: y + r * cell - o, width: cell - 1, height: cell - 1, fill: c === 0 ? "var(--s1)" : "var(--grid)", "fill-opacity": c === 0 ? 0.22 + 0.12 * ((r * 4 + q) % 4) : 1, stroke: "var(--axis)", "stroke-width": .5 }, svg);
+      }
+      el("text", { x: x, y: y + 4 * cell + 16, class: "lab" }, svg, "4×4×64 block");
+    }
+    function arrow(x1, y1, x2, y2) {
+      el("line", { x1, y1, x2: x2 - 6, y2, stroke: "var(--muted)", "stroke-width": 1.5 }, svg);
+      el("path", { d: `M${x2} ${y2} l-7 -4 v8 z`, fill: "var(--muted)" }, svg);
+    }
+    function strip(x, y, n, len, labelTxt, sub) {
+      const w = len / n;
+      for (let i = 0; i < n; i++) el("rect", { x: x + i * w, y, width: Math.max(1, w - (n > 40 ? 0 : 1)), height: 12, fill: "var(--s1)", "fill-opacity": 0.2 + 0.6 * ((i * 37) % 11) / 11 }, svg);
+      el("text", { x, y: y - 6, class: "lab", "font-weight": 600 }, svg, labelTxt);
+      el("text", { x, y: y + 28, class: "lab" }, svg, sub);
+    }
+    if (!narrow) {
+      block(16, 50);
+      const sx0 = 120, len = W - sx0 - 20;
+      arrow(96, 58, sx0 - 6, 58); arrow(96, 118, sx0 - 6, 118);
+      strip(sx0, 52, 128, len, "Flatten → 1,024 numbers (16 cells × 64 channels, each in its own slot)", "dense layer: 1,024 × 9 + 9 = 9,225 parameters");
+      strip(sx0, 112, 16, Math.max(24, len / 16), "GAP → 64 numbers (each channel averaged over the 16 cells)", "dense layer: 64 × 9 + 9 = 585 parameters");
+    } else {
+      block(16, 30);
+      const len = W - 32;
+      strip(16, 130, 96, len, "Flatten → 1,024 numbers", "dense: 1,024 × 9 + 9 = 9,225 params");
+      strip(16, 210, 16, Math.max(24, len / 16), "GAP → 64 numbers (channel averages)", "dense: 64 × 9 + 9 = 585 params");
+      el("text", { x: 16, y: 290, class: "lab" }, svg, "Flatten keeps which cell; GAP keeps only how much.");
+    }
+  }
+
+  drawAll();
+  let rt;
+  addEventListener("resize", () => { clearTimeout(rt); rt = setTimeout(drawAll, 120); });
+})();
+</script>
+</body>
+</html>

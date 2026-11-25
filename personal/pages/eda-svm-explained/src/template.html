@@ -1,0 +1,440 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Inside the SVM</title>
+<style>
+:root { color-scheme: light;
+  --page:#f9f9f7; --surface:#fcfcfb; --card:#ffffff; --ink:#0b0b0b; --ink2:#52514e; --muted:#898781; --grid:#e4e3df; --axis:#c3c2b7;
+  --s1:#2a78d6; --s2:#eb6834; --s1-soft:#e8f0fb; --s2-soft:#fdf0ea; --ctx:#c9c8c1; --code:#f0efea; --tipbg:#0b0b0b; --tipfg:#ffffff; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { color-scheme: dark;
+  --page:#0d0d0d; --surface:#1a1a19; --card:#222220; --ink:#f0efec; --ink2:#c3c2b7; --muted:#898781; --grid:#2c2c2a; --axis:#383835;
+  --s1:#3987e5; --s2:#d95926; --s1-soft:#15253a; --s2-soft:#33201a; --ctx:#4a4a46; --code:#2a2a28; --tipbg:#f0efec; --tipfg:#0b0b0b; } }
+:root[data-theme="dark"] { color-scheme: dark;
+  --page:#0d0d0d; --surface:#1a1a19; --card:#222220; --ink:#f0efec; --ink2:#c3c2b7; --muted:#898781; --grid:#2c2c2a; --axis:#383835;
+  --s1:#3987e5; --s2:#d95926; --s1-soft:#15253a; --s2-soft:#33201a; --ctx:#4a4a46; --code:#2a2a28; --tipbg:#f0efec; --tipfg:#0b0b0b; }
+* { box-sizing: border-box; }
+body { margin:0; background:var(--page); color:var(--ink); font: 15px/1.55 system-ui, -apple-system, "Segoe UI", sans-serif; }
+main { max-width: 1080px; margin: 0 auto; padding: 24px 16px 80px; }
+h1 { font-size: 28px; margin: 8px 0 4px; } h2 { font-size: 20px; margin: 0 0 6px; } h3 { font-size: 15px; margin: 16px 0 6px; }
+.top { display:flex; justify-content:space-between; align-items:flex-start; gap:12px; }
+.lead { color: var(--ink2); margin: 0 0 16px; max-width: 820px; }
+section { background: var(--surface); border: 1px solid var(--grid); border-radius: 12px; padding: 18px 20px; margin: 0 0 20px; }
+.step-no { display:inline-block; font-size:12px; font-weight:600; color:var(--ink2); border:1px solid var(--grid); border-radius:6px; padding:0 6px; margin-right:6px; vertical-align:2px; }
+p { max-width: 860px; margin: 6px 0 10px; } .muted { color: var(--ink2); } .small { font-size: 13px; }
+code { background:var(--code); border-radius:4px; padding:0 4px; font-size: 13px; }
+button.theme { background:var(--card); color:var(--ink); border:1px solid var(--grid); border-radius:8px; padding:6px 10px; cursor:pointer; font:inherit; font-size:13px; }
+.tiles { display:grid; grid-template-columns: repeat(auto-fill, minmax(165px, 1fr)); gap: 12px; margin: 8px 0 20px; }
+.tile { border:1px solid var(--grid); background:var(--card); border-radius:10px; padding:12px 14px; }
+.tile .v { font-size: 25px; font-weight: 650; line-height:1.15; } .tile .k { font-size: 13px; color: var(--ink2); }
+.callout { border-left: 3px solid var(--s1); background: var(--s1-soft); border-radius: 0 8px 8px 0; padding: 10px 14px; margin: 10px 0; max-width: 860px; }
+.callout.warn { border-left-color: var(--s2); background: var(--s2-soft); }
+.pipe { display:flex; flex-wrap:wrap; gap:6px; align-items:stretch; }
+.pipe .box { flex: 1 1 140px; background:var(--card); border:1px solid var(--grid); border-radius:10px; padding:10px; font-size:13px; text-align:center; }
+.pipe .box b { display:block; font-size:14px; } .pipe .box .big { font-size:20px; font-weight:650; color: var(--s1); }
+.pipe .arrow { align-self:center; color:var(--muted); font-size:18px; }
+.pix { image-rendering: pixelated; display:block; border-radius:4px; }
+canvas.pix { width: 100%; height: auto; }
+.picker { display:flex; gap:6px; flex-wrap:wrap; align-items:center; margin: 6px 0 12px; font-size:13px; color:var(--ink2); }
+.picker button { width:44px; padding:3px; border:2px solid var(--grid); border-radius:8px; background:var(--card); cursor:pointer; color:var(--ink); font:inherit; font-size:12px; }
+.picker button img { width:100%; image-rendering:pixelated; display:block; border-radius:3px; }
+.picker button.on { border-color: var(--s1); }
+.picker button.wrong { box-shadow: inset 0 -3px 0 var(--s2); }
+.row { display:flex; gap:16px; flex-wrap:wrap; align-items:flex-start; }
+.panel { background:var(--card); border:1px solid var(--grid); border-radius:10px; padding:12px; }
+.recon { display:grid; grid-template-columns: repeat(3, 128px); gap: 10px; text-align:center; font-size:12.5px; color:var(--ink2); }
+.ctrl { display:flex; align-items:center; gap:10px; flex-wrap:wrap; margin: 8px 0; font-size:13.5px; }
+.ctrl input[type=range] { width: 260px; accent-color: var(--s1); }
+.ctrl button { background:var(--card); color:var(--ink); border:1px solid var(--grid); border-radius:8px; padding:4px 10px; cursor:pointer; font:inherit; font-size:13px; }
+.readout { font-variant-numeric: tabular-nums; }
+.eig { display:grid; grid-template-columns: repeat(12, minmax(0,1fr)); gap: 5px; max-width: 760px; }
+.eig figure { margin:0; text-align:center; font-size:11px; color:var(--ink2); }
+.chart { width:100%; display:block; }
+.chart text { fill: var(--ink2); font-size: 12px; font-family: inherit; }
+.chart .lbl { fill: var(--ink); } .chart .gridl { stroke: var(--grid); } .chart .axisl { stroke: var(--axis); }
+.toggle { display:inline-flex; border:1px solid var(--grid); border-radius:8px; overflow:hidden; margin: 4px 0 8px; flex-wrap:wrap; }
+.toggle button { background:var(--card); color:var(--ink2); border:0; padding:5px 10px; font:inherit; font-size:13px; cursor:pointer; }
+.toggle button.on { background:var(--s1); color:#fff; }
+.legend { display:flex; gap:14px; flex-wrap:wrap; font-size:12.5px; color:var(--ink2); margin: 4px 0; }
+.legend i { display:inline-block; width:10px; height:10px; border-radius:2px; margin-right:5px; vertical-align:-1px; }
+.gal { display:grid; grid-template-columns: repeat(8, minmax(0,1fr)); gap:5px; max-width: 560px; }
+.gal img { width:100%; image-rendering:pixelated; border-radius:3px; }
+.two { display:grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+.grid33 { display:grid; grid-template-columns: auto repeat(3, 1fr); gap:4px; font-size:12.5px; max-width: 420px; align-items:center; }
+.grid33 button { background:var(--card); color:var(--ink); border:1px solid var(--grid); border-radius:6px; padding:5px; cursor:pointer; font:inherit; font-size:12px; }
+.grid33 button.on { background:var(--s1); color:#fff; border-color:var(--s1); }
+.near { display:grid; grid-template-columns: repeat(8, minmax(0,1fr)); gap:6px; max-width: 640px; }
+.near figure { margin:0; text-align:center; font-size:11.5px; } .near img { width:100%; image-rendering:pixelated; border-radius:3px; border:2px solid transparent; }
+.near figure.match img { border-color: var(--s1); } .near figure.match { color: var(--s1); font-weight:700; }
+.verdict { font-size:15px; font-weight:600; margin: 6px 0; }
+.ok { color: var(--s1); } .bad { color: var(--s2); }
+.tip { position:fixed; pointer-events:none; background:var(--tipbg); color:var(--tipfg); font-size:12.5px; padding:6px 9px; border-radius:6px; max-width:280px; opacity:0; transition:opacity .1s; z-index:10; }
+ul.take li { margin: 0 0 8px; max-width: 860px; }
+@media (max-width: 760px) {
+  .two { grid-template-columns: 1fr; }
+  .eig { grid-template-columns: repeat(6, minmax(0,1fr)); }
+  .recon { grid-template-columns: repeat(3, minmax(0,1fr)); }
+  .near, .gal { grid-template-columns: repeat(4, minmax(0,1fr)); }
+  .ctrl input[type=range] { width: 100%; }
+  h1 { font-size: 23px; }
+}
+</style></head>
+<body>
+<main>
+<div class="top">
+  <div>
+    <div class="muted small">EDA · Section 9 · best baseline · SEED 19</div>
+    <h1>Inside PCA-100 + RBF-SVM</h1>
+  </div>
+  <button class="theme" id="themeBtn" type="button">Toggle theme</button>
+</div>
+<p class="lead">Our strongest classical model, and the bar the CNN has to beat. This page follows images through it one step at a time: how 1,024 pixels become 100 numbers, how the model measures similarity, which training images it keeps, and how 36 small duels turn into one letter. Everything is refitted with the notebook's exact settings and reproduces its result.</p>
+
+<div class="tiles" id="tiles"></div>
+
+<section>
+  <h2>The whole pipeline at a glance</h2>
+  <div class="pipe" id="pipe"></div>
+  <p class="small muted">In code: <code>make_pipeline(PCA(100), StandardScaler(), SVC(C=10))</code>, fitted on the <span id="nTrain"></span> non-junk training images. <code>SVC</code> uses the RBF kernel and <code>gamma="scale"</code> by default, and splits 9 classes into one-vs-one duels internally.</p>
+</section>
+
+<section>
+  <h2><span class="step-no">1</span>PCA: 1,024 pixels → 100 numbers</h2>
+  <p>PCA finds the directions in which the training images vary most. Each direction is itself an image, an <b>eigen-image</b>. Any image is then approximately the <b>average image</b> plus a weighted sum of eigen-images, and the 100 weights are the image's new description.</p>
+  <h3>The first 24 eigen-images</h3>
+  <div class="eig" id="eig"></div>
+  <p class="small muted">Blue: brighter than average; orange: darker. The first few capture broad shape (overall spread, horizontal vs vertical, diagonal); later ones capture finer texture such as rings and spiral arms.</p>
+  <h3>Rebuild an image from its first <i>k</i> weights</h3>
+  <div class="picker" id="pick1"></div>
+  <div class="row">
+    <div class="recon">
+      <figure style="margin:0"><canvas class="pix" id="cvOrig" width="32" height="32"></canvas>original</figure>
+      <figure style="margin:0"><canvas class="pix" id="cvRec" width="32" height="32"></canvas>rebuilt from <span id="kLab"></span></figure>
+      <figure style="margin:0"><canvas class="pix" id="cvRes" width="32" height="32"></canvas>what is lost</figure>
+    </div>
+    <div style="flex:1;min-width:260px">
+      <div class="ctrl"><label for="kSlider">components <i>k</i></label><input type="range" id="kSlider" min="1" max="100" value="100"><span class="readout" id="kVal"></span><button id="play" type="button">▶ play</button></div>
+      <div class="small readout" id="kInfo"></div>
+      <svg class="chart" id="evr"></svg>
+    </div>
+  </div>
+  <div class="callout">The model only ever sees the 100 weights, never the "what is lost" part. 100 components keep <b id="var100"></b> of the variation in the training images. Fine detail is mostly lost, which is one reason a CNN, which sees all pixels, might do better.</div>
+</section>
+
+<section>
+  <h2><span class="step-no">2</span>Scaling: every component counts equally</h2>
+  <p>The 100 weights have very different spreads. The first component varies a lot across images, the 100th very little. <code>StandardScaler</code> divides each weight by its spread, so after scaling all 100 have spread 1.</p>
+  <div class="two">
+    <div><svg class="chart" id="sd"></svg><p class="small muted">Spread (standard deviation) of each PCA weight across the training images, before scaling. Log scale.</p></div>
+    <div><div class="toggle" id="zToggle"><button data-k="z" class="on">Weights before scaling</button><button data-k="zs">After scaling</button></div>
+      <svg class="chart" id="zbar"></svg><p class="small muted">The 100 weights of the selected image (pick it in step 1).</p></div>
+  </div>
+  <div class="callout warn"><b>Why it matters.</b> The RBF kernel measures plain distance. Without scaling, the first few components would decide everything. With scaling, a fine-detail component counts as much as the broadest one. That helps up to a point, but it also amplifies noise in the weakest components, which is a plausible reason accuracy dipped from 100 to 200 components in 9.4.</div>
+</section>
+
+<section>
+  <h2><span class="step-no">3</span>The RBF kernel: similarity as a bump</h2>
+  <p>The SVM compares a new image with stored training images using <b>RBF similarity</b>: <code>similarity = exp(−γ × distance²)</code>, where distance is measured between the 100 scaled weights. Identical images score 1; the score fades towards 0 as images move apart. <code>gamma="scale"</code> picks γ = 1 / (number of features × their variance) = <b id="gammaV"></b> here.</p>
+  <div class="legend"><span><i style="background:var(--ink)"></i>similarity curve (right axis)</span><span><i style="background:var(--s1)"></i>pairs of the same class</span><span><i style="background:var(--s2)"></i>pairs of different classes</span><span><i style="background:var(--ctx)"></i>image → its nearest support vector</span></div>
+  <svg class="chart" id="kern"></svg>
+  <div class="callout warn"><b>A surprise.</b> In 100 dimensions, two images of the <i>same</i> class are about as far apart as two of <i>different</i> classes (median distance <b id="mSame"></b> vs <b id="mDiff"></b>, similarity ≈ <b id="simTyp"></b>). This is the "curse of dimensionality": distances bunch up. Only the <b>nearest</b> stored images are clearly closer (median <b id="mNear"></b>, similarity ≈ <b id="simNear"></b>). So the decision rests on summing thousands of small similarity differences, which is why the model needs so many stored images.</div>
+</section>
+
+<section>
+  <h2><span class="step-no">4</span>Support vectors: the images the model keeps</h2>
+  <p>Training chooses which training images to keep as reference points, the <b>support vectors</b>, and how much weight each gets. In principle only images near the borders between classes need to be kept; images deep inside their class are ignored.</p>
+  <svg class="chart" id="svbar"></svg>
+  <div class="callout warn">Here <b id="svShare"></b> of the training images became support vectors, and the model gets <b id="trainAcc"></b> of the training images right but <span id="valAcc"></span> of the non-junk validation images. Because the classes overlap so much (Section 7), almost every image sits near a border. The SVM ends up memorising most of the training set, which is why it stores 1.9 million numbers and is slow.</div>
+  <h3>Support vectors vs ignored images</h3>
+  <div class="toggle" id="galToggle"></div>
+  <div class="two">
+    <div><div class="small"><b>Most influential support vectors</b> (largest weight)</div><div class="gal" id="galSv"></div></div>
+    <div><div class="small"><b>Ignored training images</b> (random, not support vectors)</div><div class="gal" id="galEasy"></div></div>
+  </div>
+  <p class="small muted">The ignored images are the clearest, most typical members of their class. The influential ones are unusual or ambiguous.</p>
+</section>
+
+<section>
+  <h2><span class="step-no">5</span>A two-dimensional cartoon: what γ and C do</h2>
+  <p>A miniature RBF-SVM on only the first two scaled PCA weights, separating <code id="toyA"></code> (blue) from <code id="toyB"></code> (orange) on 700 training images. The shading shows which class the model would predict at each point; the black line is the border; ringed points are support vectors. Two settings control it:</p>
+  <ul class="take">
+    <li><b>γ (gamma):</b> how far each image's similarity bump reaches. Small γ gives wide bumps and a smooth border; large γ gives narrow bumps and a border that wraps around single points.</li>
+    <li><b>C:</b> how hard training punishes mistakes. Small C tolerates errors for a simpler border; large C tries to classify every training image right.</li>
+  </ul>
+  <div class="row">
+    <div class="panel" style="flex:1;min-width:300px"><canvas id="toy" width="600" height="400" style="width:100%;height:auto;border-radius:6px"></canvas>
+      <div class="small readout" id="toyInfo"></div></div>
+    <div style="min-width:260px"><div class="small" style="margin-bottom:6px"><b>Pick a setting</b></div><div class="grid33" id="toyGrid"></div>
+      <p class="small muted" style="max-width:320px">The real model uses C = 10 with γ = 0.01 in 100 dimensions. Those values do not carry over to this 2-D cartoon; only the direction of each effect does.</p></div>
+  </div>
+</section>
+
+<section>
+  <h2><span class="step-no">6</span>One prediction, traced</h2>
+  <p>For 9 classes, the SVM trains <b>36 one-vs-one duels</b> (a vs b, a vs c, …, h vs k). Each duel looks at the new image, adds up its similarity to that duel's support vectors with their learned weights, and names a winner. The class that wins the most duels is the prediction.</p>
+  <div class="picker" id="pick6"></div>
+  <div class="row">
+    <div style="text-align:center"><img class="pix" id="tImg" width="128" height="128" alt="traced image"><div class="verdict" id="tVerdict"></div></div>
+    <div style="flex:1;min-width:280px"><div class="small"><b>Its 8 most similar support vectors</b> (similarity, label; same label as the true class outlined)</div>
+      <div class="near" id="tNear"></div><div class="small muted" id="tSim" style="margin-top:6px"></div></div>
+  </div>
+  <div class="two" style="margin-top:12px">
+    <div><div class="small"><b>The 36 duels.</b> Each cell is one duel between its row class and column class, coloured by the winner. Hover for the score.</div><svg class="chart" id="duels"></svg></div>
+    <div><div class="small"><b>Duels won per class</b> (the most wins is the prediction; a class can win at most 8)</div><svg class="chart" id="votes"></svg></div>
+  </div>
+  <p class="small muted">These 9 images are random non-junk validation images, one per class. The SVM gets <span id="nRight"></span> of the 9 right; its rate on all non-junk validation images is 86.7%. An orange underline in the picker marks a wrong prediction.</p>
+</section>
+
+<section>
+  <h2><span class="step-no">7</span>What it costs, and what it means for the CNN</h2>
+  <svg class="chart" id="cost"></svg>
+  <ul class="take" style="margin-top:10px">
+    <li><b>It is mostly stored training images.</b> <span id="costTxt"></span> Prediction compares every new image with all of them, about <span id="msTxt"></span> per image.</li>
+    <li><b>It fits the training set perfectly</b> (100%) but gets 86.7% of non-junk validation images. The gap is memorisation, not learning general rules.</li>
+    <li><b>It has no idea of shape.</b> PCA flattens the image into weights, so the model cannot tell that a spiral arm here is the same pattern as one rotated slightly. A CNN learns small local filters (edges, arcs, ring segments) and reuses them across the image (Chollet &amp; Watson, 2025, ch. 8). That is the advantage to aim for.</li>
+    <li><b>The target:</b> beat 79.2% on all validation images with far fewer than 1.9 million parameters and far less than 1.5 ms per image. Both are realistic for a small CNN, but the accuracy has to be shown, not assumed.</li>
+  </ul>
+</section>
+
+<p class="small muted">Source: refitted from <code>notebooks/01_eda.ipynb</code> Section 9 settings (PCA(100), StandardScaler, SVC(C=10, RBF, gamma="scale"), 80/20 stratified split with SEED 19, junk removed from training). It reproduces the notebook's 79.2% on all and 86.7% on non-junk validation images. The stored-value count here (<span id="storedHere"></span>) differs from the notebook's 1,934,584 by 4 support vectors, a floating-point difference between runs. Reference: Chollet, F. &amp; Watson, M. (2025). <i>Deep Learning with Python</i>, 3rd ed.</p>
+</main>
+<div class="tip" id="tip"></div>
+
+<script>
+const D = /*DATA*/null;
+const $ = (s, el=document) => el.querySelector(s);
+const NS = "http://www.w3.org/2000/svg";
+const pct = (v, d=1) => (v*100).toFixed(d) + "%";
+const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const CL = "abcdefghk".split("");
+const tip = $("#tip");
+function showTip(e, h) { tip.innerHTML = h; tip.style.opacity = 1; tip.style.left = Math.min(e.clientX + 14, innerWidth - 290) + "px"; tip.style.top = (e.clientY + 14) + "px"; }
+function hideTip() { tip.style.opacity = 0; }
+function el(tag, a={}, p) { const n = document.createElementNS(NS, tag); for (const [k, v] of Object.entries(a)) n.setAttribute(k, v); if (p) p.appendChild(n); return n; }
+function txt(p, x, y, s, a={}) { const t = el("text", {x, y, ...a}, p); t.textContent = s; return t; }
+function f32(b64) { const s = atob(b64), u = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) u[i] = s.charCodeAt(i); return new Float32Array(u.buffer); }
+function hex2rgb(h) { h = h.replace("#", ""); return [0, 2, 4].map(i => parseInt(h.slice(i, i + 2), 16)); }
+
+const MEAN = f32(D.pca.mean), COMPS = f32(D.pca.comps), K = 100;
+let ex = 5;   // start with class f
+
+$("#themeBtn").onclick = () => { const r = document.documentElement;
+  const dark = r.dataset.theme ? r.dataset.theme === "dark" : matchMedia("(prefers-color-scheme: dark)").matches;
+  r.dataset.theme = dark ? "light" : "dark"; drawAll(); };
+
+// ---------- header ----------
+function tiles() {
+  const T = [[pct(D.acc_all), "all validation images"], [pct(D.acc_clean), "non-junk validation images"],
+    ["100", "numbers per image after PCA (from 1,024 pixels)"],
+    [D.n_sv_total.toLocaleString(), `support vectors kept (${pct(D.n_sv_total / D.n_train, 0)} of the training images)`],
+    ["36", "one-vs-one duels per prediction"], [D.ms.toFixed(1) + " ms", "per image, about 100× a linear model"]];
+  $("#tiles").innerHTML = T.map(([v, k]) => `<div class="tile"><div class="v">${v}</div><div class="k">${k}</div></div>`).join("");
+  $("#nTrain").textContent = D.n_train.toLocaleString();
+  const B = [["Image", "32 × 32 pixels", "1,024"], ["PCA", "keep the 100 main directions", "100"], ["Scale", "each number to spread 1", "100"],
+    ["RBF similarity", "to each stored support vector", D.n_sv_total.toLocaleString()], ["36 duels", "one per pair of classes", "36"], ["Vote", "most duels won", "1 letter"]];
+  $("#pipe").innerHTML = B.map(([t, d, n], i) => `${i ? '<div class="arrow">→</div>' : ""}<div class="box"><b>${t}</b><div class="big">${n}</div>${d}</div>`).join("");
+}
+
+// ---------- shared picker ----------
+function pickers() {
+  for (const id of ["#pick1", "#pick6"]) {
+    $(id).innerHTML = (id === "#pick1" ? "Image: " : "Image: ") + D.examples.map((e, i) =>
+      `<button type="button" data-i="${i}" class="${i === ex ? "on" : ""} ${e.pred !== e.label ? "wrong" : ""}" title="#${e.index}, true class ${e.label}"><img src="${e.img}" alt="${e.label}">${e.label}</button>`).join("");
+    $(id).onclick = ev => { const b = ev.target.closest("button"); if (!b) return; ex = +b.dataset.i; syncPickers(); recon(); zbar(); trace(); };
+  }
+}
+function syncPickers() { document.querySelectorAll(".picker button").forEach(b => b.classList.toggle("on", +b.dataset.i === ex)); }
+
+// ---------- step 1: eigen-images + reconstruction ----------
+function drawGray(cv, arr) { const c = cv.getContext("2d"), im = c.createImageData(32, 32);
+  for (let i = 0; i < 1024; i++) { const v = Math.max(0, Math.min(255, arr[i] * 255)); im.data.set([v, v, v, 255], i * 4); } c.putImageData(im, 0, 0); }
+function drawDiv(cv, arr, lim) { const c = cv.getContext("2d"), im = c.createImageData(32, 32);
+  const pos = hex2rgb(css("--s1")), neg = hex2rgb(css("--s2")), mid = hex2rgb(css("--card"));
+  for (let i = 0; i < 1024; i++) { const t = Math.max(-1, Math.min(1, arr[i] / lim)), e = t > 0 ? pos : neg, a = Math.abs(t);
+    im.data.set([mid[0] + a * (e[0] - mid[0]), mid[1] + a * (e[1] - mid[1]), mid[2] + a * (e[2] - mid[2]), 255], i * 4); } c.putImageData(im, 0, 0); }
+function eig() {
+  $("#eig").innerHTML = Array.from({length: 24}, (_, i) => `<figure><canvas class="pix" width="32" height="32" data-c="${i}"></canvas>${i + 1}<br>${pct(D.pca.evr[i], 1)}</figure>`).join("");
+  document.querySelectorAll("#eig canvas").forEach(cv => { const i = +cv.dataset.c; drawDiv(cv, COMPS.subarray(i * 1024, (i + 1) * 1024), D.pca.comp_lim * 0.8); });
+}
+function reconArr(k) { const z = D.examples[ex].z, out = new Float32Array(MEAN);
+  for (let c = 0; c < k; c++) { const w = z[c], o = c * 1024; for (let i = 0; i < 1024; i++) out[i] += w * COMPS[o + i]; } return out; }
+function origArr() { return reconArr(K); }
+function recon() {
+  const k = +$("#kSlider").value, e = D.examples[ex];
+  const img = new Image(); img.onload = () => { const c = $("#cvOrig").getContext("2d"); c.imageSmoothingEnabled = false; c.drawImage(img, 0, 0, 32, 32);
+    const orig = c.getImageData(0, 0, 32, 32).data, r = reconArr(k), res = new Float32Array(1024); let se = 0;
+    for (let i = 0; i < 1024; i++) { res[i] = orig[i * 4] / 255 - r[i]; se += res[i] ** 2; }
+    drawGray($("#cvRec"), r); drawDiv($("#cvRes"), res, 0.35);
+    const cum = D.pca.evr.slice(0, k).reduce((a, b) => a + b, 0);
+    $("#kInfo").innerHTML = `${k} components keep <b>${pct(cum)}</b> of the training images' variation · this image: RMS error <b>${Math.sqrt(se / 1024).toFixed(3)}</b> per pixel`;
+  }; img.src = e.img;
+  $("#kVal").textContent = k; $("#kLab").textContent = k; evr(k);
+}
+let timer = null;
+$("#kSlider").oninput = recon;
+$("#play").onclick = () => { if (timer) { clearInterval(timer); timer = null; $("#play").textContent = "▶ play"; return; }
+  $("#kSlider").value = 1; $("#play").textContent = "■ stop";
+  timer = setInterval(() => { const s = $("#kSlider"); if (+s.value >= 100) { clearInterval(timer); timer = null; $("#play").textContent = "▶ play"; return; }
+    s.value = +s.value + (+s.value < 20 ? 1 : 3); recon(); }, 90); };
+function evr(k) {
+  const svg = $("#evr"), W = 460, H = 170, m = {l: 40, r: 10, t: 10, b: 28}; svg.innerHTML = ""; svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
+  let c = 0; const cum = D.pca.evr.map(v => c += v);
+  const x = i => m.l + (i - 1) / 99 * (W - m.l - m.r), y = v => H - m.b - v * (H - m.t - m.b);
+  [0, 0.25, 0.5, 0.75, 1].forEach(a => { el("line", {x1: m.l, x2: W - m.r, y1: y(a), y2: y(a), class: "gridl"}, svg); txt(svg, m.l - 5, y(a) + 4, pct(a, 0), {"text-anchor": "end", "font-size": 10}); });
+  [1, 25, 50, 75, 100].forEach(i => txt(svg, x(i), H - 10, i, {"text-anchor": "middle", "font-size": 10}));
+  el("polyline", {points: cum.map((v, i) => `${x(i + 1)},${y(v)}`).join(" "), fill: "none", stroke: css("--s1"), "stroke-width": 2}, svg);
+  el("line", {x1: x(k), x2: x(k), y1: m.t, y2: H - m.b, stroke: css("--s2"), "stroke-dasharray": "4 3"}, svg);
+  el("circle", {cx: x(k), cy: y(cum[k - 1]), r: 4.5, fill: css("--s2")}, svg);
+  txt(svg, m.l + 4, m.t + 10, "variation kept vs number of components", {"font-size": 10.5});
+  $("#var100").textContent = pct(cum[99]);
+}
+
+// ---------- step 2: scaling ----------
+function sd() {
+  const svg = $("#sd"), W = 440, H = 200, m = {l: 42, r: 10, t: 10, b: 28}; svg.innerHTML = ""; svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
+  const S = D.pca.sd, lo = Math.log10(Math.min(...S) * 0.8), hi = Math.log10(Math.max(...S) * 1.2);
+  const x = i => m.l + i / 99 * (W - m.l - m.r), y = v => H - m.b - (Math.log10(v) - lo) / (hi - lo) * (H - m.t - m.b);
+  [0.3, 1, 3].forEach(v => { if (Math.log10(v) > lo && Math.log10(v) < hi) { el("line", {x1: m.l, x2: W - m.r, y1: y(v), y2: y(v), class: "gridl"}, svg); txt(svg, m.l - 5, y(v) + 4, v, {"text-anchor": "end", "font-size": 10}); } });
+  const bw = (W - m.l - m.r) / 100;
+  S.forEach((v, i) => el("rect", {x: x(i) - bw * 0.4, y: y(v), width: bw * 0.8, height: H - m.b - y(v), fill: css("--s1")}, svg));
+  [1, 25, 50, 75, 100].forEach(i => txt(svg, x(i - 1), H - 10, i, {"text-anchor": "middle", "font-size": 10}));
+  txt(svg, W - m.r, m.t + 10, `component 1 spreads ${(S[0] / S[99]).toFixed(0)}× more than component 100`, {"text-anchor": "end", "font-size": 10.5, class: "lbl"});
+}
+let zKey = "z";
+function zbar() {
+  const svg = $("#zbar"), W = 440, H = 200, m = {l: 36, r: 10, t: 10, b: 28}; svg.innerHTML = ""; svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
+  const z = D.examples[ex][zKey], lim = Math.max(...z.map(Math.abs)) * 1.05;
+  const x = i => m.l + i / 99 * (W - m.l - m.r), y = v => m.t + (lim - v) / (2 * lim) * (H - m.t - m.b);
+  el("line", {x1: m.l, x2: W - m.r, y1: y(0), y2: y(0), class: "axisl"}, svg);
+  txt(svg, m.l - 5, y(lim * 0.9) + 4, (lim * 0.9).toFixed(1), {"text-anchor": "end", "font-size": 10}); txt(svg, m.l - 5, y(-lim * 0.9) + 4, (-lim * 0.9).toFixed(1), {"text-anchor": "end", "font-size": 10});
+  const bw = (W - m.l - m.r) / 100;
+  z.forEach((v, i) => el("rect", {x: x(i) - bw * 0.4, y: Math.min(y(v), y(0)), width: bw * 0.8, height: Math.abs(y(v) - y(0)), fill: v >= 0 ? css("--s1") : css("--s2")}, svg));
+  [1, 25, 50, 75, 100].forEach(i => txt(svg, x(i - 1), H - 10, i, {"text-anchor": "middle", "font-size": 10}));
+}
+$("#zToggle").onclick = e => { const k = e.target.dataset.k; if (!k) return; zKey = k; [...$("#zToggle").children].forEach(b => b.classList.toggle("on", b.dataset.k === k)); zbar(); };
+
+// ---------- step 3: kernel ----------
+function kern() {
+  const svg = $("#kern"), d = D.dist, W = 900, H = 280, m = {l: 50, r: 56, t: 14, b: 40}; svg.innerHTML = ""; svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
+  const B = d.bins, xmax = B[B.length - 1], x = v => m.l + v / xmax * (W - m.l - m.r);
+  const norm = a => { const s = a.reduce((p, q) => p + q, 0); return a.map(v => v / s); };
+  const S = norm(d.same), Df = norm(d.diff), Nn = norm(d.near_sv), ymax = Math.max(...S, ...Df, ...Nn) * 1.1;
+  const y = v => H - m.b - v / ymax * (H - m.t - m.b), yk = v => H - m.b - v * (H - m.t - m.b);
+  for (let v = 0; v <= xmax; v += 5) { el("line", {x1: x(v), x2: x(v), y1: m.t, y2: H - m.b, class: "gridl"}, svg); txt(svg, x(v), H - m.b + 16, v, {"text-anchor": "middle"}); }
+  txt(svg, (m.l + W - m.r) / 2, H - 6, "distance between the 100 scaled weights of two images", {"text-anchor": "middle"});
+  [0, 0.5, 1].forEach(v => txt(svg, W - m.r + 6, yk(v) + 4, v, {"font-size": 11}));
+  txt(svg, W - m.r + 6, m.t - 2 + 0, "", {});
+  const area = (arr, col, op) => { let p = `M${x(B[0])},${y(0)} `; arr.forEach((v, i) => { p += `L${x(B[i])},${y(v)} L${x(B[i + 1])},${y(v)} `; }); p += `L${x(B[B.length - 1])},${y(0)} Z`;
+    el("path", {d: p, fill: col, "fill-opacity": op, stroke: col, "stroke-width": 1.2}, svg); };
+  area(Nn, css("--ctx"), 0.55); area(Df, css("--s2"), 0.25); area(S, css("--s1"), 0.25);
+  let pts = ""; for (let v = 0; v <= xmax; v += 0.25) pts += `${x(v)},${yk(Math.exp(-D.gamma * v * v))} `;
+  el("polyline", {points: pts, fill: "none", stroke: css("--ink"), "stroke-width": 2.2}, svg);
+  [[d.median_near_sv, "nearest support vector"], [d.median_same, "same / different class"]].forEach(([v, lab], i) => {
+    const s = Math.exp(-D.gamma * v * v); el("circle", {cx: x(v), cy: yk(s), r: 5, fill: css("--ink")}, svg);
+    txt(svg, x(v) + 9, yk(s) - 9, `${lab}: d ≈ ${v.toFixed(1)}, similarity ≈ ${s.toFixed(2)}`, {class: "lbl", "font-size": 11.5, stroke: css("--surface"), "stroke-width": 4, "paint-order": "stroke"}); });
+  $("#gammaV").textContent = D.gamma.toFixed(4);
+  $("#mSame").textContent = d.median_same.toFixed(1); $("#mDiff").textContent = d.median_diff.toFixed(1);
+  $("#mNear").textContent = d.median_near_sv.toFixed(1);
+  $("#simTyp").textContent = Math.exp(-D.gamma * d.median_same ** 2).toFixed(2); $("#simNear").textContent = Math.exp(-D.gamma * d.median_near_sv ** 2).toFixed(2);
+}
+
+// ---------- step 4: support vectors ----------
+function svbar() {
+  const svg = $("#svbar"), W = 900, H = 190, m = {l: 40, r: 10, t: 22, b: 26}; svg.innerHTML = ""; svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
+  const bw = (W - m.l - m.r) / 9, y = v => H - m.b - v * (H - m.t - m.b);
+  [0, 0.5, 1].forEach(a => { el("line", {x1: m.l, x2: W - m.r, y1: y(a), y2: y(a), class: "gridl"}, svg); txt(svg, m.l - 6, y(a) + 4, pct(a, 0), {"text-anchor": "end"}); });
+  txt(svg, m.l, 12, "share of each class's training images that became support vectors", {"font-size": 11.5});
+  CL.forEach((c, i) => { const v = D.gallery[c].share;
+    const r = el("rect", {x: m.l + i * bw + bw * 0.2, y: y(v), width: bw * 0.6, height: y(0) - y(v), rx: 3, fill: css("--s1")}, svg);
+    r.onmousemove = e => showTip(e, `class ${c}: ${D.n_sv[c].toLocaleString()} support vectors (${pct(v)})`); r.onmouseleave = hideTip;
+    txt(svg, m.l + i * bw + bw / 2, y(v) - 5, pct(v, 0), {"text-anchor": "middle", class: "lbl", "font-size": 11.5});
+    txt(svg, m.l + i * bw + bw / 2, H - 8, c, {"text-anchor": "middle", class: "lbl", "font-weight": 600}); });
+  $("#svShare").textContent = `${D.n_sv_total.toLocaleString()} of ${D.n_train.toLocaleString()} (${pct(D.n_sv_total / D.n_train, 0)})`;
+  $("#trainAcc").textContent = pct(D.train_acc, 0); $("#valAcc").textContent = pct(D.acc_clean);
+}
+let galC = "f";
+function gal() {
+  $("#galToggle").innerHTML = CL.map(c => `<button data-c="${c}" class="${c === galC ? "on" : ""}">${c}</button>`).join("");
+  $("#galSv").innerHTML = D.gallery[galC].sv.map(s => `<img src="${s}" alt="support vector">`).join("");
+  $("#galEasy").innerHTML = D.gallery[galC].easy.map(s => `<img src="${s}" alt="ignored image">`).join("") || '<span class="small muted">none: every training image of this class is a support vector</span>';
+}
+$("#galToggle").onclick = e => { const c = e.target.dataset.c; if (!c) return; galC = c; gal(); };
+
+// ---------- step 5: toy ----------
+let toyKey = "0.5|10";
+function toyGrid() {
+  const G = [0.05, 0.5, 5.0], Cs = [0.1, 10.0, 1000.0];
+  let h = `<div></div>${Cs.map(c => `<div style="text-align:center"><b>C = ${c}</b></div>`).join("")}`;
+  G.forEach(g => { h += `<div><b>γ = ${g}</b></div>` + Cs.map(c => { const k = `${g}|${c}`; return `<button data-k="${k}" class="${k === toyKey ? "on" : ""}">${D.toy.maps[k].n_sv} SV</button>`; }).join(""); });
+  $("#toyGrid").innerHTML = h;
+}
+$("#toyGrid").onclick = e => { const k = e.target.dataset.k; if (!k) return; toyKey = k; toyGrid(); toy(); };
+function i8(b64) { const s = atob(b64), a = new Float32Array(s.length); for (let i = 0; i < s.length; i++) { const v = s.charCodeAt(i); a[i] = (v > 127 ? v - 256 : v) / 50; } return a; }
+function toy() {
+  const T = D.toy, M = {...T.maps[toyKey]}; M.dec = i8(M.dec); const cv = $("#toy"), c = cv.getContext("2d"), [gh, gw] = T.shape, W = cv.width, H = cv.height;
+  $("#toyA").textContent = T.pair[0]; $("#toyB").textContent = T.pair[1];
+  const off = document.createElement("canvas"); off.width = gw; off.height = gh; const oc = off.getContext("2d"), im = oc.createImageData(gw, gh);
+  const A = hex2rgb(css("--s1")), B = hex2rgb(css("--s2")), mid = hex2rgb(css("--card"));
+  for (let i = 0; i < gw * gh; i++) { const v = M.dec[i], t = Math.min(1, Math.abs(v) / 2.5) * 0.55, col = v > 0 ? B : A;
+    im.data.set([mid[0] + t * (col[0] - mid[0]), mid[1] + t * (col[1] - mid[1]), mid[2] + t * (col[2] - mid[2]), 255], i * 4); }
+  oc.putImageData(im, 0, 0); c.imageSmoothingEnabled = true; c.drawImage(off, 0, 0, W, H);
+  // border: cells where sign changes
+  c.fillStyle = css("--ink");
+  for (let r = 0; r < gh; r++) for (let q = 0; q < gw - 1; q++) { const a = M.dec[r * gw + q], b = M.dec[r * gw + q + 1], d = r < gh - 1 ? M.dec[(r + 1) * gw + q] : a;
+    if ((a > 0) !== (b > 0) || (a > 0) !== (d > 0)) c.fillRect((q + 0.5) * W / gw - 1.2, (r + 0.5) * H / gh - 1.2, 2.4, 2.4); }
+  const [lx, ly] = T.lo, [hx, hy] = T.hi, px = v => (v - lx) / (hx - lx) * W, py = v => (hy - v) / (hy - ly) * H;
+  T.pts.forEach(([u, v], i) => { const X = px(u), Y = py(v); c.beginPath(); c.arc(X, Y, 3.2, 0, 7); c.fillStyle = T.lab[i] ? css("--s2") : css("--s1"); c.fill();
+    if (M.sv[i]) { c.beginPath(); c.arc(X, Y, 6, 0, 7); c.strokeStyle = css("--ink"); c.lineWidth = 1; c.stroke(); } });
+  const [g, C] = toyKey.split("|");
+  $("#toyInfo").innerHTML = `γ = ${g}, C = ${C}: <b>${M.n_sv}</b> of ${T.pts.length} points are support vectors · training accuracy <b>${pct(M.acc)}</b>. Axes: scaled PCA weights 1 (→) and 2 (↑). Two numbers cannot separate these classes well, so even the best setting stays far from 100%; that is why the real model uses 100.`;
+}
+
+// ---------- step 6: trace ----------
+function trace() {
+  const e = D.examples[ex], right = e.pred === e.label;
+  $("#tImg").src = e.img;
+  $("#tVerdict").innerHTML = `true <b>${e.label}</b> → predicted <b>${e.pred}</b> <span class="${right ? "ok" : "bad"}">${right ? "✓" : "✗"}</span><div class="small muted" style="font-weight:400">#${e.index}</div>`;
+  $("#tNear").innerHTML = e.near.map(n => `<figure class="${n.label === e.label ? "match" : ""}"><img src="${n.img}" alt="${n.label}"><figcaption>${n.label} · ${n.sim.toFixed(2)}</figcaption></figure>`).join("");
+  $("#tSim").innerHTML = `Average similarity to all ${D.n_sv_total.toLocaleString()} support vectors: ${e.sim_mean.toFixed(2)}; ${e.sim_gt01.toLocaleString()} of them have similarity above 0.1. The nearest ones are only a little more similar than the rest, so the vote is decided by the weighted sum over thousands of them, not by these 8 alone.`;
+  // duel matrix
+  const svg = $("#duels"), W = 420, cell = 38, m = {l: 26, t: 22}; svg.innerHTML = ""; svg.setAttribute("viewBox", `0 0 ${W} ${m.t + cell * 9 + 6}`);
+  const A = hex2rgb(css("--s1")), mid = hex2rgb(css("--card"));
+  CL.forEach((c, i) => { txt(svg, m.l - 8, m.t + i * cell + cell / 2 + 4, c, {"text-anchor": "end", class: "lbl", "font-weight": 600});
+    txt(svg, m.l + i * cell + cell / 2, m.t - 7, c, {"text-anchor": "middle", class: "lbl", "font-weight": 600}); });
+  const win = {}; e.duels.forEach(([p, q, v]) => { win[p + q] = [v > 0 ? p : q, Math.abs(v)]; win[q + p] = [v > 0 ? p : q, Math.abs(v)]; });
+  CL.forEach((r, i) => CL.forEach((c, j) => { const X = m.l + j * cell, Y = m.t + i * cell;
+    if (i === j) { el("rect", {x: X + 1, y: Y + 1, width: cell - 2, height: cell - 2, fill: css("--grid"), rx: 3}, svg); return; }
+    const [w, s] = win[r + c], isPred = w === e.pred, t = Math.min(1, s / 1.5) * 0.85 + 0.15;
+    const col = isPred ? A : hex2rgb(css("--ctx"));
+    const rect = el("rect", {x: X + 1, y: Y + 1, width: cell - 2, height: cell - 2, rx: 3,
+      fill: `rgb(${mid.map((v, k) => Math.round(v + t * (col[k] - v))).join(",")})`}, svg);
+    txt(svg, X + cell / 2, Y + cell / 2 + 4, w, {"text-anchor": "middle", class: "lbl", "font-size": 12, "font-weight": isPred ? 700 : 400});
+    rect.onmousemove = ev => showTip(ev, `${r} vs ${c}: <b>${w}</b> wins (score ${s.toFixed(2)}; larger = more confident)`); rect.onmouseleave = hideTip; }));
+  // votes
+  const vs = $("#votes"), VW = 420, VH = 260, vm = {l: 26, r: 30, t: 6, b: 6}, rowH = (VH - vm.t - vm.b) / 9; vs.innerHTML = ""; vs.setAttribute("viewBox", `0 0 ${VW} ${VH}`);
+  const x = v => vm.l + v / 8 * (VW - vm.l - vm.r);
+  CL.forEach((c, i) => { const v = e.votes[c], Y = vm.t + i * rowH;
+    txt(vs, vm.l - 8, Y + rowH / 2 + 4, c, {"text-anchor": "end", class: "lbl", "font-weight": 600});
+    el("rect", {x: x(0), y: Y + 4, width: Math.max(0, x(v) - x(0)), height: rowH - 8, rx: 3, fill: c === e.pred ? css("--s1") : c === e.label ? css("--s2") : css("--ctx")}, vs);
+    txt(vs, x(v) + 5, Y + rowH / 2 + 4, v + (c === e.pred ? "  ← prediction" : c === e.label && !right ? "  ← true class" : ""), {class: "lbl", "font-size": 11.5}); });
+}
+
+// ---------- step 7: cost ----------
+function cost() {
+  const svg = $("#cost"), W = 900, H = 96; svg.innerHTML = ""; svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
+  const nsv = D.n_sv_total, parts = [["support vectors (" + nsv.toLocaleString() + " × 100)", nsv * 100, css("--s1")],
+    ["their duel weights (" + nsv.toLocaleString() + " × 8)", nsv * 8, css("--s2")], ["PCA (100 eigen-images + mean)", 101 * 1024, css("--ctx")],
+    ["scaler + 36 intercepts", 200 + 36, css("--axis")]];
+  const total = parts.reduce((a, p) => a + p[1], 0); let x0 = 10; const x = v => v / total * (W - 20);
+  parts.forEach(([lab, v, col], i) => { const r = el("rect", {x: x0, y: 10, width: Math.max(2, x(v)), height: 34, fill: col}, svg);
+    r.onmousemove = e => showTip(e, `${lab}: ${v.toLocaleString()} (${pct(v / total)})`); r.onmouseleave = hideTip; x0 += x(v); });
+  let lx = 10; parts.slice(0, 3).forEach(([lab, v, col]) => { el("rect", {x: lx, y: 58, width: 10, height: 10, fill: col}, svg);
+    const t = txt(svg, lx + 14, 67, `${lab}: ${pct(v / total, 0)}`, {"font-size": 11.5}); lx += 14 + lab.length * 6.3 + 50; });
+  txt(svg, 10, 88, `total ${total.toLocaleString()} stored values`, {class: "lbl", "font-size": 12, "font-weight": 600});
+  $("#costTxt").textContent = `${pct(nsv * 108 / total, 0)} of its ${(total / 1e6).toFixed(1)} million stored values are support vectors and their weights; the PCA part is only ${pct(101 * 1024 / total, 0)}.`;
+  $("#msTxt").textContent = D.ms.toFixed(1) + " ms"; $("#storedHere").textContent = total.toLocaleString();
+}
+
+function drawAll() { eig(); recon(); sd(); zbar(); kern(); svbar(); toy(); trace(); cost(); }
+$("#nRight").textContent = D.examples.filter(e => e.pred === e.label).length;
+tiles(); pickers(); gal(); toyGrid(); drawAll();
+</script>
+</body></html>
