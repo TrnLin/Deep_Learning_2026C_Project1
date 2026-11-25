@@ -1,0 +1,18 @@
+--tag clean05_e300 --drop drop_p05_f0.npy --epochs 300 --det 0 --fold 0 --seed 19
+--tag clean10_e300 --drop drop_p10_f0.npy --epochs 300 --det 0 --fold 0 --seed 19
+--tag clean05_c211_e300 --cps 2,1,1 --drop drop_p05_f0.npy --epochs 300 --det 0 --fold 0 --seed 19
+--tag clean05_e300 --drop drop_p05_f0.npy --epochs 300 --det 0 --fold 0 --seed 20
+--tag clean10_e300 --drop drop_p10_f0.npy --epochs 300 --det 0 --fold 0 --seed 20
+--tag clean05_c211_e300 --cps 2,1,1 --drop drop_p05_f0.npy --epochs 300 --det 0 --fold 0 --seed 20
+--tag clean05_e300 --drop drop_p05_f1.npy --epochs 300 --det 0 --fold 1 --seed 19
+--tag clean10_e300 --drop drop_p10_f1.npy --epochs 300 --det 0 --fold 1 --seed 19
+--tag clean05_c211_e300 --cps 2,1,1 --drop drop_p05_f1.npy --epochs 300 --det 0 --fold 1 --seed 19
+--tag clean05_e300 --drop drop_p05_f1.npy --epochs 300 --det 0 --fold 1 --seed 20
+--tag clean10_e300 --drop drop_p10_f1.npy --epochs 300 --det 0 --fold 1 --seed 20
+--tag clean05_c211_e300 --cps 2,1,1 --drop drop_p05_f1.npy --epochs 300 --det 0 --fold 1 --seed 20
+--tag clean05_e300 --drop drop_p05_f2.npy --epochs 300 --det 0 --fold 2 --seed 19
+--tag clean10_e300 --drop drop_p10_f2.npy --epochs 300 --det 0 --fold 2 --seed 19
+--tag clean05_c211_e300 --cps 2,1,1 --drop drop_p05_f2.npy --epochs 300 --det 0 --fold 2 --seed 19
+--tag clean05_e300 --drop drop_p05_f2.npy --epochs 300 --det 0 --fold 2 --seed 20
+--tag clean10_e300 --drop drop_p10_f2.npy --epochs 300 --det 0 --fold 2 --seed 20
+--tag clean05_c211_e300 --cps 2,1,1 --drop drop_p05_f2.npy --epochs 300 --det 0 --fold 2 --seed 20

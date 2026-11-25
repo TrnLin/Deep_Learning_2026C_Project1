@@ -1,0 +1,7 @@
+--tag fr50_e600 --frac 0.5 --epochs 600 --det 0 --seed 19
+--tag fr75_e400 --frac 0.75 --epochs 400 --det 0 --seed 19
+--tag fr50_e600 --frac 0.5 --epochs 600 --det 0 --seed 20
+--tag fr75_e400 --frac 0.75 --epochs 400 --det 0 --seed 20
+--tag fr50_e600 --frac 0.5 --epochs 600 --det 0 --seed 21
+--tag fr75_e400 --frac 0.75 --epochs 400 --det 0 --seed 21
+--tag s_w32_gap --head gap --det 0 --seed 21

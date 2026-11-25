@@ -1,0 +1,27 @@
+--tag f_32-32_64_128_gap_e300 --stages 32,32|64|128 --head gap --epochs 300 --det 0 --seed 19
+--tag f_32_64_128_e300 --stages 32|64|128 --head flatten --epochs 300 --det 0 --seed 19
+--tag f_32-32_64_96_e300 --stages 32,32|64|96 --head flatten --epochs 300 --det 0 --seed 19
+--tag f_24-24_48_96_e300 --stages 24,24|48|96 --head flatten --epochs 300 --det 0 --seed 19
+--tag f_32-32_64_64_e300 --stages 32,32|64|64 --head flatten --epochs 300 --det 0 --seed 19
+--tag f_20-20_40_80_e300 --stages 20,20|40|80 --head flatten --epochs 300 --det 0 --seed 19
+--tag f_16-16_32_64_e300 --stages 16,16|32|64 --head flatten --epochs 300 --det 0 --seed 19
+--tag f_16-32_64_128_e300 --stages 16,32|64|128 --head flatten --epochs 300 --det 0 --seed 19
+--tag f_32-32_64_128_gap_e300 --stages 32,32|64|128 --head gap --epochs 300 --det 0 --seed 20
+--tag f_32_64_128_e300 --stages 32|64|128 --head flatten --epochs 300 --det 0 --seed 20
+--tag f_32-32_64_96_e300 --stages 32,32|64|96 --head flatten --epochs 300 --det 0 --seed 20
+--tag f_24-24_48_96_e300 --stages 24,24|48|96 --head flatten --epochs 300 --det 0 --seed 20
+--tag f_32-32_64_64_e300 --stages 32,32|64|64 --head flatten --epochs 300 --det 0 --seed 20
+--tag f_20-20_40_80_e300 --stages 20,20|40|80 --head flatten --epochs 300 --det 0 --seed 20
+--tag f_16-16_32_64_e300 --stages 16,16|32|64 --head flatten --epochs 300 --det 0 --seed 20
+--tag f_16-32_64_128_e300 --stages 16,32|64|128 --head flatten --epochs 300 --det 0 --seed 20
+--tag f_32-32_64_128_gap_e300 --stages 32,32|64|128 --head gap --epochs 300 --det 0 --seed 21
+--tag f_32_64_128_e300 --stages 32|64|128 --head flatten --epochs 300 --det 0 --seed 21
+--tag f_32-32_64_96_e300 --stages 32,32|64|96 --head flatten --epochs 300 --det 0 --seed 21
+--tag f_24-24_48_96_e300 --stages 24,24|48|96 --head flatten --epochs 300 --det 0 --seed 21
+--tag f_32-32_64_64_e300 --stages 32,32|64|64 --head flatten --epochs 300 --det 0 --seed 21
+--tag f_20-20_40_80_e300 --stages 20,20|40|80 --head flatten --epochs 300 --det 0 --seed 21
+--tag f_16-16_32_64_e300 --stages 16,16|32|64 --head flatten --epochs 300 --det 0 --seed 21
+--tag f_16-32_64_128_e300 --stages 16,32|64|128 --head flatten --epochs 300 --det 0 --seed 21
+--tag h_wd5_e300 --wd 5e-4 --epochs 300 --det 0 --seed 22
+--tag h_wd5_e300 --wd 5e-4 --epochs 300 --det 0 --seed 23
+--tag h_wd5_e300 --wd 5e-4 --epochs 300 --det 0 --seed 24

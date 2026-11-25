@@ -1,0 +1,345 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Proposed model against the current one</title>
+<style>
+  :root {
+    color-scheme: light;
+    --page: #f9f9f7; --surface: #fcfcfb; --ink: #0b0b0b; --ink2: #52514e; --muted: #898781;
+    --grid: #e1e0d9; --axis: #c3c2b7; --border: rgba(11,11,11,0.10); --chip: #f0efec;
+    --s1: #2a78d6; --s2: #eb6834; --s2soft: rgba(235,104,52,0.10);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      color-scheme: dark;
+      --page: #0d0d0d; --surface: #1a1a19; --ink: #f0efec; --ink2: #c3c2b7; --muted: #898781;
+      --grid: #2c2c2a; --axis: #383835; --border: rgba(255,255,255,0.10); --chip: #2a2a28;
+      --s1: #3987e5; --s2: #d95926; --s2soft: rgba(217,89,38,0.16);
+    }
+  }
+  :root[data-theme="dark"] {
+    color-scheme: dark;
+    --page: #0d0d0d; --surface: #1a1a19; --ink: #f0efec; --ink2: #c3c2b7; --muted: #898781;
+    --grid: #2c2c2a; --axis: #383835; --border: rgba(255,255,255,0.10); --chip: #2a2a28;
+    --s1: #3987e5; --s2: #d95926; --s2soft: rgba(217,89,38,0.16);
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--page); color: var(--ink); font: 14px/1.55 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  main { max-width: 980px; margin: 0 auto; padding: 28px 16px 64px; }
+  h1 { font-size: 24px; margin: 0 0 2px; }
+  h2 { font-size: 17px; margin: 0 0 4px; }
+  h3 { font-size: 14px; margin: 0 0 6px; }
+  p { margin: 0 0 10px; } ul { margin: 0 0 10px; padding-left: 20px; } li { margin-bottom: 4px; }
+  .sub { color: var(--ink2); margin: 0 0 18px; }
+  .hint { color: var(--muted); font-size: 13px; margin: 0 0 10px; }
+  code { font-size: 12px; color: var(--ink2); overflow-wrap: anywhere; }
+  .card { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 16px 18px; margin-bottom: 16px; min-width: 0; }
+  .tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 10px; margin-bottom: 16px; }
+  .tile { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 10px 14px; min-width: 0; }
+  .tile .label { color: var(--ink2); font-size: 12px; }
+  .tile .value { font-size: 22px; font-weight: 600; font-variant-numeric: tabular-nums; }
+  .tile .note { color: var(--muted); font-size: 12px; }
+  .legend { display: flex; flex-wrap: wrap; gap: 14px; font-size: 12px; color: var(--ink2); margin: 2px 0 8px; }
+  .legend span { display: inline-flex; align-items: center; gap: 6px; }
+  .key { width: 10px; height: 10px; border-radius: 3px; display: inline-block; }
+  svg { display: block; overflow: visible; max-width: 100%; }
+  svg text { fill: var(--muted); font-size: 11px; font-variant-numeric: tabular-nums; }
+  svg text.ink { fill: var(--ink); } svg text.ink2 { fill: var(--ink2); }
+  table { border-collapse: collapse; font-size: 12.5px; font-variant-numeric: tabular-nums; margin-top: 6px; width: 100%; }
+  th, td { padding: 5px 10px; text-align: right; border-bottom: 1px solid var(--grid); vertical-align: top; }
+  th { color: var(--ink2); font-weight: 600; } th.left, td.left { text-align: left; }
+  .scroll { overflow-x: auto; }
+  .two { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 8px 28px; }
+  #tooltip { position: fixed; pointer-events: none; z-index: 10; background: var(--surface); color: var(--ink); border: 1px solid var(--border);
+    border-radius: 8px; padding: 7px 10px; font-size: 12px; line-height: 1.45; box-shadow: 0 4px 16px rgba(0,0,0,0.12); display: none; max-width: 300px; }
+  #tooltip .tl { color: var(--ink2); }
+
+  /* layer-by-layer diagram */
+  .arch { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 14px; }
+  .arch .head { font-weight: 600; font-size: 14px; padding: 2px 2px 0; }
+  .arch .tot { color: var(--ink2); font-size: 12px; padding: 0 2px 6px; font-variant-numeric: tabular-nums; }
+  .blk { border: 1px solid var(--border); border-left: 4px solid var(--s1); border-radius: 8px; padding: 6px 10px; background: var(--page); min-width: 0; }
+  .blk .name { font-weight: 600; font-size: 13px; }
+  .blk .meta { color: var(--ink2); font-size: 12px; font-variant-numeric: tabular-nums; }
+  .blk.plain { border-left-color: var(--axis); padding: 3px 10px; }
+  .blk.plain .name { font-weight: 500; color: var(--ink2); }
+  .blk.only { border-left-color: var(--s2); background: var(--s2soft); }
+  .blk.gone { border: 1px dashed var(--axis); background: transparent; color: var(--muted); display: flex; align-items: center; font-size: 12.5px; }
+  .tag { display: inline-block; font-size: 11px; font-weight: 600; color: var(--s2); margin: 0 6px; }
+  .stage { grid-column: 1 / -1; color: var(--muted); font-size: 11.5px; letter-spacing: 0.04em; text-transform: uppercase; margin-top: 6px; }
+
+  /* 2 x 2 */
+  .grid2 { display: grid; grid-template-columns: minmax(96px, 0.9fr) 1fr 1fr; gap: 8px; align-items: stretch; }
+  .grid2 .h { color: var(--ink2); font-size: 12.5px; font-weight: 600; display: flex; align-items: center; }
+  .grid2 .h.c { justify-content: center; text-align: center; }
+  .cell { border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; text-align: center; background: var(--page); }
+  .cell .v { font-size: 20px; font-weight: 600; font-variant-numeric: tabular-nums; }
+  .cell .n { color: var(--muted); font-size: 12px; }
+  .cell.pick { border: 2px solid var(--s1); }
+  .cell.pick2 { border: 2px solid var(--s2); }
+  .eff { color: var(--ink2); font-size: 12.5px; font-variant-numeric: tabular-nums; }
+  .same { columns: 2 280px; column-gap: 28px; }
+</style></head>
+<body>
+<main>
+  <h1>Proposed model against the current one</h1>
+  <p class="sub">2026-11-25. Both are <code>cnn_base</code> at width 32. Accuracy numbers are from the validation part (4,500 images, seeds 19 to 24, the project's own pipeline)
+    or from 3-fold cross-validation. The hold-out test part was not read.</p>
+
+  <div class="card">
+    <h2>The difference in short</h2>
+    <ul>
+      <li><b>The two models are the same network with one layer taken out.</b> The proposed model drops the second convolution of the middle stage
+        (64 filters on 16 × 16 maps). Nothing else in the network changes.</li>
+      <li><b>The proposal also trains for 300 epochs instead of 100.</b> That is a training setting, not part of the architecture, and it costs nothing at inference.
+        The two changes are independent; each can be taken without the other.</li>
+      <li id="short-save"></li>
+      <li id="short-acc"></li>
+    </ul>
+  </div>
+
+  <div class="tiles">
+    <div class="tile"><div class="label">Trainable parameters</div><div class="value" id="t1"></div><div class="note" id="t1n"></div></div>
+    <div class="tile"><div class="label">Multiply-accumulates per image</div><div class="value" id="t2"></div><div class="note" id="t2n"></div></div>
+    <div class="tile"><div class="label">CPU time, 4,500 images</div><div class="value" id="t3"></div><div class="note" id="t3n"></div></div>
+    <div class="tile"><div class="label">Convolution layers</div><div class="value" id="t4"></div><div class="note" id="t4n"></div></div>
+  </div>
+
+  <div class="card">
+    <h2>Layer by layer</h2>
+    <p class="hint">Data flows from top to bottom. Every convolution is 3 × 3 with "same" padding and no bias, followed by BatchNormalization and ReLU.
+      Each block shows its output shape (height × width × channels), its trainable parameters and its multiply-accumulates (MACs) per image.</p>
+    <div class="legend"><span><i class="key" style="background:var(--s1)"></i>in both models</span><span><i class="key" style="background:var(--s2)"></i>only in the current model</span></div>
+    <div class="arch" id="arch"></div>
+  </div>
+
+  <div class="card">
+    <h2>Where the saving comes from</h2>
+    <p class="hint">Cost of each layer of the current model. The orange bar is the layer the proposed model leaves out. Hover for the numbers.</p>
+    <div class="legend"><span><i class="key" style="background:var(--s1)"></i>kept</span><span><i class="key" style="background:var(--s2)"></i>removed in the proposed model</span></div>
+    <div class="two">
+      <div><h3>Multiply-accumulates per image</h3><svg id="bar-macs" width="430" height="190"></svg></div>
+      <div><h3>Trainable parameters</h3><svg id="bar-params" width="430" height="190"></svg></div>
+    </div>
+    <details><summary>Table view</summary><div class="scroll"><table id="layer-table"></table></div></details>
+    <ul id="save-notes" style="margin-top:10px"></ul>
+  </div>
+
+  <div class="card">
+    <h2>What the removed layer did</h2>
+    <div class="two">
+      <div>
+        <ul id="rf-notes"></ul>
+      </div>
+      <div>
+        <p class="hint">Window of the 32 × 32 spectrum that one cell of the final 4 × 4 grid can see (size only; near the border the window is cut off).</p>
+        <svg id="rf" width="420" height="190"></svg>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>Architecture and training length, separately</h2>
+    <p class="hint">Validation accuracy, mean of 6 seeds, project pipeline (deterministic). Blue frame: the current model. Orange frame: the proposal.
+      The arrows give the paired difference by seed with its 95% interval; an interval that crosses zero means "not shown to differ".</p>
+    <div class="grid2" id="grid2"></div>
+    <ul id="grid-notes" style="margin-top:12px"></ul>
+  </div>
+
+  <div class="card" id="overfit-card">
+    <h2>Does it overfit?</h2>
+    <p class="hint">Each saved model was scored without augmentation on the cleaned training images and on the clean validation images (mean of 6 seeds).
+      "Wrong labels memorised" is the accuracy on 102 training images whose label is almost certainly wrong (the digit 1 with a random label, found with
+      out-of-fold models): a model that has not memorised them agrees with their label about 11% of the time.</p>
+    <div class="scroll"><table id="of-table"></table></div>
+    <h3 style="margin-top:16px">Validation loss during training, 300-epoch runs</h3>
+    <p class="hint">Mean of 6 seeds, all 4,500 validation images. Overfitting that hurts would show as a curve that turns upward. Hover for the numbers.</p>
+    <div class="legend"><span><i class="key" style="background:var(--s1)"></i>current network</span><span><i class="key" style="background:var(--s2)"></i>one convolution fewer</span></div>
+    <div class="scroll"><svg id="of-curve" width="940" height="300"></svg></div>
+    <details><summary>Table view</summary><div class="scroll"><table id="of-curve-table"></table></div></details>
+    <ul id="of-notes" style="margin-top:10px"></ul>
+  </div>
+
+  <div class="card">
+    <h2>What is identical in both</h2>
+    <ul class="same">
+      <li>Input: the 32 × 32 spectrum, one channel, no preprocessing layer.</li>
+      <li>Width 32: stages of 32, 64 and 128 filters.</li>
+      <li>Block: Conv 3 × 3 without bias, BatchNormalization, ReLU.</li>
+      <li>2 × 2 max pooling after each stage: 32 → 16 → 8 → 4.</li>
+      <li>Head: Flatten (4 × 4 × 128 = 2,048 values), Dropout 0.3, Dense 9 with softmax.</li>
+      <li>Loss: cross-entropy with label smoothing 0.05.</li>
+      <li>Optimiser: AdamW, learning rate 1e-3 with cosine decay to zero, weight decay 1e-4, batch 128.</li>
+      <li>Training data: the cleaned training part (flagged junk left out), every digit redrawn each epoch by source-domain augmentation with the same settings.</li>
+      <li>Built-in Keras layers only; no custom layer; the same <code>predict_fn</code>.</li>
+    </ul>
+  </div>
+
+  <div class="card">
+    <h2>What adopting the proposal would change in the project</h2>
+    <ul>
+      <li>Cell 1: <code>convs_per_stage=(2, 1, 1)</code> in the model arguments and, if the longer training is taken too, 300 epochs. Training then takes about three times as long.</li>
+      <li>A new exported model file, and new numbers in the report (parameters, MACs, timings, accuracy).</li>
+      <li>A decision on the hold-out: it was scored once, for the current model.</li>
+      <li>The draft decision record is <code>decision/ADR-final-model-300-epochs-fewer-convs.md</code> (status "Proposed"). Nothing in the submission has been changed.</li>
+    </ul>
+    <p class="hint" id="runs"></p>
+  </div>
+</main>
+<div id="tooltip"></div>
+<script>
+const D = __DATA__;
+const $ = id => document.getElementById(id);
+const nf = x => Math.round(x).toLocaleString("en-US");
+const f2 = x => x.toFixed(2), sg = x => (x >= 0 ? "+" : "−") + Math.abs(x).toFixed(2);
+const iv = r => `${sg(r.diff)} [${sg(r.lo)}, ${sg(r.hi)}]`;
+const M = x => (x / 1e6).toFixed(1) + " M";
+const pct = (a, b) => Math.round(100 * (1 - b / a));
+const tip = $("tooltip");
+function hover(el, html) {
+  el.addEventListener("mousemove", e => { tip.innerHTML = html; tip.style.display = "block";
+    tip.style.left = Math.min(e.clientX + 14, window.innerWidth - tip.offsetWidth - 8) + "px"; tip.style.top = (e.clientY + 14) + "px"; });
+  el.addEventListener("mouseleave", () => tip.style.display = "none");
+}
+const NS = "http://www.w3.org/2000/svg";
+function el(parent, tag, attrs, text) { const e = document.createElementNS(NS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); if (text != null) e.textContent = text; parent.appendChild(e); return e; }
+
+const cur = D.models.current, pro = D.models.proposed, T = D.timing, C = D.cells, E = D.effects, O = D.other;
+const removed = cur.blocks.filter(b => !pro.blocks.some(p => p.key === b.key))[0];
+const shape = s => s.join(" × ");
+
+// summary
+$("short-save").innerHTML = `<b>What it saves:</b> ${nf(removed.params)} of ${nf(cur.trainable)} trainable parameters (−${pct(cur.trainable, pro.trainable)}%), ` +
+  `${M(removed.macs)} of ${M(cur.macs)} multiply-accumulates per image (−${pct(cur.macs, pro.macs)}%), and about ${pct(T.current.cpu_ms, T.proposed.cpu_ms)}% of the CPU time.`;
+$("short-acc").innerHTML = `<b>What it costs in accuracy is not settled.</b> At 300 epochs the smaller network is level with the full one (${iv(E.conv_at_300)} points). ` +
+  `At 100 epochs it scored ${f2(C.proposed_100.mean)}% against ${f2(C.current_100.mean)}% (${iv(E.conv_at_100)}). Neither difference is shown to be real.`;
+$("t1").textContent = nf(pro.trainable); $("t1n").textContent = `current ${nf(cur.trainable)} (−${pct(cur.trainable, pro.trainable)}%)`;
+$("t2").textContent = M(pro.macs); $("t2n").textContent = `current ${M(cur.macs)} (−${pct(cur.macs, pro.macs)}%)`;
+$("t3").textContent = nf(T.proposed.cpu_ms) + " ms"; $("t3n").textContent = `current ${nf(T.current.cpu_ms)} ms (−${pct(T.current.cpu_ms, T.proposed.cpu_ms)}%); median of ${T.proposed.runs} runs each`;
+$("t4").textContent = pro.conv_layers; $("t4n").textContent = `current ${cur.conv_layers}`;
+
+// layer-by-layer diagram
+(function () {
+  const A = $("arch"), add = (cls, html) => { const d = document.createElement("div"); d.className = cls; d.innerHTML = html; A.appendChild(d); return d; };
+  add("head", "Current model"); add("head", "Proposed model");
+  add("tot", `${nf(cur.trainable)} parameters · ${M(cur.macs)} MACs`); add("tot", `${nf(pro.trainable)} parameters · ${M(pro.macs)} MACs`);
+  const block = (b, only) => {
+    if (b.kind === "conv") return [`blk${only ? " only" : ""}`, `<div class="name">Conv 3 × 3, ${b.filters} filters${only ? '<span class="tag">removed in the proposal</span>' : ""}</div>
+      <div class="meta">BatchNorm, ReLU → ${shape(b.shape)}</div><div class="meta">${nf(b.params)} parameters · ${b.macs >= 1e6 ? M(b.macs) : nf(b.macs)} MACs</div>`];
+    if (b.kind === "pool") return ["blk plain", `<div class="name">Max pooling 2 × 2 → ${shape(b.shape)}</div>`];
+    if (b.kind === "flatten") return ["blk plain", `<div class="name">Flatten → ${nf(b.shape[0])} values</div>`];
+    if (b.kind === "dropout") return ["blk plain", `<div class="name">Dropout ${b.rate}</div>`];
+    return ["blk", `<div class="name">Dense, 9 classes, softmax</div><div class="meta">${nf(b.params)} parameters · ${nf(b.macs)} MACs</div>`];
+  };
+  add("stage", "Input"); add("blk plain", `<div class="name">Spectrum, 32 × 32 × 1</div>`); add("blk plain", `<div class="name">Spectrum, 32 × 32 × 1</div>`);
+  let stage = 0;
+  for (const b of cur.blocks) {
+    if (b.stage && b.stage !== stage) { stage = b.stage; add("stage", `Stage ${stage}`); }
+    if (b.kind === "flatten") add("stage", "Head");
+    const inPro = pro.blocks.find(p => p.key === b.key);
+    add(...block(b, !inPro));
+    if (inPro) add(...block(inPro, false)); else add("blk gone", "No layer here: the stage goes straight to the pooling.");
+  }
+})();
+
+// bars: cost per layer of the current model
+(function () {
+  const layers = cur.blocks.filter(b => b.kind === "conv" || b.kind === "dense");
+  const name = b => b.kind === "dense" ? "Dense 9" : `Conv ${b.filters}, ${b.shape[0]} × ${b.shape[1]}${b.key.endsWith("c1") ? " (2nd)" : ""}`;
+  function bars(id, key, fmt) {
+    const svg = $(id), W = 430, lab = 128, right = 64, rowH = 28, max = Math.max(...layers.map(b => b[key]));
+    svg.setAttribute("height", layers.length * rowH + 6); svg.setAttribute("viewBox", `0 0 ${W} ${layers.length * rowH + 6}`);
+    layers.forEach((b, i) => { const y = 3 + i * rowH, w = (W - lab - right) * b[key] / max, gone = b.key === removed.key;
+      el(svg, "text", { x: lab - 8, y: y + 16, "text-anchor": "end", class: "ink2" }, name(b));
+      el(svg, "rect", { x: lab, y: y + 4, width: Math.max(w, 2), height: 16, rx: 4, fill: gone ? "var(--s2)" : "var(--s1)" });
+      el(svg, "text", { x: lab + Math.max(w, 2) + 6, y: y + 16, class: "ink" }, fmt(b[key]));
+      hover(el(svg, "rect", { x: 0, y, width: W, height: rowH, fill: "transparent" }), `<b>${name(b)}</b>${gone ? " · removed in the proposal" : ""}<br>${nf(b.params)} trainable parameters<br>${nf(b.macs)} MACs per image<br><span class="tl">${(100 * b.macs / cur.macs).toFixed(1)}% of the MACs, ${(100 * b.params / cur.trainable).toFixed(1)}% of the parameters</span>`); });
+  }
+  bars("bar-macs", "macs", v => v >= 1e6 ? M(v) : (v / 1e6).toFixed(2) + " M"); bars("bar-params", "params", nf);
+  $("layer-table").innerHTML = `<tr><th class="left">Layer of the current model</th><th>Output</th><th>Trainable parameters</th><th>MACs per image</th><th>In the proposal</th></tr>` +
+    layers.map(b => `<tr><td class="left">${name(b)}</td><td>${shape(b.shape)}</td><td>${nf(b.params)}</td><td>${nf(b.macs)}</td><td>${b.key === removed.key ? "removed" : "kept"}</td></tr>`).join("") +
+    `<tr><td class="left"><b>Total, current</b></td><td></td><td>${nf(cur.trainable)}</td><td>${nf(cur.macs)}</td><td></td></tr><tr><td class="left"><b>Total, proposed</b></td><td></td><td>${nf(pro.trainable)}</td><td>${nf(pro.macs)}</td><td></td></tr>`;
+  $("save-notes").innerHTML = [
+    `<b>The removed layer is one of the two most expensive.</b> It maps 64 channels to 64 channels on 16 × 16 maps: 16 × 16 × 9 × 64 × 64 = ${nf(removed.macs)} multiply-accumulates, a third of the network's work, and ${nf(removed.weights)} weights plus ${nf(removed.bn)} BatchNorm parameters.`,
+    `<b>CPU time falls less than the MACs:</b> ${nf(T.current.cpu_ms)} ms to ${nf(T.proposed.cpu_ms)} ms for 4,500 images (−${pct(T.current.cpu_ms, T.proposed.cpu_ms)}%), against −${pct(cur.macs, pro.macs)}% MACs. Single timings vary by about 8% (current ${nf(T.current.cpu_lo)} to ${nf(T.current.cpu_hi)} ms, proposed ${nf(T.proposed.cpu_lo)} to ${nf(T.proposed.cpu_hi)} ms). On the GPU: ${nf(T.current.gpu_ms)} ms to ${nf(T.proposed.gpu_ms)} ms.`,
+    `<b>Stored model:</b> ${nf(cur.total)} values against ${nf(pro.total)}, counting the BatchNorm running statistics that are not trained.`
+  ].map(x => `<li>${x}</li>`).join("");
+})();
+
+// receptive field
+(function () {
+  $("rf-notes").innerHTML = [
+    `<b>Depth:</b> ${cur.conv_layers} convolutions in a row become ${pro.conv_layers}. The middle stage keeps one convolution that widens the maps from 32 to 64 channels; the second one, which mixed those 64 channels once more at the same resolution, is gone.`,
+    `<b>Field of view:</b> every 3 × 3 convolution lets a unit see a little further. In the current model one cell of the final 4 × 4 grid sees a ${cur.rf_grid} × ${cur.rf_grid} window of the spectrum; in the proposed model ${pro.rf_grid} × ${pro.rf_grid}.`,
+    `<b>Why this can be enough:</b> the Dense layer still reads all 16 cells of the grid together, so the classifier sees the whole spectrum in both models. The measurements below do not show a loss, but they cannot rule out a small one.`
+  ].map(x => `<li>${x}</li>`).join("");
+  const svg = $("rf"), S = 150, px = S / 32;
+  [[cur, "Current", 20, "var(--s1)"], [pro, "Proposed", 230, "var(--s1)"]].forEach(([m, label, x0, col]) => {
+    el(svg, "rect", { x: x0, y: 8, width: S, height: S, fill: "none", stroke: "var(--axis)" });
+    const w = m.rf_grid * px, o = (S - w) / 2;
+    el(svg, "rect", { x: x0 + o, y: 8 + o, width: w, height: w, fill: col, opacity: 0.22 });
+    el(svg, "rect", { x: x0 + o, y: 8 + o, width: w, height: w, fill: "none", stroke: col, "stroke-width": 1.5 });
+    el(svg, "text", { x: x0 + S / 2, y: 8 + S / 2 + 4, "text-anchor": "middle", class: "ink" }, `${m.rf_grid} × ${m.rf_grid}`);
+    el(svg, "text", { x: x0 + S / 2, y: 8 + S + 18, "text-anchor": "middle", class: "ink2" }, `${label}: of 32 × 32`);
+  });
+})();
+
+// 2 x 2: architecture x epochs
+(function () {
+  const G = $("grid2"), add = (cls, html) => { const d = document.createElement("div"); d.className = cls; d.innerHTML = html; G.appendChild(d); };
+  const cell = (c, cls, tag) => `<div class="cell ${cls}"><div class="v">${f2(c.mean)}%</div><div class="n">${tag}</div><div class="n">${Math.min(...c.correct)} to ${Math.max(...c.correct)} of 4,500 correct</div></div>`;
+  add("h", ""); add("h c", "100 epochs"); add("h c", "300 epochs");
+  add("h", "Current network<br>32,32 | 64,64 | 128"); G.insertAdjacentHTML("beforeend", cell(C.current_100, "pick", "the current model") + cell(C.current_300, "", "longer training only"));
+  add("h", "One convolution fewer<br>32,32 | 64 | 128"); G.insertAdjacentHTML("beforeend", cell(C.proposed_100, "", "smaller network only") + cell(C.proposed_300, "pick2", "the proposal"));
+  add("h", "Effect of removing the convolution"); add("eff h c", `↓ ${iv(E.conv_at_100)}`); add("eff h c", `↓ ${iv(E.conv_at_300)}`);
+  $("grid-notes").innerHTML = [
+    `<b>Longer training is what adds accuracy:</b> ${iv(E.epochs_current)} points on the current network and ${iv(E.epochs_proposed)} on the smaller one. Cross-validation agrees: ${f2(O.cv_current_100)}% at 100 epochs against ${f2(O.cv_current_300)}% at 300 for the current network.`,
+    `<b>Removing the convolution is not shown to change accuracy.</b> At 300 epochs: ${iv(E.conv_at_300)} here and ${iv(O.cv_conv_at_300)} in cross-validation. At 100 epochs: ${iv(E.conv_at_100)} here and ${iv(O.research_conv_at_100)} in the faster research runs. A loss of up to about 0.2 to 0.3 points is not excluded.`,
+    `<b>Both changes together</b> (the proposal against the current model): ${iv(E.both)} here, ${iv(O.cv_both)} in cross-validation. On clean images: ${f2(C.proposed_300.nonjunk)}% against ${f2(C.current_100.nonjunk)}%.`,
+    `<b>If training stays at 100 epochs,</b> the choice is the left column: the smaller network saves the same parameters and time, with a measured difference of ${sg(E.conv_at_100.diff)} points that is inside the noise.`
+  ].map(x => `<li>${x}</li>`).join("");
+})();
+
+// overfitting
+(function () {
+  const V = D.overfit.variants, order = [["current_100", "Current network, 100 epochs (the current model)"], ["current_300", "Current network, 300 epochs"],
+    ["proposed_100", "One convolution fewer, 100 epochs"], ["proposed_300", "One convolution fewer, 300 epochs (the proposal)"]];
+  const p2 = x => x.toFixed(2) + "%";
+  $("of-table").innerHTML = `<tr><th class="left">Model</th><th>Training accuracy</th><th>Clean validation accuracy</th><th>Gap, points</th><th>Wrong labels memorised</th><th>Validation loss: lowest (epoch)</th><th>at the end</th></tr>` +
+    order.map(([k, label]) => { const v = V[k]; return `<tr><td class="left">${label}</td><td>${p2(v.train)}</td><td>${p2(v.val)}</td><td>${v.gap.toFixed(2)}</td><td>${Math.round(v.rejected)}%</td><td>${v.val_loss_min.toFixed(4)} (${v.val_loss_min_epoch})</td><td>${v.val_loss_final.toFixed(4)}</td></tr>`; }).join("");
+  const svg = $("of-curve"), W = 940, H = 300, m = { l: 46, r: 150, t: 12, b: 38 }, first = 20, last = 300, y0 = 0.60, y1 = 0.72;
+  const X = e => m.l + (e - first) / (last - first) * (W - m.l - m.r), Y = v => H - m.b - (Math.min(v, y1) - y0) / (y1 - y0) * (H - m.t - m.b);
+  for (let v = 0.60; v <= 0.7201; v += 0.02) { el(svg, "line", { x1: m.l, x2: W - m.r, y1: Y(v), y2: Y(v), stroke: "var(--grid)" }); el(svg, "text", { x: m.l - 8, y: Y(v) + 4, "text-anchor": "end" }, v.toFixed(2)); }
+  for (const e of [20, 50, 100, 150, 200, 250, 300]) { el(svg, "line", { x1: X(e), x2: X(e), y1: H - m.b, y2: H - m.b + 4, stroke: "var(--axis)" }); el(svg, "text", { x: X(e), y: H - m.b + 17, "text-anchor": "middle" }, e); }
+  el(svg, "line", { x1: m.l, x2: W - m.r, y1: H - m.b, y2: H - m.b, stroke: "var(--axis)" });
+  el(svg, "text", { x: (m.l + W - m.r) / 2, y: H - 4, "text-anchor": "middle", class: "ink2" }, "epoch (from 20; earlier values are above the chart)");
+  const lines = [["current_300", "var(--s1)", "current", 14], ["proposed_300", "var(--s2)", "one fewer", -6]];
+  for (const [k, col, label, dy] of lines) {
+    const c = V[k].curves.val_loss, pts = [];
+    for (let e = first; e <= last; e++) pts.push(`${X(e).toFixed(1)},${Y(c[e - 1]).toFixed(1)}`);
+    el(svg, "polyline", { points: pts.join(" "), fill: "none", stroke: col, "stroke-width": 2, "stroke-linejoin": "round" });
+    el(svg, "text", { x: X(last) + 8, y: Y(c[last - 1]) + dy, class: "ink2" }, `${label}: ${c[last - 1].toFixed(3)}`);
+  }
+  const guide = el(svg, "line", { x1: 0, x2: 0, y1: m.t, y2: H - m.b, stroke: "var(--axis)", visibility: "hidden" });
+  const hit = el(svg, "rect", { x: m.l, y: m.t, width: W - m.l - m.r, height: H - m.t - m.b, fill: "transparent" });
+  hit.addEventListener("mousemove", ev => { const box = svg.getBoundingClientRect(), sx = (ev.clientX - box.left) * (W / box.width);
+    const e = Math.max(first, Math.min(last, Math.round(first + (sx - m.l) / (W - m.l - m.r) * (last - first))));
+    guide.setAttribute("x1", X(e)); guide.setAttribute("x2", X(e)); guide.setAttribute("visibility", "visible");
+    tip.innerHTML = `<b>Epoch ${e}</b><br>current network: ${V.current_300.curves.val_loss[e - 1].toFixed(4)}<br>one convolution fewer: ${V.proposed_300.curves.val_loss[e - 1].toFixed(4)}`;
+    tip.style.display = "block"; tip.style.left = Math.min(ev.clientX + 14, window.innerWidth - tip.offsetWidth - 8) + "px"; tip.style.top = (ev.clientY + 14) + "px"; });
+  hit.addEventListener("mouseleave", () => { tip.style.display = "none"; guide.setAttribute("visibility", "hidden"); });
+  const marks = [20, 50, 100, 150, 200, 250, 270, 300];
+  $("of-curve-table").innerHTML = `<tr><th class="left">Epoch</th><th>Current network: validation loss</th><th>training loss</th><th>One convolution fewer: validation loss</th><th>training loss</th></tr>` +
+    marks.map(e => `<tr><td class="left">${e}</td><td>${V.current_300.curves.val_loss[e - 1].toFixed(4)}</td><td>${V.current_300.curves.loss[e - 1].toFixed(4)}</td><td>${V.proposed_300.curves.val_loss[e - 1].toFixed(4)}</td><td>${V.proposed_300.curves.loss[e - 1].toFixed(4)}</td></tr>`).join("");
+  const a = V.current_100, b = V.current_300, c = V.proposed_100, d = V.proposed_300;
+  $("of-notes").innerHTML = [
+    `<b>Removing the convolution makes the model overfit less, not more.</b> At the same training length the gap between training and validation is smaller (${c.gap.toFixed(1)} against ${a.gap.toFixed(1)} points at 100 epochs, ${d.gap.toFixed(1)} against ${b.gap.toFixed(1)} at 300), and fewer wrong labels are memorised.`,
+    `<b>The 300 epochs are what add memorisation.</b> The proposal agrees with ${Math.round(d.rejected)}% of the wrong training labels, the current network at 300 epochs with ${Math.round(b.rejected)}%. At 100 epochs it is ${Math.round(c.rejected)}% and ${Math.round(a.rejected)}%, near the 11% of a model that has memorised nothing.`,
+    `<b>That memorisation is not shown to hurt.</b> Clean validation accuracy rises with the longer training (${p2(c.val)} to ${p2(d.val)} for the smaller network), and its validation loss does not turn upward: lowest ${d.val_loss_min.toFixed(4)} at epoch ${d.val_loss_min_epoch}, ${d.val_loss_final.toFixed(4)} at the end. The current network at 300 epochs drifts up slightly, from ${b.val_loss_min.toFixed(4)} at epoch ${b.val_loss_min_epoch} to ${b.val_loss_final.toFixed(4)}.`,
+    `<b>A gap of 2.5 to 3.5 points is present in all four models</b>, the current one included. Part of it is expected: the clean validation images still contain about 1% hidden 1s with random labels that no model can get right.`,
+    `<b>Not tested:</b> the proposal has not been scored on the hold-out. The current model scored 87.07% there against 87.47% on validation.`
+  ].map(x => `<li>${x}</li>`).join("");
+})();
+
+$("runs").textContent = `Seed-19 runs: current ${C.current_100.run_seed19}; proposal ${C.proposed_300.run_seed19}. Sources: results/runs.jsonl, research/NOTES.md, the overnight-search page. Rebuild: build.py in this folder.`;
+</script>
+</body></html>

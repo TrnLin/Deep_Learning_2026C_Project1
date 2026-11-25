@@ -1,0 +1,9 @@
+--tag gap_e300 --head gap --epochs 300 --det 0 --seed 19
+--tag gap_e300 --head gap --epochs 300 --det 0 --seed 20
+--tag gap_e300 --head gap --epochs 300 --det 0 --seed 21
+--tag gap_e300 --head gap --epochs 300 --det 0 --seed 22
+--tag gap_e300 --head gap --epochs 300 --det 0 --seed 23
+--tag gap_e300 --head gap --epochs 300 --det 0 --seed 24
+--tag f_32-32_64_128_gap_e300 --stages 32,32|64|128 --head gap --epochs 300 --det 0 --seed 22
+--tag f_32-32_64_128_gap_e300 --stages 32,32|64|128 --head gap --epochs 300 --det 0 --seed 23
+--tag f_32-32_64_128_gap_e300 --stages 32,32|64|128 --head gap --epochs 300 --det 0 --seed 24

@@ -81,6 +81,26 @@
 //   rebuild     optional: how to regenerate it
 window.HUB_PAGES = [
   {
+    title: "Proposed model against the current one: one convolution fewer, layer by layer",
+    path: "pages/proposed-vs-current-model/proposed_vs_current_model.html",
+    date: "2026-11-25",
+    tags: ["model", "final model", "efficiency", "explainer", "interactive"],
+    summary:
+      "The current final model (cnn_base width 32, convolutions per stage 2,2,1) next to the proposed one (2,1,1), layer by layer: the only architectural difference is the second convolution of the middle stage (64 to 64 channels on 16 x 16 maps), which holds 36,992 of 157,609 trainable parameters (-23%) and 9.4 M of 28.6 M MACs (-33%); CPU 612 to 524 ms for 4,500 images (-14%, median of 12 runs each). Also: cost per layer, receptive field (28 x 28 against 24 x 24), a 2 x 2 table that separates architecture from training length (100 or 300 epochs; 87.30 / 87.50 / 87.16 / 87.45% over 6 seeds), an overfitting check (training against clean validation accuracy, share of wrongly labelled training digits memorised: 21% current model, 57% proposal, 9% smaller network at 100 epochs; validation-loss curves), what is identical in both, and what adopting it would change. Validation and cross-validation only.",
+    rebuild:
+      "cd pages/proposed-vs-current-model && ../../../.venv/bin/python3 build.py   (builds both models on the CPU, reads results/runs.jsonl and the overnight-search page data; falls back to src_data/page_data.json; the overfitting numbers come from overfit.py, which needs the run folders and a GPU)",
+  },
+  {
+    title: "Overnight search for a better model (2026-11-25): ceiling, 300 epochs, one convolution fewer",
+    path: "pages/overnight-model-search/overnight_model_search.html",
+    date: "2026-11-25",
+    tags: ["results", "experiments", "final model", "efficiency", "interactive"],
+    summary:
+      "About 300 runs, validation and 3-fold cross-validation only (hold-out never read). No new approach breaks the ceiling: a CNN on the recovered digits, digit-domain teachers, SAM, an auxiliary reconstruction head, stronger augmentation, other regularisation, width 48 and more data show no gain. Two changes help: 300 epochs instead of 100 (+0.20 in the project pipeline, +0.30 [+0.14, +0.46] in CV, no further gain at 600 or 1,000) and dropping the second convolution of the middle stage (120,617 parameters, -23%; CPU 504 ms against 603; not shown to differ from the full model). Proposal: cnn_base width 32, convs (2,1,1), 300 epochs: 87.45% over 6 seeds against 87.30%. Also: accuracy-against-size chart, effect of each idea with intervals, GAP head (-0.39 at 300 epochs), f/k = 6/9 limit (52 to 60 errors of 901 for single models, 47 for the largest ensemble, with a picture), rejected training labels (almost all 1s), independent check by Opus 5.5, and the decisions left open.",
+    rebuild:
+      "cd pages/overnight-model-search && ../../../.venv/bin/python3 build.py   (reads research/out and results/runs.jsonl; falls back to src_data/page_data.json)",
+  },
+  {
     title: "Hold-out score of the final model (the one pre-registered test score)",
     path: "pages/holdout-score/holdout_score.html",
     date: "2026-11-22",

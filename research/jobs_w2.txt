@@ -1,0 +1,27 @@
+--tag d_img3 --timg timg_fv_s19 timg_fv_s20 timg_fv_s21 --alpha 0.5 --det 0 --seed 19
+--tag d_x6 --timg timg_fv_s19 timg_fv_s20 timg_fv_s21 --tspec base_fv_s19 base_fv_s20 base_fv_s21 --alpha 0.5 --det 0 --seed 19
+--tag d_x6_a0 --timg timg_fv_s19 timg_fv_s20 timg_fv_s21 --tspec base_fv_s19 base_fv_s20 base_fv_s21 --alpha 0.0 --det 0 --seed 19
+--tag d_x6_t2 --timg timg_fv_s19 timg_fv_s20 timg_fv_s21 --tspec base_fv_s19 base_fv_s20 base_fv_s21 --alpha 0.5 --temp 2 --det 0 --seed 19
+--tag d_x6_sc15 --timg timg_fv_s19 timg_fv_s20 timg_fv_s21 --tspec base_fv_s19 base_fv_s20 base_fv_s21 --alpha 0.2 --scale 1.5 --det 0 --seed 19
+--tag d_x6_mix --timg timg_fv_s19 timg_fv_s20 timg_fv_s21 --tspec base_fv_s19 base_fv_s20 base_fv_s21 --alpha 0.2 --mix 0.5 --det 0 --seed 19
+--tag base_nd --det 0 --seed 19
+--tag d_img3 --timg timg_fv_s19 timg_fv_s20 timg_fv_s21 --alpha 0.5 --det 0 --seed 20
+--tag d_x6 --timg timg_fv_s19 timg_fv_s20 timg_fv_s21 --tspec base_fv_s19 base_fv_s20 base_fv_s21 --alpha 0.5 --det 0 --seed 20
+--tag d_x6_a0 --timg timg_fv_s19 timg_fv_s20 timg_fv_s21 --tspec base_fv_s19 base_fv_s20 base_fv_s21 --alpha 0.0 --det 0 --seed 20
+--tag d_x6_t2 --timg timg_fv_s19 timg_fv_s20 timg_fv_s21 --tspec base_fv_s19 base_fv_s20 base_fv_s21 --alpha 0.5 --temp 2 --det 0 --seed 20
+--tag d_x6_sc15 --timg timg_fv_s19 timg_fv_s20 timg_fv_s21 --tspec base_fv_s19 base_fv_s20 base_fv_s21 --alpha 0.2 --scale 1.5 --det 0 --seed 20
+--tag d_x6_mix --timg timg_fv_s19 timg_fv_s20 timg_fv_s21 --tspec base_fv_s19 base_fv_s20 base_fv_s21 --alpha 0.2 --mix 0.5 --det 0 --seed 20
+--tag base_nd --det 0 --seed 20
+--tag d_img3 --timg timg_fv_s19 timg_fv_s20 timg_fv_s21 --alpha 0.5 --det 0 --seed 21
+--tag d_x6 --timg timg_fv_s19 timg_fv_s20 timg_fv_s21 --tspec base_fv_s19 base_fv_s20 base_fv_s21 --alpha 0.5 --det 0 --seed 21
+--tag d_x6_a0 --timg timg_fv_s19 timg_fv_s20 timg_fv_s21 --tspec base_fv_s19 base_fv_s20 base_fv_s21 --alpha 0.0 --det 0 --seed 21
+--tag d_x6_t2 --timg timg_fv_s19 timg_fv_s20 timg_fv_s21 --tspec base_fv_s19 base_fv_s20 base_fv_s21 --alpha 0.5 --temp 2 --det 0 --seed 21
+--tag d_x6_sc15 --timg timg_fv_s19 timg_fv_s20 timg_fv_s21 --tspec base_fv_s19 base_fv_s20 base_fv_s21 --alpha 0.2 --scale 1.5 --det 0 --seed 21
+--tag d_x6_mix --timg timg_fv_s19 timg_fv_s20 timg_fv_s21 --tspec base_fv_s19 base_fv_s20 base_fv_s21 --alpha 0.2 --mix 0.5 --det 0 --seed 21
+--tag base_nd --det 0 --seed 21
+--tag d_x6_e300 --timg timg_fv_s19 timg_fv_s20 timg_fv_s21 --tspec base_fv_s19 base_fv_s20 base_fv_s21 --alpha 0.5 --epochs 300 --det 0 --seed 19
+--tag base_e300 --epochs 300 --det 0 --seed 19
+--tag d_x6_e300 --timg timg_fv_s19 timg_fv_s20 timg_fv_s21 --tspec base_fv_s19 base_fv_s20 base_fv_s21 --alpha 0.5 --epochs 300 --det 0 --seed 20
+--tag base_e300 --epochs 300 --det 0 --seed 20
+--tag d_x6_e300 --timg timg_fv_s19 timg_fv_s20 timg_fv_s21 --tspec base_fv_s19 base_fv_s20 base_fv_s21 --alpha 0.5 --epochs 300 --det 0 --seed 21
+--tag base_e300 --epochs 300 --det 0 --seed 21

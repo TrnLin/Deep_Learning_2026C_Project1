@@ -1,0 +1,12 @@
+--tag n_arch4 --model flex2 --coord 1 --acorr 4.6 --act silu --se 8 --epochs 100 --det 0 --seed 19
+--tag n_all6 --model flex2 --coord 1 --acorr 4.6 --act silu --se 8 --supcon 0.5 --swa 0.75 --epochs 100 --det 0 --seed 19
+--tag n_arch4 --model flex2 --coord 1 --acorr 4.6 --act silu --se 8 --epochs 100 --det 0 --seed 20
+--tag n_all6 --model flex2 --coord 1 --acorr 4.6 --act silu --se 8 --supcon 0.5 --swa 0.75 --epochs 100 --det 0 --seed 20
+--tag n_arch4 --model flex2 --coord 1 --acorr 4.6 --act silu --se 8 --epochs 100 --det 0 --seed 21
+--tag n_all6 --model flex2 --coord 1 --acorr 4.6 --act silu --se 8 --supcon 0.5 --swa 0.75 --epochs 100 --det 0 --seed 21
+--tag n_arch4 --model flex2 --coord 1 --acorr 4.6 --act silu --se 8 --epochs 100 --det 0 --seed 22
+--tag n_all6 --model flex2 --coord 1 --acorr 4.6 --act silu --se 8 --supcon 0.5 --swa 0.75 --epochs 100 --det 0 --seed 22
+--tag n_arch4 --model flex2 --coord 1 --acorr 4.6 --act silu --se 8 --epochs 100 --det 0 --seed 23
+--tag n_all6 --model flex2 --coord 1 --acorr 4.6 --act silu --se 8 --supcon 0.5 --swa 0.75 --epochs 100 --det 0 --seed 23
+--tag n_arch4 --model flex2 --coord 1 --acorr 4.6 --act silu --se 8 --epochs 100 --det 0 --seed 24
+--tag n_all6 --model flex2 --coord 1 --acorr 4.6 --act silu --se 8 --supcon 0.5 --swa 0.75 --epochs 100 --det 0 --seed 24

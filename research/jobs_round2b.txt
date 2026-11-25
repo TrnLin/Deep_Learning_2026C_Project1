@@ -1,0 +1,18 @@
+--tag n_gelu_swa --model flex2 --act gelu --swa 0.75 --epochs 100 --det 0 --seed 19
+--tag n_c211 --model flex2 --stages 32,32|64|128 --epochs 100 --det 0 --seed 19
+--tag n_c211_gelu_swa --model flex2 --stages 32,32|64|128 --act gelu --swa 0.75 --epochs 100 --det 0 --seed 19
+--tag n_gelu_swa --model flex2 --act gelu --swa 0.75 --epochs 100 --det 0 --seed 20
+--tag n_c211 --model flex2 --stages 32,32|64|128 --epochs 100 --det 0 --seed 20
+--tag n_c211_gelu_swa --model flex2 --stages 32,32|64|128 --act gelu --swa 0.75 --epochs 100 --det 0 --seed 20
+--tag n_gelu_swa --model flex2 --act gelu --swa 0.75 --epochs 100 --det 0 --seed 21
+--tag n_c211 --model flex2 --stages 32,32|64|128 --epochs 100 --det 0 --seed 21
+--tag n_c211_gelu_swa --model flex2 --stages 32,32|64|128 --act gelu --swa 0.75 --epochs 100 --det 0 --seed 21
+--tag n_gelu_swa --model flex2 --act gelu --swa 0.75 --epochs 100 --det 0 --seed 22
+--tag n_c211 --model flex2 --stages 32,32|64|128 --epochs 100 --det 0 --seed 22
+--tag n_c211_gelu_swa --model flex2 --stages 32,32|64|128 --act gelu --swa 0.75 --epochs 100 --det 0 --seed 22
+--tag n_gelu_swa --model flex2 --act gelu --swa 0.75 --epochs 100 --det 0 --seed 23
+--tag n_c211 --model flex2 --stages 32,32|64|128 --epochs 100 --det 0 --seed 23
+--tag n_c211_gelu_swa --model flex2 --stages 32,32|64|128 --act gelu --swa 0.75 --epochs 100 --det 0 --seed 23
+--tag n_gelu_swa --model flex2 --act gelu --swa 0.75 --epochs 100 --det 0 --seed 24
+--tag n_c211 --model flex2 --stages 32,32|64|128 --epochs 100 --det 0 --seed 24
+--tag n_c211_gelu_swa --model flex2 --stages 32,32|64|128 --act gelu --swa 0.75 --epochs 100 --det 0 --seed 24
