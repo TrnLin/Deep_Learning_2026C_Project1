@@ -1,0 +1,1670 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Experiment Runs</title>
+<style>
+  :root {
+    color-scheme: light;
+    --page: #f9f9f7; --surface: #fcfcfb; --ink: #0b0b0b; --ink2: #52514e; --muted: #898781;
+    --grid: #e1e0d9; --axis: #c3c2b7; --border: rgba(11,11,11,0.10); --chip: #f0efec; --hover: rgba(11,11,11,0.04);
+    --s1: #2a78d6; --s2: #eb6834; --s3: #1baf7a; --neutral: #898781; --sel: #0b0b0b;
+    --s4: #eda100; --s5: #e87ba4; --s6: #008300; --s7: #6250d6; --s8: #e34948;
+    --good: #006300; --bad: #d03b3b;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      color-scheme: dark;
+      --page: #0d0d0d; --surface: #1a1a19; --ink: #f0efec; --ink2: #c3c2b7; --muted: #898781;
+      --grid: #2c2c2a; --axis: #383835; --border: rgba(255,255,255,0.10); --chip: #2a2a28; --hover: rgba(255,255,255,0.05);
+      --s1: #3987e5; --s2: #d95926; --s3: #199e70; --neutral: #898781; --sel: #f0efec;
+      --s4: #c98500; --s5: #d55181; --s6: #0ca30c; --s7: #9085e9; --s8: #e66767;
+      --good: #0ca30c; --bad: #e66767;
+    }
+  }
+  :root[data-theme="dark"] {
+    color-scheme: dark;
+    --page: #0d0d0d; --surface: #1a1a19; --ink: #f0efec; --ink2: #c3c2b7; --muted: #898781;
+    --grid: #2c2c2a; --axis: #383835; --border: rgba(255,255,255,0.10); --chip: #2a2a28; --hover: rgba(255,255,255,0.05);
+    --s1: #3987e5; --s2: #d95926; --s3: #199e70; --neutral: #898781; --sel: #f0efec;
+    --s4: #c98500; --s5: #d55181; --s6: #0ca30c; --s7: #9085e9; --s8: #e66767;
+    --good: #0ca30c; --bad: #e66767;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--page); color: var(--ink); font: 14px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  main { max-width: 1180px; margin: 0 auto; padding: 28px 16px 64px; }
+  h1 { font-size: 24px; margin: 0 0 2px; }
+  h2 { font-size: 17px; margin: 0 0 2px; }
+  h3 { font-size: 14px; margin: 0 0 6px; color: var(--ink2); font-weight: 600; }
+  .sub { color: var(--ink2); margin: 0 0 18px; }
+  .hint { color: var(--muted); font-size: 13px; margin: 0 0 10px; }
+  a { color: var(--s1); }
+  .card { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 16px 18px; margin-bottom: 16px; min-width: 0; }
+  .tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin-bottom: 16px; }
+  .tile { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 10px 14px; min-width: 0; }
+  .tile .label { color: var(--ink2); font-size: 12px; }
+  .tile .value { font-size: 22px; font-weight: 600; }
+  .tile .note { color: var(--muted); font-size: 12px; overflow-wrap: anywhere; }
+  .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .row3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 16px; }
+  @media (max-width: 860px) { .row2, .row3 { grid-template-columns: 1fr; } }
+  .controls { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 6px 0 10px; }
+  select, input[type=search] { font: inherit; padding: 5px 8px; border-radius: 6px; border: 1px solid var(--axis); background: var(--surface); color: var(--ink); }
+  input[type=search] { flex: 1 1 220px; }
+  .legend { display: flex; flex-wrap: wrap; gap: 14px; font-size: 12px; color: var(--ink2); margin: 2px 0 6px; }
+  .legend span { display: inline-flex; align-items: center; gap: 6px; }
+  .key-dot { width: 9px; height: 9px; border-radius: 50%; display: inline-block; }
+  .key-line { width: 14px; height: 2px; display: inline-block; border-radius: 1px; }
+  svg { display: block; overflow: visible; }
+  svg text { fill: var(--muted); font-size: 11px; font-variant-numeric: tabular-nums; }
+  .tablewrap { overflow-x: auto; }
+  #table td.model { white-space: normal; min-width: 260px; max-width: 460px; text-align: left; line-height: 1.35; }
+  #table td.acc_all, #table td.acc_nj { position: relative; font-weight: 600; }
+  #table td .bar { position: absolute; left: 0; top: 3px; bottom: 3px; border-radius: 3px; opacity: 0.18; pointer-events: none; }
+  #table td.tags { max-width: 200px; overflow: hidden; text-overflow: ellipsis; }
+  .quick { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 8px; }
+  .quick button { font: inherit; font-size: 12px; background: var(--chip); color: var(--ink); border: 0; border-radius: 999px; padding: 4px 11px; cursor: pointer; }
+  .quick button.on { background: var(--ink); color: var(--page); }
+  table { border-collapse: collapse; width: 100%; font-size: 12.5px; font-variant-numeric: tabular-nums; }
+  th, td { padding: 5px 8px; text-align: right; white-space: nowrap; border-bottom: 1px solid var(--grid); }
+  th { color: var(--ink2); font-weight: 600; cursor: pointer; user-select: none; position: sticky; top: 0; background: var(--surface); }
+  th.left, td.left { text-align: left; }
+  th .arrow { color: var(--muted); }
+  tbody tr { cursor: pointer; }
+  tbody tr:hover { background: var(--hover); }
+  tbody tr.selected { background: var(--chip); box-shadow: inset 3px 0 0 var(--sel); }
+  td .fam { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 6px; }
+  tbody tr.grp1 td { font-weight: 600; border-bottom-color: var(--axis); }
+  tbody tr.grp2 td { color: var(--ink); }
+  tbody tr.lvl3 td.left.model, tbody tr.lvl2.run td.left.model { color: var(--ink2); }
+  td .caret { display: inline-block; width: 14px; color: var(--muted); font-size: 10px; }
+  td .ind1 { display: inline-block; width: 18px; } td .ind2 { display: inline-block; width: 36px; }
+  td .sub { color: var(--muted); font-weight: 400; }
+  .controls button { font: inherit; font-size: 12px; background: var(--chip); color: var(--ink); border: 0; border-radius: 6px; padding: 5px 10px; cursor: pointer; }
+  .controls button:hover { outline: 1px solid var(--axis); }
+  .tag { display: inline-block; background: var(--chip); border-radius: 4px; padding: 0 5px; margin-right: 3px; font-size: 11px; color: var(--ink2); }
+  .ok { color: var(--good); } .bad { color: var(--bad); }
+  #tooltip { position: fixed; pointer-events: none; z-index: 10; background: var(--surface); color: var(--ink); border: 1px solid var(--border);
+    border-radius: 8px; padding: 7px 10px; font-size: 12px; box-shadow: 0 4px 16px rgba(0,0,0,0.12); display: none; max-width: 320px; }
+  #tooltip .tv { font-weight: 600; font-variant-numeric: tabular-nums; }
+  #tooltip .tl { color: var(--ink2); }
+  #tooltip .trow { display: flex; align-items: center; gap: 6px; }
+  .detail-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 14px; margin-bottom: 10px; }
+  .detail-head code { font-size: 12px; color: var(--ink2); overflow-wrap: anywhere; }
+  .conf { display: grid; gap: 2px; font-size: 11px; font-variant-numeric: tabular-nums; }
+  .conf div { display: flex; align-items: center; justify-content: center; min-height: 26px; border-radius: 3px; }
+  .conf .hdr { color: var(--muted); }
+  .conf .cell { cursor: default; }
+  .conf .cell.err { cursor: pointer; }
+  .conf .cell.err:hover, .conf .cell.active { outline: 2px solid var(--sel); outline-offset: -2px; }
+  .gallery { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+  .gallery canvas { width: 64px; height: 64px; image-rendering: pixelated; border-radius: 3px; }
+  .toplist button { font: inherit; font-size: 12px; background: var(--chip); color: var(--ink); border: 0; border-radius: 999px; padding: 2px 10px; margin: 0 4px 4px 0; cursor: pointer; }
+  .toplist button:hover { outline: 1px solid var(--axis); }
+  #cmpClear { font: inherit; font-size: 12px; background: var(--chip); color: var(--ink); border: 0; border-radius: 999px; padding: 2px 10px; cursor: pointer; }
+  #cmpClear:hover { outline: 1px solid var(--axis); }
+  details { margin-top: 8px; color: var(--ink2); font-size: 12px; }
+  details pre { background: var(--chip); padding: 10px; border-radius: 6px; overflow-x: auto; color: var(--ink); }
+  .empty { color: var(--muted); padding: 18px 0; text-align: center; }
+  #tooltip { z-index: 40; }
+  /* ---- run detail sheet ---- */
+  body.sheet-open { overflow: hidden; }
+  #sheetBackdrop { position: fixed; inset: 0; background: rgba(0,0,0,0.45); z-index: 20; }
+  #sheet { position: fixed; top: 0; right: 0; bottom: 0; width: min(1120px, 100vw); background: var(--page); border-left: 1px solid var(--border);
+    box-shadow: -16px 0 48px rgba(0,0,0,0.35); z-index: 21; overflow-y: auto; overscroll-behavior: contain; animation: sheetIn .16s ease-out; }
+  #sheet[hidden], #sheetBackdrop[hidden] { display: none; }
+  @keyframes sheetIn { from { transform: translateX(28px); opacity: 0; } to { transform: none; opacity: 1; } }
+  .sheet-bar { position: sticky; top: 0; z-index: 2; display: flex; align-items: center; gap: 8px; padding: 10px 20px; background: var(--page); border-bottom: 1px solid var(--border); }
+  .sheet-bar .title { flex: 1; min-width: 0; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .sheet-bar .pos { color: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; }
+  .sheet-bar button { font: inherit; font-size: 12px; background: var(--chip); color: var(--ink); border: 0; border-radius: 6px; padding: 5px 10px; cursor: pointer; }
+  .sheet-bar button:hover:not(:disabled) { outline: 1px solid var(--axis); }
+  .sheet-bar button:disabled { opacity: 0.4; cursor: default; }
+  #detail { padding: 16px 20px 56px; }
+  #detail .card h2 { margin-bottom: 8px; }
+  .kv { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 3px 16px; font-size: 12.5px; margin: 0; }
+  .kv dt { color: var(--ink2); } .kv dd { margin: 0; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
+  .kvcols { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 8px 28px; }
+  .chip { display: inline-block; background: var(--chip); border-radius: 999px; padding: 1px 9px; font-size: 12px; color: var(--ink2); }
+  table.plain th { cursor: default; position: static; }
+  table.plain tbody tr { cursor: default; }
+  table.plain tbody tr.click { cursor: pointer; }
+  .key-dash { width: 14px; height: 0; border-top: 2px dashed; display: inline-block; }
+  #cmpBar { position: fixed; left: 50%; bottom: 16px; transform: translateX(-50%); z-index: 15; display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+    max-width: calc(100vw - 32px); background: var(--surface); border: 1px solid var(--border); border-radius: 999px; padding: 6px 8px 6px 16px; box-shadow: 0 6px 24px rgba(0,0,0,0.25); font-size: 13px; }
+  #cmpBar[hidden] { display: none; }
+  #cmpBar button, #cmpOpen { font: inherit; font-size: 12px; background: var(--chip); color: var(--ink); border: 0; border-radius: 999px; padding: 5px 12px; cursor: pointer; }
+  #cmpBar button.primary, .sheet-bar button.primary { background: var(--ink); color: var(--page); }
+  #cmpBar button:disabled, #cmpOpen:disabled { opacity: 0.45; cursor: default; }
+  #cmpBarText .swatch { margin-right: 2px; }
+  .gallery figure canvas { width: 64px; height: 64px; image-rendering: pixelated; border-radius: 3px; display: block; }
+  .legend-toggle { font: inherit; font-size: 12px; color: var(--ink2); background: none; border: 0; border-radius: 999px; padding: 1px 6px; margin: -1px -6px; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; }
+  .legend-toggle:hover { background: var(--hover); }
+  .legend-toggle.off { opacity: 0.4; text-decoration: line-through; }
+  .controls > button { font: inherit; font-size: 12px; background: var(--chip); color: var(--ink); border: 0; border-radius: 6px; padding: 5px 10px; cursor: pointer; }
+  .controls > button:disabled { opacity: 0.45; cursor: default; }
+  .swatch { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 6px; vertical-align: -1px; }
+  /* Run search: always at the top of the window, searches every run whatever the table shows. */
+  .runsearch { position: sticky; top: 0; z-index: 12; background: var(--page); padding: 8px 0 10px; margin-bottom: 8px; }
+  .runsearch input { width: 100%; font: inherit; font-size: 15px; padding: 9px 12px; border-radius: 8px; border: 1px solid var(--axis); background: var(--surface); color: var(--ink); }
+  .runsearch input:focus { outline: 2px solid var(--s1); outline-offset: 0; }
+  #runResults { position: absolute; left: 0; right: 0; top: calc(100% - 4px); background: var(--surface); border: 1px solid var(--border);
+    border-radius: 10px; box-shadow: 0 10px 32px rgba(0,0,0,0.18); max-height: 420px; overflow-y: auto; padding: 4px; }
+  #runResults .res { display: grid; grid-template-columns: 10px minmax(0, 1fr) auto auto auto; gap: 4px 12px; align-items: center;
+    padding: 6px 10px; border-radius: 6px; cursor: pointer; font-size: 13px; }
+  #runResults .res.active, #runResults .res:hover { background: var(--chip); }
+  #runResults .res .name { overflow-wrap: anywhere; }
+  #runResults .res .num { font-variant-numeric: tabular-nums; color: var(--ink2); text-align: right; white-space: nowrap; }
+  #runResults .res .acc { font-weight: 600; color: var(--ink); }
+  #runResults .none, #runResults .more { color: var(--muted); font-size: 12px; padding: 8px 10px; }
+  .theme-btn { float: right; font: inherit; font-size: 12px; background: var(--chip); color: var(--ink); border: 0; border-radius: 999px; padding: 4px 12px; cursor: pointer; }
+</style>
+</head>
+<body>
+<main>
+  <button class="theme-btn" id="themeBtn" type="button">Theme</button>
+  <h1>Experiment runs</h1>
+  <p class="sub" id="subtitle"></p>
+  <div class="runsearch">
+    <input type="search" id="runSearch" autocomplete="off" spellcheck="false" aria-label="Search runs" aria-controls="runResults"
+           placeholder="Search every run: model, settings, seed, tag, run id…  (press / to focus, Enter to open)">
+    <div id="runResults" role="listbox" hidden></div>
+  </div>
+
+  <div class="tiles" id="kpis"></div>
+
+  <section class="card">
+    <h2>Accuracy vs cost</h2>
+    <p class="hint">Each dot is one run. Click a dot to open its detail sheet. Drag a box to zoom in (a flat drag zooms one axis), double-click to zoom out. Click a family in the legend to hide it, shift-click to show only that family. The ranked criteria are hidden-test accuracy and efficiency (trainable parameters, inference time).</p>
+    <div class="controls">
+      <label>y <select id="scY"></select></label>
+      <label>x <select id="scX"></select></label>
+      <button type="button" id="scAbove" title="Zoom to the runs above the baseline">zoom: above baseline</button>
+      <button type="button" id="scReset" title="Back to all runs (or double-click the chart)">reset zoom</button>
+      <label title="Runs that no other run beats on both accuracy and this cost"><input type="checkbox" id="scPareto" checked> Pareto front</label>
+    </div>
+    <div class="legend" id="scLegend"></div>
+    <div id="scatter"></div>
+  </section>
+
+  <section class="card">
+    <h2>Configurations across seeds</h2>
+    <p class="hint">Runs with identical settings except the seed form one row. Dots are seeds, the vertical tick is the mean; spread shows how much of a difference is noise.</p>
+    <div id="groups"></div>
+  </section>
+
+  <section class="card">
+    <h2>All runs</h2>
+    <div class="controls">
+      <input type="search" id="filter" placeholder="Filter by model, args, tag, note, run id…" aria-label="Filter runs">
+      <label><input type="checkbox" id="grouped" checked> group by model</label>
+      <button type="button" id="expandAll">expand all</button>
+      <button type="button" id="collapseAll">collapse all</button>
+      <span class="hint" id="count" style="margin:0"></span>
+    </div>
+    <div class="quick" id="quick" role="group" aria-label="Quick views"></div>
+    <p class="hint">Grouped: model ▸ configuration (mean ± sd over its seeds) ▸ runs. Click a group row to open or close it, a run row to open its detail sheet. Model rows show the best configuration's mean accuracy and the range of costs. Tick up to 8 runs to compare them; each tick takes its line's colour. Runs without curves (classical models) show as a dashed line at their final validation accuracy.</p>
+    <div class="tablewrap"><table id="table"></table></div>
+  </section>
+
+  <section class="card">
+    <h2>Compare validation curves</h2>
+    <div class="controls">
+      <label>metric <select id="cmpMetric">
+        <option value="val_accuracy">validation accuracy</option>
+        <option value="val_loss">validation loss</option>
+        <option value="accuracy">training accuracy</option>
+        <option value="loss">training loss</option>
+      </select></label>
+      <button type="button" id="cmpOpen">compare side by side ▸</button>
+      <button type="button" id="cmpClear">clear</button>
+    </div>
+    <div class="legend" id="cmpLegend"></div>
+    <div id="compare"></div>
+    <div class="tablewrap" id="cmpTable" style="margin-top:12px"></div>
+  </section>
+</main>
+<div id="sheetBackdrop" hidden></div>
+<aside id="sheet" role="dialog" aria-modal="true" aria-labelledby="sheetTitle" hidden>
+  <div class="sheet-bar">
+    <button type="button" id="sheetPrev" title="Previous run (←)" aria-label="Previous run">←</button>
+    <button type="button" id="sheetNext" title="Next run (→)" aria-label="Next run">→</button>
+    <span class="pos" id="sheetPos"></span>
+    <span class="title" id="sheetTitle"></span>
+    <button type="button" id="sheetTick" title="Add this run to the comparison or take it out"></button>
+    <button type="button" id="sheetCmp" title="Compare the ticked runs side by side"></button>
+    <button type="button" id="sheetCopy" title="Copy a link to this view">copy link</button>
+    <button type="button" id="sheetClose" title="Close (Esc)" aria-label="Close">✕</button>
+  </div>
+  <div id="detail"></div>
+</aside>
+<div id="cmpBar" hidden>
+  <span id="cmpBarText"></span>
+  <button type="button" id="cmpBarOpen" class="primary">Compare side by side</button>
+  <button type="button" id="cmpBarClear">clear</button>
+</div>
+<div id="tooltip" role="status"></div>
+
+<script>
+const DATA = /*__DATA__*/null;
+
+// ---------- helpers ----------
+const $ = s => document.querySelector(s);
+const cssVar = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const SVGNS = "http://www.w3.org/2000/svg";
+function S(tag, attrs = {}, parent) {
+  const el = document.createElementNS(SVGNS, tag);
+  for (const [k, v] of Object.entries(attrs)) el.setAttribute(k, v);
+  if (parent) parent.appendChild(el);
+  return el;
+}
+function H(tag, attrs = {}, parent, text) {
+  const el = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs)) el.setAttribute(k, v);
+  if (text != null) el.textContent = text;
+  if (parent) parent.appendChild(el);
+  return el;
+}
+const pct = (v, d = 1) => v == null ? "—" : (100 * v).toFixed(d) + "%";
+const int = v => v == null ? "—" : Math.round(v).toLocaleString("en-US");
+const compact = v => v == null ? "—" : v >= 1e6 ? (v / 1e6).toFixed(v >= 1e7 ? 0 : 1) + "M" : v >= 1e3 ? (v / 1e3).toFixed(v >= 1e4 ? 0 : 1) + "k" : String(+v.toFixed(2));
+const ms = v => v == null ? "—" : v < 10 ? v.toFixed(2) : v < 100 ? v.toFixed(1) : Math.round(v).toLocaleString("en-US");
+const num = (v, d = 4) => v == null ? "—" : (+v).toFixed(d);
+const get = (o, path) => path.split(".").reduce((a, k) => a == null ? a : a[k], o);
+const mean = a => a.reduce((s, v) => s + v, 0) / a.length;
+const sd = a => a.length < 2 ? null : Math.sqrt(a.reduce((s, v) => s + (v - mean(a)) ** 2, 0) / (a.length - 1));
+const shortId = id => id.replace(/^(\d{8})-(\d{6})_/, (m, d, t) => `${d.slice(4, 6)}-${d.slice(6)} ${t.slice(0, 2)}:${t.slice(2, 4)} `);
+// Neural runs off the comparison protocol (cosine, PROTOCOL_EPOCHS epochs) say so in every label, so that a
+// run of the previous 60-epoch protocol is never mistaken for the current run with the same model and seed.
+const PROTOCOL_EPOCHS = 100;  // ADR-fixed-budget-100-epochs; keep in step with compute.py
+function protocolText(r) {
+  if (r.member_run_ids) return "three-seed probability average";
+  if (r.params_trainable == null) return "";
+  if ((r.schedule || "plateau_es") === "plateau_es") return "v1 early stopping";
+  return r.epochs !== PROTOCOL_EPOCHS ? `${r.epochs} epochs` : "";
+}
+// Training augmentation of a run (p1.augment): spectrum-domain settings as "aug ...", the src_* settings, which
+// transform the digit behind each spectrum, as "source aug ...". Keep in step with group_label in compute.py.
+function augmentText(aug) {
+  const all = Object.entries(aug || {});
+  const plain = all.filter(([k]) => !k.startsWith("src_")).map(([k, v]) => `${k} ${v}`);
+  const source = all.filter(([k]) => k.startsWith("src_")).map(([k, v]) => `${k.slice(4)} ${v}`);
+  return [plain.length ? "aug " + plain.join(", ") : "", source.length ? "source aug " + source.join(", ") : ""].filter(Boolean);
+}
+function argsText(r) {
+  if (r.specialist_label) return r.specialist_label;
+  const a = Object.entries(r.model_args || {}).map(([k, v]) => `${k}=${Array.isArray(v) ? v.join("/") : v}`);
+  if (r.junk_threshold !== 0.5) a.push(`junk=${r.junk_threshold}`);
+  if (r.label_smoothing) a.push(`label smoothing ${r.label_smoothing}`);
+  if (r.supcon_epochs) a.push(`SupCon ${r.supcon_epochs} ep`);
+  a.push(...augmentText(r.augment));
+  if (r.distill_from) a.push(`distilled from ${r.distill_from.length}-model ensemble`);
+  if (r.fine_tune) a.push(`fine-tuned after ${r.fine_tune.after} ep, lr ${r.fine_tune.learning_rate}`);
+  else if (r.family === "pretrained") a.push("frozen backbone");
+  const p = protocolText(r);
+  if (p) a.push(p);
+  return a.join(", ");
+}
+
+const FAMILY_ORDER = ["plain CNN", "separable CNN", "dilated CNN", "residual CNN", "mini-Xception CNN", "own CNN", "pretrained", "MLP", "classical"];
+const FAMILY_VAR = { "plain CNN": "--s1", "separable CNN": "--s7", "dilated CNN": "--s4", "residual CNN": "--s5", "mini-Xception CNN": "--s6",
+                     "own CNN": "--s8", "pretrained": "--s2", "MLP": "--s3", "classical": "--neutral" };
+const famColor = f => cssVar(FAMILY_VAR[f] || "--neutral");
+
+function linScale(d0, d1, r0, r1) { const f = v => r0 + (v - d0) / ((d1 - d0) || 1) * (r1 - r0); f.d = [d0, d1]; return f; }
+function logScale(d0, d1, r0, r1) {
+  const a = Math.log10(d0), b = Math.log10(d1);
+  const f = v => r0 + (Math.log10(v) - a) / ((b - a) || 1) * (r1 - r0); f.d = [d0, d1]; f.log = true; return f;
+}
+function niceTicks(a, b, n = 5) {
+  const span = b - a || 1; let step = 10 ** Math.floor(Math.log10(span / n)); const e = span / n / step;
+  if (e >= 7.5) step *= 10; else if (e >= 3.5) step *= 5; else if (e >= 1.5) step *= 2;
+  const t = []; for (let v = Math.ceil(a / step - 1e-9) * step; v <= b + step * 1e-9; v += step) t.push(+v.toPrecision(12));
+  return t;
+}
+function logTicks(a, b) {
+  if (!(a > 0) || !(b > 0)) return niceTicks(a, b, 5);  // a log axis needs a positive domain
+  const t = [];
+  for (let e = Math.floor(Math.log10(a)); e <= Math.ceil(Math.log10(b)); e++)
+    for (const m of [1, 2, 5]) { const v = m * 10 ** e; if (v >= a * 0.999 && v <= b * 1.001) t.push(v); }
+  if (t.length < 3) return niceTicks(a, b, 4).filter(v => v > 0);  // a narrow (zoomed) range: plain steps
+  return t.length > 9 ? t.filter(v => String(v).startsWith("1")) : t;
+}
+
+// ---------- tooltip ----------
+const tip = $("#tooltip");
+function showTip(evt, rows) {
+  tip.replaceChildren();
+  for (const r of rows) {
+    const d = H("div", { class: "trow" }, tip);
+    if (r.color) { const k = H("span", { class: r.dot ? "key-dot" : "key-line" }, d); k.style.background = r.color; }
+    if (r.value != null) H("span", { class: "tv" }, d, r.value);
+    if (r.label != null) H("span", { class: "tl" }, d, r.label);
+  }
+  tip.style.display = "block";
+  const pad = 14, w = tip.offsetWidth, h = tip.offsetHeight;
+  let x = evt.clientX + pad, y = evt.clientY + pad;
+  if (x + w > innerWidth - 8) x = evt.clientX - w - pad;
+  if (y + h > innerHeight - 8) y = evt.clientY - h - pad;
+  tip.style.left = Math.max(8, x) + "px"; tip.style.top = Math.max(8, y) + "px";
+}
+const hideTip = () => { tip.style.display = "none"; };
+
+// ---------- axes ----------
+function drawAxes(g, x, y, W, Hh, m, opts = {}) {
+  const xt = x.log ? logTicks(...x.d) : niceTicks(...x.d, opts.xTicks || 6);
+  const yt = y.log ? logTicks(...y.d) : niceTicks(...y.d, opts.yTicks || 5);
+  for (const v of yt) {
+    S("line", { x1: m.l, x2: W - m.r, y1: y(v), y2: y(v), stroke: cssVar("--grid"), "stroke-width": 1 }, g);
+    const t = S("text", { x: m.l - 6, y: y(v) + 3.5, "text-anchor": "end" }, g); t.textContent = (opts.yFmt || String)(v);
+  }
+  S("line", { x1: m.l, x2: W - m.r, y1: Hh - m.b, y2: Hh - m.b, stroke: cssVar("--axis"), "stroke-width": 1 }, g);
+  for (const v of xt) {
+    const t = S("text", { x: x(v), y: Hh - m.b + 15, "text-anchor": "middle" }, g); t.textContent = (opts.xFmt || String)(v);
+  }
+  if (opts.xLabel) { const t = S("text", { x: (m.l + W - m.r) / 2, y: Hh - 4, "text-anchor": "middle" }, g); t.textContent = opts.xLabel; }
+  if (opts.yLabel) { const t = S("text", { x: m.l, y: m.t - 8, "text-anchor": "start" }, g); t.textContent = opts.yLabel; }
+}
+function refLine(g, x0, x1, yv, label, color) {
+  S("line", { x1: x0, x2: x1, y1: yv, y2: yv, stroke: color, "stroke-width": 1.5, opacity: 0.8 }, g);
+  const t = S("text", { x: x1 - 2, y: yv - 4, "text-anchor": "end" }, g); t.textContent = label; t.style.fill = cssVar("--ink2");
+}
+
+// ---------- state ----------
+const runs = (DATA && DATA.runs) || [];
+const byId = Object.fromEntries(runs.map(r => [r.run_id, r]));
+const best = runs.filter(r => get(r, "val.acc_all") != null).sort((a, b) => b.val.acc_all - a.val.acc_all)[0];
+// Line charts are checked on adjacent pairs, where the reference palette's 8 slots pass every gate in both
+// modes; slots 4-8 sit below 3:1 on light in part, so the legend and the hover tooltip carry identity too.
+const MAX_COMPARE = 8;
+const state = {
+  selected: best ? best.run_id : null,
+  compare: [],  // [{id, slot}] slot 1..MAX_COMPARE, stable per run (colour follows the run)
+  sort: { key: "acc_all", dir: -1 },
+  quick: "top5",  // quick view of the run table (QUICK below)
+  filter: "",
+  confCell: null,
+  grouped: true,  // run table grouped model -> configuration -> runs
+  sheetMode: "run",  // the sheet shows one run ("run") or the ticked runs side by side ("compare")
+  cmpRef: null, cmpDiffOther: null, cmpGallery: null,
+  scZoom: null,  // scatter zoom {x0, x1, y0, y1} in data units, null = fit all
+  scHidden: new Set(), scFront: new Set(),  // families hidden in the scatter; runs on the Pareto front
+};
+runs.filter(r => r.history).sort((a, b) => b.val.acc_all - a.val.acc_all).slice(0, 3)
+  .forEach((r, i) => state.compare.push({ id: r.run_id, slot: i + 1 }));
+
+const METRICS = {
+  acc_all: { label: "Val accuracy, all images", get: r => get(r, "val.acc_all"), fmt: v => pct(v) },
+  acc_nonjunk: { label: "Val accuracy, non-junk images", get: r => get(r, "val.acc_nonjunk"), fmt: v => pct(v) },
+  params: { label: "Trainable parameters (classical: stored values)", get: r => r.params_trainable ?? r.stored_values, fmt: compact, log: true },
+  macs: { label: "MACs per image", get: r => r.macs, fmt: compact, log: true },
+  cpu: { label: "CPU ms, 4,500 images", get: r => get(r, "timing_cpu.total_ms_median"), fmt: ms, log: true },
+  gpu: { label: "GPU ms, 4,500 images", get: r => get(r, "timing_gpu.total_ms_median"), fmt: ms, log: true },
+  cpu_lat: { label: "CPU ms, 1 image", get: r => get(r, "timing_cpu.latency_ms_median"), fmt: ms, log: true },
+  cpu_cold: { label: "CPU ms, first call (cold)", get: r => get(r, "timing_cpu.first_call_ms"), fmt: ms, log: true },
+  train_s: { label: "Training seconds", get: r => r.train_seconds, fmt: v => compact(v), log: true },
+};
+for (const [k, m] of Object.entries(METRICS)) {
+  if (!m.log) H("option", { value: k }, $("#scY"), m.label);
+  else H("option", { value: k }, $("#scX"), m.label);
+}
+$("#scY").value = "acc_all"; $("#scX").value = "params";
+
+// ---------- header ----------
+function renderHeader() {
+  const splits = [...new Set(runs.map(r => r.split))];
+  $("#subtitle").textContent = runs.length
+    ? `${runs.length} runs · split ${splits.join(", ")} · generated ${DATA.generated.replace("T", " ")} · validation set ${runs[0].n_val.toLocaleString("en-US")} images`
+    : "No runs logged yet.";
+  const k = $("#kpis"); k.replaceChildren();
+  const tile = (label, value, note) => { const t = H("div", { class: "tile" }, k); H("div", { class: "label" }, t, label); H("div", { class: "value" }, t, value); if (note) H("div", { class: "note" }, t, note); };
+  if (!runs.length) return;
+  const bestNJ = runs.filter(r => get(r, "val.acc_nonjunk") != null).sort((a, b) => b.val.acc_nonjunk - a.val.acc_nonjunk)[0];
+  const small = runs.filter(r => r.params_trainable && r.val && r.val.acc_all > DATA.baseline.acc_all).sort((a, b) => a.params_trainable - b.params_trainable)[0];
+  tile("Runs", String(runs.length), `${new Set(runs.map(r => r.group)).size} configurations`);
+  tile("Best val accuracy (all)", pct(best.val.acc_all), `${best.model} ${argsText(best)} · seed ${best.seed}`);
+  tile("Best val accuracy (non-junk)", pct(bestNJ.val.acc_nonjunk), `${bestNJ.model} ${argsText(bestNJ)} · seed ${bestNJ.seed}`);
+  tile("Ceiling (junk share)", pct(best.val.ceiling), `${pct(best.val.junk_share)} of validation is junk with random labels`);
+  tile("Baseline to beat", pct(DATA.baseline.acc_all), `${DATA.baseline.label}; ${pct(DATA.baseline.acc_nonjunk)} non-junk`);
+  if (small) tile("Smallest above baseline", compact(small.params_trainable) + " params", `${small.model} ${argsText(small)} · ${pct(small.val.acc_all)}`);
+}
+
+// ---------- scatter ----------
+// Zoom: drag a box on the plot (a flat drag zooms one axis only); double-click or "reset zoom" goes back.
+// Legend entries hide/show a family (shift-click: only that family). Hover picks the nearest dot and lists
+// any dots stacked on it; click opens the nearest one.
+function scatterDomain(pts, xm, ym, isAll) {
+  const xs = pts.map(xm.get), ys = pts.map(ym.get);
+  const refs = [isAll ? DATA.baseline.acc_all : DATA.baseline.acc_nonjunk];
+  if (isAll) refs.push(Math.max(...pts.map(r => r.val.ceiling)));
+  let y0 = Math.min(...ys, ...refs), y1 = Math.max(...ys, ...refs);
+  const padY = Math.max(0.01, (y1 - y0) * 0.12);
+  return { x0: Math.min(...xs) / 1.8, x1: Math.max(...xs) * 1.8, y0: Math.max(0, y0 - padY), y1: Math.min(1, y1 + padY) };
+}
+function renderScatter() {
+  const box = $("#scatter"); box.replaceChildren();
+  const ym = METRICS[$("#scY").value], xm = METRICS[$("#scX").value], isAll = $("#scY").value === "acc_all";
+  const valid = runs.filter(r => ym.get(r) != null && xm.get(r) > 0);
+  const pts = valid.filter(r => !state.scHidden.has(r.family));
+  const lg = $("#scLegend"); lg.replaceChildren();
+  const fams = FAMILY_ORDER.filter(f => valid.some(r => r.family === f));
+  for (const f of fams) {
+    const on = !state.scHidden.has(f), n = valid.filter(r => r.family === f).length;
+    const b = H("button", { type: "button", class: "legend-toggle" + (on ? "" : " off"), "aria-pressed": String(on), title: `${on ? "hide" : "show"} ${f} (${n}) · shift-click: show only this family` }, lg);
+    H("span", { class: "key-dot" }, b).style.background = famColor(f); b.append(f);
+    b.addEventListener("click", e => {
+      if (e.shiftKey) { const solo = fams.every(g => g === f || state.scHidden.has(g)) && on; state.scHidden = new Set(solo ? [] : fams.filter(g => g !== f)); }
+      else on ? state.scHidden.add(f) : state.scHidden.delete(f);
+      renderScatter();
+    });
+  }
+  const missing = runs.length - valid.length;
+  if (missing) H("span", {}, lg, `${missing} run(s) without this x value not shown`);
+  $("#scReset").disabled = !state.scZoom;
+  if (!pts.length) { H("div", { class: "empty" }, box, valid.length ? "Every family is hidden; click one in the legend." : "No runs with these values."); return; }
+
+  const W = box.clientWidth, Hh = 400, m = { l: 52, r: 20, t: 24, b: 40 };
+  const svg = S("svg", { width: W, height: Hh, role: "img", "aria-label": `${ym.label} against ${xm.label}` }, box);
+  const full = scatterDomain(pts, xm, ym, isAll), dom = state.scZoom || full;
+  const x = logScale(dom.x0, dom.x1, m.l, W - m.r), y = linScale(dom.y0, dom.y1, Hh - m.b, m.t);
+  const xInv = px => 10 ** (Math.log10(dom.x0) + (px - m.l) / (W - m.r - m.l) * (Math.log10(dom.x1) - Math.log10(dom.x0)));
+  const yInv = py => dom.y0 + (Hh - m.b - py) / (Hh - m.b - m.t) * (dom.y1 - dom.y0);
+  drawAxes(svg, x, y, W, Hh, m, { xFmt: xm.fmt, yFmt: v => pct(v, (dom.y1 - dom.y0) < 0.05 ? 1 : 0), xLabel: xm.label + " (log scale)" + (state.scZoom ? " · zoomed" : ""), yLabel: ym.label, yTicks: 6 });
+  const clipId = "scClip";
+  S("rect", { x: m.l, y: m.t - 2, width: W - m.l - m.r, height: Hh - m.t - m.b + 4 }, S("clipPath", { id: clipId }, S("defs", {}, svg)));
+  const plot = S("g", { "clip-path": `url(#${clipId})` }, svg);
+  const baseRef = isAll ? DATA.baseline.acc_all : DATA.baseline.acc_nonjunk;
+  if (baseRef >= dom.y0 && baseRef <= dom.y1) refLine(plot, m.l, W - m.r, y(baseRef), `baseline ${pct(baseRef)}`, cssVar("--axis"));
+  const ceil = Math.max(...pts.map(r => r.val.ceiling));
+  if (isAll && ceil >= dom.y0 && ceil <= dom.y1) refLine(plot, m.l, W - m.r, y(ceil), `ceiling ${pct(ceil)}`, cssVar("--bad"));
+
+  // Pareto front: runs no other run beats on both accuracy and this cost.
+  if ($("#scPareto").checked) {
+    const front = []; let bestY = -Infinity;
+    for (const r of pts.slice().sort((a, b) => xm.get(a) - xm.get(b) || ym.get(b) - ym.get(a))) if (ym.get(r) > bestY) { front.push(r); bestY = ym.get(r); }
+    let d = "";
+    front.forEach((r, i) => { const px = x(xm.get(r)), py = y(ym.get(r)); d += i ? ` H${px} V${py}` : `M${px},${py}`; });
+    d += ` H${W - m.r}`;
+    S("path", { d, fill: "none", stroke: cssVar("--ink2"), "stroke-width": 1.5, "stroke-dasharray": "5 4", opacity: 0.7 }, plot);
+    state.scFront = new Set(front.map(r => r.run_id));
+  } else state.scFront = new Set();
+
+  const inView = r => { const vx = xm.get(r), vy = ym.get(r); return vx >= dom.x0 && vx <= dom.x1 && vy >= dom.y0 && vy <= dom.y1; };
+  const shown = pts.filter(inView);
+  const order = shown.slice().sort((a, b) => (a.run_id === state.selected) - (b.run_id === state.selected));
+  for (const r of order) {
+    const cx = x(xm.get(r)), cy = y(ym.get(r)), sel = r.run_id === state.selected;
+    const g = S("g", { tabindex: 0, role: "button", "aria-label": `${r.model} seed ${r.seed}` }, plot);
+    S("circle", { cx, cy, r: sel ? 6.5 : 5, fill: famColor(r.family), stroke: sel ? cssVar("--sel") : cssVar("--surface"), "stroke-width": 2 }, g);
+    g.addEventListener("focus", () => { const b = g.getBoundingClientRect(); showTip({ clientX: b.right, clientY: b.top }, tipRows([r])); });
+    g.addEventListener("blur", hideTip);
+    g.addEventListener("keydown", e => { if (e.key === "Enter") openRun(r.run_id); });
+  }
+  // Direct labels once few enough runs are in view; a label that would overlap one already placed is skipped.
+  if (shown.length <= 16) {
+    const placed = [];
+    for (const r of shown.slice().sort((a, b) => ym.get(b) - ym.get(a))) {
+      const txt = `${r.model}${Object.keys(r.model_args || {}).length ? " " + Object.values(r.model_args).join("/") : ""} s${r.seed}`;
+      const bx = { x: x(xm.get(r)) + 8, y: y(ym.get(r)) - 6, w: txt.length * 5.6, h: 12 };
+      if (bx.x + bx.w > W - m.r) bx.x = x(xm.get(r)) - 8 - bx.w;
+      if (placed.some(p => bx.x < p.x + p.w && p.x < bx.x + bx.w && bx.y < p.y + p.h && p.y < bx.y + bx.h)) continue;
+      placed.push(bx);
+      const t = S("text", { x: bx.x, y: bx.y + 9 }, plot); t.textContent = txt; t.style.fill = cssVar("--ink2"); t.style.fontSize = "10px";
+    }
+  }
+  function tipRows(list) {
+    const rows = [{ label: `${list.length > 1 ? list.length + " runs here · " : ""}${xm.label}: ${xm.fmt(xm.get(list[0]))}` }];
+    for (const r of list.slice(0, 8)) rows.push({ value: ym.fmt(ym.get(r)), label: `${r.model} ${argsText(r)} · seed ${r.seed}${state.scFront.has(r.run_id) ? " · on Pareto front" : ""}`, color: famColor(r.family), dot: true });
+    if (list.length > 8) rows.push({ label: `+ ${list.length - 8} more: zoom in to separate them` });
+    if (list.length === 1) rows.push({ label: "click to open" });
+    return rows;
+  }
+
+  // Interaction layer: nearest-dot hover, click to open, drag to zoom.
+  const pos = shown.map(r => ({ r, px: x(xm.get(r)), py: y(ym.get(r)) }));
+  const ring = S("circle", { r: 9, fill: "none", stroke: cssVar("--sel"), "stroke-width": 1.5, visibility: "hidden", "pointer-events": "none" }, svg);
+  const brush = S("rect", { fill: cssVar("--s1"), "fill-opacity": 0.12, stroke: cssVar("--s1"), "stroke-width": 1, visibility: "hidden", "pointer-events": "none" }, svg);
+  const hit = S("rect", { x: m.l, y: m.t, width: W - m.l - m.r, height: Hh - m.t - m.b, fill: "transparent", style: "cursor:crosshair;touch-action:none" }, svg);
+  const local = e => { const b = svg.getBoundingClientRect(); return [e.clientX - b.left, e.clientY - b.top]; };
+  const near = (px, py) => {
+    let best = null, bd = 18;
+    for (const p of pos) { const d = Math.hypot(p.px - px, p.py - py); if (d < bd) { bd = d; best = p; } }
+    if (!best) return null;
+    const stack = pos.filter(p => Math.hypot(p.px - best.px, p.py - best.py) <= 7).map(p => p.r);
+    return { best, stack: [best.r, ...stack.filter(r => r !== best.r)] };
+  };
+  let drag = null;
+  const clampX = v => Math.max(m.l, Math.min(W - m.r, v)), clampY = v => Math.max(m.t, Math.min(Hh - m.b, v));
+  hit.addEventListener("pointerdown", e => { if (e.button !== 0) return; const [px, py] = local(e); drag = { px, py, moved: false }; try { hit.setPointerCapture(e.pointerId); } catch (err) {} });
+  hit.addEventListener("pointermove", e => {
+    const [px, py] = local(e);
+    if (drag) {
+      const dx = Math.abs(px - drag.px), dy = Math.abs(py - drag.py);
+      if (dx > 4 || dy > 4) drag.moved = true;
+      if (drag.moved) {
+        hideTip(); ring.setAttribute("visibility", "hidden");
+        const x0 = clampX(Math.min(px, drag.px)), x1 = clampX(Math.max(px, drag.px)), y0 = clampY(Math.min(py, drag.py)), y1 = clampY(Math.max(py, drag.py));
+        const xOnly = dy < 8, yOnly = dx < 8;  // a flat drag zooms one axis
+        brush.setAttribute("x", yOnly ? m.l : x0); brush.setAttribute("width", yOnly ? W - m.l - m.r : x1 - x0);
+        brush.setAttribute("y", xOnly ? m.t : y0); brush.setAttribute("height", xOnly ? Hh - m.t - m.b : y1 - y0);
+        brush.setAttribute("visibility", "visible");
+        return;
+      }
+    }
+    const n = near(px, py);
+    if (!n) { ring.setAttribute("visibility", "hidden"); hideTip(); hit.style.cursor = "crosshair"; return; }
+    ring.setAttribute("cx", n.best.px); ring.setAttribute("cy", n.best.py); ring.setAttribute("visibility", "visible");
+    hit.style.cursor = "pointer";
+    showTip(e, tipRows(n.stack));
+  });
+  hit.addEventListener("pointerup", e => {
+    if (!drag) return;
+    const d = drag; drag = null; brush.setAttribute("visibility", "hidden");
+    const [px, py] = local(e);
+    if (!d.moved) { const n = near(px, py); if (n) openRun(n.best.r.run_id); return; }
+    const dx = Math.abs(px - d.px), dy = Math.abs(py - d.py);
+    if (dx < 8 && dy < 8) return;
+    const z = { ...dom };
+    if (dx >= 8) { z.x0 = xInv(clampX(Math.min(px, d.px))); z.x1 = xInv(clampX(Math.max(px, d.px))); }
+    if (dy >= 8) { z.y0 = yInv(clampY(Math.max(py, d.py))); z.y1 = yInv(clampY(Math.min(py, d.py))); }
+    state.scZoom = z; hideTip(); renderScatter();
+  });
+  hit.addEventListener("pointerleave", () => { if (!drag) { ring.setAttribute("visibility", "hidden"); hideTip(); } });
+  hit.addEventListener("dblclick", () => { state.scZoom = null; renderScatter(); });
+}
+function zoomAboveBaseline() {
+  const ym = METRICS[$("#scY").value], xm = METRICS[$("#scX").value], isAll = $("#scY").value === "acc_all";
+  const pts = runs.filter(r => ym.get(r) != null && xm.get(r) > 0 && !state.scHidden.has(r.family));
+  const base = isAll ? DATA.baseline.acc_all : DATA.baseline.acc_nonjunk, above = pts.filter(r => ym.get(r) >= base);
+  if (!above.length) return;
+  const ys = above.map(ym.get), xs = above.map(xm.get), top = Math.max(...ys, isAll ? Math.max(...pts.map(r => r.val.ceiling)) : 0);
+  state.scZoom = { x0: Math.min(...xs) / 1.4, x1: Math.max(...xs) * 1.4, y0: base - 0.005, y1: Math.min(1, top + 0.005) };
+  renderScatter();
+}
+
+// ---------- seed groups ----------
+function renderGroups() {
+  const box = $("#groups"); box.replaceChildren();
+  const groups = {};
+  for (const r of runs) if (get(r, "val.acc_all") != null) (groups[r.group] ||= { label: r.group_label, family: r.family, runs: [], params: r.params_trainable }).runs.push(r);
+  const list = Object.values(groups).map(g => ({ ...g, vals: g.runs.map(r => r.val.acc_all) }))
+    .map(g => ({ ...g, mean: mean(g.vals), sd: sd(g.vals) })).sort((a, b) => b.mean - a.mean);
+  if (!list.length) { H("div", { class: "empty" }, box, "No runs yet."); return; }
+  const W = box.clientWidth, narrow = W < 640;  // narrow: label and stats above each row
+  const rowH = narrow ? 44 : 30, labelW = narrow ? 8 : Math.min(300, W * 0.36), statW = narrow ? 8 : Math.min(190, W * 0.26);
+  const m = { l: labelW, r: statW, t: 22, b: 8 }, Hh = m.t + m.b + rowH * list.length;
+  const svg = S("svg", { width: W, height: Hh, role: "img", "aria-label": "Validation accuracy per configuration and seed" }, box);
+  const all = list.flatMap(g => g.vals);
+  // Clamp the range to 10 points below the baseline, so a trivial model does not squash the seed spread.
+  let lo = Math.max(Math.min(...all, DATA.baseline.acc_all), DATA.baseline.acc_all - 0.10), hi = Math.max(...all);
+  const pad = Math.max(0.005, (hi - lo) * 0.08); lo -= pad; hi += pad;
+  const x = linScale(lo, hi, m.l, W - m.r);
+  for (const v of niceTicks(lo, hi, narrow ? 3 : 5)) {
+    S("line", { x1: x(v), x2: x(v), y1: m.t - 4, y2: Hh - m.b, stroke: cssVar("--grid") }, svg);
+    const t = S("text", { x: x(v), y: m.t - 8, "text-anchor": "middle" }, svg); t.textContent = pct(v, 1);
+  }
+  const bx = x(DATA.baseline.acc_all);
+  if (bx >= m.l) { S("line", { x1: bx, x2: bx, y1: m.t - 4, y2: Hh - m.b, stroke: cssVar("--axis"), "stroke-width": 1.5 }, svg); }
+  if (!narrow) { const st = S("text", { x: W - m.r + 10, y: m.t - 8 }, svg); st.textContent = "mean ± sd · seeds · params"; }
+  list.forEach((g, i) => {
+    const cy = m.t + i * rowH + (narrow ? 30 : rowH / 2);
+    const lab = S("text", { x: 0, y: narrow ? cy - 12 : cy + 4 }, svg); const maxLen = narrow ? 30 : 46; lab.textContent = g.label.length > maxLen ? g.label.slice(0, maxLen - 1) + "…" : g.label;
+    lab.style.fill = cssVar("--ink"); lab.style.fontSize = "12px";
+    S("title", {}, lab).textContent = g.label;
+    S("line", { x1: m.l, x2: W - m.r, y1: cy, y2: cy, stroke: cssVar("--grid") }, svg);
+    if (g.mean >= lo) S("line", { x1: x(g.mean), x2: x(g.mean), y1: cy - 9, y2: cy + 9, stroke: cssVar("--ink2"), "stroke-width": 2, "stroke-linecap": "round" }, svg);
+    for (const r of g.runs) {
+      const gg = S("g", {}, svg);
+      const off = r.val.acc_all < lo, cx = x(Math.max(lo, r.val.acc_all));  // off-scale: hollow dot at the left edge
+      S("circle", { cx, cy, r: 12, fill: "transparent" }, gg);
+      S("circle", { cx, cy, r: r.run_id === state.selected ? 6 : 4.5, fill: off ? cssVar("--surface") : famColor(g.family),
+        stroke: r.run_id === state.selected ? cssVar("--sel") : off ? famColor(g.family) : cssVar("--surface"), "stroke-width": 2 }, gg);
+      gg.style.cursor = "pointer";
+      gg.addEventListener("pointermove", e => showTip(e, [{ value: pct(r.val.acc_all, 2), label: `seed ${r.seed}` }, { value: pct(r.val.acc_nonjunk, 2), label: "non-junk" }]));
+      gg.addEventListener("pointerleave", hideTip);
+      gg.addEventListener("click", () => openRun(r.run_id));
+    }
+    const s = S("text", narrow ? { x: W, y: cy - 12, "text-anchor": "end" } : { x: W - m.r + 10, y: cy + 4 }, svg);
+    s.textContent = `${pct(g.mean, 1)}${g.sd != null ? " ± " + (100 * g.sd).toFixed(1) : ""} · n=${g.vals.length}${narrow ? "" : " · " + compact(g.params)}`;
+    s.style.fill = cssVar("--ink2");
+  });
+}
+
+// ---------- table ----------
+const COLS = [
+  { key: "cmp", label: "", left: true, sortable: false },
+  { key: "model", label: "Model · configuration", left: true, get: r => r.model + " " + argsText(r) },
+  { key: "acc_all", label: "Acc all", get: METRICS.acc_all.get, fmt: v => pct(v, 2) },
+  { key: "acc_nj", label: "Acc non-junk", get: METRICS.acc_nonjunk.get, fmt: v => pct(v, 2) },
+  { key: "params", label: "Params", get: METRICS.params.get, fmt: (v, r) => int(v) + (r.params_trainable == null && r.stored_values != null ? "†" : "") },
+  { key: "cpu", label: "CPU ms", get: METRICS.cpu.get, fmt: ms },
+  { key: "seed", label: "Seed", get: r => r.seed, fmt: v => v },
+  { key: "started", label: "Started", left: true, get: r => r.started, fmt: (v, r) => shortId(r.run_id).slice(0, 11) },
+  { key: "gpu", label: "GPU ms", get: METRICS.gpu.get, fmt: ms },
+  { key: "macs", label: "MACs", get: METRICS.macs.get, fmt: compact },
+  { key: "ep", label: "Best / epochs", get: r => r.best_epoch, fmt: (v, r) => v == null ? "—" : `${v} / ${r.epochs_run}` },
+  { key: "train", label: "Train s", get: r => r.train_seconds, fmt: v => v == null ? "—" : Math.round(v) },
+  { key: "reload", label: "Reload", get: r => r.reload_ok, fmt: v => v == null ? "—" : v ? "✓" : "✗" },
+  { key: "commit", label: "Commit", left: true, get: r => r.git_commit, fmt: (v, r) => v ? v + (r.git_dirty ? "*" : "") : "—" },
+  { key: "tags", label: "Tags", left: true, get: r => (r.tags || []).join(" ") },
+];
+// Collapsible groups: model -> configuration (same settings except the seed) -> runs. Open state is a per-viewer
+// convenience kept in localStorage; the page works without it.
+const OPEN_KEY = "exp-open-groups";
+const openGroups = new Set((() => { try { return JSON.parse(localStorage.getItem(OPEN_KEY) || "[]"); } catch (e) { return []; } })());
+const saveOpen = () => { try { localStorage.setItem(OPEN_KEY, JSON.stringify([...openGroups])); } catch (e) {} };
+function toggleOpen(key) { openGroups.has(key) ? openGroups.delete(key) : openGroups.add(key); saveOpen(); renderTable(); }
+const meanOf = xs => { const v = xs.filter(x => x != null); return v.length ? v.reduce((a, b) => a + b, 0) / v.length : null; };
+const sdOf = xs => { const v = xs.filter(x => x != null); if (v.length < 2) return null; const m = meanOf(v); return Math.sqrt(v.reduce((a, b) => a + (b - m) ** 2, 0) / (v.length - 1)); };
+const cmpVals = (va, vb, dir) => va == null ? (vb == null ? 0 : 1) : vb == null ? -1 : (va < vb ? -1 : va > vb ? 1 : 0) * dir;
+function aggSort(col, rs) {  // the value a group sorts by under the current sort column
+  if (col.key === "started") return rs.map(r => r.started).sort().at(-1);
+  const vs = rs.map(col.get).filter(v => v != null);
+  if (!vs.length) return null;
+  return typeof vs[0] === "number" ? (col.key === "acc_all" || col.key === "acc_nj" ? Math.max(...groupMeans(rs, col.get)) : meanOf(vs)) : vs[0];
+}
+function groupMeans(rs, get) {
+  const by = new Map();
+  for (const r of rs) (by.get(r.group) || by.set(r.group, []).get(r.group)).push(get(r));
+  return [...by.values()].map(meanOf).filter(v => v != null);
+}
+function configText(r) {  // the group label without the model name: "width=24 · v1 early stopping", or "defaults"
+  let t = r.group_label.startsWith(r.model) ? r.group_label.slice(r.model.length).trim() : r.group_label;
+  t = t.replace(/^\((.*?)\)/, "$1").trim();
+  return !t ? "defaults" : t.startsWith("·") ? "defaults " + t : t;
+}
+const range = (vs, fmt) => { const v = vs.filter(x => x != null); if (!v.length) return "—"; const lo = Math.min(...v), hi = Math.max(...v); return lo === hi ? fmt(lo) : `${fmt(lo)}–${fmt(hi)}`; };
+const latest = rs => rs.reduce((a, r) => (r.started > a.started ? r : a), rs[0]);
+
+// Table labels are shortened for scanning; the full label is in each name cell's tooltip.
+const SOURCE_STD = "source aug rotate 12, shear 0.2, scale 0.08, aspect 0.08, elastic 1";
+function shortLabel(t) {
+  return String(t)
+    .replace(SOURCE_STD + ", stroke 0.05", "src affine+elastic+stroke")
+    .replace(SOURCE_STD, "src affine+elastic")
+    .replace(/source aug rotate 12, shear 0\.2, scale 0\.08, aspect 0\.08(?=$|[ ·,)])/, "src affine")
+    .replace(/source aug /g, "src ")
+    .replace(/label smoothing /g, "LS ")
+    .replace(/aug rotate (\d+)/g, "rot ±$1°")
+    .replace(/(?:cosine )?(\d+) epochs/g, "$1 ep")
+    .replace(/distilled from (\d)-model ensemble/g, "distilled ←$1")
+    .replace(/three-seed probability average/g, "3-seed avg")
+    .replace(/weight decay /g, "wd ");
+}
+// A faint bar behind an accuracy cell: 80% (empty) to 90% (full), the range where the runs differ.
+function accBar(td, v) {
+  if (v == null) return;
+  const b = H("span", { class: "bar" }, td);
+  b.style.width = Math.max(0, Math.min(1, (v - 0.80) / 0.10)) * 100 + "%";
+  b.style.background = cssVar("--s3");
+}
+const isSource = r => Object.keys(r.augment || {}).some(k => k.startsWith("src_")) || /source/.test(JSON.stringify(r.model_args || {}));
+const isCurrent = r => !(r.params_trainable != null && (r.schedule || "plateau_es") === "plateau_es");
+const QUICK = [
+  { key: "protocol", label: "Current protocol", hint: "hides the superseded early-stopping runs (v1)", keep: isCurrent },
+  { key: "top5", label: "Top 5 per model", hint: "for each model, its 5 configurations with the best mean accuracy (all images, current protocol), with all their seeds",
+    keep: r => TOP5_PER_MODEL.has(r.run_id) },
+  { key: "multi", label: "3-seed configs", hint: "configurations run with at least 3 seeds",
+    keep: r => runs.filter(x => x.group === r.group).length >= 3 },
+  { key: "source", label: "Source-domain", hint: "source-domain augmentation, its ensemble and students", keep: isSource },
+  { key: "top", label: "Top 20 runs", hint: "the 20 most accurate runs (all images)", keep: r => TOP20.has(r.run_id) },
+  { key: "all", label: "All runs", hint: "every logged run", keep: () => true },
+];
+// For each model, the runs of its 5 best configurations (mean accuracy over seeds, current protocol only).
+const TOP5_PER_MODEL = (() => {
+  const byModel = new Map();
+  for (const r of runs.filter(r => isCurrent(r) && get(r, "val.acc_all") != null)) {
+    const cfgs = byModel.get(r.model) || byModel.set(r.model, new Map()).get(r.model);
+    (cfgs.get(r.group) || cfgs.set(r.group, []).get(r.group)).push(r);
+  }
+  const keep = new Set();
+  for (const cfgs of byModel.values())
+    [...cfgs.values()].sort((a, b) => meanOf(b.map(r => r.val.acc_all)) - meanOf(a.map(r => r.val.acc_all)))
+      .slice(0, 5).flat().forEach(r => keep.add(r.run_id));
+  return keep;
+})();
+const TOP20 = new Set(runs.filter(r => get(r, "val.acc_all") != null).sort((a, b) => b.val.acc_all - a.val.acc_all).slice(0, 20).map(r => r.run_id));
+function renderQuick() {
+  const box = $("#quick"); box.replaceChildren();
+  for (const qv of QUICK) {
+    const n = runs.filter(qv.keep).length;
+    const b = H("button", { type: "button", class: state.quick === qv.key ? "on" : "", title: qv.hint }, box, `${qv.label} (${n})`);
+    b.addEventListener("click", () => { state.quick = qv.key; renderQuick(); renderTable(); });
+  }
+}
+
+let navOrder = [];  // run ids in table order, for the sheet's previous / next
+function runRow(tb, r, level) {
+  const tr = H("tr", { class: `lvl${level} run` + (r.run_id === state.selected ? " selected" : ""), title: "open the detail sheet" }, tb);
+  tr.addEventListener("click", () => openRun(r.run_id));
+  for (const col of COLS) {
+    const td = H("td", { class: (col.left ? "left " : "") + col.key }, tr);
+    if (col.key === "cmp") {
+      const cb = H("input", { type: "checkbox", "aria-label": "compare " + r.run_id }, td);
+      cb.checked = state.compare.some(x => x.id === r.run_id);
+      // Every run can be ticked; one without curves (classical) compares by its final numbers.
+      cb.disabled = !cb.checked && state.compare.length >= MAX_COMPARE;
+      const slot = state.compare.find(x => x.id === r.run_id)?.slot;
+      if (slot) cb.style.accentColor = cssVar("--s" + slot);
+      td.title = cb.disabled ? `at most ${MAX_COMPARE} runs; untick one first` : !r.history ? "no training curves: compared as a dashed line at its final accuracy" : "compare";
+      cb.addEventListener("click", e => e.stopPropagation());
+      cb.addEventListener("change", () => toggleCompare(r.run_id));
+      td.addEventListener("click", e => { e.stopPropagation(); if (e.target !== cb && !cb.disabled) toggleCompare(r.run_id); });
+    } else if (col.key === "model") {
+      if (level > 1) H("span", { class: level === 3 ? "ind2" : "ind1" }, td);
+      if (level > 1) H("span", { class: "caret" }, td);
+      const dot = H("span", { class: "fam" }, td); dot.style.background = famColor(r.family);
+      const full = level === 1 ? r.model + (argsText(r) ? " (" + argsText(r) + ")" : "") : level === 3 ? `seed ${r.seed}` : `${configText(r)} · seed ${r.seed}`;
+      td.append(shortLabel(full));
+      td.title = (level === 3 ? configText(r) + " · seed " + r.seed : full) + (r.notes ? "\n" + r.notes : "");
+    } else if (col.key === "tags") {
+      for (const tg of r.tags || []) H("span", { class: "tag" }, td, tg);
+    } else {
+      const v = col.get(r); td.textContent = col.fmt ? col.fmt(v, r) : (v ?? "—");
+      if (col.key === "reload" && v != null) td.className = v ? "ok" : "bad";
+      if (col.key === "acc_all" || col.key === "acc_nj") accBar(td, v);
+    }
+  }
+}
+
+function groupRow(tb, level, key, rs, isOpen) {
+  const tr = H("tr", { class: `grp${level}`, "aria-expanded": String(isOpen) }, tb);
+  tr.addEventListener("click", () => toggleOpen(key));
+  const r0 = rs[0], configs = new Set(rs.map(r => r.group)).size;
+  const cell = {
+    started: shortId(latest(rs).run_id).slice(0, 11),
+    seed: level === 2 ? [...new Set(rs.map(r => r.seed))].sort((a, b) => a - b).join(", ") : "",
+    params: range(rs.map(METRICS.params.get), compact), macs: range(rs.map(METRICS.macs.get), compact),
+    cpu: range(rs.map(METRICS.cpu.get).filter(Boolean), ms), gpu: range(rs.map(METRICS.gpu.get).filter(Boolean), ms),
+    reload: rs.some(r => r.reload_ok === false) ? "✗" : rs.some(r => r.reload_ok) ? "✓" : "—",
+  };
+  if (level === 1) {
+    const accs = groupMeans(rs, METRICS.acc_all.get), nj = groupMeans(rs, METRICS.acc_nonjunk.get);
+    cell.acc_all = accs.length ? "best mean " + pct(Math.max(...accs), 2) : "—";
+    cell.acc_nj = nj.length ? "best mean " + pct(Math.max(...nj), 2) : "—";
+  } else {
+    const a = rs.map(METRICS.acc_all.get), s = sdOf(a);
+    cell.acc_all = pct(meanOf(a), 2) + (s != null ? ` ± ${(100 * s).toFixed(2)}` : "");
+    cell.acc_nj = pct(meanOf(rs.map(METRICS.acc_nonjunk.get)), 2);
+    cell.cpu = ms(meanOf(rs.map(METRICS.cpu.get)));
+    cell.gpu = ms(meanOf(rs.map(METRICS.gpu.get)));
+    const ep = [...new Set(rs.map(r => r.epochs_run).filter(v => v != null))];
+    cell.ep = ep.length === 1 ? String(ep[0]) : ep.length ? range(ep, v => v) : "—";
+    const tr_s = meanOf(rs.map(r => r.train_seconds)); cell.train = tr_s == null ? "—" : Math.round(tr_s);
+    const commits = [...new Set(rs.map(r => r.git_commit).filter(Boolean))];
+    cell.commit = commits.length ? commits.join(", ") + (rs.some(r => r.git_dirty) ? "*" : "") : "—";
+  }
+  for (const col of COLS) {
+    const td = H("td", { class: (col.left ? "left " : "") + col.key }, tr);
+    if (col.key === "model") {
+      if (level === 2) H("span", { class: "ind1" }, td);
+      H("span", { class: "caret" }, td, isOpen ? "▼" : "▶");
+      const dot = H("span", { class: "fam" }, td); dot.style.background = famColor(r0.family);
+      td.append(level === 1 ? r0.model : shortLabel(configText(r0)));
+      if (level === 2) td.title = configText(r0);
+      H("span", { class: "sub" }, td, level === 1 ? `  ${configs} config${configs > 1 ? "s" : ""} · ${rs.length} run${rs.length > 1 ? "s" : ""}`
+                                                  : `  ${rs.length} seeds`);
+    } else if (col.key === "tags" && level === 2) {
+      for (const tg of [...new Set(rs.flatMap(r => r.tags || []))]) H("span", { class: "tag" }, td, tg);
+    } else if (cell[col.key] != null) {
+      td.textContent = cell[col.key];
+      if (level === 2 && col.key === "acc_all") accBar(td, meanOf(rs.map(METRICS.acc_all.get)));
+      if (level === 2 && col.key === "acc_nj") accBar(td, meanOf(rs.map(METRICS.acc_nonjunk.get)));
+      if (col.key === "reload") td.className = cell.reload === "✓" ? "ok" : cell.reload === "✗" ? "bad" : "";
+    }
+  }
+  if (level === 1) tr.title = "Best configuration's mean accuracy; cost columns show the range over its configurations";
+}
+
+function renderTable() {
+  const t = $("#table"); t.replaceChildren();
+  const q = state.filter.toLowerCase();
+  const view = QUICK.find(v => v.key === state.quick) || QUICK.at(-1);
+  const shown = runs.filter(view.keep).filter(r => !q || [r.run_id, r.model, argsText(r), shortLabel(argsText(r)), (r.tags || []).join(" "), r.notes, r.family, r.group_label].join(" ").toLowerCase().includes(q));
+  const c = COLS.find(c => c.key === state.sort.key);
+  shown.sort((a, b) => cmpVals(c.get(a), c.get(b), state.sort.dir));
+  const nModels = new Set(shown.map(r => r.model)).size, nConfigs = new Set(shown.map(r => r.group)).size;
+  $("#count").textContent = `${shown.length} of ${runs.length} runs (${view.label.toLowerCase()}) · ${nModels} models · ${nConfigs} configurations · * = uncommitted code · † = stored values of a classical model, not trainable parameters`;
+  const thead = H("thead", {}, t), hr = H("tr", {}, thead);
+  for (const col of COLS) {
+    const th = H("th", { class: col.left ? "left" : "", scope: "col" }, hr, col.label);
+    if (col.sortable === false) continue;
+    if (state.sort.key === col.key) H("span", { class: "arrow" }, th, state.sort.dir > 0 ? " ▲" : " ▼");
+    th.addEventListener("click", () => { state.sort = { key: col.key, dir: state.sort.key === col.key ? -state.sort.dir : (col.left ? 1 : -1) }; renderTable(); });
+  }
+  const tb = H("tbody", {}, t);
+  if (!state.grouped) { navOrder = shown.map(r => r.run_id); for (const r of shown) runRow(tb, r, 1); updateSheetNav(); return; }
+
+  // model -> configuration -> runs, each level ordered by the sort column (accuracy: best configuration mean)
+  const models = new Map();
+  for (const r of shown) {
+    const m = models.get(r.model) || models.set(r.model, new Map()).get(r.model);
+    (m.get(r.group) || m.set(r.group, []).get(r.group)).push(r);
+  }
+  const byAgg = (a, b) => cmpVals(aggSort(c, a), aggSort(c, b), state.sort.dir);
+  const modelList = [...models.entries()].map(([name, cfgs]) => ({ name, cfgs: [...cfgs.values()], all: [...cfgs.values()].flat() }))
+    .sort((a, b) => byAgg(a.all, b.all));
+  const forceOpen = !!q;  // a filter shows every match
+  for (const m of modelList) m.cfgs.sort(byAgg);
+  navOrder = modelList.flatMap(m => m.cfgs.flat().map(r => r.run_id));  // the sheet's ← / → follow the table order
+  updateSheetNav();
+  for (const m of modelList) {
+    if (m.all.length === 1) { runRow(tb, m.all[0], 1); continue; }
+    const mKey = m.name, mOpen = forceOpen || openGroups.has(mKey);
+    groupRow(tb, 1, mKey, m.all, mOpen);
+    if (!mOpen) continue;
+    for (const rs of m.cfgs) {
+      if (rs.length === 1) { runRow(tb, rs[0], 2); continue; }
+      const gKey = mKey + "|" + rs[0].group, gOpen = forceOpen || openGroups.has(gKey);
+      groupRow(tb, 2, gKey, rs, gOpen);
+      if (gOpen) for (const r of rs) runRow(tb, r, 3);
+    }
+  }
+}
+function toggleCompare(id) {
+  const i = state.compare.findIndex(x => x.id === id);
+  if (i >= 0) state.compare.splice(i, 1);
+  else if (state.compare.length < MAX_COMPARE) {
+    const used = state.compare.map(x => x.slot);
+    state.compare.push({ id, slot: Array.from({ length: MAX_COMPARE }, (_, k) => k + 1).find(s => !used.includes(s)) });
+  }
+  renderTable(); renderCompare(); renderCmpBar();
+  if (sheetIsOpen()) { if (state.sheetMode === "compare") renderSheet(); else updateSheetNav(); }
+}
+
+// ---------- line chart ----------
+function lineChart(box, series, opts) {
+  box.replaceChildren();
+  const W = box.clientWidth, Hh = opts.height || 240, m = { l: 48, r: 14, t: 22, b: 34 };
+  const svg = S("svg", { width: W, height: Hh, role: "img", "aria-label": opts.title || "line chart" }, box);
+  const all = series.flatMap(s => s.values.filter(v => v != null));
+  const n = Math.max(...series.map(s => s.values.length));
+  if (!all.length) return;
+  let y0 = Math.min(...all, ...(opts.refs || []).map(r => r.v)), y1 = Math.max(...all, ...(opts.refs || []).map(r => r.v));
+  if (opts.log) { y0 = y0 / 1.3; y1 = y1 * 1.3; } else { const p = (y1 - y0) * 0.08 || 0.01; y0 -= p; y1 += p; if (opts.clamp01) { y0 = Math.max(0, y0); y1 = Math.min(1, y1); } }
+  const x = linScale(1, Math.max(2, n), m.l, W - m.r), y = (opts.log ? logScale : linScale)(y0, y1, Hh - m.b, m.t);
+  drawAxes(svg, x, y, W, Hh, m, { xFmt: v => Number.isInteger(v) ? v : "", yFmt: opts.yFmt, xLabel: "epoch", yLabel: opts.yLabel });
+  for (const r of opts.refs || []) {
+    refLine(svg, m.l, W - m.r, y(r.v), r.label, r.color || cssVar(r.colorVar || "--axis"));
+    if (r.dash) svg.lastChild.previousSibling.setAttribute("stroke-dasharray", "6 4");
+  }
+  if (opts.marker) {
+    S("line", { x1: x(opts.marker.x), x2: x(opts.marker.x), y1: m.t, y2: Hh - m.b, stroke: cssVar("--ink2"), "stroke-width": 1 }, svg);
+    const t = S("text", { x: x(opts.marker.x) + 4, y: Hh - m.b - 6 }, svg); t.textContent = opts.marker.label;
+  }
+  for (const s of series) {
+    const d = s.values.map((v, i) => v == null ? null : `${x(i + 1)},${y(v)}`).filter(Boolean);
+    if (d.length) S("polyline", { points: d.join(" "), fill: "none", stroke: s.color, "stroke-width": 2, "stroke-linejoin": "round", "stroke-linecap": "round" }, svg);
+    const last = s.values.length - 1;
+    if (last >= 0 && s.values[last] != null) S("circle", { cx: x(last + 1), cy: y(s.values[last]), r: 4, fill: s.color, stroke: cssVar("--surface"), "stroke-width": 2 }, svg);
+  }
+  const cross = S("line", { y1: m.t, y2: Hh - m.b, stroke: cssVar("--axis"), "stroke-width": 1, visibility: "hidden" }, svg);
+  const hit = S("rect", { x: m.l, y: m.t, width: W - m.l - m.r, height: Hh - m.t - m.b, fill: "transparent" }, svg);
+  hit.addEventListener("pointermove", e => {
+    const bx = svg.getBoundingClientRect(); const ep = Math.min(n, Math.max(1, Math.round(1 + (e.clientX - bx.left - m.l) / ((W - m.l - m.r) || 1) * (Math.max(2, n) - 1))));
+    cross.setAttribute("x1", x(ep)); cross.setAttribute("x2", x(ep)); cross.setAttribute("visibility", "visible");
+    showTip(e, [{ label: `epoch ${ep}` }, ...series.map(s => ({ value: s.values[ep - 1] == null ? "—" : opts.fmt(s.values[ep - 1]), label: s.name, color: s.color }))]);
+  });
+  hit.addEventListener("pointerleave", () => { cross.setAttribute("visibility", "hidden"); hideTip(); });
+}
+function legend(box, items) {
+  box.replaceChildren();
+  for (const it of items) {
+    const s = H("span", {}, box), k = H("span", { class: it.dash ? "key-dash" : "key-line" }, s);
+    if (it.dash) k.style.borderColor = it.color; else k.style.background = it.color;
+    s.append(it.label);
+  }
+}
+const runName = r => `${r.model}${argsText(r) ? " " + argsText(r) : ""} · seed ${r.seed}`;
+
+// ---------- compare ----------
+function renderCompare() {
+  const box = $("#compare"), metric = $("#cmpMetric").value;
+  const chosen = state.compare.map(c => ({ ...c, r: byId[c.id] })).filter(c => c.r);
+  renderCompareTable(chosen);
+  box.replaceChildren(); $("#cmpLegend").replaceChildren();
+  if (!chosen.length) { H("div", { class: "empty" }, box, "Tick runs in the table to compare them."); return; }
+  const curves = chosen.filter(c => c.r.history), flat = chosen.filter(c => !c.r.history);
+  const series = curves.map(c => ({ name: runName(c.r)
+      + (c.r.early_stop_on === "nonjunk" && metric.startsWith("val") ? " · non-junk validation only" : ""), color: cssVar("--s" + c.slot), values: c.r.history[metric] || [] }));
+  // Runs without curves (classical models) are drawn as a flat line at their final validation accuracy.
+  const flatRefs = metric === "val_accuracy" ? flat.map(c => ({ v: c.r.val.acc_all, label: `${c.r.model} ${pct(c.r.val.acc_all)}`, color: cssVar("--s" + c.slot), dash: true })) : [];
+  const items = series.map(s => ({ label: s.name, color: s.color }));
+  for (const c of flat) items.push({ label: runName(c.r) + (flatRefs.length ? " · final accuracy, no curves" : " · no curves for this metric"), color: cssVar("--s" + c.slot), dash: true });
+  legend($("#cmpLegend"), items);
+  if (!series.length) { H("div", { class: "empty" }, box, "The ticked runs have no training curves; their final numbers are in the table below."); return; }
+  const isAcc = metric.includes("accuracy");
+  const refs = metric === "val_accuracy" ? [{ v: chosen[0].r.val.ceiling, label: `ceiling ${pct(chosen[0].r.val.ceiling)}`, colorVar: "--bad" }, ...flatRefs] : [];
+  lineChart(box, series, { height: 260, yLabel: $("#cmpMetric").selectedOptions[0].text, fmt: v => isAcc ? pct(v, 2) : num(v, 4), yFmt: v => isAcc ? pct(v, 0) : (+v.toFixed(2)).toString(), refs, clamp01: isAcc });
+}
+function renderCompareTable(chosen) {
+  const box = $("#cmpTable"); box.replaceChildren();
+  if (!chosen.length) return;
+  const t = H("table", { class: "plain" }, box), hr = H("tr", {}, H("thead", {}, t));
+  const cols = [["Run", true], ["Acc all"], ["Acc non-junk"], ["Δ vs baseline"], ["Params"], ["MACs"], ["CPU ms"], ["GPU ms"], ["Best / epochs"], ["Train s"]];
+  for (const [l, left] of cols) H("th", { class: left ? "left" : "" }, hr, l);
+  const tb = H("tbody", {}, t);
+  for (const c of chosen) {
+    const r = c.r, tr = H("tr", { class: "click", title: "open the detail sheet" }, tb);
+    tr.addEventListener("click", () => openRun(r.run_id));
+    const td = H("td", { class: "left" }, tr); H("span", { class: "swatch" }, td).style.background = cssVar("--s" + c.slot); td.append(runName(r));
+    const d = r.val.acc_all - DATA.baseline.acc_all;
+    for (const v of [pct(r.val.acc_all, 2), pct(r.val.acc_nonjunk, 2), null, METRICS.params.fmt(METRICS.params.get(r)), compact(r.macs), ms(METRICS.cpu.get(r)), ms(METRICS.gpu.get(r)),
+                     r.best_epoch == null ? "—" : `${r.best_epoch} / ${r.epochs_run}`, r.train_seconds == null ? "—" : Math.round(r.train_seconds)]) {
+      if (v === null) { H("td", { class: d >= 0 ? "ok" : "bad" }, tr, (d >= 0 ? "+" : "") + (100 * d).toFixed(2) + " pt"); continue; }
+      H("td", {}, tr, String(v));
+    }
+  }
+}
+
+// ---------- detail sheet ----------
+const sheet = $("#sheet"), backdrop = $("#sheetBackdrop");
+const sheetIsOpen = () => !sheet.hidden;
+let sheetReturnFocus = null;
+function selectRun(id) {
+  state.selected = id; state.confCell = null;
+  const r = byId[id];  // open the selected run's groups, so a run picked in a chart is visible in the table
+  if (r) { openGroups.add(r.model); openGroups.add(r.model + "|" + r.group); saveOpen(); }
+  renderScatter(); renderGroups(); renderTable();
+}
+function hashFor() {  // #run=<id> or #compare=<id>,<id>: the open view is linkable and survives a reload
+  if (!sheetIsOpen()) return "";
+  return state.sheetMode === "compare" ? "#compare=" + state.compare.map(c => encodeURIComponent(c.id)).join(",") : "#run=" + encodeURIComponent(state.selected);
+}
+function setHash() {
+  const h = hashFor();
+  try { history.replaceState(null, "", h || location.pathname + location.search); } catch (e) {}
+}
+function showSheet() {
+  if (sheetIsOpen()) return;
+  sheetReturnFocus = document.activeElement;
+  sheet.hidden = false; backdrop.hidden = false; document.body.classList.add("sheet-open");
+  renderCmpBar();
+  $("#sheetClose").focus({ preventScroll: true });
+}
+function renderSheet() { if (state.sheetMode === "compare") renderCompareSheet(); else renderDetail(); }
+function openRun(id) {
+  if (!byId[id]) return;
+  state.sheetMode = "run";
+  showSheet();
+  hideTip();
+  selectRun(id);
+  renderDetail();
+  sheet.scrollTop = 0;
+  setHash();
+}
+function closeSheet() {
+  if (!sheetIsOpen()) return;
+  sheet.hidden = true; backdrop.hidden = true; document.body.classList.remove("sheet-open");
+  hideTip(); setHash(); renderCmpBar();
+  if (sheetReturnFocus && document.contains(sheetReturnFocus)) sheetReturnFocus.focus({ preventScroll: true });
+}
+function stepRun(d) {
+  const i = navOrder.indexOf(state.selected);
+  if (i < 0) return;
+  const j = i + d;
+  if (j >= 0 && j < navOrder.length) openRun(navOrder[j]);
+}
+function renderCmpBar() {
+  const bar = $("#cmpBar"), n = state.compare.length;
+  $("#cmpOpen").disabled = n < 2;
+  bar.hidden = !n || sheetIsOpen();
+  if (bar.hidden) return;
+  const t = $("#cmpBarText"); t.replaceChildren();
+  for (const c of state.compare) H("span", { class: "swatch" }, t).style.background = cssVar("--s" + c.slot);
+  t.append(` ${n} run${n > 1 ? "s" : ""} ticked`);
+  $("#cmpBarOpen").disabled = n < 2; $("#cmpBarOpen").title = n < 2 ? "tick at least two runs" : "";
+}
+function updateSheetNav() {
+  if (!sheetIsOpen()) return;
+  const cmp = state.sheetMode === "compare", n = state.compare.length;
+  for (const id of ["#sheetPrev", "#sheetNext", "#sheetPos", "#sheetTick"]) $(id).hidden = cmp;
+  const ticked = state.compare.some(c => c.id === state.selected);
+  $("#sheetTick").textContent = ticked ? "✓ in comparison" : "+ add to comparison";
+  $("#sheetTick").disabled = !ticked && n >= MAX_COMPARE;
+  $("#sheetCmp").hidden = cmp || n < 2;
+  $("#sheetCmp").textContent = `compare ${n} ▸`;
+  $("#sheetCmp").className = "primary";
+  if (cmp) return;
+  const i = navOrder.indexOf(state.selected);
+  $("#sheetPrev").disabled = i <= 0; $("#sheetNext").disabled = i < 0 || i >= navOrder.length - 1;
+  $("#sheetPos").textContent = i < 0 ? "(not in the filtered table)" : `${i + 1} / ${navOrder.length}`;
+}
+
+function card(parent, title, hint) {
+  const c = H("section", { class: "card" }, parent);
+  if (title) H("h2", {}, c, title);
+  if (hint) H("p", { class: "hint" }, c, hint);
+  return c;
+}
+function kv(parent, pairs) {
+  const dl = H("dl", { class: "kv" }, parent);
+  for (const [k, v] of pairs) { if (v === undefined) continue; H("dt", {}, dl, k); const dd = H("dd", {}, dl); if (v instanceof Node) dd.append(v); else dd.textContent = v == null || v === "" ? "—" : String(v); }
+  return dl;
+}
+const argmax = a => a.reduce((bi, v, i) => (v != null && (a[bi] == null || v > a[bi]) ? i : bi), 0);
+const argmin = a => a.reduce((bi, v, i) => (v != null && (a[bi] == null || v < a[bi]) ? i : bi), 0);
+const bytes = n => n == null ? "—" : n >= 1e6 ? (n / 1e6).toFixed(1) + " MB" : n >= 1e3 ? (n / 1e3).toFixed(1) + " kB" : n + " B";
+const signedPt = d => (d >= 0 ? "+" : "") + (100 * d).toFixed(2) + " pt";
+
+function renderDetail() {
+  if (!sheetIsOpen()) return;
+  const box = $("#detail"); box.replaceChildren();
+  const r = byId[state.selected];
+  if (!r) { H("div", { class: "empty" }, box, "Select a run."); return; }
+  $("#sheetTitle").textContent = runName(r);
+  updateSheetNav();
+
+  // --- header ---
+  const head = H("div", { class: "detail-head" }, box);
+  const dot = H("span", { class: "key-dot" }, head); dot.style.background = famColor(r.family);
+  H("h2", { style: "font-size:20px" }, head, `${r.model}${argsText(r) ? " (" + argsText(r) + ")" : ""} · seed ${r.seed}`);
+  H("code", {}, head, r.run_id);
+  H("span", { class: "chip" }, head, r.family);
+  H("span", { class: "chip" }, head, `checkout: ${r.checkout}`);
+  for (const tg of r.tags || []) H("span", { class: "tag" }, head, tg);
+  if (r.notes) H("p", { class: "hint", style: "font-size:13px;color:var(--ink2)" }, box, r.notes);
+
+  // --- headline numbers ---
+  const ranked = runs.filter(x => get(x, "val.acc_all") != null).sort((a, b) => b.val.acc_all - a.val.acc_all);
+  const rank = ranked.indexOf(r) + 1;
+  const sibs = runs.filter(x => x.group === r.group);
+  const sibAcc = sibs.map(x => x.val.acc_all), sibSd = sd(sibAcc);
+  const tiles = H("div", { class: "tiles" }, box);
+  const tile = (label, value, note, cls) => { const t = H("div", { class: "tile" }, tiles); H("div", { class: "label" }, t, label); const v = H("div", { class: "value" }, t, value); if (cls) v.className += " " + cls; if (note) H("div", { class: "note" }, t, note); };
+  const dBase = r.val.acc_all - DATA.baseline.acc_all;
+  tile("Val accuracy, all", pct(r.val.acc_all, 2), `rank ${rank} of ${ranked.length} runs · ceiling ${pct(r.val.ceiling)}`);
+  tile("Val accuracy, non-junk", pct(r.val.acc_nonjunk, 2), `${int(Math.round(r.n_val * (1 - r.val.junk_share)))} images · junk ${pct(r.val.acc_junk)}`);
+  tile("vs baseline", signedPt(dBase), DATA.baseline.label, dBase >= 0 ? "ok" : "bad");
+  tile("This configuration", pct(mean(sibAcc), 2) + (sibSd != null ? ` ± ${(100 * sibSd).toFixed(2)}` : ""), `mean over ${sibs.length} seed${sibs.length > 1 ? "s" : ""}`
+    + (sibs.length > 1 ? ` · this seed ${signedPt(r.val.acc_all - mean(sibAcc))}` : ""));
+  if (r.params_trainable == null) tile("Stored values", int(r.stored_values), "classical model: numbers kept for prediction");
+  else tile("Trainable params", int(r.params_trainable), `+ ${int(r.params_non_trainable)} non-trainable`);
+  tile("MACs per image", compact(r.macs));
+  tile("CPU, 4,500 images", ms(get(r, "timing_cpu.total_ms_median")) + " ms", `1 image ${ms(get(r, "timing_cpu.latency_ms_median"))} ms · cold ${ms(get(r, "timing_cpu.first_call_ms"))} ms`);
+  if (r.timing_gpu) tile("GPU, 4,500 images", ms(get(r, "timing_gpu.total_ms_median")) + " ms", `1 image ${ms(get(r, "timing_gpu.latency_ms_median"))} ms · cold ${ms(get(r, "timing_gpu.first_call_ms"))} ms`);
+  tile("Epochs", r.best_epoch == null ? "—" : `${r.best_epoch} / ${r.epochs_run}`, `best / run · ${r.train_seconds == null ? "—" : Math.round(r.train_seconds) + " s training"}`);
+  tile("Training images", int(r.n_train), `${int(r.n_train_junk_removed)} junk removed`);
+
+  // --- training ---
+  const tc = card(box, "Training");
+  if (r.history) {
+    const h = r.history, grid = H("div", { class: "row3" }, tc);
+    const cosine = r.schedule === "cosine";  // fixed budget: the final weights are kept, no epoch is selected
+    const mark = cosine ? { x: r.epochs_run, label: "final weights" } : { x: r.best_epoch, label: `best ${r.best_epoch}` };
+    const c1 = H("div", {}, grid), c2 = H("div", {}, grid), c3 = H("div", {}, grid);
+    const tr = cssVar("--s1"), va = cssVar("--s2");
+    H("h3", {}, c1, "Loss"); legend(H("div", { class: "legend" }, c1), [{ label: "training", color: tr }, { label: "validation", color: va }]);
+    lineChart(H("div", {}, c1), [{ name: "training", color: tr, values: h.loss }, { name: "validation", color: va, values: h.val_loss }],
+      { fmt: v => num(v, 4), yFmt: v => (+v.toFixed(2)).toString(), marker: mark, log: true, yLabel: "loss (log)" });
+    H("h3", {}, c2, "Accuracy"); legend(H("div", { class: "legend" }, c2), [{ label: "training (junk removed)", color: tr }, { label: "validation (with junk)", color: va }]);
+    lineChart(H("div", {}, c2), [{ name: "training", color: tr, values: h.accuracy }, { name: "validation", color: va, values: h.val_accuracy }],
+      { fmt: v => pct(v, 2), yFmt: v => pct(v, 0), marker: mark, refs: [{ v: r.val.ceiling, label: `val ceiling ${pct(r.val.ceiling)}`, colorVar: "--bad" }], clamp01: true, yLabel: "accuracy" });
+    H("h3", {}, c3, "Learning rate");
+    H("div", { class: "legend" }, c3, cosine ? `cosine decay to 0 over ${r.epochs} epochs` : "halved on validation-loss plateaus");
+    if (h.learning_rate) lineChart(H("div", {}, c3), [{ name: "learning rate", color: tr, values: h.learning_rate }],
+      cosine ? { fmt: v => v.toExponential(1), yFmt: v => v === 0 ? "0" : v.toExponential(0), marker: mark, yLabel: "learning rate" }
+             : { fmt: v => v.toExponential(1), yFmt: v => v.toExponential(0), log: true, marker: mark, yLabel: "learning rate (log)" });
+    else H("p", { class: "hint" }, c3, "Not logged for this run.");
+
+    const va_ = h.val_accuracy || [], vl = h.val_loss || [], ta = h.accuracy || [], tl = h.loss || [], last = Math.max(va_.length, tl.length) - 1;
+    const bA = argmax(va_), bL = argmin(vl);
+    const cols = H("div", { class: "kvcols" }, tc); cols.style.marginTop = "14px";
+    kv(cols, [
+      ["Highest val accuracy", va_.length ? `${pct(va_[bA], 2)} at epoch ${bA + 1}` : null],
+      ["Lowest val loss", vl.length ? `${num(vl[bL], 4)} at epoch ${bL + 1}` : null],
+      ["Kept weights", cosine ? `final (epoch ${r.epochs_run})` : `epoch ${r.best_epoch} (best val loss ${num(r.best_val_loss, 4)})`],
+      ["Early stop on", r.early_stop_on || "all"],
+    ]);
+    kv(cols, [
+      ["Final train accuracy", pct(ta[last], 2)],
+      ["Final val accuracy", pct(va_[last], 2)],
+      ["Train − val gap (final)", ta[last] != null && va_[last] != null ? signedPt(ta[last] - va_[last]) : null],
+      ["Final train / val loss", `${num(tl[last], 4)} / ${num(vl[last], 4)}`],
+    ]);
+    kv(cols, [
+      ["Schedule", (r.schedule || "plateau_es") + (r.fine_tune ? ` · fine-tune after ${r.fine_tune.after} ep at lr ${r.fine_tune.learning_rate}` : "")],
+      ["Epochs run / budget", `${r.epochs_run} / ${r.epochs}`],
+      ["Epoch time", `${r.epoch_seconds_median == null ? "—" : r.epoch_seconds_median.toFixed(2) + " s median"} · first ${r.first_epoch_seconds == null ? "—" : r.first_epoch_seconds.toFixed(1) + " s"}`],
+      ["Training / wall time", `${r.train_seconds == null ? "—" : Math.round(r.train_seconds) + " s"} / ${r.wall_seconds == null ? "—" : Math.round(r.wall_seconds) + " s"}`],
+    ]);
+  } else if (r.member_run_ids) {
+    H("p", { class: "hint" }, tc, r.specialist_label ? "The three base CNNs route predicted f/k images to the specialist configuration shown above." : "This ensemble averages the probabilities of three separately trained CNNs.");
+    for (const [seed, id] of Object.entries(r.member_run_ids)) H("a", { href: "#run=" + id, style: "margin-right:12px" }, tc, "Seed " + seed);
+  } else {
+    H("p", { class: "hint" }, tc, "No learning curves: this model is fitted in one pass, so there is no per-epoch history.");
+    kv(tc, [["Fit time", r.train_seconds == null ? null : r.train_seconds.toFixed(1) + " s"], ["Wall time", r.wall_seconds == null ? null : Math.round(r.wall_seconds) + " s"]]);
+  }
+
+  // --- per class ---
+  const C = DATA.classes, cm = r.val.confusion_nonjunk;
+  const pc = card(box, "Per class (non-junk validation images)");
+  const grid2 = H("div", { class: "row2" }, pc);
+  const left = H("div", {}, grid2), right = H("div", {}, grid2);
+  H("h3", {}, left, "Recall per class");
+  recallBars(H("div", {}, left), r);
+  const support = cm.map(row => row.reduce((s, v) => s + v, 0)), predicted = C.map((_, j) => cm.reduce((s, row) => s + row[j], 0));
+  const t = H("table", { class: "plain" }, H("div", { class: "tablewrap", style: "margin-top:12px" }, left)), hr = H("tr", {}, H("thead", {}, t));
+  for (const [l, lf] of [["Class", 1], ["Images"], ["Precision"], ["Recall"], ["F1"], ["Most often taken for", 1]]) H("th", { class: lf ? "left" : "" }, hr, l);
+  const tb = H("tbody", {}, t); let f1s = [];
+  C.forEach((c, i) => {
+    const p = predicted[i] ? cm[i][i] / predicted[i] : null, rc = support[i] ? cm[i][i] / support[i] : null;
+    const f1 = p != null && rc != null && p + rc > 0 ? 2 * p * rc / (p + rc) : null; f1s.push(f1);
+    let wj = -1; cm[i].forEach((v, j) => { if (j !== i && v && (wj < 0 || v > cm[i][wj])) wj = j; });
+    const tr = H("tr", {}, tb);
+    H("td", { class: "left" }, tr, c); H("td", {}, tr, int(support[i])); H("td", {}, tr, pct(p, 1)); H("td", {}, tr, pct(rc, 1)); H("td", {}, tr, pct(f1, 1));
+    const w = H("td", { class: "left" }, tr);
+    if (wj >= 0) { const b = H("a", { href: "#" }, w, `${C[wj]} (${cm[i][wj]})`); b.addEventListener("click", e => { e.preventDefault(); state.confCell = [i, wj]; renderDetail(); }); }
+    else w.textContent = "—";
+  });
+  const mf1 = meanOf(f1s);
+  H("p", { class: "hint", style: "margin-top:6px" }, left, `Macro F1 ${pct(mf1, 2)} · balanced accuracy ${pct(meanOf(C.map((c, i) => support[i] ? cm[i][i] / support[i] : null)), 2)}`);
+  H("h3", {}, right, "Confusion (rows: true, columns: predicted)");
+  H("p", { class: "hint" }, right, "Off-diagonal cells are shaded by count. Click a cell or a pair below to see those images.");
+  confusion(H("div", {}, right), r);
+  const top = H("div", { class: "toplist" }, right); top.style.marginTop = "8px";
+  const pairs = [];
+  cm.forEach((row, i) => row.forEach((v, j) => { if (i !== j && v) pairs.push([v, i, j]); }));
+  pairs.sort((a, b) => b[0] - a[0]);
+  const totalErr = pairs.reduce((s, p) => s + p[0], 0);
+  H("span", { class: "hint" }, top, `Largest of ${totalErr} non-junk errors: `);
+  for (const [v, i, j] of pairs.slice(0, 6)) { const b = H("button", { type: "button" }, top, `${C[i]}→${C[j]}  ${v}`); b.addEventListener("click", () => { state.confCell = [i, j]; renderDetail(); }); }
+  const gal = H("div", {}, pc); gallery(gal, r);
+  if (state.confCell) requestAnimationFrame(() => gal.scrollIntoView({ block: "nearest" }));
+
+  // --- other seeds of this configuration ---
+  if (sibs.length > 1) {
+    const sc = card(box, "Same configuration, other seeds", "Click a row to open that run.");
+    const st = H("table", { class: "plain" }, H("div", { class: "tablewrap" }, sc)), sh = H("tr", {}, H("thead", {}, st));
+    for (const [l, lf] of [["Seed", 1], ["Run", 1], ["Acc all"], ["Acc non-junk"], ["vs config mean"], ["Best / epochs"], ["Train s"]]) H("th", { class: lf ? "left" : "" }, sh, l);
+    const sb = H("tbody", {}, st);
+    for (const x of sibs.slice().sort((a, b) => a.seed - b.seed)) {
+      const tr = H("tr", { class: "click" + (x === r ? " selected" : "") }, sb);
+      if (x !== r) tr.addEventListener("click", () => openRun(x.run_id));
+      H("td", { class: "left" }, tr, String(x.seed)); H("td", { class: "left" }, tr, x.run_id);
+      H("td", {}, tr, pct(x.val.acc_all, 2)); H("td", {}, tr, pct(x.val.acc_nonjunk, 2));
+      H("td", {}, tr, signedPt(x.val.acc_all - mean(sibAcc)));
+      H("td", {}, tr, x.best_epoch == null ? "—" : `${x.best_epoch} / ${x.epochs_run}`); H("td", {}, tr, x.train_seconds == null ? "—" : String(Math.round(x.train_seconds)));
+    }
+  }
+
+  // --- settings, files, environment ---
+  const sc = card(box, "Settings and files");
+  const cols = H("div", { class: "kvcols" }, sc);
+  kv(cols, [
+    ["Model", r.model], ["Model args", Object.keys(r.model_args || {}).length ? JSON.stringify(r.model_args) : "defaults"],
+    // Optimiser settings do not apply to classical models (fitted in one pass), so they are left out there.
+    ...(r.history ? [["Batch size", r.batch_size], ["Learning rate", r.learning_rate], ["Weight decay", r.weight_decay], ["Label smoothing", r.label_smoothing ?? 0],
+    ["Patience", r.patience]] : []), ["Junk threshold", r.junk_threshold], ["Deterministic", r.deterministic],
+  ]);
+  const files = H("div");
+  if (r.files && r.files.length) for (const [n, s] of r.files) H("div", {}, files, `${n} · ${bytes(s)}`);
+  else files.textContent = "no run folder";
+  kv(cols, [
+    ["Seed / split seed", `${r.seed} / ${r.split_seed}`], ["Split", r.split], ["Config hash", r.config_hash], ["Group", r.group],
+    ["Commit", r.git_commit ? r.git_commit + (r.git_dirty ? " (uncommitted changes)" : "") : null], ["Started", r.started],
+    ["Reload check", r.reload_ok == null ? null : r.reload_ok ? "✓ saved model reproduces predictions" : "✗ reloaded model differs"],
+    ["Run folder", r.run_dir || null], ["Files", files],
+  ]);
+  const det = H("details", {}, sc); H("summary", {}, det, "Raw record: environment and timings");
+  const raw = { ...r }; delete raw.history; delete raw.errors; delete raw.files;
+  H("pre", {}, det, JSON.stringify(raw, null, 1));
+}
+
+// ---------- compare sheet: the ticked runs side by side ----------
+const compareRuns = () => state.compare.map(c => byId[c.id]).filter(Boolean);
+const slotOf = id => state.compare.find(c => c.id === id)?.slot || 1;
+const slotColor = id => cssVar("--s" + slotOf(id));
+function openCompare() {
+  const rs = compareRuns();
+  if (rs.length < 2) return;
+  if (!rs.some(r => r.run_id === state.cmpRef)) state.cmpRef = rs[0].run_id;
+  state.sheetMode = "compare"; state.cmpGallery = null;
+  showSheet(); hideTip(); renderSheet(); sheet.scrollTop = 0; setHash();
+}
+function derived(r) {  // per-run numbers the compare view needs, computed once
+  if (r._d) return r._d;
+  const C = DATA.classes, cm = r.val.confusion_nonjunk;
+  const sup = cm.map(row => row.reduce((s, v) => s + v, 0)), pred = C.map((_, j) => cm.reduce((s, row) => s + row[j], 0));
+  const rec = C.map((_, i) => sup[i] ? cm[i][i] / sup[i] : null), prec = C.map((_, i) => pred[i] ? cm[i][i] / pred[i] : null);
+  const f1 = C.map((_, i) => rec[i] != null && prec[i] != null && rec[i] + prec[i] > 0 ? 2 * rec[i] * prec[i] / (rec[i] + prec[i]) : null);
+  const h = r.history, last = h && h.accuracy ? h.accuracy.length - 1 : -1;
+  const sib = runs.filter(x => x.group === r.group).map(x => x.val.acc_all);
+  return (r._d = { rec, prec, f1, macroF1: meanOf(f1), balAcc: meanOf(rec), cfgMean: mean(sib), cfgN: sib.length, cfgSd: sd(sib),
+                   gap: last >= 0 && h.val_accuracy ? h.accuracy[last] - h.val_accuracy[last] : null });
+}
+// better: +1 higher is better, -1 lower is better, 0 no direction. delta: "pt" (difference) or "x" (ratio).
+const CMP_ROWS = [
+  { label: "Val accuracy, all images", get: r => r.val.acc_all, fmt: v => pct(v, 2), better: 1, delta: "pt" },
+  { label: "Val accuracy, non-junk", get: r => r.val.acc_nonjunk, fmt: v => pct(v, 2), better: 1, delta: "pt" },
+  { label: "Macro F1, non-junk", get: r => derived(r).macroF1, fmt: v => pct(v, 2), better: 1, delta: "pt" },
+  { label: "Accuracy on junk images", get: r => r.val.acc_junk, fmt: v => pct(v, 1), better: 0, delta: "pt", hint: "junk labels are random, so this is near chance" },
+  { label: "Configuration mean over seeds", get: r => derived(r).cfgMean, fmt: (v, r) => `${pct(v, 2)}${derived(r).cfgSd != null ? " ± " + (100 * derived(r).cfgSd).toFixed(2) : ""} (n=${derived(r).cfgN})`, better: 1, delta: "pt" },
+  { label: "Train − val accuracy gap, final", get: r => derived(r).gap, fmt: v => v == null ? "—" : signedPt(v), better: -1, delta: "pt" },
+  { label: "Trainable params (classical: stored values)", get: METRICS.params.get, fmt: int, better: -1, delta: "x" },
+  { label: "MACs per image", get: r => r.macs, fmt: compact, better: -1, delta: "x" },
+  { label: "CPU ms, 4,500 images", get: METRICS.cpu.get, fmt: ms, better: -1, delta: "x" },
+  { label: "CPU ms, 1 image", get: METRICS.cpu_lat.get, fmt: ms, better: -1, delta: "x" },
+  { label: "GPU ms, 4,500 images", get: METRICS.gpu.get, fmt: ms, better: -1, delta: "x" },
+  { label: "Training seconds", get: r => r.train_seconds, fmt: v => v == null ? "—" : String(Math.round(v)), better: -1, delta: "x" },
+  { label: "Best epoch / epochs run", get: r => r.best_epoch, fmt: (v, r) => v == null ? "—" : `${v} / ${r.epochs_run}`, better: 0 },
+];
+const neuralOnly = (f) => (r) => r.history ? f(r) : "n/a";
+const SETTING_ROWS = [
+  ["Model", r => r.model], ["Model args", r => Object.keys(r.model_args || {}).length ? Object.entries(r.model_args).map(([k, v]) => `${k}=${v}`).join(", ") : "defaults"],
+  ["Seed", r => r.seed], ["Schedule", neuralOnly(r => r.schedule || "plateau_es")], ["Epoch budget", neuralOnly(r => r.epochs)],
+  ["Batch size", neuralOnly(r => r.batch_size)], ["Learning rate", neuralOnly(r => r.learning_rate)], ["Weight decay", neuralOnly(r => r.weight_decay)],
+  ["Label smoothing", neuralOnly(r => r.label_smoothing ?? 0)], ["Patience", neuralOnly(r => r.patience)], ["Early stop on", neuralOnly(r => r.early_stop_on || "all")],
+  ["Fine-tune", neuralOnly(r => r.fine_tune ? `after ${r.fine_tune.after} ep, lr ${r.fine_tune.learning_rate}` : "no")],
+  ["Junk threshold", r => r.junk_threshold], ["Deterministic", r => r.deterministic], ["Split", r => r.split],
+  ["Commit", r => r.git_commit ? r.git_commit + (r.git_dirty ? "*" : "") : "—"], ["Checkout", r => r.checkout],
+];
+function deltaText(row, v, ref) {
+  if (v == null || ref == null || !row.delta) return null;
+  if (row.delta === "x") {
+    if (!ref) return null;
+    const q = v / ref;
+    return { text: "×" + (q >= 10 ? q.toFixed(0) : q.toFixed(2)), good: Math.abs(q - 1) < 0.01 || !row.better ? null : (q < 1) === (row.better < 0) };
+  }
+  const d = v - ref;
+  return { text: signedPt(d), good: Math.abs(d) < 0.0005 || !row.better ? null : (d > 0) === (row.better > 0) };
+}
+function runHeadCell(tr, r, ref) {
+  const th = H("th", { class: "left", style: "white-space:normal;min-width:120px;vertical-align:bottom" }, tr);
+  H("span", { class: "swatch" }, th).style.background = slotColor(r.run_id);
+  th.append(`${r.model}${argsText(r) ? " " + argsText(r) : ""}`);
+  H("div", { style: "font-weight:400;color:var(--muted)" }, th, `seed ${r.seed}${r === ref ? " · reference" : ""}`);
+}
+function mcnemarP(b, c) {  // exact two-sided McNemar test: binomial(b + c, 1/2) on the discordant pairs
+  const n = b + c; if (!n) return 1;
+  const lf = [0]; for (let i = 1; i <= n; i++) lf[i] = lf[i - 1] + Math.log(i);
+  let s = 0; for (let k = 0; k <= Math.min(b, c); k++) s += Math.exp(lf[n] - lf[k] - lf[n - k] - n * Math.LN2);
+  return Math.min(1, 2 * s);
+}
+const fmtP = p => p < 0.001 ? "< 0.001" : p.toFixed(3);
+
+function renderCompareSheet() {
+  const box = $("#detail"); box.replaceChildren();
+  const rs = compareRuns();
+  $("#sheetTitle").textContent = `Comparing ${rs.length} runs`;
+  updateSheetNav();
+  if (rs.length < 2) { H("div", { class: "empty" }, box, "Tick at least two runs to compare them."); return; }
+  if (!rs.some(r => r.run_id === state.cmpRef)) state.cmpRef = rs[0].run_id;
+  const ref = byId[state.cmpRef], others = rs.filter(r => r !== ref);
+
+  // --- runs and reference picker ---
+  const top = card(box, null);
+  H("p", { class: "hint", style: "margin-bottom:8px" }, top, "Differences are against the reference run. Pick another reference, open a run's detail sheet, or drop it from the comparison.");
+  const list = H("div", { style: "display:flex;flex-direction:column;gap:6px" }, top);
+  for (const r of rs) {
+    const row = H("div", { style: "display:flex;flex-wrap:wrap;align-items:center;gap:8px" }, list);
+    H("span", { class: "swatch" }, row).style.background = slotColor(r.run_id);
+    H("span", { style: "font-weight:600" }, row, runName(r));
+    H("code", { style: "font-size:11px;color:var(--muted)" }, row, r.run_id);
+    const btns = H("span", { class: "toplist", style: "margin-left:auto" }, row);
+    if (r === ref) H("span", { class: "chip" }, btns, "reference");
+    else H("button", { type: "button" }, btns, "set as reference").addEventListener("click", () => { state.cmpRef = r.run_id; state.cmpGallery = null; renderSheet(); });
+    H("button", { type: "button" }, btns, "open").addEventListener("click", () => openRun(r.run_id));
+    H("button", { type: "button", "aria-label": "remove from comparison" }, btns, "remove").addEventListener("click", () => toggleCompare(r.run_id));
+  }
+
+  // --- headline numbers ---
+  const hc = card(box, "Numbers side by side", "Best value per row in bold. Coloured differences: green better, red worse than the reference; × is a ratio to the reference.");
+  const t = H("table", { class: "plain" }, H("div", { class: "tablewrap" }, hc)), hr = H("tr", {}, H("thead", {}, t));
+  H("th", { class: "left" }, hr, "");
+  for (const r of rs) runHeadCell(hr, r, ref);
+  const tb = H("tbody", {}, t);
+  for (const row of CMP_ROWS) {
+    const vals = rs.map(row.get);
+    if (vals.every(v => v == null)) continue;
+    const tr = H("tr", {}, tb), lab = H("td", { class: "left", style: "color:var(--ink2)" }, tr, row.label);
+    if (row.hint) lab.title = row.hint;
+    const known = vals.filter(v => v != null), best = row.better ? (row.better > 0 ? Math.max(...known) : Math.min(...known)) : null;
+    rs.forEach((r, k) => {
+      const td = H("td", { style: "vertical-align:top" }, tr), v = vals[k];
+      const main = H("div", {}, td, row.fmt(v, r));
+      if (best != null && v === best && known.length > 1) main.style.fontWeight = "700";
+      if (r !== ref) { const d = deltaText(row, v, row.get(ref)); if (d) H("div", { class: d.good == null ? "" : d.good ? "ok" : "bad", style: "font-size:11px" + (d.good == null ? ";color:var(--muted)" : "") }, td, d.text); }
+    });
+  }
+
+  // --- settings that differ ---
+  const sc = card(box, "Settings");
+  const diff = [], same = [];
+  for (const [label, f] of SETTING_ROWS) { const v = rs.map(r => String(f(r))); (new Set(v).size > 1 ? diff : same).push([label, v]); }
+  if (diff.length) {
+    const st = H("table", { class: "plain" }, H("div", { class: "tablewrap" }, sc)), sh = H("tr", {}, H("thead", {}, st));
+    H("th", { class: "left" }, sh, "What differs"); for (const r of rs) runHeadCell(sh, r, ref);
+    const sb = H("tbody", {}, st);
+    for (const [label, v] of diff) {
+      const tr = H("tr", {}, sb); H("td", { class: "left", style: "color:var(--ink2)" }, tr, label);
+      v.forEach((x, k) => { const td = H("td", { class: "left", style: "white-space:normal" }, tr, x); if (k > 0 && x !== v[0]) td.style.fontWeight = "600"; });
+    }
+  } else H("p", { class: "hint" }, sc, "All settings are identical.");
+  if (same.length) H("p", { class: "hint", style: "margin-top:8px" }, sc, "Same in all: " + same.map(([l, v]) => `${l.toLowerCase()} ${v[0]}`).join(" · "));
+
+  // --- curves, small multiples ---
+  const cc = card(box, "Training curves");
+  const curves = rs.filter(r => r.history), flat = rs.filter(r => !r.history);
+  const items = curves.map(r => ({ label: runName(r), color: slotColor(r.run_id) }));
+  for (const r of flat) items.push({ label: runName(r) + " · no curves, final accuracy", color: slotColor(r.run_id), dash: true });
+  legend(H("div", { class: "legend" }, cc), items);
+  if (!curves.length) H("p", { class: "hint" }, cc, "None of these runs has per-epoch curves.");
+  else {
+    const g = H("div", { class: "row2" }, cc);
+    for (const [metric, title] of [["val_accuracy", "Validation accuracy"], ["val_loss", "Validation loss"], ["accuracy", "Training accuracy"], ["loss", "Training loss"]]) {
+      const cell = H("div", {}, g); H("h3", {}, cell, title);
+      const isAcc = metric.includes("accuracy");
+      const refs = metric === "val_accuracy" ? [{ v: ref.val.ceiling, label: `ceiling ${pct(ref.val.ceiling)}`, colorVar: "--bad" },
+        ...flat.map(r => ({ v: r.val.acc_all, label: `${r.model} ${pct(r.val.acc_all)}`, color: slotColor(r.run_id), dash: true }))] : [];
+      lineChart(H("div", {}, cell), curves.map(r => ({ name: runName(r), color: slotColor(r.run_id), values: r.history[metric] || [] })),
+        { height: 220, fmt: v => isAcc ? pct(v, 2) : num(v, 4), yFmt: v => isAcc ? pct(v, 0) : (+v.toFixed(2)).toString(), refs, clamp01: isAcc, log: !isAcc, yLabel: isAcc ? "accuracy" : "loss (log)" });
+    }
+  }
+
+  // --- recall per class ---
+  const rc = card(box, "Recall per class (non-junk images)", "One row per letter, one dot per run. Hover a row for the numbers.");
+  recallDots(H("div", {}, rc), rs, ref);
+
+  // --- where they disagree ---
+  const dc = card(box, "Where they disagree (non-junk images)",
+    "Image by image against the reference. Fixed = the reference gets it wrong and this run gets it right; new errors = the other way round. The McNemar test asks whether the two runs' different mistakes could be chance: p < 0.05 suggests a real difference. Click a count to see those images.");
+  const refErr = ref.errors ? new Map(ref.errors) : null;
+  if (!refErr) H("p", { class: "hint" }, dc, "The reference run has no saved predictions.");
+  else {
+    const dt = H("table", { class: "plain" }, H("div", { class: "tablewrap" }, dc)), dh = H("tr", {}, H("thead", {}, dt));
+    for (const [l, lf, tip] of [["Run", 1], ["Both wrong", 0, "images both runs get wrong"], ["Fixed", 0, "reference wrong, this run right"], ["New errors", 0, "reference right, this run wrong"],
+                                ["Net", 0, "fixed minus new errors"], ["McNemar p", 0, "exact two-sided test on the fixed and new counts"], ["Verdict", 1]]) H("th", { class: lf ? "left" : "", title: tip || "" }, dh, l);
+    const db = H("tbody", {}, dt);
+    for (const r of others) {
+      const tr = H("tr", {}, db), td0 = H("td", { class: "left", style: "white-space:normal" }, tr);
+      H("span", { class: "swatch" }, td0).style.background = slotColor(r.run_id); td0.append(runName(r));
+      if (!r.errors || r.split !== ref.split) { H("td", { colspan: 6, class: "left", style: "color:var(--muted)" }, tr, !r.errors ? "no saved predictions" : "different validation split"); continue; }
+      const mine = new Map(r.errors);
+      const both = [...mine.keys()].filter(i => refErr.has(i)), fixed = [...refErr.keys()].filter(i => !mine.has(i)), added = [...mine.keys()].filter(i => !refErr.has(i));
+      H("td", {}, tr, int(both.length));
+      for (const [kind, ids] of [["fixed", fixed], ["new", added]]) {
+        const td = H("td", {}, tr), a = H("a", { href: "#" }, td, int(ids.length));
+        if (state.cmpGallery && state.cmpGallery.id === r.run_id && state.cmpGallery.kind === kind) a.style.fontWeight = "700";
+        a.addEventListener("click", e => { e.preventDefault(); state.cmpGallery = { id: r.run_id, kind }; renderSheet(); });
+      }
+      const net = fixed.length - added.length, p = mcnemarP(fixed.length, added.length);
+      H("td", { class: net > 0 ? "ok" : net < 0 ? "bad" : "" }, tr, (net > 0 ? "+" : "") + net);
+      H("td", {}, tr, fmtP(p));
+      H("td", { class: "left" }, tr, p < 0.05 ? (net > 0 ? "run is better" : "reference is better") : "could be noise");
+    }
+    if (state.cmpGallery && byId[state.cmpGallery.id] && others.includes(byId[state.cmpGallery.id])) disagreeGallery(H("div", {}, dc), ref, byId[state.cmpGallery.id], state.cmpGallery.kind);
+  }
+
+  // --- confusion difference ---
+  const fc = card(box, "Confusion difference (non-junk images)");
+  if (!others.some(r => r.run_id === state.cmpDiffOther)) state.cmpDiffOther = others[0].run_id;
+  const ctl = H("div", { class: "controls" }, fc);
+  const lab = H("label", {}, ctl, "run "), sel = H("select", {}, lab);
+  for (const r of others) { const o = H("option", { value: r.run_id }, sel, runName(r)); if (r.run_id === state.cmpDiffOther) o.selected = true; }
+  sel.addEventListener("change", () => { state.cmpDiffOther = sel.value; renderSheet(); });
+  H("span", { class: "hint", style: "margin:0" }, ctl, "minus the reference. Rows: true letter, columns: predicted.");
+  const lg = H("div", { class: "legend" }, fc);
+  for (const [txt, v] of [["run better", "--s1"], ["run worse", "--s8"]]) { const s = H("span", {}, lg), k = H("span", { class: "key-dot" }, s); k.style.background = cssVar(v); s.append(txt); }
+  confusionDiff(H("div", {}, fc), ref, byId[state.cmpDiffOther]);
+}
+
+function recallDots(box, rs, ref) {
+  const C = DATA.classes, recs = rs.map(r => derived(r).rec);
+  const all = recs.flat().filter(v => v != null);
+  const W = box.clientWidth, rowH = 26, m = { l: 26, r: 16, t: 6, b: 24 }, Hh = m.t + m.b + rowH * C.length;
+  const svg = S("svg", { width: W, height: Hh, role: "img", "aria-label": "recall per class for each compared run" }, box);
+  let lo = Math.min(...all), hi = Math.max(...all); const pad = Math.max(0.01, (hi - lo) * 0.06); lo = Math.max(0, lo - pad); hi = Math.min(1, hi + pad);
+  const x = linScale(lo, hi, m.l, W - m.r);
+  for (const v of niceTicks(lo, hi, 6)) {
+    S("line", { x1: x(v), x2: x(v), y1: m.t, y2: Hh - m.b, stroke: cssVar("--grid") }, svg);
+    S("text", { x: x(v), y: Hh - 6, "text-anchor": "middle" }, svg).textContent = pct(v, 0);
+  }
+  C.forEach((c, i) => {
+    const cy = m.t + i * rowH + rowH / 2, g = S("g", {}, svg);
+    S("rect", { x: 0, y: cy - rowH / 2, width: W, height: rowH, fill: "transparent" }, g);
+    const t = S("text", { x: 4, y: cy + 4 }, g); t.textContent = c; t.style.fill = cssVar("--ink"); t.style.fontSize = "12px";
+    S("line", { x1: m.l, x2: W - m.r, y1: cy, y2: cy, stroke: cssVar("--grid") }, g);
+    const vals = recs.map(rr => rr[i]).filter(v => v != null);
+    if (vals.length > 1) S("line", { x1: x(Math.min(...vals)), x2: x(Math.max(...vals)), y1: cy, y2: cy, stroke: cssVar("--axis"), "stroke-width": 3, "stroke-linecap": "round" }, g);
+    rs.forEach((r, k) => { const v = recs[k][i]; if (v == null) return;
+      S("circle", { cx: x(v), cy, r: r === ref ? 6 : 5, fill: slotColor(r.run_id), stroke: r === ref ? cssVar("--sel") : cssVar("--surface"), "stroke-width": 2 }, g); });
+    g.addEventListener("pointermove", e => showTip(e, [{ label: `letter ${c}` }, ...rs.map((r, k) => ({ value: pct(recs[k][i], 1), label: runName(r) + (r === ref ? " (reference)" : ""), color: slotColor(r.run_id), dot: true }))]));
+    g.addEventListener("pointerleave", hideTip);
+  });
+}
+
+function confusionDiff(box, ref, other) {
+  const C = DATA.classes, a = ref.val.confusion_nonjunk, b = other.val.confusion_nonjunk;
+  const d = b.map((row, i) => row.map((v, j) => v - a[i][j]));
+  const maxAbs = Math.max(1, ...d.flatMap((row, i) => row.filter((_, j) => j !== i).map(Math.abs)));
+  const maxDiag = Math.max(1, ...d.map((row, i) => Math.abs(row[i])));
+  const g = H("div", { class: "conf" }, box); g.style.gridTemplateColumns = `22px repeat(${C.length}, minmax(0, 1fr))`;
+  H("div", { class: "hdr" }, g, ""); for (const c of C) H("div", { class: "hdr" }, g, c);
+  d.forEach((row, i) => {
+    H("div", { class: "hdr" }, g, C[i]);
+    row.forEach((v, j) => {
+      const cell = H("div", { class: "cell" }, g, v ? (v > 0 ? "+" : "") + v : "");
+      const good = i === j ? v > 0 : v < 0, t = Math.abs(v) / (i === j ? maxDiag : maxAbs);
+      if (v) { cell.style.background = `color-mix(in srgb, ${cssVar(good ? "--s1" : "--s8")} ${Math.round(18 + 52 * t)}%, ${cssVar("--chip")})`; cell.style.color = cssVar("--ink"); }
+      else cell.style.background = cssVar("--chip");
+      if (i === j) cell.style.boxShadow = `inset 0 0 0 1px ${cssVar("--axis")}`;
+      cell.addEventListener("pointermove", e => showTip(e, [{ label: i === j ? `${C[i]} correct` : `true ${C[i]} → predicted ${C[j]}` },
+        { value: String(a[i][j]), label: "reference" }, { value: String(b[i][j]), label: runName(other) }]));
+      cell.addEventListener("pointerleave", hideTip);
+    });
+  });
+}
+
+function disagreeGallery(box, ref, other, kind) {
+  const C = DATA.classes, val = DATA.val[ref.split], refErr = new Map(ref.errors), mine = new Map(other.errors);
+  const ids = kind === "fixed" ? [...refErr.keys()].filter(i => !mine.has(i)) : [...mine.keys()].filter(i => !refErr.has(i));
+  H("h3", { style: "margin-top:14px" }, box, kind === "fixed" ? `Reference wrong, ${runName(other)} right` : `Reference right, ${runName(other)} wrong`);
+  if (!val) { H("p", { class: "hint" }, box, "Images not available."); return; }
+  const avail = ids.filter(p => val.images[p]);
+  H("p", { class: "hint" }, box, `${ids.length} images${avail.length < ids.length ? `, showing the ${Math.min(avail.length, 160)} the page has stored` : ""}. Caption: true letter, reference → run prediction.`);
+  const g = H("div", { class: "gallery" }, box);
+  for (const p of avail.slice(0, 160)) {
+    const y = +val.y[p], f = H("figure", { style: "margin:0;text-align:center", title: `val #${p}` }, g);
+    const cv = H("canvas", { width: 32, height: 32 }, f); cv.getContext("2d").putImageData(decodeImage(val.images[p]), 0, 0);
+    H("figcaption", { style: "font-size:11px;color:var(--ink2)" }, f, `${C[y]}: ${C[refErr.get(p) ?? y]}→${C[mine.get(p) ?? y]}`);
+  }
+}
+
+function recallBars(box, r) {
+  const C = DATA.classes, rec = C.map(c => r.val.recall_nonjunk[c]);
+  const W = box.clientWidth, rowH = 22, m = { l: 22, r: 52, t: 4, b: 22 }, Hh = m.t + m.b + rowH * C.length;
+  const svg = S("svg", { width: W, height: Hh, role: "img", "aria-label": "recall per class" }, box);
+  const x = linScale(0, 1, m.l, W - m.r);
+  for (const v of [0, 0.25, 0.5, 0.75, 1]) {
+    S("line", { x1: x(v), x2: x(v), y1: m.t, y2: Hh - m.b, stroke: cssVar("--grid") }, svg);
+    const t = S("text", { x: x(v), y: Hh - 6, "text-anchor": "middle" }, svg); t.textContent = pct(v, 0);
+  }
+  const minR = Math.min(...rec);
+  C.forEach((c, i) => {
+    const cy = m.t + i * rowH + rowH / 2, w = x(rec[i]) - m.l, bh = 14;
+    const lab = S("text", { x: 4, y: cy + 4 }, svg); lab.textContent = c; lab.style.fill = cssVar("--ink"); lab.style.fontSize = "12px";
+    const rr = Math.min(4, w / 2);
+    S("path", { d: `M${m.l},${cy - bh / 2} h${w - rr} a${rr},${rr} 0 0 1 ${rr},${rr} v${bh - 2 * rr} a${rr},${rr} 0 0 1 -${rr},${rr} h-${w - rr} z`, fill: cssVar("--s1"), opacity: rec[i] === minR ? 1 : 0.75 }, svg);
+    const v = S("text", { x: x(rec[i]) + 5, y: cy + 4 }, svg); v.textContent = pct(rec[i], 1); v.style.fill = cssVar("--ink2");
+  });
+}
+
+function seqColor(t) {
+  const dark = cssVar("--surface") === "#1a1a19";
+  const ramp = dark ? ["#104281", "#184f95", "#256abf", "#3987e5", "#6da7ec", "#9ec5f4", "#cde2fb"]
+                    : ["#cde2fb", "#9ec5f4", "#6da7ec", "#3987e5", "#256abf", "#184f95", "#0d366b"];
+  const i = Math.min(ramp.length - 1, Math.floor(t * ramp.length));
+  return { bg: ramp[i], fg: (dark ? i >= 4 : i >= 3) ? (dark ? "#0b0b0b" : "#ffffff") : (dark ? "#ffffff" : "#0b0b0b") };
+}
+
+function confusion(box, r) {
+  const C = DATA.classes, cm = r.val.confusion_nonjunk;
+  let maxOff = 1; cm.forEach((row, i) => row.forEach((v, j) => { if (i !== j) maxOff = Math.max(maxOff, v); }));
+  const g = H("div", { class: "conf" }, box); g.style.gridTemplateColumns = `22px repeat(${C.length}, minmax(0, 1fr))`;
+  H("div", { class: "hdr" }, g, "");
+  for (const c of C) H("div", { class: "hdr" }, g, c);
+  cm.forEach((row, i) => {
+    H("div", { class: "hdr" }, g, C[i]);
+    row.forEach((v, j) => {
+      const cell = H("div", { class: "cell" }, g, v ? String(v) : "");
+      if (i === j) { cell.style.background = cssVar("--chip"); cell.style.color = cssVar("--ink2"); }
+      else if (v) {
+        const c = seqColor(v / maxOff); cell.style.background = c.bg; cell.style.color = c.fg; cell.classList.add("err");
+        if (state.confCell && state.confCell[0] === i && state.confCell[1] === j) cell.classList.add("active");
+        cell.addEventListener("click", () => { state.confCell = [i, j]; renderDetail(); });
+      }
+      cell.addEventListener("pointermove", e => showTip(e, [{ value: String(v), label: i === j ? `${C[i]} correct` : `true ${C[i]} → predicted ${C[j]}` }, { value: pct(v / Math.max(1, row.reduce((s, x) => s + x, 0)), 1), label: `of true ${C[i]}` }]));
+      cell.addEventListener("pointerleave", hideTip);
+    });
+  });
+}
+
+function decodeImage(b64) {
+  const bin = atob(b64), a = new Uint8ClampedArray(32 * 32 * 4);
+  for (let k = 0; k < 1024; k++) { const v = bin.charCodeAt(k); a[4 * k] = a[4 * k + 1] = a[4 * k + 2] = v; a[4 * k + 3] = 255; }
+  return new ImageData(a, 32, 32);
+}
+function gallery(box, r) {
+  if (!state.confCell) return;
+  const [i, j] = state.confCell, C = DATA.classes, val = DATA.val[r.split];
+  H("h3", {}, box, `True ${C[i]}, predicted ${C[j]}`).style.marginTop = "14px";
+  if (!r.errors || !val) { H("p", { class: "hint" }, box, "Images not available for this run."); return; }
+  const idx = r.errors.filter(([p, pred]) => +val.y[p] === i && pred === j).map(([p]) => p);
+  const avail = idx.filter(p => val.images[p]);
+  H("p", { class: "hint" }, box, `${idx.length} images${avail.length < idx.length ? `, showing ${avail.length} (the page keeps at most 40 per cell)` : ""}; brightness as stored, 0 = black.`);
+  const g = H("div", { class: "gallery" }, box);
+  for (const p of idx.slice(0, 120)) {
+    const b64 = val.images[p]; if (!b64) continue;
+    const cv = H("canvas", { width: 32, height: 32, title: `val #${p}` }, g);
+    cv.getContext("2d").putImageData(decodeImage(b64), 0, 0);
+  }
+}
+
+// ---------- wiring ----------
+function renderAll() { renderHeader(); renderScatter(); renderGroups(); renderTable(); renderCompare(); renderCmpBar(); renderSheet(); }
+$("#scY").addEventListener("change", () => { state.scZoom = null; renderScatter(); });
+$("#scX").addEventListener("change", () => { state.scZoom = null; renderScatter(); });
+$("#scAbove").addEventListener("click", zoomAboveBaseline);
+$("#scReset").addEventListener("click", () => { state.scZoom = null; renderScatter(); });
+$("#scPareto").addEventListener("change", renderScatter);
+$("#cmpMetric").addEventListener("change", renderCompare);
+$("#cmpClear").addEventListener("click", () => { state.compare = []; renderTable(); renderCompare(); renderCmpBar(); });
+$("#cmpBarClear").addEventListener("click", () => { state.compare = []; renderTable(); renderCompare(); renderCmpBar(); });
+$("#cmpOpen").addEventListener("click", openCompare);
+$("#cmpBarOpen").addEventListener("click", openCompare);
+$("#sheetCmp").addEventListener("click", openCompare);
+$("#sheetTick").addEventListener("click", () => toggleCompare(state.selected));
+$("#filter").addEventListener("input", e => { state.filter = e.target.value; renderTable(); });
+renderQuick();
+$("#grouped").addEventListener("change", e => { state.grouped = e.target.checked; renderTable(); });
+$("#expandAll").addEventListener("click", () => {
+  for (const r of runs) { openGroups.add(r.model); openGroups.add(r.model + "|" + r.group); }
+  saveOpen(); renderTable();
+});
+$("#collapseAll").addEventListener("click", () => { openGroups.clear(); saveOpen(); renderTable(); });
+$("#themeBtn").addEventListener("click", () => {
+  const cur = document.documentElement.dataset.theme || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+  document.documentElement.dataset.theme = cur === "dark" ? "light" : "dark";
+  try { localStorage.setItem("exp-theme", document.documentElement.dataset.theme); } catch (e) {}
+  renderAll();
+});
+try { const t = localStorage.getItem("exp-theme"); if (t) document.documentElement.dataset.theme = t; } catch (e) {}
+let rt; addEventListener("resize", () => { clearTimeout(rt); rt = setTimeout(renderAll, 150); });
+$("#sheetClose").addEventListener("click", closeSheet);
+backdrop.addEventListener("click", closeSheet);
+$("#sheetPrev").addEventListener("click", () => stepRun(-1));
+$("#sheetNext").addEventListener("click", () => stepRun(1));
+$("#sheetCopy").addEventListener("click", async () => {
+  const url = location.href.split("#")[0] + hashFor(), b = $("#sheetCopy");
+  try { await navigator.clipboard.writeText(url); b.textContent = "copied"; } catch (e) { b.textContent = "copy failed"; }
+  setTimeout(() => { b.textContent = "copy link"; }, 1200);
+});
+document.addEventListener("keydown", e => {
+  if (!sheetIsOpen() || e.altKey || e.ctrlKey || e.metaKey) return;
+  if (e.key === "Escape") { e.preventDefault(); closeSheet(); return; }
+  if (e.target instanceof Element && e.target.closest("input, select, textarea")) return;  // keep native keys on form fields
+  if (state.sheetMode !== "run") return;
+  if (e.key === "ArrowLeft" || e.key === "k") { e.preventDefault(); stepRun(-1); }
+  else if (e.key === "ArrowRight" || e.key === "j") { e.preventDefault(); stepRun(1); }
+});
+// ---------- run search ----------
+// Every word must appear somewhere in the run's text (model, settings in full and short form, seed, tags, notes,
+// run id). Matches are listed best accuracy first; Enter or a click opens the run's detail sheet.
+const SEARCH_MAX = 40;
+const searchText = new Map(runs.map(r => [r.run_id, [r.run_id, r.model, argsText(r), shortLabel(argsText(r)), r.group_label,
+  shortLabel(r.group_label), `seed ${r.seed}`, `seed=${r.seed}`, r.family, (r.tags || []).join(" "), r.notes || "", r.checkout || ""]
+  .join(" ").toLowerCase()]));
+let searchHits = [], searchActive = 0;
+function runSearch(q) {
+  const words = q.toLowerCase().split(/\s+/).filter(Boolean);
+  if (!words.length) return [];
+  return runs.filter(r => { const t = searchText.get(r.run_id); return words.every(w => t.includes(w)); })
+    .sort((a, b) => (get(b, "val.acc_all") ?? -1) - (get(a, "val.acc_all") ?? -1));
+}
+function renderSearch() {
+  const box = $("#runResults"), q = $("#runSearch").value.trim();
+  box.replaceChildren();
+  if (!q) { box.hidden = true; return; }
+  searchHits = runSearch(q);
+  searchActive = Math.min(searchActive, Math.max(0, Math.min(searchHits.length, SEARCH_MAX) - 1));
+  box.hidden = false;
+  if (!searchHits.length) { H("div", { class: "none" }, box, "No run matches. Try fewer words, e.g. “width=16 src”."); return; }
+  searchHits.slice(0, SEARCH_MAX).forEach((r, i) => {
+    const row = H("div", { class: "res" + (i === searchActive ? " active" : ""), role: "option", "aria-selected": String(i === searchActive),
+                           title: `${r.model} ${argsText(r)} · seed ${r.seed}\n${r.run_id}` }, box);
+    const dot = H("span", { class: "fam" }, row); dot.style.cssText = `width:8px;height:8px;border-radius:50%;background:${famColor(r.family)}`;
+    H("span", { class: "name" }, row, `${r.model}${argsText(r) ? " · " + shortLabel(argsText(r)) : ""} · seed ${r.seed}`);
+    H("span", { class: "num acc" }, row, get(r, "val.acc_all") == null ? "—" : pct(r.val.acc_all, 2));
+    H("span", { class: "num" }, row, METRICS.params.get(r) == null ? "—" : compact(METRICS.params.get(r)) + " params");
+    H("span", { class: "num" }, row, shortId(r.run_id).slice(0, 11));
+    row.addEventListener("mousedown", e => { e.preventDefault(); pickSearch(i); });
+  });
+  if (searchHits.length > SEARCH_MAX) H("div", { class: "more" }, box, `${searchHits.length - SEARCH_MAX} more; add a word to narrow it down.`);
+  else H("div", { class: "more" }, box, `${searchHits.length} run${searchHits.length > 1 ? "s" : ""} · ↑ ↓ to move · Enter to open · Esc to close`);
+}
+function pickSearch(i) {
+  const r = searchHits[i]; if (!r) return;
+  $("#runResults").hidden = true;
+  $("#runSearch").blur();
+  openRun(r.run_id);
+}
+$("#runSearch").addEventListener("input", () => { searchActive = 0; renderSearch(); });
+$("#runSearch").addEventListener("focus", renderSearch);
+$("#runSearch").addEventListener("blur", () => { $("#runResults").hidden = true; });
+$("#runSearch").addEventListener("keydown", e => {
+  const n = Math.min(searchHits.length, SEARCH_MAX);
+  if (e.key === "ArrowDown" && n) { e.preventDefault(); searchActive = (searchActive + 1) % n; renderSearch(); }
+  else if (e.key === "ArrowUp" && n) { e.preventDefault(); searchActive = (searchActive - 1 + n) % n; renderSearch(); }
+  else if (e.key === "Enter") { e.preventDefault(); pickSearch(searchActive); }
+  else if (e.key === "Escape") { e.stopPropagation(); if ($("#runSearch").value) { $("#runSearch").value = ""; renderSearch(); } else $("#runSearch").blur(); }
+  const act = $("#runResults .res.active"); if (act) act.scrollIntoView({ block: "nearest" });
+});
+document.addEventListener("keydown", e => {  // "/" jumps to the search box from anywhere but a form field
+  if (e.key !== "/" || e.altKey || e.ctrlKey || e.metaKey) return;
+  if (e.target instanceof Element && e.target.closest("input, select, textarea")) return;
+  e.preventDefault();
+  if (sheetIsOpen()) closeSheet();
+  $("#runSearch").focus(); $("#runSearch").select();
+});
+
+const hashRun = () => { const m = location.hash.match(/^#run=(.+)$/); return m ? decodeURIComponent(m[1]) : null; };
+function openFromHash() {
+  const id = hashRun(), m = location.hash.match(/^#compare=(.+)$/);
+  if (id && byId[id]) { openRun(id); return true; }
+  if (m) {
+    const ids = m[1].split(",").map(decodeURIComponent).filter(x => byId[x]).slice(0, MAX_COMPARE);
+    if (ids.length >= 2) {
+      state.compare = ids.map((x, k) => ({ id: x, slot: k + 1 }));
+      renderTable(); renderCompare(); openCompare(); return true;
+    }
+  }
+  return false;
+}
+addEventListener("hashchange", () => { if (!openFromHash() && !location.hash) closeSheet(); });
+if (!DATA) document.querySelector("main").append("No data embedded: run compute.py and build_html.py.");
+else { renderAll(); openFromHash(); }
+</script>
+</body>
+</html>

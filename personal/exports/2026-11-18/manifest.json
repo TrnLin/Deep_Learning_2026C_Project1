@@ -1,0 +1,86 @@
+[
+ {
+  "file": "resnet50_finetuned_seed19.keras",
+  "run_id": "20261118-070106_resnet50_7d848cab",
+  "checkout": "model-tier2-c7-d537c4dad047b3c8",
+  "seed": 19,
+  "git_commit": "fc80cc6",
+  "git_dirty": false,
+  "fine_tune": {
+   "after": 20,
+   "learning_rate": 0.0001
+  },
+  "val_acc_logged": 0.8568888888888889,
+  "val_acc_nonjunk_logged": 0.9436864301662119,
+  "params_trainable_at_end": 23499913,
+  "params_total": 23606153,
+  "macs": 708249600,
+  "cpu_ms_4500": 12173.871105536819,
+  "gpu_ms_4500": 806.4426694763824,
+  "size_mb_original": 283.2,
+  "size_mb": 95.1,
+  "sha256": "f5dc07de08712740925ceb427c1e17c7c789853d3487b64ce0315752421f37c5",
+  "val_acc_reloaded": 0.8573333333333333,
+  "agree_with_logged_pred": 0.9995555555555555,
+  "n_disagree": 2,
+  "dtype": "<U1",
+  "shape": [
+   4500
+  ]
+ },
+ {
+  "file": "cnn_base_w32_seed19.keras",
+  "run_id": "20261116-145814_cnn_base_88ccac96",
+  "checkout": "model-pipeline-baseline-00a3790ccd8bc02d",
+  "seed": 19,
+  "git_commit": "ab1e6a7",
+  "git_dirty": false,
+  "fine_tune": null,
+  "val_acc_logged": 0.8557777777777777,
+  "val_acc_nonjunk_logged": 0.9404614239642769,
+  "params_trainable_at_end": 157609,
+  "params_total": 158249,
+  "macs": 28624896,
+  "cpu_ms_4500": 581.9051379803568,
+  "gpu_ms_4500": 38.87240798212588,
+  "size_mb_original": 2.0,
+  "size_mb": 0.7,
+  "sha256": "5e9eac0479d960e7d33ca469c173604bf8c8fd386b94ad819e34cfdf4b01ff01",
+  "val_acc_reloaded": 0.8557777777777777,
+  "agree_with_logged_pred": 1.0,
+  "n_disagree": 0,
+  "dtype": "<U1",
+  "shape": [
+   4500
+  ]
+ },
+ {
+  "file": "efficientnetb0_finetuned_seed19.keras",
+  "run_id": "20261118-072824_efficientnetb0_f082ecab",
+  "checkout": "model-tier2-c7-d537c4dad047b3c8",
+  "seed": 19,
+  "git_commit": "fc80cc6",
+  "git_dirty": false,
+  "fine_tune": {
+   "after": 20,
+   "learning_rate": 0.0001
+  },
+  "val_acc_logged": 0.8471111111111111,
+  "val_acc_nonjunk_logged": 0.9322748697593649,
+  "params_trainable_at_end": 3977061,
+  "params_total": 4061100,
+  "macs": 71152352,
+  "cpu_ms_4500": 11613.48352197092,
+  "gpu_ms_4500": 579.7116265166551,
+  "size_mb_original": 49.0,
+  "size_mb": 17.1,
+  "sha256": "132c04358115c6968a5097f1e0306757583b1e64c103741207c87c90f24fe8d3",
+  "val_acc_reloaded": 0.8471111111111111,
+  "agree_with_logged_pred": 1.0,
+  "n_disagree": 0,
+  "dtype": "<U1",
+  "shape": [
+   4500
+  ]
+ }
+]

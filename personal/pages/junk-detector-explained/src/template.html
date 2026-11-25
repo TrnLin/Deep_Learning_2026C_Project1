@@ -1,0 +1,399 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Junk Detector Explained</title>
+<style>
+:root { color-scheme: light; --surface:#fcfcfb; --page:#f9f9f7; --ink:#0b0b0b; --ink2:#52514e; --muted:#898781; --grid:#e1e0d9;
+  --real:#2a78d6; --junk:#eb6834; --neutral:#a9a8a1; --real-soft:#d6e5f7; --junk-soft:#fbdccd; }
+* { box-sizing: border-box; }
+body { margin:0; background:var(--page); color:var(--ink); font: 15px/1.55 system-ui, -apple-system, "Segoe UI", sans-serif; }
+main { max-width: 1080px; margin: 0 auto; padding: 24px 16px 80px; }
+h1 { font-size: 28px; margin: 8px 0 4px; } h2 { font-size: 20px; margin: 0 0 6px; } h3 { font-size: 15px; margin: 16px 0 6px; }
+.lead { color: var(--ink2); margin: 0 0 16px; max-width: 820px; }
+section { background: var(--surface); border: 1px solid var(--grid); border-radius: 12px; padding: 18px 20px; margin: 0 0 20px; }
+.step-no { display:inline-block; font-size:12px; font-weight:600; color:var(--ink2); border:1px solid var(--grid); border-radius:6px; padding:0 6px; margin-right:6px; vertical-align:2px; }
+p { max-width: 860px; } .muted { color: var(--ink2); } .small { font-size: 13px; }
+code { background:#f0efea; border-radius:4px; padding:0 4px; font-size: 13px; }
+.tiles { display:grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 12px; margin: 8px 0 20px; }
+.tile { border:1px solid var(--grid); border-radius:10px; padding:10px 14px; background:#fff; }
+.tile .l { font-size:12.5px; color:var(--ink2); } .tile .v { font-size:28px; font-weight:600; font-variant-numeric: tabular-nums; } .tile .s { font-size:12px; color:var(--muted); }
+.flow { display:flex; flex-wrap:wrap; gap:6px; align-items:stretch; margin: 10px 0 4px; }
+.fstep { flex: 1 1 140px; border:1px solid var(--grid); border-radius:10px; background:#fff; padding:10px 12px; position:relative; }
+.fstep b { display:block; font-size:14px; } .fstep span { font-size:12.5px; color:var(--ink2); display:block; }
+.fstep .badge { display:inline-block; margin-top:6px; font-size:11.5px; border-radius:5px; padding:1px 6px; }
+.b-no { background:#eef0ec; color:#3d3c39; } .b-yes { background:#fff1e9; color:#8a3510; }
+.arrow { align-self:center; color:var(--muted); font-size:18px; }
+.grid2 { display:grid; grid-template-columns: 1.25fr 1fr; gap: 18px; } @media (max-width: 760px) { .grid2 { grid-template-columns: 1fr; } }
+svg.chart { width:100%; height:auto; display:block; overflow:visible; }
+svg text { font: 11.5px system-ui, sans-serif; fill: var(--ink2); }
+svg .t-ink { fill: var(--ink); } svg .t-strong { fill: var(--ink); font-weight: 600; }
+.legend { display:flex; flex-wrap:wrap; gap:14px; font-size:13px; color:var(--ink2); margin: 4px 0 6px; }
+.legend i { display:inline-block; width:11px; height:11px; border-radius:3px; margin-right:5px; vertical-align:-1px; }
+.thumbs { display:grid; grid-template-columns: repeat(auto-fill, minmax(58px, 1fr)); gap: 6px; }
+.th { text-align:center; font-size:11px; color:var(--ink2); }
+.th canvas { width:100%; aspect-ratio:1; image-rendering: pixelated; border-radius:4px; display:block; border:2px solid transparent; }
+.th.j canvas { border-color: var(--junk); } .th.r canvas { border-color: var(--real); }
+.panel { border:1px solid var(--grid); border-radius:10px; background:#fff; padding:12px 14px; }
+.panel h3 { margin-top:0; }
+.pill { display:inline-block; font-size:12px; font-weight:600; border-radius:5px; padding:0 7px; color:#fff; }
+.pill.j { background: var(--junk); } .pill.r { background: var(--real); }
+.callout { background:#f4f8fe; border-left:4px solid var(--real); padding:10px 14px; border-radius:6px; margin:10px 0; max-width: 900px; }
+.callout.warn { background:#fdf4ef; border-left-color: var(--junk); }
+table.t { border-collapse: collapse; font-size: 13.5px; font-variant-numeric: tabular-nums; margin: 6px 0; }
+table.t th, table.t td { border-bottom:1px solid var(--grid); padding:5px 10px; text-align:right; } table.t th { color:var(--ink2); font-weight:600; }
+table.t td:first-child, table.t th:first-child { text-align:left; } .tw { overflow-x:auto; }
+.ctrl { display:flex; flex-wrap:wrap; gap:12px; align-items:center; margin: 6px 0 10px; font-size: 14px; }
+.ctrl input[type=range] { width: 260px; max-width: 70vw; accent-color: var(--ink2); }
+.seg button { border:1px solid var(--grid); background:#fff; padding:4px 10px; font-size:13px; cursor:pointer; color:var(--ink2); }
+.seg button:first-child { border-radius:6px 0 0 6px; } .seg button:last-child { border-radius:0 6px 6px 0; border-left:0; }
+.seg button.on { background:var(--ink); color:#fff; border-color:var(--ink); }
+.ev-ex { display:grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 10px; margin: 8px 0; }
+.ev-ex .panel { padding: 8px 10px; } .ev-ex .ttl { font-size: 13px; font-weight:600; } .ev-ex .val { font-size: 12.5px; color: var(--ink2); }
+#tip { position:fixed; display:none; pointer-events:none; background:#0b0b0b; color:#fff; font-size:12.5px; line-height:1.4; padding:6px 9px; border-radius:6px; z-index:10; max-width: 260px; }
+.hit { fill: transparent; cursor: pointer; }
+@media (max-width: 640px) { main { padding: 12px 16px 60px; } section { padding: 14px 12px; } .tile .v { font-size: 23px; } }
+</style></head>
+<body><main>
+<h1>How the junk detector works</h1>
+<p class="lead">A visual walk through Section 6 of <code>notebooks/01_eda.ipynb</code>. Every number and image here is recomputed with the
+notebook's code and <code>SEED = 19</code>. Colour key used on every chart: <b style="color:var(--junk)">orange = junk</b>,
+<b style="color:var(--real)">blue = real patterns</b>.</p>
+
+<div class="tiles" id="tiles"></div>
+
+<section>
+<h2>The idea in one line</h2>
+<p>A junk image (one bright bar) carries no class information, so its label is effectively random. A <i>group</i> of junk images
+therefore has labels spread evenly over all 9 classes, while a group of real patterns is dominated by one or two classes.
+So the detector finds groups of look-alike images and asks: <b>does this group's label mix look random?</b></p>
+<div class="flow">
+  <div class="fstep"><b>1 · Compress</b><span>PCA: 1,024 pixels → 50 numbers (<span id="pcavar"></span> of the variance)</span><span class="badge b-no">labels not used</span></div>
+  <div class="arrow">→</div>
+  <div class="fstep"><b>2 · Group</b><span>k-means: 30 clusters of look-alike images</span><span class="badge b-no">labels not used</span></div>
+  <div class="arrow">→</div>
+  <div class="fstep"><b>3 · Score clusters</b><span>label evenness of each cluster (0 = one class, 1 = perfectly even)</span><span class="badge b-yes">labels used, whole clusters only</span></div>
+  <div class="arrow">→</div>
+  <div class="fstep"><b>4 · Mark</b><span>evenness ≥ 0.97 → junk clusters (<span id="seedn"></span> images)</span><span class="badge b-no">no labels</span></div>
+  <div class="arrow">→</div>
+  <div class="fstep"><b>5 · Score images</b><span>out-of-fold logistic regression → a junk score 0–1 per image</span><span class="badge b-no">target = cluster membership</span></div>
+  <div class="arrow">→</div>
+  <div class="fstep"><b>6 · Flag</b><span>score &gt; 0.5 → <span id="flagn"></span> junk images</span><span class="badge b-no">no labels</span></div>
+</div>
+</section>
+
+<section>
+<h2><span class="step-no">6.1</span>What "label evenness" measures</h2>
+<p>Evenness is the entropy of the cluster's label shares divided by its maximum, log 9. Four made-up label mixes show the scale.
+The dashed line is 1/9, where every class would be under perfectly random labels.</p>
+<div class="ev-ex" id="evex"></div>
+<p class="muted small">Because the 9 classes are not exactly the same size, even perfectly random labels give about 0.99–1.00, not exactly 1.</p>
+
+<h3>The 30 real clusters</h3>
+<p>Each dot is one k-means cluster, sorted by evenness. <b>Click or hover a dot</b> to see its label mix and 12 of its images.
+Note the gap: 7 clusters sit at ≥ 0.986, and the next one is at <span id="gapnext"></span>.</p>
+<div class="grid2">
+  <div><div class="legend"><span><i style="background:var(--junk)"></i>junk cluster (evenness ≥ 0.97)</span><span><i style="background:var(--real)"></i>real-pattern cluster</span></div>
+    <div id="evchart"></div></div>
+  <div class="panel" id="clpanel"></div>
+</div>
+</section>
+
+<section>
+<h2><span class="step-no">6.2</span>It does not depend on the settings</h2>
+<p>Re-running the clustering with other cluster counts and seeds finds almost exactly the same junk images.</p>
+<div class="tw"><table class="t" id="stab"></table></div>
+</section>
+
+<section>
+<h2><span class="step-no">6.3</span>From clusters to a score per image</h2>
+<p>Clusters have hard edges, so a bar image near a boundary can land in a real cluster. A logistic regression learns
+"does this look like a junk-cluster member?" and gives every image a probability. The key word is <b>out-of-fold</b>:
+every image is scored by a model that never saw it, so the score says whether it <i>looks like</i> junk, not whether it
+happened to fall in a junk cluster.</p>
+<div id="oof"></div>
+<h3>The scores: almost everything is near 0 or 1</h3>
+<div class="ctrl"><label for="thr">Threshold <b id="thrv"></b></label><input type="range" id="thr" min="0.1" max="0.9" step="0.01" value="0.5">
+  <span id="thrcount"></span></div>
+<div id="hist"></div>
+<div class="grid2" style="margin-top:10px">
+  <div><h3>Just above the threshold (flagged)</h3><div class="thumbs" id="above"></div></div>
+  <div><h3>Just below the threshold (kept)</h3><div class="thumbs" id="below"></div></div>
+</div>
+<p class="muted small">Number under each image: its label, then its junk score. Move the slider to see where bars stop and real patterns start:
+the boundary is mixed around 0.5, which is why the threshold is an ablation choice.</p>
+</section>
+
+<section>
+<h2><span class="step-no">6.4</span>Proof the junk labels are random</h2>
+<div class="grid2">
+  <div><h3>Junk share of each class</h3>
+    <p class="small muted">Random labels → every class loses about the same share. Dashed: overall junk share.</p><div id="pclass"></div>
+    <p class="small" id="chi"></p></div>
+  <div><h3>Can any model predict junk labels?</h3>
+    <p class="small muted">Dashed: chance, 1/9. Junk rows sit on it.</p><div id="accs"></div></div>
+</div>
+</section>
+
+<section>
+<h2><span class="step-no">6.5</span>What junk looks like</h2>
+<div class="legend"><span><i style="background:var(--real-soft);border:1px solid var(--real)"></i>not flagged</span><span><i style="background:var(--junk)"></i>flagged as junk</span></div>
+<div class="grid2">
+  <div><h3>Orientation of the bright structure</h3><div id="orient"></div><p class="small muted">0° and 180° are both horizontal: junk bars hug those ends.</p></div>
+  <div><h3>Mean brightness</h3><div id="bright"></div><p class="small muted" id="brightnote"></p></div>
+</div>
+<div class="grid2" style="margin-top:6px">
+  <div><h3>Confident junk (score &gt; 0.99)</h3><div class="thumbs" id="cj"></div></div>
+  <div><h3>Confident real (score &lt; 0.01)</h3><div class="thumbs" id="cr"></div></div>
+</div>
+</section>
+
+<section>
+<h2><span class="step-no">6.6</span>Does removing junk help, and what is the best possible score?</h2>
+<p>Same 5 validation folds, a simple logistic regression on the 50 PCA numbers, trained with and without junk.</p>
+<div class="ctrl seg" id="cleanseg"><button data-k="all" class="on">all validation images</button><button data-k="real">non-junk validation images</button></div>
+<div class="legend"><span><i style="background:var(--neutral)"></i>trained on everything</span><span><i style="background:var(--real)"></i>trained without junk</span></div>
+<div id="clean"></div>
+<h3>Accuracy ceiling on a test set with the same junk share</h3>
+<div id="ceil"></div>
+<p class="small muted" id="ceilnote"></p>
+<div class="callout warn"><b>Caveat.</b> Here the detector was fitted on all 30,000 images, validation folds included, so the gain above is
+slightly optimistic. In the real pipeline, fit the detector on the training split only and rebuild it in Cell 1 with a fixed seed.</div>
+</section>
+
+<div id="tip"></div>
+<script>
+const D = /*DATA*/null;
+const C = D.classes, NS = "http://www.w3.org/2000/svg";
+const pct = (v, d = 1) => (100 * v).toFixed(d) + "%";
+const fmt = n => n.toLocaleString("en-US");
+const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const COL = { real: css("--real"), junk: css("--junk"), neutral: css("--neutral"), grid: css("--grid"), ink2: css("--ink2"),
+              realSoft: css("--real-soft"), surface: css("--surface") };
+
+function el(tag, attrs = {}, parent) { const e = document.createElementNS(NS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); if (parent) parent.appendChild(e); return e; }
+function text(parent, x, y, s, attrs = {}) { const t = el("text", { x, y, ...attrs }, parent); t.textContent = s; return t; }
+function mkSvg(id, w, h, label) { const host = document.getElementById(id); host.innerHTML = ""; return el("svg", { viewBox: `0 0 ${w} ${h}`, class: "chart", role: "img", "aria-label": label, style: `max-width:${Math.round(w * 1.2)}px` }, host); }
+function vbar(x, y, w, h, r = 4) { r = Math.min(r, w / 2, h); return `M${x},${y + h}V${y + r}Q${x},${y} ${x + r},${y}H${x + w - r}Q${x + w},${y} ${x + w},${y + r}V${y + h}Z`; }
+function hbar(x, y, w, h, r = 4) { r = Math.min(r, h / 2, w); return `M${x},${y}H${x + w - r}Q${x + w},${y} ${x + w},${y + r}V${y + h - r}Q${x + w},${y + h} ${x + w - r},${y + h}H${x}Z`; }
+const tip = document.getElementById("tip");
+function showTip(e, html) { tip.innerHTML = html; tip.style.display = "block"; const x = e.clientX + 14; tip.style.left = Math.min(x, innerWidth - tip.offsetWidth - 8) + "px"; tip.style.top = (e.clientY + 14) + "px"; }
+function hideTip() { tip.style.display = "none"; }
+function hover(node, html) { node.addEventListener("mousemove", e => showTip(e, typeof html === "function" ? html() : html)); node.addEventListener("mouseleave", hideTip); }
+function yAxis(svg, x0, x1, y, ticks, fmtT) { ticks.forEach(t => { const yy = y(t); el("line", { x1: x0, x2: x1, y1: yy, y2: yy, stroke: COL.grid }, svg); text(svg, x0 - 6, yy + 4, fmtT(t), { "text-anchor": "end" }); }); }
+
+function thumb(b64, cls, caption) {
+  const raw = atob(b64), d = document.createElement("div"); d.className = "th " + (cls || "");
+  const cv = document.createElement("canvas"); cv.width = 32; cv.height = 32; const ctx = cv.getContext("2d"), im = ctx.createImageData(32, 32);
+  for (let i = 0; i < 1024; i++) { const v = raw.charCodeAt(i); im.data[4 * i] = im.data[4 * i + 1] = im.data[4 * i + 2] = v; im.data[4 * i + 3] = 255; }
+  ctx.putImageData(im, 0, 0); d.appendChild(cv); if (caption != null) { const s = document.createElement("div"); s.textContent = caption; d.appendChild(s); }
+  return d;
+}
+function fill(id, nodes) { const h = document.getElementById(id); h.innerHTML = ""; nodes.forEach(n => h.appendChild(n)); }
+
+// ---------- tiles ----------
+const S = D.scores, T = D.tests, ceiling = 1 - D.junk_share * 8 / 9;
+const cleanMean = k => D.folds.reduce((a, f) => a + f[k], 0) / D.folds.length;
+document.getElementById("tiles").innerHTML = [
+  ["images flagged as junk", fmt(S.flagged), pct(D.junk_share) + " of " + fmt(D.N)],
+  ["junk labels vs chance", pct(T.acc_junk), "a model gets on junk; chance is 11.1%"],
+  ["removing junk from training", "+" + (100 * (cleanMean("clean_all") - cleanMean("all_all"))).toFixed(1) + " pts", "simple model, same validation folds"],
+  ["accuracy ceiling", pct(ceiling), "if the test set has the same junk share"],
+].map(([l, v, s]) => `<div class="tile"><div class="l">${l}</div><div class="v">${v}</div><div class="s">${s}</div></div>`).join("");
+document.getElementById("pcavar").textContent = pct(D.pca_var, 0);
+document.getElementById("seedn").textContent = fmt(S.seed_n);
+document.getElementById("flagn").textContent = fmt(S.flagged);
+
+// ---------- evenness examples ----------
+const evenness = shares => { let h = 0; shares.forEach(p => { if (p > 0) h -= p * Math.log(p); }); return h / Math.log(9); };
+function miniMix(host, shares, colour, h = 70) {
+  const w = 180, svg = el("svg", { viewBox: `0 0 ${w} ${h + 16}`, class: "chart" }, host), bw = w / 9, y = v => h - v / 0.9 * (h - 4);
+  shares.forEach((p, i) => { if (p > 0) el("path", { d: vbar(i * bw + 1, y(p), bw - 2, h - y(p), 3), fill: colour }, svg); text(svg, i * bw + bw / 2, h + 13, C[i], { "text-anchor": "middle" }); });
+  el("line", { x1: 0, x2: w, y1: y(1 / 9), y2: y(1 / 9), stroke: COL.ink2, "stroke-dasharray": "3 3" }, svg);
+  el("line", { x1: 0, x2: w, y1: h, y2: h, stroke: COL.grid }, svg);
+}
+const examples = [["all one class", [0, 0, 0, 0, 0, 1, 0, 0, 0], COL.real], ["90% one class", [.0125, .0125, .0125, .0125, .0125, .9, .0125, .0125, .0125], COL.real],
+  ["50/50 between two", [0, 0, 0, 0, 0, .5, 0, 0, .5], COL.real], ["perfectly even", Array(9).fill(1 / 9), COL.junk]];
+const evex = document.getElementById("evex");
+examples.forEach(([name, sh, col]) => { const p = document.createElement("div"); p.className = "panel"; p.innerHTML = `<div class="ttl">${name}</div><div class="val">evenness ${evenness(sh).toFixed(2)}</div>`; miniMix(p, sh, col); evex.appendChild(p); });
+
+// ---------- cluster explorer ----------
+const CL = D.clusters;
+document.getElementById("gapnext").textContent = CL.find(c => !c.junk).evenness.toFixed(3);
+let selected = 0;
+function drawClusters() {
+  const w = 560, h = 260, m = { l: 44, r: 10, t: 12, b: 34 }, svg = mkSvg("evchart", w, h, "Label evenness of the 30 clusters");
+  const lo = Math.floor(Math.min(...CL.map(c => c.evenness)) * 10) / 10, ticks = [];
+  for (let t = lo; t <= 1.0001; t += 0.1) ticks.push(+t.toFixed(1));
+  const x = i => m.l + (i + 0.5) * (w - m.l - m.r) / CL.length, y = v => m.t + (1 - (v - lo) / (1.02 - lo)) * (h - m.t - m.b);
+  yAxis(svg, m.l, w - m.r, y, ticks, t => t.toFixed(1));
+  el("line", { x1: m.l, x2: w - m.r, y1: y(0.97), y2: y(0.97), stroke: COL.ink2, "stroke-dasharray": "4 3" }, svg);
+  text(svg, w - m.r, y(0.97) - 5, "cut-off 0.97", { "text-anchor": "end" });
+  text(svg, m.l + (w - m.l - m.r) / 2, h - 6, "30 clusters, sorted by label evenness", { "text-anchor": "middle" });
+  const cw = (w - m.l - m.r) / CL.length;
+  CL.forEach((c, i) => {
+    if (i === selected) el("rect", { x: x(i) - cw / 2, y: m.t, width: cw, height: h - m.t - m.b, fill: "#efeee9", rx: 3 }, svg);
+    el("circle", { cx: x(i), cy: y(c.evenness), r: i === selected ? 6.5 : 5, fill: c.junk ? COL.junk : COL.real, stroke: COL.surface, "stroke-width": 2 }, svg);
+    const hit = el("rect", { x: x(i) - cw / 2, y: m.t, width: cw, height: h - m.t - m.b, class: "hit" }, svg);
+    hover(hit, `<b>cluster ${c.id}</b> · ${fmt(c.n)} images<br>evenness ${c.evenness.toFixed(3)} · ${c.junk ? "junk" : "real patterns"}<br>largest class share ${pct(Math.max(...c.labels) / c.n, 0)}`);
+    hit.addEventListener("click", () => { selected = i; drawClusters(); drawPanel(); });
+    hit.addEventListener("mouseenter", () => { if (matchMedia("(hover: hover)").matches) { selected = i; drawPanel(); markSel(svg, i); } });
+  });
+}
+function markSel(svg, i) { svg.querySelectorAll("circle").forEach((cEl, j) => cEl.setAttribute("r", j === i ? 6.5 : 5)); }
+function drawPanel() {
+  const c = CL[selected], p = document.getElementById("clpanel"), shares = c.labels.map(v => v / c.n);
+  p.innerHTML = `<h3>Cluster ${c.id} <span class="pill ${c.junk ? "j" : "r"}">${c.junk ? "junk" : "real patterns"}</span></h3>
+    <div class="small muted">${fmt(c.n)} images · evenness <b style="color:var(--ink)">${c.evenness.toFixed(3)}</b> · top class ${C[c.labels.indexOf(Math.max(...c.labels))]} at ${pct(Math.max(...shares), 0)}</div>`;
+  const w = 300, h = 110, svg = el("svg", { viewBox: `0 0 ${w} ${h + 18}`, class: "chart", style: "margin:8px 0" }, p), bw = w / 9;
+  const top = Math.max(0.3, ...shares) * 1.05, y = v => h - v / top * (h - 6);
+  shares.forEach((s, i) => {
+    el("path", { d: vbar(i * bw + 3, y(s), bw - 6, h - y(s), 4), fill: c.junk ? COL.junk : COL.real }, svg);
+    text(svg, i * bw + bw / 2, h + 14, C[i], { "text-anchor": "middle", class: "t-ink" });
+    const hit = el("rect", { x: i * bw, y: 0, width: bw, height: h, class: "hit" }, svg);
+    hover(hit, `class ${C[i]}: ${fmt(c.labels[i])} images (${pct(s)})`);
+  });
+  el("line", { x1: 0, x2: w, y1: y(1 / 9), y2: y(1 / 9), stroke: COL.ink2, "stroke-dasharray": "3 3" }, svg);
+  text(svg, w, y(1 / 9) - 4, "1/9 = even", { "text-anchor": "end" });
+  el("line", { x1: 0, x2: w, y1: h, y2: h, stroke: COL.grid }, svg);
+  const th = document.createElement("div"); th.className = "thumbs"; c.samples.forEach(b => th.appendChild(thumb(b, c.junk ? "j" : "r"))); p.appendChild(th);
+}
+drawClusters(); drawPanel();
+
+// ---------- stability ----------
+document.getElementById("stab").innerHTML = `<tr><th>clusters</th><th>seed</th><th>junk clusters</th><th>junk images</th><th>agreement with K=30, seed 19</th><th>evenness of best non-junk cluster</th></tr>` +
+  `<tr><td>30</td><td>19 (main run)</td><td>7</td><td>${fmt(S.seed_n)}</td><td>—</td><td>${CL.find(c => !c.junk).evenness.toFixed(3)}</td></tr>` +
+  D.stability.map(r => `<tr><td>${r.clusters}</td><td>${r.seed}</td><td>${r.junk_clusters}</td><td>${fmt(r.junk_images)}</td><td>${pct(r.agreement, 2)}</td><td>${r.best_non_junk.toFixed(3)}</td></tr>`).join("");
+
+// ---------- out-of-fold diagram ----------
+(function () {
+  const w = 620, h = 150, svg = mkSvg("oof", w, h, "Five-fold out-of-fold scoring"), l = 70, bw = (w - l - 150) / 5, rh = 20;
+  for (let r = 0; r < 5; r++) {
+    text(svg, 0, 20 + r * (rh + 6) + 14, `round ${r + 1}`, {});
+    for (let f = 0; f < 5; f++) el("rect", { x: l + f * bw + 1, y: 20 + r * (rh + 6), width: bw - 2, height: rh, rx: 4, fill: f === r ? COL.ink2 : "#e8e7e2" }, svg);
+  }
+  text(svg, l, 12, "the 30,000 images split into 5 parts", {});
+  const lx = w - 140; el("rect", { x: lx, y: 30, width: 12, height: 12, rx: 3, fill: "#e8e7e2" }, svg); text(svg, lx + 18, 40, "train the model", {});
+  el("rect", { x: lx, y: 56, width: 12, height: 12, rx: 3, fill: COL.ink2 }, svg); text(svg, lx + 18, 66, "score these images", {});
+  text(svg, lx, 92, "every image is scored", {}); text(svg, lx, 107, "exactly once, by a model", {}); text(svg, lx, 122, "that never saw it", {});
+})();
+
+// ---------- score histogram + threshold ----------
+const pool = S.pool;
+function drawHist(t) {
+  const w = 620, h = 220, m = { l: 50, r: 10, t: 10, b: 34 }, svg = mkSvg("hist", w, h, "Histogram of junk scores, log scale");
+  const H = S.hist, bw = (w - m.l - m.r) / H.length, ly = v => Math.log10(Math.max(v, 1)), top = 4.5, y = v => m.t + (1 - ly(v) / top) * (h - m.t - m.b);
+  yAxis(svg, m.l, w - m.r, y, [1, 10, 100, 1000, 10000], v => fmt(v));
+  H.forEach((v, i) => {
+    const lo = i / H.length, mid = lo + 0.5 / H.length, isJ = mid > t;
+    if (v > 0) el("path", { d: vbar(m.l + i * bw + 1, y(v), bw - 2, y(1) - y(v), 2), fill: isJ ? COL.junk : COL.real }, svg);
+    const hit = el("rect", { x: m.l + i * bw, y: m.t, width: bw, height: h - m.t - m.b, class: "hit" }, svg);
+    hover(hit, `score ${lo.toFixed(2)}–${(lo + 1 / H.length).toFixed(2)}: <b>${fmt(v)}</b> images`);
+  });
+  const tx = m.l + t * (w - m.l - m.r);
+  el("line", { x1: tx, x2: tx, y1: m.t, y2: h - m.b, stroke: "#0b0b0b", "stroke-width": 1.5, "stroke-dasharray": "4 3" }, svg);
+  [0, 0.25, 0.5, 0.75, 1].forEach(v => text(svg, m.l + v * (w - m.l - m.r), h - m.b + 15, v.toString(), { "text-anchor": "middle" }));
+  text(svg, m.l + (w - m.l - m.r) / 2, h - 3, "junk score (images, log scale)", { "text-anchor": "middle" });
+}
+function onThr() {
+  const t = +document.getElementById("thr").value, n = S.count_above[Math.round(t * 100)];
+  document.getElementById("thrv").textContent = t.toFixed(2);
+  document.getElementById("thrcount").innerHTML = `flagged: <b>${fmt(n)}</b> images (${pct(n / D.N)})`;
+  drawHist(t);
+  const above = pool.filter(p => p.s > t).slice(0, 10), below = pool.filter(p => p.s <= t).slice(-10).reverse();
+  fill("above", above.map(p => thumb(p.b, "j", `${p.y} ${p.s.toFixed(2)}`)));
+  fill("below", below.map(p => thumb(p.b, "r", `${p.y} ${p.s.toFixed(2)}`)));
+}
+document.getElementById("thr").addEventListener("input", onThr); onThr();
+
+// ---------- 6.4 ----------
+(function () {
+  const w = 420, h = 200, m = { l: 34, r: 8, t: 10, b: 24 }, svg = mkSvg("pclass", w, h, "Junk share per class");
+  const share = T.junk_counts.map((v, i) => v / T.class_sizes[i]), y = v => m.t + (1 - v / 0.2) * (h - m.t - m.b), bw = (w - m.l - m.r) / 9;
+  yAxis(svg, m.l, w - m.r, y, [0, 0.05, 0.1, 0.15, 0.2], v => pct(v, 0));
+  share.forEach((s, i) => {
+    el("path", { d: vbar(m.l + i * bw + 5, y(s), bw - 10, y(0) - y(s)), fill: COL.junk }, svg);
+    text(svg, m.l + i * bw + bw / 2, h - 6, C[i], { "text-anchor": "middle", class: "t-ink" });
+    const hit = el("rect", { x: m.l + i * bw, y: m.t, width: bw, height: h - m.t - m.b, class: "hit" }, svg);
+    hover(hit, `class ${C[i]}: ${fmt(T.junk_counts[i])} of ${fmt(T.class_sizes[i])} images are junk (${pct(s)})<br>expected if random: ${Math.round(T.expected[i])}`);
+  });
+  el("line", { x1: m.l, x2: w - m.r, y1: y(D.junk_share), y2: y(D.junk_share), stroke: COL.ink2, "stroke-dasharray": "4 3" }, svg);
+  document.getElementById("chi").innerHTML = `Chi-square test against class sizes: χ² = ${T.chi2.toFixed(1)}, <b>p = ${T.p.toFixed(2)}</b>, so no class gets more junk than its size predicts.`;
+
+  const rows = [["simple model, real images", T.acc_real, COL.real], ["same model, junk images", T.acc_junk, COL.junk],
+    ["junk-only logistic regression", T.acc_junk_lr, COL.junk], ["junk-only 15-nearest neighbours", T.acc_junk_knn, COL.junk]];
+  const w2 = 440, h2 = 214, l2 = 190, sv = mkSvg("accs", w2, h2, "Accuracy at predicting labels"), x = v => l2 + v / 0.7 * (w2 - l2 - 40), rh = 26;
+  [0, 0.2, 0.4, 0.6].forEach(v => { el("line", { x1: x(v), x2: x(v), y1: 6, y2: h2 - 22, stroke: COL.grid }, sv); text(sv, x(v), h2 - 6, pct(v, 0), { "text-anchor": "middle" }); });
+  rows.forEach(([name, v, col], i) => {
+    const yy = 24 + i * (rh + 16);
+    text(sv, l2 - 8, yy + 17, name, { "text-anchor": "end", class: "t-ink" });
+    el("path", { d: hbar(x(0), yy, x(v) - x(0), rh), fill: col }, sv);
+    text(sv, x(v) + 6, yy + 17, pct(v), { class: "t-strong" });
+  });
+  el("line", { x1: x(1 / 9), x2: x(1 / 9), y1: 14, y2: h2 - 22, stroke: "#0b0b0b", "stroke-dasharray": "4 3" }, sv);
+  text(sv, x(1 / 9), 9, "chance 11.1%", { "text-anchor": "middle" });
+})();
+
+// ---------- 6.5 ----------
+function overlay(id, edges, real, junk, xfmt, ticks, label) {
+  const w = 460, h = 200, m = { l: 12, r: 10, t: 10, b: 36 }, svg = mkSvg(id, w, h, label);
+  const lo = edges[0], hi = edges[edges.length - 1], x = v => m.l + (v - lo) / (hi - lo) * (w - m.l - m.r);
+  const top = Math.max(...real, ...junk) * 1.08, y = v => m.t + (1 - v / top) * (h - m.t - m.b);
+  let pr = `M${x(lo)},${y(0)}`, pj = "";
+  real.forEach((v, i) => { pr += `V${y(v)}H${x(edges[i + 1])}`; });
+  pr += `V${y(0)}Z`;
+  junk.forEach((v, i) => { pj += (i ? "" : `M${x(edges[0])},${y(v)}`) + `H${x(edges[i + 1])}` + (i < junk.length - 1 ? `V${y(junk[i + 1])}` : ""); });
+  el("path", { d: pr, fill: COL.realSoft, stroke: COL.real, "stroke-width": 1 }, svg);
+  el("path", { d: pj, fill: "none", stroke: COL.junk, "stroke-width": 2 }, svg);
+  el("line", { x1: m.l, x2: w - m.r, y1: y(0), y2: y(0), stroke: COL.grid }, svg);
+  ticks.forEach(t => text(svg, x(t), h - m.b + 15, xfmt(t), { "text-anchor": "middle" }));
+  text(svg, w / 2, h - 3, label, { "text-anchor": "middle" });
+  real.forEach((v, i) => {
+    const hit = el("rect", { x: x(edges[i]), y: m.t, width: x(edges[i + 1]) - x(edges[i]), height: h - m.t - m.b, class: "hit" }, svg);
+    hover(hit, `${xfmt(edges[i])} – ${xfmt(edges[i + 1])}<br>not flagged: density ${real[i].toFixed(3)}<br>junk: density ${junk[i].toFixed(3)}`);
+  });
+}
+const L = D.look;
+overlay("orient", L.orient_edges, L.orient_real, L.orient_junk, v => Math.round(v) + "°", [0, 45, 90, 135, 180], "orientation (0° = horizontal, 90° = vertical)");
+overlay("bright", L.bright_edges, L.bright_real, L.bright_junk, v => v.toFixed(2), [0.18, 0.22, 0.26, 0.30, 0.34, 0.38], "per-image mean brightness");
+document.getElementById("brightnote").textContent = `Median ${L.med_junk.toFixed(3)} for junk vs ${L.med_real.toFixed(3)} for the rest; junk makes up ${pct(L.dark1000, 0)} of the 1,000 darkest images.`;
+fill("cj", S.clear_junk.map(b => thumb(b, "j")));
+fill("cr", S.clear_real.map(b => thumb(b, "r")));
+
+// ---------- 6.6 cleaning ----------
+let cleanKey = "all";
+function drawClean() {
+  const rows = [...D.folds.map(f => ({ name: "fold " + f.fold, a: f["all_" + cleanKey], c: f["clean_" + cleanKey] })),
+    { name: "mean", a: cleanMean("all_" + cleanKey), c: cleanMean("clean_" + cleanKey), bold: true }];
+  const lo = cleanKey === "all" ? 0.55 : 0.6, hi = lo + 0.1;
+  const w = 620, rh = 30, h = rows.length * rh + 34, l = 70, r = 70, svg = mkSvg("clean", w, h, "Accuracy with and without junk in training"), x = v => l + (v - lo) / (hi - lo) * (w - l - r);
+  for (let v = lo; v <= hi + 1e-9; v += 0.02) { el("line", { x1: x(v), x2: x(v), y1: 4, y2: h - 22, stroke: COL.grid }, svg); text(svg, x(v), h - 6, pct(v, 0), { "text-anchor": "middle" }); }
+  rows.forEach((rw, i) => {
+    const yy = 16 + i * rh;
+    text(svg, l - 10, yy + 4, rw.name, { "text-anchor": "end", class: rw.bold ? "t-strong" : "t-ink" });
+    el("line", { x1: x(rw.a), x2: x(rw.c), y1: yy, y2: yy, stroke: COL.ink2, "stroke-width": 2 }, svg);
+    el("circle", { cx: x(rw.a), cy: yy, r: 6, fill: COL.neutral, stroke: COL.surface, "stroke-width": 2 }, svg);
+    el("circle", { cx: x(rw.c), cy: yy, r: 6, fill: COL.real, stroke: COL.surface, "stroke-width": 2 }, svg);
+    text(svg, x(rw.c) + 10, yy + 4, "+" + (100 * (rw.c - rw.a)).toFixed(1) + " pts", { class: rw.bold ? "t-strong" : "" });
+    const hit = el("rect", { x: 0, y: yy - rh / 2, width: w, height: rh, class: "hit" }, svg);
+    hover(hit, `${rw.name}<br>trained on everything: ${pct(rw.a)}<br>trained without junk: ${pct(rw.c)}`);
+  });
+}
+document.querySelectorAll("#cleanseg button").forEach(b => b.onclick = () => { cleanKey = b.dataset.k; document.querySelectorAll("#cleanseg button").forEach(o => o.classList.toggle("on", o === b)); drawClean(); });
+drawClean();
+
+(function () {
+  const js = D.junk_share, segs = [["real images: a perfect model gets these right", 1 - js, COL.real], ["junk it gets right by luck (1/9)", js / 9, COL.junk], ["junk it gets wrong whatever it does", js * 8 / 9, "#e8e7e2"]];
+  const w = 620, h = 92, svg = mkSvg("ceil", w, h, "Accuracy ceiling"), x = v => v * w;
+  let acc = 0;
+  segs.forEach(([name, v, col], i) => {
+    el("rect", { x: x(acc) + (i ? 1 : 0), y: 18, width: Math.max(x(v) - (i ? 2 : 0), 1), height: 26, rx: 4, fill: col }, svg);
+    const hit = el("rect", { x: x(acc), y: 18, width: Math.max(x(v), 6), height: 26, class: "hit" }, svg);
+    hover(hit, `${name}: ${pct(v)}`); acc += v;
+  });
+  el("line", { x1: x(ceiling), x2: x(ceiling), y1: 8, y2: 54, stroke: "#0b0b0b", "stroke-width": 1.5 }, svg);
+  text(svg, x(ceiling) - 6, 12, `ceiling ≈ ${pct(ceiling)}`, { "text-anchor": "end", class: "t-strong" });
+  [[0, `real ${pct(1 - js)}`, COL.real], [150, `junk right by luck ${pct(js / 9)}`, COL.junk], [340, `junk wrong ${pct(js * 8 / 9)}`, "#d6d5cf"]]
+    .forEach(([lx, s, col]) => { el("rect", { x: lx, y: 57, width: 11, height: 11, rx: 3, fill: col }, svg); text(svg, lx + 16, 67, s, {}); });
+  document.getElementById("ceilnote").textContent = `${pct(1 - js)} + ${pct(js)} × 1/9 = ${pct(ceiling)}. No model can beat this if the hidden test set is ${pct(js)} junk with random labels, so a test score in the high 80s is already close to the maximum.`;
+})();
+</script>
+</main></body></html>

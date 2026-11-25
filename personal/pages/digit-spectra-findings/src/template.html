@@ -1,0 +1,1527 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Digit Spectra Findings</title>
+<style>
+  :root {
+    --bg: #f7f7f5; --card: #ffffff; --fg: #1d1d1b; --muted: #6b6b66;
+    --border: #e2e2dc; --accent: #2f6fdd; --chip: #eef1f6; --chip-on: #2f6fdd; --chip-on-fg: #fff;
+    --code: #f0f0ec;
+    --ink2: #52514e; --axis-ink: #898781; --grid: #e1e0d9; --baseline: #c3c2b7;
+    --s-none: #2a78d6; --s-rot: #eb6834; --s-src: #1baf7a; --s-x: #6250d6; --s-x2: #b5adf0;
+    --seg-a: #898781; --seg-b: #c3c2b7;
+    --heat: 29, 29, 27;
+    --tile: #ffffff;
+    color-scheme: light;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #141413; --card: #1e1e1c; --fg: #ecece8; --muted: #a0a09a;
+      --border: #33332f; --accent: #6ea0ff; --chip: #2a2c31; --chip-on: #6ea0ff; --chip-on-fg: #111;
+      --code: #26262a;
+      --ink2: #c3c2b7; --axis-ink: #898781; --grid: #2c2c2a; --baseline: #383835;
+      --s-none: #3987e5; --s-rot: #d95926; --s-src: #199e70; --s-x: #9085e9; --s-x2: #4a4185;
+      --seg-a: #898781; --seg-b: #55554f;
+      --heat: 236, 236, 232;
+      --tile: #f2f2ee;
+      color-scheme: dark;
+    }
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    margin: 0; background: var(--bg); color: var(--fg);
+    font: 16px/1.6 system-ui, -apple-system, "Segoe UI", sans-serif;
+    overflow-x: hidden;
+  }
+  .layout { max-width: 1200px; margin: 0 auto; padding: 0 16px 80px; display: grid; grid-template-columns: minmax(0, 1fr); }
+  @media (min-width: 1100px) {
+    .layout { grid-template-columns: 230px minmax(0, 900px); gap: 40px; }
+    nav.toc { position: sticky; top: 0; padding-top: 32px; }
+  }
+  nav.toc { font-size: 14px; padding-top: 20px; }
+  nav.toc .t { font-weight: 600; margin-bottom: 6px; }
+  nav.toc ol { list-style: none; margin: 0; padding: 0; }
+  nav.toc li { margin: 2px 0; }
+  nav.toc li.sub { padding-left: 14px; font-size: 13px; }
+  nav.toc a { color: var(--muted); text-decoration: none; display: block; padding: 2px 6px; border-radius: 6px; }
+  nav.toc a:hover, nav.toc a.on { color: var(--fg); background: var(--chip); }
+  @media (max-width: 1099px) {
+    nav.toc { border-bottom: 1px solid var(--border); padding-bottom: 12px; }
+    nav.toc ol { columns: 2 220px; }
+  }
+  main { min-width: 0; padding-top: 28px; }
+  h1 { font-size: 30px; line-height: 1.2; margin: 0 0 6px; }
+  h2 { font-size: 23px; margin: 56px 0 10px; padding-top: 8px; border-top: 1px solid var(--border); scroll-margin-top: 12px; }
+  h3 { font-size: 18px; margin: 32px 0 6px; scroll-margin-top: 12px; }
+  h4 { font-size: 15px; margin: 20px 0 4px; }
+  p, li { max-width: 72ch; }
+  .sub { color: var(--muted); margin: 0 0 20px; }
+  a { color: var(--accent); }
+  code { background: var(--code); padding: 1px 5px; border-radius: 4px; font-size: 0.88em; }
+  .card { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 16px 18px; margin: 14px 0; }
+  .answers { display: grid; gap: 14px; grid-template-columns: minmax(0, 1fr); }
+  @media (min-width: 760px) { .answers { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+  .answers .card { margin: 0; }
+  .answers h3 { margin: 0 0 6px; font-size: 16px; }
+  .answers p, .answers li { font-size: 14.5px; }
+  .answers ul { padding-left: 18px; margin: 6px 0 0; }
+  .answers a.more { font-size: 14px; }
+  .tiles { display: flex; flex-wrap: wrap; gap: 12px; margin: 14px 0; }
+  .tile { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 10px 14px; min-width: 150px; flex: 1 1 150px; }
+  .tile .l { font-size: 13px; color: var(--muted); display: flex; align-items: center; gap: 6px; }
+  .tile .v { font-size: 26px; font-weight: 600; line-height: 1.25; }
+  .tile .d { font-size: 13px; color: var(--muted); }
+  figure { margin: 18px 0 24px; background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 14px 14px 10px; min-width: 0; }
+  figcaption { font-size: 14px; color: var(--muted); margin-top: 8px; max-width: 80ch; }
+  figcaption b { color: var(--fg); font-weight: 600; }
+  .ftitle { font-weight: 600; font-size: 15px; margin-bottom: 2px; }
+  .fsub { font-size: 13px; color: var(--muted); margin-bottom: 6px; }
+  .chart { width: 100%; min-height: 40px; position: relative; }
+  .chart svg { display: block; overflow: visible; }
+  .scrollx { overflow-x: auto; -webkit-overflow-scrolling: touch; max-width: 100%; }
+  canvas.px { image-rendering: pixelated; image-rendering: crisp-edges; display: block; border-radius: 2px; }
+  canvas.ink { outline: 1px solid var(--border); }
+  .legend { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 13px; color: var(--ink2); margin: 4px 0 6px; }
+  .legend span { display: inline-flex; align-items: center; gap: 6px; }
+  .sw-line { width: 16px; height: 2px; border-radius: 1px; display: inline-block; }
+  .sw-dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
+  .sw-rect { width: 12px; height: 12px; border-radius: 3px; display: inline-block; }
+  .sw-hollow { width: 10px; height: 10px; border-radius: 50%; display: inline-block; border: 2px solid; }
+  .controls { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 4px 0 10px; font-size: 14px; }
+  .chip { border: 0; border-radius: 999px; padding: 4px 12px; font: inherit; font-size: 13px; background: var(--chip); color: var(--fg); cursor: pointer; }
+  .chip.on { background: var(--chip-on); color: var(--chip-on-fg); }
+  .chip:focus-visible, button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  table { border-collapse: collapse; font-size: 14px; font-variant-numeric: tabular-nums; }
+  th, td { padding: 4px 10px; border-bottom: 1px solid var(--border); text-align: right; white-space: nowrap; }
+  th:first-child, td:first-child { text-align: left; }
+  th { font-weight: 600; color: var(--ink2); }
+  td.l, th.l { text-align: left; }
+  details.tbl { margin-top: 8px; font-size: 14px; }
+  details.tbl summary { cursor: pointer; color: var(--muted); }
+  details.tbl .scrollx { margin-top: 6px; }
+  .evidence { border-left: 3px solid var(--border); padding-left: 14px; margin: 10px 0; }
+  .wrong { background: var(--chip); border-radius: 8px; padding: 8px 12px; font-size: 14.5px; margin: 10px 0; }
+  .wrong b { font-weight: 600; }
+  .note { font-size: 14px; color: var(--muted); }
+  .pill { display: inline-block; font-size: 12px; padding: 1px 8px; border-radius: 999px; background: var(--chip); color: var(--ink2); margin-left: 6px; vertical-align: 2px; }
+  .gal-row { display: flex; gap: 6px; align-items: flex-start; padding: 6px 0; }
+  .gal-head { width: 72px; flex: 0 0 72px; font-size: 14px; line-height: 1.3; padding-top: 6px; }
+  .gal-head b { font-size: 20px; display: block; }
+  .gal-cell { display: flex; flex-direction: column; gap: 3px; align-items: center; font-size: 11px; color: var(--muted); }
+  .pairs { display: grid; justify-content: start; gap: 4px 8px; align-items: center; justify-items: center; font-size: 12px; color: var(--muted); }
+  .pairs .h { font-size: 12px; color: var(--ink2); font-weight: 600; text-align: center; }
+  .pairs .rl { justify-self: start; font-size: 13px; color: var(--fg); }
+  .grid-imgs { display: flex; flex-wrap: wrap; gap: 10px; }
+  .grid-imgs .it { display: flex; flex-direction: column; align-items: center; gap: 3px; font-size: 11.5px; color: var(--muted); line-height: 1.25; text-align: center; }
+  .grid-imgs .it .two { display: flex; gap: 3px; }
+  .player { display: grid; gap: 14px; grid-template-columns: minmax(0, 1fr); }
+  @media (min-width: 680px) { .player { grid-template-columns: auto minmax(0, 1fr); } }
+  .player .imgs { display: flex; gap: 12px; }
+  .player .imgs > div { display: flex; flex-direction: column; align-items: center; font-size: 12.5px; color: var(--muted); gap: 4px; }
+  .player input[type=range] { width: 100%; max-width: 360px; }
+  .read { font-size: 14px; font-variant-numeric: tabular-nums; }
+  .read b { font-size: 18px; }
+  button.play { border: 1px solid var(--border); background: var(--card); color: var(--fg); border-radius: 8px; padding: 4px 12px; font: inherit; font-size: 14px; cursor: pointer; }
+  #tip { position: fixed; z-index: 50; pointer-events: none; background: var(--card); color: var(--fg); border: 1px solid var(--border); border-radius: 8px; padding: 6px 10px; font-size: 13px; line-height: 1.4; white-space: pre-line; box-shadow: 0 4px 16px rgba(0,0,0,0.12); max-width: 320px; display: none; font-variant-numeric: tabular-nums; }
+  .hit { cursor: default; }
+  .hit:focus { outline: none; }
+  .hit:focus-visible { outline: 2px solid var(--accent); }
+  svg text { font-family: system-ui, -apple-system, "Segoe UI", sans-serif; }
+  .ax { fill: var(--axis-ink); font-size: 11.5px; font-variant-numeric: tabular-nums; }
+  .axl { fill: var(--ink2); font-size: 12px; }
+  .dl { fill: var(--ink2); font-size: 12px; }
+  .dlb { fill: var(--fg); font-size: 12px; font-weight: 600; }
+  .gl { stroke: var(--grid); stroke-width: 1; }
+  .bl { stroke: var(--baseline); stroke-width: 1; }
+  .ref { stroke: var(--ink2); stroke-width: 1; }
+  .empty { color: var(--muted); font-style: italic; padding: 8px 0; }
+  .err { color: #d03b3b; font-size: 14px; }
+  footer { margin-top: 48px; font-size: 13px; color: var(--muted); border-top: 1px solid var(--border); padding-top: 12px; }
+  .diag text { fill: var(--fg); font-size: 13px; }
+  .diag .box { fill: var(--card); stroke: var(--baseline); stroke-width: 1; }
+  .diag .boxk { fill: var(--chip); stroke: var(--baseline); stroke-width: 1; }
+  .diag .arr { stroke: var(--ink2); stroke-width: 1.5; fill: none; }
+  .diag .arrh { fill: var(--ink2); }
+  .diag .sm { fill: var(--muted); font-size: 11.5px; }
+  .stages { display: flex; gap: 10px; align-items: flex-start; }
+  .stages > div { display: flex; flex-direction: column; align-items: center; gap: 4px; font-size: 12px; color: var(--muted); text-align: center; width: 104px; flex: 0 0 104px; line-height: 1.3; }
+  .stages .arrow { width: 18px; flex: 0 0 18px; padding-top: 38px; color: var(--muted); }
+  ol.open li, ul.plain li { margin: 6px 0; }
+  /* Short view (digit_spectra_answers.html): the answers, the gallery, the results and the two question sections. */
+  body.compact nav.toc, body.compact footer,
+  body.compact section:has(> h2#images), body.compact section:has(> h2#retrieval), body.compact section:has(> h2#twins),
+  body.compact section:has(> h2#hidden), body.compact section:has(> h2#augment) { display: none; }
+  body.compact .compact-note { display: block; }
+  .compact-note { display: none; color: var(--muted); font-size: 13px; margin: 0 0 12px; }
+</style>
+</head>
+<body>
+<div id="tip" role="tooltip"></div>
+<div class="layout">
+<nav class="toc" aria-label="Contents">
+  <div class="t">Contents</div>
+  <ol id="toc">
+    <li><a href="#answers">Short answers</a></li>
+    <li><a href="#images">1. What the images are</a></li>
+    <li><a href="#retrieval">2. Getting the digit back</a></li>
+    <li><a href="#digits">3. The classes are digits</a></li>
+    <li><a href="#twins">4. f against k is 6 against 9</a></li>
+    <li><a href="#hidden">5. Hidden 1s</a></li>
+    <li><a href="#augment">6. Source-domain augmentation</a></li>
+    <li><a href="#results">7. Results</a></li>
+    <li><a href="#correct">8. Is the finding correct?</a></li>
+    <li class="sub"><a href="#ev-roundtrip">Round trip</a></li>
+    <li class="sub"><a href="#ev-controls">Fakes fail</a></li>
+    <li class="sub"><a href="#ev-consistent">Independent checks</a></li>
+    <li class="sub"><a href="#ev-endtoend">End-to-end test</a></li>
+    <li class="sub"><a href="#ev-cv">Cross-validation</a></li>
+    <li class="sub"><a href="#ev-repeat">Repeatable</a></li>
+    <li class="sub"><a href="#ev-open">Still open</a></li>
+    <li><a href="#private">9. If the private set differs</a></li>
+    <li class="sub"><a href="#sc-same">Same generator</a></li>
+    <li class="sub"><a href="#sc-junk">Different junk share</a></li>
+    <li class="sub"><a href="#sc-hand">Different handwriting</a></li>
+    <li class="sub"><a href="#sc-pipe">Different pipeline</a></li>
+    <li class="sub"><a href="#sc-other">Not digits at all</a></li>
+    <li class="sub"><a href="#sc-ext">No external data</a></li>
+    <li><a href="#open">10. Open points</a></li>
+  </ol>
+</nav>
+
+<main>
+<h1>The images are spectra of handwritten digits</h1>
+<p class="sub">COSC3007 Project 1 · what the 32×32 images really are, what follows for the model, how sure we can be, and what happens if the teacher's private set is different. Data generated <span data-v="generated"></span>, split <code data-v="split"></code>.</p>
+
+<p>Every image in <code>student_dataset.npz</code> turns out to be a <b>picture of the frequencies</b> in a small handwritten digit, not a picture of the digit itself. Knowing this explains why two classes are so hard to tell apart, why a few junk images slip past our detector, and how to make new, realistic training images. A training trick built on it lifts validation accuracy from <span data-v="acc.rotation"></span> (our previous best single-model setting) to <span data-v="acc.source"></span>, without changing the model that is submitted.</p>
+
+<div class="legend" id="regimeLegendTop" aria-label="Colour key for training regimes"></div>
+
+<p class="compact-note">Short view: sections 1, 2, 4, 5 and 6 (how the images are made, the retrieval step by step, the 6/9 twins, the hidden 1s and the augmentation pictures) are in the full page, <code>digit_spectra_findings.html</code>.</p>
+<section id="answers">
+<h2 style="margin-top:20px">Short answers</h2>
+<div class="answers">
+  <div class="card">
+    <h3>What I found</h3>
+    <ul>
+      <li>Each image is the <b>Fourier magnitude</b> (defined in section 1) of a 32×32 handwritten digit, log-scaled and stretched to 0–1.</li>
+      <li>Letters map to digits: <span data-v="mapping"></span>. The junk bars are the digit 1.</li>
+      <li>f and k are 6 and 9. A 6 turned upside down has exactly the same image as the 6 itself, so only handwriting style separates them.</li>
+      <li>Drawing new digits and converting them gives <span data-v="acc.source"></span> on validation (3 seeds), against <span data-v="acc.rotation"></span> and <span data-v="acc.none"></span>.</li>
+    </ul>
+  </div>
+  <div class="card">
+    <h3>How do we know it is correct?</h3>
+    <ul>
+      <li>Every recovered digit reproduces its image almost exactly (median error <span data-v="rt.median"></span>, versus <span data-v="rt.same"></span> between two images of one class).</li>
+      <li>The same method <b>fails on fake spectra</b>, so a good fit is not automatic.</li>
+      <li>Training on regenerated images raises accuracy on <b>untouched</b> real validation images, which could not happen if the regenerated images were wrong.</li>
+      <li>Cross-validation on other splits: <span data-v="cv.status"></span>.</li>
+    </ul>
+    <a class="more" href="#correct">The full evidence →</a>
+  </div>
+  <div class="card">
+    <h3>What if the private set is different?</h3>
+    <ul>
+      <li><b>Same generator, new samples</b> (what the assignment states): our validation numbers are the estimate. The submitted model never runs the reconstruction, so a wrong theory cannot break prediction.</li>
+      <li><b>More or less junk</b>: every setting loses or gains the same way; the ranking stays.</li>
+      <li><b>Different handwriting</b>: the new setting degrades slowest (<span data-v="shift.g15"></span> at 1.5× our distortion range).</li>
+      <li><b>A different pipeline, or not digits at all</b>: every model trained on the student file would suffer, ours no more than others, because prediction does not use the finding.</li>
+    </ul>
+    <a class="more" href="#private">Scenario by scenario →</a>
+  </div>
+</div>
+</section>
+
+<!-- ============================================================ 1 -->
+<section>
+<h2 id="images">1. What the images are</h2>
+<p>A <b>Fourier transform</b> rewrites an image as a sum of stripe patterns (waves) of different spacing and direction. For each stripe pattern it gives two numbers: a <b>magnitude</b> (how strongly that pattern is present) and a <b>phase</b> (where its peaks sit, that is, how it is shifted). The magnitudes together are called the <b>spectrum</b>. Each image we were given is:</p>
+<p style="text-align:center"><code>image = minmax( log1p( | fftshift( fft2( digit ) ) | ) )</code></p>
+<p>where <code>fft2</code> is the 2-D Fourier transform, <code>|…|</code> keeps only the magnitude and throws the phase away, <code>log1p(x) = log(1 + x)</code> compresses the huge range of magnitudes, <code>fftshift</code> moves the slowest waves to the centre of the picture, and <b>min-max</b> stretches each image on its own so that its darkest pixel is 0 and its brightest is 1. The digit is a 32×32 image with pixel values from 0 to 1.</p>
+
+<figure>
+  <div class="ftitle">The forward pipeline: how one of our images is made</div>
+  <div class="scrollx"><div id="diagForward" class="diag"></div></div>
+  <div class="scrollx" style="margin-top:10px"><div id="stages" class="stages"></div></div>
+  <figcaption>Top: the steps. Bottom: the same steps computed in your browser from one recovered digit (stored to 8 bits, so the last two pictures agree closely but not to the last pixel). <b>Look at</b> the second picture: without the log the spectrum is one bright spot, which is why the dataset uses <code>log1p</code>. Spectra are shown light on dark (bright = strong), digits dark ink on a light ground.</figcaption>
+</figure>
+
+<p>Two properties of the magnitude matter for everything below. <b>Shifting</b> the digit inside the frame only changes the phase, so the spectrum does not change. <b>Turning the digit by 180°</b> also leaves the magnitude unchanged (it conjugates the transform, which flips the phase sign but not the magnitude). So from a spectrum alone, a digit can only ever be recovered up to a shift and a half turn.</p>
+</section>
+
+<!-- ============================================================ 2 -->
+<section>
+<h2 id="retrieval">2. Getting the digit back: phase retrieval</h2>
+<p><b>Phase retrieval</b> means finding an image whose Fourier magnitude matches a given one, when the phase is unknown. It is solvable here because we know two extra things about the unknown digit: its pixels are never negative, and it is small (it fits in a box smaller than the frame). I used <b>Fienup's hybrid input-output algorithm</b> (HIO, 1982). It alternates between two corrections:</p>
+<ol>
+  <li><b>Fourier side:</b> take the current guess, compute its Fourier transform, keep its phase but replace its magnitudes with the measured ones, transform back.</li>
+  <li><b>Image side:</b> wherever the result is negative or falls outside a central 22×22 box, push those pixels towards zero (HIO uses a feedback step here rather than a hard reset, which stops it getting stuck).</li>
+</ol>
+<p>It runs from 8 random starts and keeps the one whose magnitudes fit best; the final 100 iterations use plain error reduction (outside pixels set to zero), which turns the HIO state into a clean image. The forward model has one unknown: the min-max step removed the log range of the original magnitudes. I search that value for each image. <b>No label is used anywhere.</b> The <b>round-trip error</b> is the root-mean-square (RMS) difference between the given image and the recovered digit pushed through the forward model again.</p>
+
+<figure>
+  <div class="ftitle">The way back: one iteration of phase retrieval</div>
+  <div class="scrollx"><div id="diagBack" class="diag"></div></div>
+</figure>
+
+<figure>
+  <div class="ftitle">Watch a digit emerge from noise</div>
+  <div class="controls" id="demoPick" role="group" aria-label="Choose example"></div>
+  <div class="player">
+    <div>
+      <div class="imgs">
+        <div><canvas id="demoSpec" class="px" width="32" height="32"></canvas>given image</div>
+        <div><canvas id="demoImg" class="px ink" width="32" height="32"></canvas>current guess</div>
+      </div>
+      <div style="margin-top:10px; display:flex; gap:10px; align-items:center; flex-wrap:wrap">
+        <button class="play" id="demoPlay" type="button">Play</button>
+        <input type="range" id="demoSlider" min="0" max="0" value="0" aria-label="Frame">
+      </div>
+      <div class="read" id="demoRead" aria-live="polite"></div>
+    </div>
+    <div class="chart" id="demoChart"></div>
+  </div>
+  <figcaption>Left: the given image and the best of the 8 guesses at the chosen iteration. Right: its round-trip error on a log scale (the dot is the frame shown). <b>Look at</b> how the error falls slowly during HIO, then drops sharply in the last 100 iterations when the error-reduction steps clean up the pixels outside the box. The recovered digit may come out <b>upside down or off-centre</b>: that is the shift and 180° ambiguity from section 1, not a failure.</figcaption>
+</figure>
+</section>
+
+<!-- ============================================================ 3 -->
+<section>
+<h2 id="digits">3. The classes are digits</h2>
+<p>Run on all <span data-v="n.train"></span> training images, the retrieval returns recognisable handwritten digits, the same digit within each class: <span data-v="mapping"></span>. There is no 1 among the nine classes. The junk images, a single bright bar, are the digit 1: a single straight stroke has a spectrum that is a single bar at right angles to it.</p>
+<figure>
+  <div class="ftitle">Fourteen random training images per class, with the recovered digit under each</div>
+  <div class="controls" id="galMode" role="group" aria-label="What to show"></div>
+  <div class="scrollx"><div id="gallery"></div></div>
+  <figcaption>Picked at random among images that the junk detector scores as clearly not junk and that pass the round-trip tolerance; the last row is images the detector scores as clearly junk, with their (random) labels under each. Recovered digits are shown as they came out, so some are turned by 180° or shifted. <b>Look at</b> the consistency down each row: every <i>a</i> is a 0, every <i>h</i> an 8.</figcaption>
+</figure>
+</section>
+
+<!-- ============================================================ 4 -->
+<section>
+<h2 id="twins">4. Consequence: f against k is 6 against 9</h2>
+<p>A 9 is, roughly, a 6 turned by 180°. Turning leaves the Fourier magnitude unchanged, so <b>a 6 and a 9 drawn with the same shape produce the same image</b> in our dataset. What separates them is only handwriting style: how long the tail is, how round the loop, how the stroke curves. That makes f/k the hardest pair for a reason of information, not of model capacity, and explains why an earlier f/k specialist model added almost nothing (<span data-v="ens.rot"></span> → <span data-v="ens.rotfk"></span> for the three-model ensemble).</p>
+<figure>
+  <div class="ftitle">Turn a recovered digit by 180° and recompute its image</div>
+  <div class="scrollx"><div id="twinGrid" class="pairs"></div></div>
+  <figcaption>Each row: a digit recovered from a class f (6) or class k (9) image, the same digit turned by 180°, and the image the forward model makes from each. Some f digits already come out as a 9 (and some k digits as a 6): the retrieval cannot know which way up the digit was, which is the point. The last column is the largest pixel difference between the two images; it is at the level of 32-bit rounding. <b>Look at</b> the middle columns: a 6 and a 9 side by side, and above them two images that are identical.</figcaption>
+</figure>
+
+<figure>
+  <div class="ftitle">Where the models go wrong: validation confusion, non-junk images, seed 19</div>
+  <div class="controls" id="cmPick" role="group" aria-label="Training regime"></div>
+  <div class="scrollx"><div class="chart" id="cmChart" style="min-width:330px"></div></div>
+  <figcaption>Rows are the true class, columns the prediction; darker off-diagonal cells are more frequent mistakes (the diagonal shows correct counts, unshaded). <b>Look at</b> the two cells f→k and k→f: they hold the largest error counts in every regime. Hover a cell for its count.</figcaption>
+</figure>
+</section>
+
+<!-- ============================================================ 5 -->
+<section>
+<h2 id="hidden">5. Consequence: the junk detector misses some 1s</h2>
+<p>A single stroke has ink spread along one direction only. I measure that with the <b>thin-axis spread</b>: the standard deviation of the ink across its narrowest direction, in pixels. Images the detector flags as junk have a median thin-axis spread of <span data-v="ho.flagMed"></span> px; images it does not flag have <span data-v="ho.notMed"></span> px, and even the 1st percentile of those is <span data-v="ho.not1"></span> px. Below <span data-v="ho.thr"></span> px the digit is a single stroke, a 1.</p>
+<p><span data-v="ho.trainHidden"></span> training images and <span data-v="ho.valHidden"></span> validation images pass the detector but are such single strokes, with labels spread over all classes, just like the flagged junk. No model can get them right except by chance. So the best possible validation accuracy is about <span data-v="ho.ceilHidden"></span>, not the <span data-v="ho.ceilDet"></span> one would compute from the detector alone (both assume every real digit is right and junk is right 1 time in 9).</p>
+<figure>
+  <div class="ftitle">Training images the detector passes but whose digit is a single stroke</div>
+  <div class="scrollx"><div id="hiddenGrid" class="grid-imgs"></div></div>
+  <figcaption>Each pair: given image and recovered digit, with its label, thin-axis spread and detector score (0 = surely a digit, 1 = surely junk). Sorted by thin-axis spread. <b>Look at</b> the labels: they are all over the place, as for junk.</figcaption>
+</figure>
+<figure>
+  <div class="ftitle">Labels of the hidden 1s in training</div>
+  <div class="chart" id="hiddenLabels"></div>
+  <figcaption>Count of hidden 1s per label. Spread over all nine classes, which is what random labels look like.</figcaption>
+  <details class="tbl"><summary>Table, training and validation</summary><div class="scrollx" id="hiddenTable"></div></details>
+</figure>
+</section>
+
+<!-- ============================================================ 6 -->
+<section>
+<h2 id="augment">6. The experiment: source-domain augmentation</h2>
+<p><b>Augmentation</b> means showing the network slightly changed copies of the training images so that it learns what does not matter. Before this finding, we rotated the spectrum image itself by up to <span data-v="rot.deg"></span>, using interpolation. That is only approximately right, and it dims the outer part of the spectrum.</p>
+<p><b>Source-domain augmentation</b> works on the digit instead. Each epoch, every recovered training digit is</p>
+<ul>
+  <li>turned by up to <span data-v="aug.rotate"></span> either way,</li>
+  <li>slanted (sheared) by up to <span data-v="aug.shear"></span>,</li>
+  <li>resized by up to <span data-v="aug.scale"></span> and stretched in aspect by up to <span data-v="aug.aspect"></span>,</li>
+  <li>bent by a smooth random displacement field of up to <span data-v="aug.elastic"></span> RMS (the "elastic" distortion of Simard et al., 2003),</li>
+</ul>
+<p>redrawn at 3× resolution and averaged down to 32×32, then converted to an image by the forward model. The result is the <b>exact</b> image of a new, plausible digit, not an approximation.</p>
+<p>This is training-time only. The saved model, its <span data-v="params"></span> trainable parameters and its inference time are unchanged, and <code>predict_fn</code> never runs phase retrieval: it feeds the given image straight to the CNN.</p>
+
+<figure>
+  <div class="ftitle">One digit, five random redraws</div>
+  <div class="scrollx"><div id="augGrid" class="pairs"></div></div>
+  <figcaption>Left column: the given image and the digit recovered from it. Then five random redraws with their images. <b>Look at</b> how the digit changes in plausible ways (slant, size, wobble) while the images keep the look of real dataset images.</figcaption>
+</figure>
+
+<figure>
+  <div class="ftitle">Turning by 10°: rotating the spectrum against turning the digit</div>
+  <div class="scrollx"><div id="rotGrid" class="pairs"></div></div>
+  <figcaption>The old augmentation rotates the image itself by interpolation; the new one turns the digit and recomputes. In theory the two agree, since turning a digit turns its spectrum. <b>Look at</b> the corners and outer ring: the interpolated version is softer and dimmer there.</figcaption>
+</figure>
+
+<figure>
+  <div class="ftitle">Mean brightness of augmented images relative to real ones, by distance from the centre</div>
+  <div class="legend" id="brightLegend"></div>
+  <div class="chart" id="brightChart"></div>
+  <figcaption>Ratio of the mean pixel value of augmented images to that of the real images, in rings around the centre (distance in pixels). 1 means "as bright as real data". <b>Look at</b> the spectrum-rotation line: it falls steadily outwards, so those training images are systematically darker at high frequencies than anything the model sees at test time. Both digit-side versions stay close to 1. Measured on 2,048 non-junk training images.</figcaption>
+  <details class="tbl"><summary>Table</summary><div class="scrollx" id="brightTable"></div></details>
+</figure>
+</section>
+
+<!-- ============================================================ 7 -->
+<section>
+<h2 id="results">7. Results</h2>
+<p>Same model (<code>cnn_base</code>, width 32), same 100-epoch protocol, three seeds (19, 20, 21), scored on the <span data-v="n.val"></span> validation images. <b>All images</b> includes the junk, which no model can get right except by chance; <b>non-junk</b> leaves out the images the detector flags.</p>
+<div class="tiles" id="resTiles"></div>
+
+<figure>
+  <div class="ftitle">Validation accuracy per seed</div>
+  <div class="controls" id="seedPick" role="group" aria-label="Which images"></div>
+  <div class="legend" id="seedLegend"></div>
+  <div class="chart" id="seedChart"></div>
+  <figcaption>Each small dot is one seed, the larger ring the mean of the three. <b>Look at</b> the gaps: the three regimes do not overlap.</figcaption>
+</figure>
+
+<figure>
+  <div class="ftitle">Paired differences between regimes, with 95% intervals</div>
+  <div class="chart" id="pairedChart"></div>
+  <figcaption>A <b>paired difference</b> compares two regimes seed by seed (same seed, same data order), which removes much of the seed-to-seed noise. The bar is the 95% confidence interval from a t-distribution with 2 degrees of freedom, the dot the mean, the small ticks the three seeds. <b>Look at</b> whether the bar crosses zero: source minus rotation on all images just touches it; on non-junk images it does not. With three seeds these intervals are wide.</figcaption>
+  <details class="tbl"><summary>Table</summary><div class="scrollx" id="pairedTable"></div></details>
+</figure>
+
+<figure>
+  <div class="ftitle">What the remaining errors are (non-junk validation images, seed 19)</div>
+  <div class="legend" id="errLegend"></div>
+  <div class="chart" id="errChart"></div>
+  <figcaption>Errors split into three kinds: hidden 1s (no model can fix them), 6/9 confusions (f↔k, mostly a matter of information), and everything else, which a better model can fix. <b>Look at</b> the coloured part: it falls from <span data-v="err.none"></span> to <span data-v="err.rot"></span> to <span data-v="err.src"></span>.</figcaption>
+  <details class="tbl"><summary>Table, all seeds</summary><div class="scrollx" id="errTable"></div></details>
+</figure>
+
+<figure>
+  <div class="ftitle">Learning curves, seed 19</div>
+  <div class="controls" id="histPick" role="group" aria-label="Metric"></div>
+  <div class="legend" id="histLegend"></div>
+  <div class="chart" id="histChart"></div>
+  <figcaption>One value per epoch. Training metrics are measured on the augmented training images, so a lower training accuracy for the augmented regimes is expected: the task is harder. <b>Look at</b> validation accuracy: the source regime keeps climbing for longer and ends highest. Early epochs below the axis floor are cut off.</figcaption>
+</figure>
+
+<figure>
+  <div class="ftitle">Single models, ensembles and other variants (all validation images)</div>
+  <div class="legend" id="ensLegend"></div>
+  <div class="chart" id="ensChart"></div>
+  <figcaption>An <b>ensemble</b> averages the predicted probabilities of several models. <b>Look at</b> the first rows: one source-augmented model (mean of three seeds) is already at or above the earlier three-model rotation ensemble. Hollow markers are single runs on seed 19 only.</figcaption>
+</figure>
+
+<figure>
+  <div class="ftitle">Accuracy against model size</div>
+  <div class="legend" id="sizeLegend"></div>
+  <div class="chart" id="sizeChart"></div>
+  <figcaption>Validation accuracy (all images) against trainable parameters, log scale. Filled markers are means of three seeds, hollow markers one seed. <b>Look at</b> width 16 with source augmentation (<span data-v="w16.params"></span> parameters, <span data-v="w16.acc"></span>): level with width 32 with spectrum rotation (<span data-v="rot.acc32"></span>) at under a third of the size, but on one seed so far.</figcaption>
+  <details class="tbl"><summary>Table</summary><div class="scrollx" id="sizeTable"></div></details>
+</figure>
+
+<details class="tbl card"><summary>Pilot settings tried on seed 19 before choosing the final one</summary><div class="scrollx" id="pilotTable"></div>
+<p class="note">The chosen setting is marked. Larger ranges and stronger elastic bending did not help. These are single runs: differences below about half a point are within seed noise.</p></details>
+</section>
+
+<!-- ============================================================ 8 -->
+<section>
+<h2 id="correct">8. How can we make sure the finding is correct?</h2>
+<p>The claim has two parts: (a) the images are <code>minmax(log1p(|fftshift(fft2(s))|))</code> of small non-negative images <code>s</code>, and (b) those images are handwritten digits with the class mapping above. Each piece of evidence below would have looked different if the claim were wrong; I say how after each.</p>
+
+<h3 id="ev-roundtrip">8.1 Round trip: every image is reproduced</h3>
+<div class="tiles" id="rtTiles"></div>
+<figure>
+  <div class="ftitle">Round-trip error of all training images</div>
+  <div class="chart" id="rtChart"></div>
+  <figcaption>Number of training images per error bin, log-scaled error axis. The two lines mark the tolerance used to accept a reconstruction (<span data-v="rt.tol"></span>) and the typical distance between two different images of the same class (<span data-v="rt.same"></span>). <b>Look at</b> how far left of both lines the whole histogram sits: the recovered digit explains its image about <span data-v="rt.ratio"></span> better than the nearest look-alike would.</figcaption>
+</figure>
+<div class="wrong"><b>If the finding were wrong:</b> if the images were made some other way (another transform, phase kept, a different scaling), no non-negative small image would reproduce them, and the errors would pile up near or above the same-class distance.</div>
+
+<h3 id="ev-controls">8.2 The method can fail, and does on fakes</h3>
+<p>A good fit only means something if the method could have failed. So I ran the same retrieval on <span data-v="ctl.n"></span> real spectra and on two kinds of fake "spectra" that look similar but are not the spectrum of any small image:</p>
+<ul>
+  <li><b>Blend:</b> the pixel-wise mean of two real images. It looks completely realistic.</li>
+  <li><b>Ring shuffle:</b> a real image with its values shuffled within each ring around the centre. It keeps the brightness profile but breaks the structure.</li>
+</ul>
+<figure>
+  <div class="ftitle">Round-trip error on real and fake spectra</div>
+  <div class="chart" id="ctlChart"></div>
+  <figcaption>Three histograms (number of images, of <span data-v="ctl.n"></span> per set) on one shared log-scaled error axis, one panel per set. The vertical line is the <span data-v="rt.tol"></span> tolerance. <b>Look at</b> the shift from panel to panel. Honest caveat: the tolerance alone does not separate blends from real spectra (<span data-v="ctl.blendWithin"></span> of blends are within it). The <i>distributions</i> do: the 90th percentile of real spectra is <span data-v="ctl.realP90"></span>, while the 10th percentile of blends is <span data-v="ctl.blendP10"></span>.</figcaption>
+  <details class="tbl"><summary>Table</summary><div class="scrollx" id="ctlTable"></div></details>
+</figure>
+
+<div class="answers" style="grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));">
+<figure style="margin:0">
+  <div class="ftitle">One free parameter, a sharp minimum</div>
+  <div class="legend" id="lrLegend"></div>
+  <div class="chart" id="lrChart"></div>
+  <figcaption>Round-trip error when the log range (the one unknown of the forward model) is moved away from its best value for each image. <b>Look at</b> the V shape: the fit is not flexible enough to absorb a wrong forward model.</figcaption>
+</figure>
+<figure style="margin:0">
+  <div class="ftitle">Few pixels explain many values</div>
+  <div class="chart" id="inkChart"></div>
+  <figcaption>A recovered digit uses a median of <span data-v="ink.med"></span> ink pixels to reproduce <span data-v="ink.vals"></span> independent spectrum values (a magnitude image is symmetric, so only about half its pixels are free). <b>Look at</b> the gap: the fit does not succeed by having more unknowns than equations.</figcaption>
+</figure>
+</div>
+<div class="wrong"><b>If the finding were wrong:</b> if any spectrum-like picture could be fitted, the fakes would fit as well as the real images. They do not: blends fit about <span data-v="ctl.blendX"></span> worse at the median, ring shuffles about <span data-v="ctl.ringX"></span> worse.</div>
+
+<h3 id="ev-consistent">8.3 Independent consistency checks</h3>
+<p>Three things the retrieval was never told, but which come out right:</p>
+<div class="answers" style="grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));">
+<figure style="margin:0">
+  <div class="ftitle">Brightest pixel of each recovered digit</div>
+  <div class="chart" id="peakChart"></div>
+  <figcaption>Percentiles over all training digits: thin line 5th–95th, thick bar 25th–75th, dot the median (<span data-v="peak.med"></span>). Nothing forces the peak to be 1. <b>Look at</b> how the median sits on 1: that is what digits stored on a 0–1 scale give, with ink saturating at full brightness.</figcaption>
+</figure>
+<div class="card" style="margin:0">
+  <div class="ftitle">Junk share is one class in ten</div>
+  <p style="font-size:14.5px">Counting the hidden 1s, junk is <b><span data-v="ho.trainShare"></span></b> of the training images (<span data-v="ho.trainFlag"></span> flagged plus <span data-v="ho.trainHidden"></span> hidden, of <span data-v="n.train"></span>). If the source is ten digit classes with roughly equal counts and the 1s were given random labels, junk should be close to 10%. Their labels are spread over all classes (section 5).</p>
+  <div class="ftitle" style="margin-top:12px">Recognisable digits, the same per class</div>
+  <p style="font-size:14.5px">The retrieval sees no labels, yet every class comes out as one digit (<a href="#digits">gallery</a>). A wrong forward model would give noise or blobs, and nothing would make them line up with the labels.</p>
+</div>
+</div>
+<div class="wrong"><b>If the finding were wrong:</b> the peak pixel would wander with the unknown scale, the junk share would have no reason to be near one in ten, and the recovered images would not sort into ten recognisable shapes by label.</div>
+
+<h3 id="ev-endtoend">8.4 The end-to-end test</h3>
+<p>The strongest single test. Models trained on <b>regenerated</b> images (new digits pushed through the forward model) were scored on <b>real</b> validation images, which were never reconstructed or altered. Accuracy went up: <span data-v="acc.none"></span> without augmentation, <span data-v="acc.rotation"></span> with spectrum rotation, <span data-v="acc.source"></span> with source-domain augmentation (means of three seeds; <a href="#results">section 7</a>).</p>
+<div class="wrong"><b>If the finding were wrong:</b> if the forward model or the digits were wrong, every synthetic training image would differ systematically from real ones. The network would learn on the wrong kind of image, and accuracy on real images would fall, not rise.</div>
+
+<h3 id="ev-cv">8.5 Not a lucky split: cross-validation</h3>
+<p><b>Cross-validation</b> repeats the whole experiment on different train/validation splits. Here the <span data-v="cv.ndev"></span> development images (training plus validation; the hold-out test part stays untouched) are cut into <span data-v="cv.k"></span> parts. Each <b>fold</b> trains on two parts and validates on the third, about <span data-v="cv.nval"></span> images, with the junk detector and the CNN refitted from scratch on each fold, seed 19.</p>
+<p class="note" id="cvStatus"></p>
+<figure>
+  <div class="ftitle">Per-fold validation accuracy (all images)</div>
+  <div class="legend" id="cvLegend"></div>
+  <div class="chart" id="cvChart"></div>
+  <figcaption>One row per fold, one dot per setting. <b>Look at</b> whether the order of the settings is the same in every fold.</figcaption>
+  <details class="tbl" open><summary>Table</summary><div class="scrollx" id="cvTable"></div></details>
+</figure>
+<figure>
+  <div class="ftitle">Per-fold difference: source-domain minus spectrum rotation</div>
+  <div class="chart" id="cvDiffChart"></div>
+  <figcaption>Percentage points, all images and non-junk images, for each fold where both settings are in. <b>Look at</b> whether every dot is right of zero.</figcaption>
+</figure>
+<div class="wrong"><b>If the finding were wrong</b> (or the gain a fluke of our particular split): the difference would change sign from fold to fold.</div>
+
+<h3 id="ev-repeat">8.6 Repeatable</h3>
+<p>Training is deterministic. The same seed run in two separate processes on two different GPUs gave bit-identical weights in a 3-epoch check. So a run can be repeated exactly on this machine, and the differences between regimes are not run-to-run noise from the hardware.</p>
+
+<h3 id="ev-open">8.7 What is still open</h3>
+<p>The private dataset itself cannot be inspected, so nothing above is a measurement on it. The stand-in is the untouched hold-out test part (<span data-v="n.test"></span> images, never read so far). It will be scored once, for the final model only. If its accuracy lands near the validation and cross-validation numbers, that is the last check that we have not fitted our choices to the validation set.</p>
+</section>
+
+<!-- ============================================================ 9 -->
+<section>
+<h2 id="private">9. What if the teacher's private dataset is different?</h2>
+<p>The assignment says the private set has "the same fields, image dimensions, data types, and label set; the number of samples may differ". Below are the possibilities, most likely first.</p>
+
+<h3 id="sc-same">9.1 Same generator, new samples <span class="pill">most likely; what the assignment states</span></h3>
+<p>New digits from the same kind of writers, same forward model, same share of junk. Then our validation accuracy (<span data-v="acc.source"></span>, 3 seeds) is the estimate for the private set, with ordinary sampling noise. It is slightly optimistic, because the augmentation setting was picked on that same validation part, from six pilot runs. The cross-validation of section 8.5 is the more cautious figure: <span data-v="cv.caution"></span>.</p>
+<p><b>Being wrong about "digits" cannot break prediction.</b> The submitted model never runs phase retrieval; <code>predict_fn</code> feeds the given 32×32 image to the CNN, exactly as before. The theory is used only to make training images. If the theory were somehow wrong, the worst case is that the augmentation helps less than measured, and section 8.4 already measures it on real images.</p>
+
+<h3 id="sc-junk">9.2 A different share of junk</h3>
+<p>On any set, accuracy on all images = (1 − j) × non-junk accuracy + j × junk accuracy, where j is the junk share and junk accuracy is near chance (1 in 9). With our measured non-junk and junk accuracies we can draw every regime against j.</p>
+<figure>
+  <div class="legend" id="junkLegend"></div>
+  <div class="chart" id="junkChart"></div>
+  <figcaption>Expected accuracy on all images against the share of junk, using each regime's mean non-junk and junk accuracy over three seeds. The vertical line is our validation set (<span data-v="junk.ours"></span> flagged). <b>Look at</b> the lines: they never cross, so the order of the regimes does not depend on j. With no junk at all, the source regime would score about <span data-v="junk.zero"></span>.</figcaption>
+  <details class="tbl"><summary>Table</summary><div class="scrollx" id="junkTable"></div></details>
+</figure>
+
+<h3 id="sc-hand">9.3 Different handwriting</h3>
+<p>Other writers, more slant, a thicker pen. I can simulate this because I have the digits. The <span data-v="shift.n"></span> non-junk validation digits were rebuilt, changed in a controlled way, pushed through the forward model, and scored by all three regimes (mean of three seeds each). <b>Geometry ×s</b> multiplies every range of the source regime's training transform by s: s = 1 is exactly what the source regime trained on, larger s goes beyond anything any regime saw. s = 0 is the digit rebuilt and re-imaged without change.</p>
+<figure>
+  <div class="ftitle">Accuracy on distorted validation digits (non-junk)</div>
+  <div class="legend" id="geoLegend"></div>
+  <div class="chart" id="geoChart"></div>
+  <figcaption>The source regime has an obvious advantage up to s = 1 (it trained on that), so the part that matters is right of the line, where no regime has seen such distortions. <b>Look at</b> the gap widening there: at ×1.5 the source regime keeps <span data-v="shift.g15"></span> against <span data-v="shift.g15r"></span> (rotation) and <span data-v="shift.g15n"></span> (none).</figcaption>
+</figure>
+<figure>
+  <div class="ftitle">Changes no regime trained on: pen, noise and ink</div>
+  <div class="legend" id="othLegend"></div>
+  <div class="chart" id="othChart"></div>
+  <figcaption><b>Stroke</b> changes the pen thickness; <b>noise</b> adds random pixel noise of the given standard deviation to the digit; <b>ink</b> multiplies the ink brightness. The first row is the given validation images for reference. <b>Look at</b> the one exception to the pattern: with heavy noise (σ 0.05) the rotation regime is ahead (<span data-v="shift.nzr"></span> against <span data-v="shift.nzs"></span>). Hover a dot for the change it made to the image (RMS).</figcaption>
+  <details class="tbl"><summary>Table, all conditions</summary><div class="scrollx" id="shiftTable"></div></details>
+</figure>
+
+<h3 id="sc-pipe">9.4 A different image pipeline</h3>
+<p>If the private images were made with another scaling, size or padding, every model trained on our images would suffer, ours no more than any other, since none was trained on such images. The assignment promises the same format, so this is unlikely. The <b>ink</b> rows above give a taste of a mild change of this kind: halving or doubling the ink before the transform changes the contrast profile of the image. All three regimes lose a little, by similar amounts, and which loses least depends on the direction of the change (see the table above).</p>
+
+<h3 id="sc-other">9.5 Not handwritten digits, or not spectra, at all</h3>
+<p>Suppose the private images were made from something other than handwritten digits, or were not Fourier magnitudes. Then our model would score badly, and so would every model trained on the student file, including our own earlier versions. A classifier can only recognise what the student file shows for each letter, and no training choice changes that.</p>
+<p>Three things keep this from being a risk of our approach in particular:</p>
+<ul>
+  <li><b>The finding is not used at prediction time.</b> <code>predict_fn</code> classifies the given 32×32 image. On a private set of another kind, the plain model without any of this work would be just as wrong.</li>
+  <li><b>"Digits" is a measurement on the student file, not an assumption.</b> Each of the <span data-v="cv.ndev"></span> development images is reproduced by its recovered digit (<a href="#ev-roundtrip">8.1</a>), and the same method fails on look-alikes (<a href="#ev-controls">8.2</a>).</li>
+  <li><b>The assignment promises the same format only</b> (fields, image size, data type, label set), so a different source cannot be ruled out on paper. But it would hit every submission equally, and 80 of the 100 marks are ranked against the class.</li>
+</ul>
+<p>One risk is ours alone: the source regime trains on redrawn images only and never sees an original. So far that has not hurt. It scores higher on the untouched originals (<a href="#ev-endtoend">8.4</a>) and in every cross-validation fold that is in (<a href="#ev-cv">8.5</a>). A cheap hedge exists and has not been tried: leaving a share of the training images as originals (the <code>src_keep</code> setting).</p>
+
+<h3 id="sc-ext">9.6 What we did not do</h3>
+<p>No external data. The recovered digits look like a standard handwritten-digit collection, but the rules forbid external datasets for training or validation. Everything here, including the digits used for augmentation, comes from <code>student_dataset.npz</code>.</p>
+</section>
+
+<!-- ============================================================ 10 -->
+<section>
+<h2 id="open">10. Open points</h2>
+<ol class="open">
+  <li><b>The reduced notebook.</b> Source-domain augmentation needs the recovered training digits, so Cell 1 of the reduced notebook would have to include the retrieval: about <span data-v="cost.gpu"></span> on a GPU, about <span data-v="cost.cpu"></span> on a CPU (<span data-v="cost.hw"></span>). Redrawing costs about <span data-v="cost.redraw"></span> per epoch on the GPU.</li>
+  <li><b>Width 16 needs three seeds.</b> It matches width 32 with rotation on one seed only.</li>
+  <li><b>The hidden 1s could be removed from training</b> (<span data-v="ho.trainHidden"></span> images with random labels). Not tried yet.</li>
+  <li id="cvOpen"><b>Cross-validation</b>: <span data-v="cv.status"></span>.</li>
+  <li><b>The hold-out test part is still to be scored, once</b>, for the final model.</li>
+</ol>
+</section>
+
+<footer>
+  Built from <code>cache/data.json</code> (written by <code>src/compute.py</code>) by <code>src/build_html.py</code>. Every number on this page is read from that file when the page loads. Project root at generation: <code data-v="root"></code>.
+</footer>
+</main>
+</div>
+
+<script>
+"use strict";
+const D = /*__DATA__*/null;
+
+/* ---------- small helpers ---------- */
+const $ = (s, r = document) => r.querySelector(s);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const pct = (x, d = 1) => (x * 100).toFixed(d) + "%";
+const fix = (x, d) => Number(x).toFixed(d);
+const int = x => Math.round(x).toLocaleString("en-GB");
+const signed = (x, d = 2) => (x > 0 ? "+" : x < 0 ? "−" : "±") + Math.abs(x).toFixed(d);
+const pp = (x, d = 2) => signed(x, d) + " pp";
+const sci = x => { if (x === 0) return "0"; const e = Math.floor(Math.log10(Math.abs(x))); const m = x / Math.pow(10, e); return m.toFixed(1) + " × 10" + String(e).replace("-", "⁻").replace(/\d/g, d => "⁰¹²³⁴⁵⁶⁷⁸⁹"[d]); };
+const mean = a => a.reduce((s, v) => s + v, 0) / a.length;
+const get = (o, path) => path.split(".").reduce((v, k) => (v == null ? undefined : v[k]), o);
+
+const REG = ["none", "rotation", "source"];
+const REG_COLOR = { none: "var(--s-none)", rotation: "var(--s-rot)", source: "var(--s-src)" };
+function regName(k) {
+  if (k === "none") return "No augmentation";
+  if (k === "rotation") { const r = get(D, "regimes.rotation.augment.rotate"); return "Spectrum rotation" + (r != null ? " ±" + r + "°" : ""); }
+  if (k === "source") return "Source-domain";
+  return String(k);
+}
+const regShort = k => ({ none: "none", rotation: "rotation", source: "source" }[k] || String(k));
+const regColor = k => REG_COLOR[k] || "var(--axis-ink)";
+
+function legendHTML(items) {
+  return items.map(it => `<span><i class="${it.shape === "line" ? "sw-line" : it.shape === "rect" ? "sw-rect" : it.shape === "hollow" ? "sw-hollow" : "sw-dot"}" style="${it.shape === "hollow" ? "border-color" : "background"}:${it.color}"></i>${esc(it.name)}</span>`).join("");
+}
+function regimeLegend(el, shape = "dot", keys = REG) { if (el) el.innerHTML = legendHTML(keys.map(k => ({ name: regName(k), color: regColor(k), shape }))); }
+
+function table(head, rows, leftCols = 1) {
+  const th = head.map((h, i) => `<th class="${i < leftCols ? "l" : ""}">${esc(h)}</th>`).join("");
+  const tr = rows.map(r => "<tr>" + r.map((c, i) => `<td class="${i < leftCols ? "l" : ""}">${esc(c)}</td>`).join("") + "</tr>").join("");
+  return `<table><thead><tr>${th}</tr></thead><tbody>${tr}</tbody></table>`;
+}
+
+/* ---------- section isolation: one failing part does not stop the page ---------- */
+function safe(name, fn, el) {
+  try { fn(); }
+  catch (e) {
+    console.error("[" + name + "]", e);
+    if (el) el.innerHTML = `<div class="err">This part could not be drawn (${esc(e.message)}).</div>`;
+  }
+}
+
+/* ---------- images ---------- */
+function bytes(b64) { const s = atob(b64); const a = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) a[i] = s.charCodeAt(i); return a; }
+function paint(canvas, vals, invert) {
+  canvas.width = 32; canvas.height = 32;
+  const ctx = canvas.getContext("2d"); const id = ctx.createImageData(32, 32);
+  for (let i = 0; i < 1024; i++) { const v = invert ? 255 - vals[i] : vals[i]; id.data[4 * i] = v; id.data[4 * i + 1] = v; id.data[4 * i + 2] = v; id.data[4 * i + 3] = 255; }
+  ctx.putImageData(id, 0, 0);
+}
+function img(b64, opts = {}) {
+  const c = document.createElement("canvas");
+  c.className = "px" + (opts.digit ? " ink" : "");
+  paint(c, bytes(b64), !!opts.digit);
+  const s = (opts.size || 64) + "px"; c.style.width = s; c.style.height = s;
+  c.setAttribute("role", "img"); c.setAttribute("aria-label", opts.alt || (opts.digit ? "recovered digit" : "spectrum image"));
+  return c;
+}
+function imgFloat(arr, opts = {}) { // arr: 1024 floats; scaled to its own [min,max] (or [0,max])
+  let lo = Infinity, hi = -Infinity; for (const v of arr) { if (v < lo) lo = v; if (v > hi) hi = v; }
+  if (opts.zero) lo = 0;
+  const u = new Uint8Array(1024); for (let i = 0; i < 1024; i++) u[i] = Math.max(0, Math.min(255, Math.round((arr[i] - lo) / ((hi - lo) || 1) * 255)));
+  const c = document.createElement("canvas"); c.className = "px" + (opts.digit ? " ink" : "");
+  paint(c, u, !!opts.digit); const s = (opts.size || 64) + "px"; c.style.width = s; c.style.height = s;
+  c.setAttribute("role", "img"); c.setAttribute("aria-label", opts.alt || "image");
+  return c;
+}
+function div(cls, children = [], text) {
+  const d = document.createElement("div"); if (cls) d.className = cls;
+  if (text != null) d.textContent = text;
+  for (const ch of children) if (ch) d.appendChild(ch);
+  return d;
+}
+function txt(t, cls) { const s = document.createElement("div"); if (cls) s.className = cls; s.textContent = t; return s; }
+
+/* ---------- 2-D DFT for the pipeline illustration ---------- */
+function fftMag(x) {
+  const N = 32, C = [], S = [];
+  for (let k = 0; k < N; k++) { C[k] = Math.cos(2 * Math.PI * k / N); S[k] = Math.sin(2 * Math.PI * k / N); }
+  const r1 = new Float64Array(1024), i1 = new Float64Array(1024);
+  for (let r = 0; r < N; r++) for (let k = 0; k < N; k++) { let a = 0, b = 0; for (let n = 0; n < N; n++) { const v = x[r * N + n], t = (k * n) % N; a += v * C[t]; b -= v * S[t]; } r1[r * N + k] = a; i1[r * N + k] = b; }
+  const m = new Float64Array(1024);
+  for (let c = 0; c < N; c++) for (let k = 0; k < N; k++) { let a = 0, b = 0; for (let n = 0; n < N; n++) { const t = (k * n) % N, re = r1[n * N + c], im = i1[n * N + c]; a += re * C[t] + im * S[t]; b += im * C[t] - re * S[t]; } m[k * N + c] = Math.hypot(a, b); }
+  return m;
+}
+const shift = m => { const o = new Float64Array(1024); for (let r = 0; r < 32; r++) for (let c = 0; c < 32; c++) o[((r + 16) % 32) * 32 + (c + 16) % 32] = m[r * 32 + c]; return o; };
+
+/* ---------- tooltip ---------- */
+const tip = $("#tip");
+function showTip(text, x, y) {
+  tip.textContent = text; tip.style.display = "block";
+  const w = tip.offsetWidth, h = tip.offsetHeight;
+  let left = x + 14, top = y + 14;
+  if (left + w > window.innerWidth - 8) left = Math.max(8, x - w - 14);
+  if (top + h > window.innerHeight - 8) top = Math.max(8, y - h - 14);
+  tip.style.left = left + "px"; tip.style.top = top + "px";
+}
+const hideTip = () => { tip.style.display = "none"; };
+document.addEventListener("pointermove", e => { const t = e.target.closest && e.target.closest("[data-tip]"); if (t) showTip(t.getAttribute("data-tip"), e.clientX, e.clientY); else if (!e.target.closest || !e.target.closest(".xhair")) hideTip(); });
+document.addEventListener("focusin", e => { const t = e.target.closest && e.target.closest("[data-tip]"); if (t) { const r = t.getBoundingClientRect(); showTip(t.getAttribute("data-tip"), r.right, r.top); } });
+document.addEventListener("focusout", hideTip);
+document.addEventListener("scroll", hideTip, { passive: true });
+
+/* ---------- chart framework ---------- */
+const charts = [];
+function chart(el, draw) {
+  if (!el) return;
+  const f = () => safe("chart " + el.id, () => { const w = Math.max(280, el.clientWidth || 600); el.innerHTML = ""; draw(el, w); }, el);
+  charts.push(f); f();
+}
+let rsT; window.addEventListener("resize", () => { clearTimeout(rsT); rsT = setTimeout(() => charts.forEach(f => f()), 150); });
+
+function lin(d0, d1, r0, r1) { const f = v => r0 + (v - d0) / ((d1 - d0) || 1) * (r1 - r0); f.inv = p => d0 + (p - r0) / ((r1 - r0) || 1) * (d1 - d0); return f; }
+function logS(d0, d1, r0, r1) { const a = Math.log10(d0), b = Math.log10(d1); const f = v => r0 + (Math.log10(v) - a) / (b - a) * (r1 - r0); f.inv = p => Math.pow(10, a + (p - r0) / (r1 - r0) * (b - a)); return f; }
+function niceTicks(a, b, n = 5) {
+  const span = b - a; if (!(span > 0)) return [a];
+  const raw = span / n, mag = Math.pow(10, Math.floor(Math.log10(raw))), r = raw / mag;
+  const step = (r < 1.5 ? 1 : r < 3 ? 2 : r < 7 ? 5 : 10) * mag;
+  const out = []; for (let v = Math.ceil(a / step - 1e-9) * step; v <= b + step * 1e-9; v += step) out.push(+v.toFixed(12));
+  return out;
+}
+function logTicks(a, b, mult = [1, 2, 5]) { const out = []; for (let e = Math.floor(Math.log10(a)); e <= Math.ceil(Math.log10(b)); e++) for (const m of mult) { const v = m * Math.pow(10, e); if (v >= a * 0.999 && v <= b * 1.001) out.push(v); } return out; }
+const fmtNum = v => { const a = Math.abs(v); if (a >= 1000) return int(v); if (a >= 1) return String(+v.toFixed(2)); return String(+v.toPrecision(2)); };
+const fmtK = v => v >= 1000 ? (v / 1000).toLocaleString("en-GB", { maximumFractionDigits: 0 }) + "K" : String(v);
+
+function svgOpen(w, h, label) { return `<svg width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" role="img" aria-label="${esc(label || "chart")}">`; }
+function yAxis(f, sy, ticks, fmt, label) {
+  let s = "";
+  for (const t of ticks) { const y = sy(t); s += `<line class="gl" x1="${f.m.l}" x2="${f.w - f.m.r}" y1="${y}" y2="${y}"/><text class="ax" x="${f.m.l - 6}" y="${y + 4}" text-anchor="end">${esc(fmt(t))}</text>`; }
+  if (label) s += `<text class="axl" x="${f.m.l}" y="${f.m.t - 10}" text-anchor="start">${esc(label)}</text>`;
+  return s;
+}
+function xAxis(f, sx, ticks, fmt, label, base = true) {
+  const yb = f.h - f.m.b; let s = base ? `<line class="bl" x1="${f.m.l}" x2="${f.w - f.m.r}" y1="${yb}" y2="${yb}"/>` : "";
+  for (const t of ticks) { const x = sx(t); s += `<line class="bl" x1="${x}" x2="${x}" y1="${yb}" y2="${yb + 4}"/><text class="ax" x="${x}" y="${yb + 17}" text-anchor="middle">${esc(fmt(t))}</text>`; }
+  if (label) s += `<text class="axl" x="${f.w < 520 ? f.w / 2 : (f.m.l + f.w - f.m.r) / 2}" y="${f.h - 4}" text-anchor="middle">${esc(label)}</text>`;
+  return s;
+}
+function xGrid(f, sx, ticks) { let s = ""; for (const t of ticks) { const x = sx(t); s += `<line class="gl" x1="${x}" x2="${x}" y1="${f.m.t}" y2="${f.h - f.m.b}"/>`; } return s; }
+function vref(f, x, label, anchor = "start", bottom = false) {
+  const tx = anchor === "start" ? x + 4 : x - 4, ty = bottom ? f.h - f.m.b - 6 : f.m.t + 10;
+  return `<line class="ref" x1="${x}" x2="${x}" y1="${f.m.t}" y2="${f.h - f.m.b}"/>` + (label ? `<text class="dl" x="${tx}" y="${ty}" text-anchor="${anchor}">${esc(label)}</text>` : "");
+}
+
+/* Line chart with crosshair. opts: h, x{min,max,log,ticks,fmt,label}, y{min,max,ticks,fmt,label}, series[{name,color,pts:[[x,y]],dots,hollow(i)}], vrefs[{x,label,anchor}], tipX(x), tipY(y), labels(bool) */
+function lineChart(el, w, o) {
+  const narrow = w < 520;
+  const labelSpace = o.labels && !narrow ? (o.labelWidth || 120) : 12;
+  const f = { w, h: o.h || 280, m: { l: o.ml || 48, r: labelSpace, t: 28, b: o.x.label ? 42 : 26 } };
+  const sx = (o.x.log ? logS : lin)(o.x.min, o.x.max, f.m.l, w - f.m.r);
+  const sy = lin(o.y.min, o.y.max, f.h - f.m.b, f.m.t);
+  const clip = "c" + Math.random().toString(36).slice(2, 8);
+  let s = svgOpen(w, f.h, o.aria) + `<defs><clipPath id="${clip}"><rect x="${f.m.l}" y="${f.m.t - 6}" width="${f.w - f.m.l - f.m.r + 6}" height="${f.h - f.m.b - f.m.t + 6}"/></clipPath></defs>`;
+  s += yAxis(f, sy, o.y.ticks || niceTicks(o.y.min, o.y.max, 5), o.y.fmt || fmtNum, o.y.label);
+  s += xAxis(f, sx, o.x.ticks || niceTicks(o.x.min, o.x.max, narrow ? 4 : 7), o.x.fmt || fmtNum, o.x.label);
+  for (const r of o.vrefs || []) s += vref(f, sx(r.x), r.label, r.anchor, r.bottom);
+  s += `<g clip-path="url(#${clip})">`;
+  for (const se of o.series) {
+    const pts = se.pts.filter(p => p[1] != null);
+    if (pts.length > 1) s += `<path d="${pts.map((p, i) => (i ? "L" : "M") + sx(p[0]).toFixed(1) + "," + sy(p[1]).toFixed(1)).join("")}" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" style="stroke:${se.color}"/>`;
+    if (se.dots) pts.forEach((p, i) => {
+      const hollow = se.hollow && se.hollow(i);
+      s += `<circle cx="${sx(p[0])}" cy="${sy(p[1])}" r="${hollow ? 4 : 4.5}" stroke-width="2" style="fill:${hollow ? "var(--card)" : se.color};stroke:${hollow ? se.color : "var(--card)"}"/>`;
+    });
+  }
+  s += `</g>`;
+  if (o.labels && !narrow) {
+    const ends = o.series.map(se => { const p = se.pts.filter(q => q[1] != null).slice(-1)[0]; return p ? { name: se.label || se.name, y: sy(p[1]), x: sx(p[0]) } : null; }).filter(Boolean).sort((a, b) => a.y - b.y);
+    for (let i = 1; i < ends.length; i++) if (ends[i].y - ends[i - 1].y < 14) ends[i].y = ends[i - 1].y + 14;
+    for (const e of ends) s += `<text class="dl" x="${e.x + 8}" y="${e.y + 4}">${esc(e.name)}</text>`;
+  }
+  const yb = f.h - f.m.b;
+  s += `<line class="xh-line" x1="0" x2="0" y1="${f.m.t}" y2="${yb}" style="stroke:var(--ink2);stroke-width:1;display:none"/>`;
+  s += `<rect class="xhair" x="${f.m.l}" y="${f.m.t}" width="${f.w - f.m.l - f.m.r}" height="${yb - f.m.t}" fill="transparent" tabindex="0" aria-label="${esc((o.aria || "chart") + ": use arrow keys to read values")}"/>`;
+  s += `</svg>`;
+  el.insertAdjacentHTML("beforeend", s);
+  const svg = el.lastElementChild, ov = svg.querySelector(".xhair"), xl = svg.querySelector(".xh-line");
+  const xs = [...new Set(o.series.flatMap(se => se.pts.map(p => p[0])))].sort((a, b) => a - b);
+  let cur = -1;
+  const readout = (i, cx, cy) => {
+    cur = i; const xv = xs[i], px = sx(xv);
+    xl.setAttribute("x1", px); xl.setAttribute("x2", px); xl.style.display = "";
+    const lines = [(o.tipX || (v => String(v)))(xv)];
+    for (const se of o.series) { const p = se.pts.find(q => q[0] === xv); if (p && p[1] != null) lines.push("— " + (o.tipY || fmtNum)(p[1]) + "  " + se.name + (se.tipExtra ? se.tipExtra(xv) : "")); }
+    showTip(lines.join("\n"), cx, cy);
+  };
+  const nearest = px => { let best = 0, bd = Infinity; xs.forEach((v, i) => { const d = Math.abs(sx(v) - px); if (d < bd) { bd = d; best = i; } }); return best; };
+  ov.addEventListener("pointermove", e => { const r = svg.getBoundingClientRect(); readout(nearest(e.clientX - r.left), e.clientX, e.clientY); });
+  ov.addEventListener("pointerleave", () => { xl.style.display = "none"; hideTip(); });
+  ov.addEventListener("keydown", e => {
+    if (e.key !== "ArrowRight" && e.key !== "ArrowLeft") return; e.preventDefault();
+    const i = Math.max(0, Math.min(xs.length - 1, (cur < 0 ? 0 : cur + (e.key === "ArrowRight" ? 1 : -1))));
+    const r = svg.getBoundingClientRect(); readout(i, r.left + sx(xs[i]), r.top + f.m.t);
+  });
+  ov.addEventListener("blur", () => { xl.style.display = "none"; hideTip(); });
+}
+
+/* Dot plot: rows of dots on a shared x scale. opts: rows[{label, sub, dots[{x,color,tip,hollow,r,big}], range:[lo,hi], ticks:[x...]}], x{min,max,fmt,label,ticks}, zero:boolean */
+function dotPlot(el, w, o) {
+  const narrow = w < 520;
+  const lw = Math.min(o.labelWidth || 200, narrow ? 120 : 260);
+  const rh = o.rowH || 30;
+  const f = { w, h: o.rows.length * rh + 30 + (o.x.label ? 18 : 0) + 10, m: { l: lw, r: 18, t: 10, b: 26 + (o.x.label ? 18 : 0) } };
+  const sx = lin(o.x.min, o.x.max, f.m.l, w - f.m.r);
+  const ticks = o.x.ticks || niceTicks(o.x.min, o.x.max, narrow ? 4 : 6);
+  let s = svgOpen(w, f.h, o.aria) + xGrid(f, sx, ticks) + xAxis(f, sx, ticks, o.x.fmt || fmtNum, o.x.label, false);
+  if (o.zero != null) s += `<line class="ref" x1="${sx(o.zero)}" x2="${sx(o.zero)}" y1="${f.m.t}" y2="${f.h - f.m.b}"/>`;
+  for (const r of o.refs || []) s += vref(f, sx(r.x), r.label, r.anchor);
+  o.rows.forEach((row, i) => {
+    const y = f.m.t + i * rh + rh / 2;
+    const lab = narrow && row.short ? row.short : row.label;
+    s += `<text class="${row.bold ? "dlb" : "dl"}" x="${f.m.l - 10}" y="${y + 4}" text-anchor="end">${esc(lab)}</text>`;
+    if (row.range) s += `<line x1="${sx(row.range[0])}" x2="${sx(row.range[1])}" y1="${y}" y2="${y}" stroke-width="2" stroke-linecap="round" style="stroke:${row.rangeColor || "var(--ink2)"}"/>`;
+    if (row.box) s += `<line x1="${sx(row.box[0])}" x2="${sx(row.box[1])}" y1="${y}" y2="${y}" stroke-width="8" stroke-linecap="round" style="stroke:${row.boxColor || "var(--s-x2)"}"/>`;
+    for (const t of row.ticks || []) s += `<line x1="${sx(t)}" x2="${sx(t)}" y1="${y - 6}" y2="${y + 6}" stroke-width="1.5" style="stroke:${row.rangeColor || "var(--ink2)"}"/>`;
+    for (const d of row.dots) {
+      const r = d.r || 5; const cx = sx(d.x);
+      const shape = d.diamond
+        ? `<rect x="${cx - r}" y="${y - r}" width="${2 * r}" height="${2 * r}" transform="rotate(45 ${cx} ${y})" stroke-width="2" style="fill:${d.hollow ? "var(--card)" : d.color};stroke:${d.hollow ? d.color : "var(--card)"}"/>`
+        : `<circle cx="${cx}" cy="${y}" r="${r}" stroke-width="2" style="fill:${d.hollow ? "var(--card)" : d.color};stroke:${d.hollow ? d.color : "var(--card)"}"/>`;
+      s += `<g class="hit" tabindex="0" data-tip="${esc(d.tip || "")}"><circle cx="${cx}" cy="${y}" r="12" fill="transparent"/>${shape}</g>`;
+    }
+    if (row.note) s += `<text class="dl" x="${Math.min(w - f.m.r, sx(row.noteX != null ? row.noteX : o.x.max))}" y="${y + 4}" text-anchor="end">${esc(row.note)}</text>`;
+  });
+  s += "</svg>";
+  el.insertAdjacentHTML("beforeend", s);
+}
+
+/* Horizontal bars from zero. rows[{label, value, color, tip, text}] */
+function barsH(el, w, o) {
+  const narrow = w < 520, lw = o.labelWidth || (narrow ? 90 : 130), rh = 28;
+  const f = { w, h: o.rows.length * rh + 34, m: { l: lw, r: 56, t: 6, b: 26 } };
+  const sx = lin(0, o.max, f.m.l, w - f.m.r);
+  const ticks = niceTicks(0, o.max, narrow ? 3 : 5);
+  let s = svgOpen(w, f.h, o.aria) + xGrid(f, sx, ticks) + xAxis(f, sx, ticks, o.fmt || fmtNum, null, false);
+  o.rows.forEach((r, i) => {
+    const y = f.m.t + i * rh + 4, bh = Math.min(20, rh - 8), x0 = sx(0), x1 = sx(r.value), wd = Math.max(0, x1 - x0), rad = Math.min(4, wd / 2);
+    s += `<text class="dl" x="${lw - 10}" y="${y + bh / 2 + 4}" text-anchor="end">${esc(r.label)}</text>`;
+    s += `<g class="hit" tabindex="0" data-tip="${esc(r.tip || "")}"><rect x="${x0}" y="${y - 3}" width="${Math.max(wd, 12) + 40}" height="${bh + 6}" fill="transparent"/>`;
+    s += `<path d="M${x0},${y}H${x1 - rad}Q${x1},${y} ${x1},${y + rad}V${y + bh - rad}Q${x1},${y + bh} ${x1 - rad},${y + bh}H${x0}Z" style="fill:${r.color}"/></g>`;
+    s += `<text class="dl" x="${x1 + 6}" y="${y + bh / 2 + 4}">${esc(r.text != null ? r.text : (o.fmt || fmtNum)(r.value))}</text>`;
+  });
+  s += `<line class="bl" x1="${sx(0)}" x2="${sx(0)}" y1="${f.m.t}" y2="${f.h - f.m.b}"/></svg>`;
+  el.insertAdjacentHTML("beforeend", s);
+}
+
+/* Histogram on a log x axis. edges, counts, color, xmin, xmax, vrefs */
+function histLog(el, w, o) {
+  const f = { w, h: o.h || 220, m: { l: 52, r: 16, t: 26, b: o.xlabel ? 42 : 26 } };
+  const sx = logS(o.xmin, o.xmax, f.m.l, w - f.m.r);
+  const ymax = o.ymax || Math.max(...o.counts) * 1.08;
+  const sy = lin(0, ymax, f.h - f.m.b, f.m.t);
+  const ticks = logTicks(o.xmin, o.xmax, w < 520 ? [1] : [1, 2, 5]);
+  let s = svgOpen(w, f.h, o.aria) + yAxis(f, sy, niceTicks(0, ymax, 4), fmtK, o.ylabel);
+  s += xAxis(f, sx, ticks, o.xfmt || fmtNum, o.xlabel);
+  o.counts.forEach((c, i) => {
+    if (!c) return;
+    const x0 = sx(o.edges[i]) + 1, x1 = sx(o.edges[i + 1]) - 1, y = sy(c), yb = f.h - f.m.b, wd = Math.max(1, x1 - x0), rad = Math.min(2, wd / 2, (yb - y) / 2);
+    s += `<g class="hit" data-tip="${esc(`${int(c)} images\nerror ${fmtNum(o.edges[i])} – ${fmtNum(o.edges[i + 1])}`)}"><rect x="${x0 - 1}" y="${f.m.t}" width="${wd + 2}" height="${yb - f.m.t}" fill="transparent"/>`;
+    s += `<path d="M${x0},${yb}V${y + rad}Q${x0},${y} ${x0 + rad},${y}H${x0 + wd - rad}Q${x0 + wd},${y} ${x0 + wd},${y + rad}V${yb}Z" style="fill:${o.color}"/></g>`;
+  });
+  (o.vrefs || []).forEach((r, i) => {
+    const x = sx(r.x), ty = f.m.t + 10 + i * 15, tx = r.anchor === "end" ? x - 4 : x + 4;
+    s += `<line class="ref" x1="${x}" x2="${x}" y1="${f.m.t}" y2="${f.h - f.m.b}"/>`;
+    if (r.label) s += `<text class="dl" x="${tx}" y="${ty}" text-anchor="${r.anchor || "start"}">${esc(r.label)}</text>`;
+  });
+  if (o.title) s += `<text class="dlb" x="${f.m.l}" y="${f.m.t - 10}">${esc(o.title)}</text>`;
+  s += "</svg>";
+  el.insertAdjacentHTML("beforeend", s);
+}
+
+/* ---------- text values ---------- */
+const V = {
+  generated: () => D.generated.replace("T", " "),
+  split: () => D.split,
+  root: () => D.project_root,
+  mapping: () => D.classes.map(c => `${c} = ${D.digit_of_class[c]}`).join(", "),
+  "n.train": () => int(D.counts.train), "n.val": () => int(D.counts.val), "n.test": () => int(D.counts.test_untouched),
+  "acc.none": () => pct(D.regimes.none.mean_all, 2), "acc.rotation": () => pct(D.regimes.rotation.mean_all, 2), "acc.source": () => pct(D.regimes.source.mean_all, 2),
+  params: () => int(D.regimes.source.params_trainable),
+  "rt.ratio": () => fix(D.round_trip.same_class_distance / D.round_trip.train.median, 0) + " times",
+  "rt.median": () => fix(D.round_trip.train.median, 4), "rt.same": () => fix(D.round_trip.same_class_distance, 2), "rt.tol": () => fix(D.round_trip.tolerance, 2),
+  "ens.rot": () => pct(D.ensembles["rotation, 3 seeds"].acc_all, 2), "ens.rotfk": () => pct(D.ensembles["rotation, 3 seeds + f/k specialist"].acc_all, 2),
+  "ho.flagMed": () => fix(D.hidden_ones.thin_axis_percentiles.flagged["50"], 2), "ho.notMed": () => fix(D.hidden_ones.thin_axis_percentiles.not_flagged["50"], 2),
+  "ho.not1": () => fix(D.hidden_ones.thin_axis_percentiles.not_flagged["1"], 2), "ho.thr": () => String(D.hidden_ones.threshold_px),
+  "ho.trainHidden": () => int(D.hidden_ones.train.hidden), "ho.valHidden": () => int(D.hidden_ones.val.hidden),
+  "ho.trainFlag": () => int(D.hidden_ones.train.flagged),
+  "ho.ceilHidden": () => pct(D.hidden_ones.ceiling.with_hidden, 1), "ho.ceilDet": () => pct(D.hidden_ones.ceiling.detector_only, 1),
+  "ho.trainShare": () => pct((D.hidden_ones.train.flagged + D.hidden_ones.train.hidden) / D.hidden_ones.train.n, 1),
+  "rot.deg": () => D.regimes.rotation.augment.rotate + "°",
+  "aug.rotate": () => D.augmentation.setting.src_rotate + "°", "aug.shear": () => String(D.augmentation.setting.src_shear),
+  "aug.scale": () => pct(D.augmentation.setting.src_scale, 0), "aug.aspect": () => pct(D.augmentation.setting.src_aspect, 0),
+  "aug.elastic": () => D.augmentation.setting.src_elastic + " px",
+  "err.none": () => int(D.regimes.none.seeds["19"].errors.other), "err.rot": () => int(D.regimes.rotation.seeds["19"].errors.other), "err.src": () => int(D.regimes.source.seeds["19"].errors.other),
+  "w16.params": () => int(sweep("source", 16).params_trainable), "w16.acc": () => pct(sweep("source", 16).acc_all, 2),
+  "rot.acc32": () => pct(sweep("rotation", 32).acc_all, 2),
+  "ctl.n": () => int(D.controls.n),
+  "ctl.blendWithin": () => pct(D.controls.sets["blend of two spectra"].within_tolerance, 0),
+  "ctl.realP90": () => fix(D.controls.sets["real spectra"].p90, 4), "ctl.blendP10": () => fix(D.controls.sets["blend of two spectra"].p10, 4),
+  "ctl.blendX": () => fix(D.controls.sets["blend of two spectra"].median / D.controls.sets["real spectra"].median, 0) + "×",
+  "ctl.ringX": () => fix(D.controls.sets["ring shuffle"].median / D.controls.sets["real spectra"].median, 0) + "×",
+  "ink.med": () => int(D.controls.ink_pixels.median), "ink.vals": () => int(D.controls.ink_pixels.independent_spectrum_values),
+  "peak.med": () => fix(D.round_trip.peak_pixel["50"], 2),
+  "cv.ndev": () => int(D.cv.n_dev), "cv.k": () => String(D.cv.folds),
+  "cv.nval": () => int(Math.round(D.cv.n_dev / D.cv.folds)),
+  "cv.status": () => cvStatusShort(),
+  "cv.caution": () => cvCaution(),
+  "junk.ours": () => pct(D.hidden_ones.val.flagged / D.hidden_ones.val.n, 1),
+  "junk.zero": () => pct(D.regimes.source.mean_nonjunk, 1),
+  "shift.n": () => int(D.shift.n_images),
+  "shift.g15": () => pct(cond("geometry", 1.5).accuracy.source.mean, 1), "shift.g15r": () => pct(cond("geometry", 1.5).accuracy.rotation.mean, 1),
+  "shift.g15n": () => pct(cond("geometry", 1.5).accuracy.none.mean, 1),
+  "shift.nzr": () => pct(cond("noise", 0.05).accuracy.rotation.mean, 1), "shift.nzs": () => pct(cond("noise", 0.05).accuracy.source.mean, 1),
+  "cost.gpu": () => D.cost.retrieval_gpu_minutes_light + " minutes", "cost.cpu": () => D.cost.retrieval_cpu_minutes_light + " minutes",
+  "cost.hw": () => D.cost.hardware, "cost.redraw": () => D.cost.redraw_seconds_per_epoch_gpu + " s",
+  e200: () => D.epochs_200 ? pct(D.epochs_200.acc_all, 2) + " (all images) and " + pct(D.epochs_200.acc_nonjunk, 2) + " (non-junk)" : "no result yet",
+};
+function sweep(series, width) {
+  const key = { none: "no aug", rotation: "spectrum rotation", source: "source" }[series];
+  return D.size_sweep.find(p => p.series.startsWith(key) && p.width === width);
+}
+const sweepRegime = s => s.startsWith("no aug") ? "none" : s.startsWith("spectrum rotation") ? "rotation" : s.startsWith("source") ? "source" : s;
+const cond = (family, level) => D.shift.conditions.find(c => c.family === family && Math.abs(c.level - level) < 1e-9);
+
+/* ---------- cross-validation summary (any subset of rows) ---------- */
+function cvSummary(cv) {
+  const rows = (cv && cv.rows) || [];
+  const K = (cv && cv.folds) || 3;
+  const settings = [...new Set(rows.map(r => r.setting))].sort((a, b) => (REG.indexOf(a) + 99 * (REG.indexOf(a) < 0)) - (REG.indexOf(b) + 99 * (REG.indexOf(b) < 0)));
+  const folds = [...new Set(rows.map(r => r.fold))].sort((a, b) => a - b);
+  const at = (fold, setting) => rows.find(r => r.fold === fold && r.setting === setting);
+  const diffs = [];
+  for (let k = 0; k < K; k++) { const a = at(k, "source"), b = at(k, "rotation"); if (a && b) diffs.push({ fold: k, all: (a.acc_all - b.acc_all) * 100, nonjunk: (a.acc_nonjunk - b.acc_nonjunk) * 100 }); }
+  const perSetting = settings.map(s => ({ s, n: rows.filter(r => r.setting === s).length }));
+  return { rows, K, settings, folds, at, diffs, perSetting };
+}
+/* mean and 95% t-interval of a few paired differences (two-sided t quantiles for 2 to 5 values) */
+function tInterval(values) {
+  const n = values.length, mean = values.reduce((a, b) => a + b, 0) / n;
+  const sd = Math.sqrt(values.reduce((a, b) => a + (b - mean) ** 2, 0) / (n - 1));
+  const half = ({ 2: 12.706, 3: 4.3027, 4: 3.1824, 5: 2.7764 })[n] * sd / Math.sqrt(n);
+  return { mean, low: mean - half, high: mean + half };
+}
+function cvPooled(c, setting) {
+  const rows = c.rows.filter(r => r.setting === setting);
+  if (rows.length < c.K) return null;
+  return rows.reduce((a, r) => a + r.correct, 0) / rows.reduce((a, r) => a + r.n_val, 0);
+}
+function cvComplete(c) { return c.diffs.length === c.K && c.K >= 2 && c.K <= 5; }
+function cvStatusShort() {
+  const c = cvSummary(D.cv);
+  if (!c.rows.length) return "no folds finished yet (still running)";
+  if (cvComplete(c)) {
+    const t = tInterval(c.diffs.map(d => d.all)), up = c.diffs.filter(d => d.all > 0).length;
+    return `the source setting beat spectrum rotation in ${up === c.K ? "every one" : up} of ${c.K} folds, by ${pp(t.mean)} on average (95% interval ${signed(t.low)} to ${signed(t.high)})`;
+  }
+  const parts = c.perSetting.map(p => `${regShort(p.s)} ${p.n} of ${c.K}`).join(", ");
+  return `results in for ${parts} folds; ${c.diffs.length} of ${c.K} folds have both source and rotation`;
+}
+function cvCaution() {
+  const c = cvSummary(D.cv), pooled = cvPooled(c, "source");
+  if (pooled === null) return "its folds are still running";
+  return `${pct(pooled, 2)} pooled over ${c.K} folds, each trained on about a fifth fewer images than the main runs`;
+}
+
+function fillValues(root = document) {
+  root.querySelectorAll("[data-v]").forEach(el => {
+    const k = el.getAttribute("data-v");
+    try { const v = V[k] ? V[k]() : undefined; el.textContent = v == null ? "n/a" : v; }
+    catch (e) { console.error("[value " + k + "]", e); el.textContent = "n/a"; }
+  });
+}
+
+/* =================================================================== renderers */
+
+function renderDiagrams() {
+  const W = 900;
+  const steps = [["digit s", "32×32, 0–1"], ["2-D FFT", "complex"], ["keep |·|", "phase dropped"], ["log1p", "compress range"], ["fftshift", "centre"], ["min-max", "per image"], ["our image", "32×32, 0–1"]];
+  const bw = 104, gap = (W - 20 - steps.length * bw) / (steps.length - 1);
+  let s = `<svg viewBox="0 0 ${W} 96" style="width:100%;min-width:720px;height:auto" role="img" aria-label="Forward pipeline from digit to dataset image">`;
+  s += `<defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="arrh" d="M0,0L10,5L0,10z"/></marker></defs>`;
+  steps.forEach((st, i) => {
+    const x = 10 + i * (bw + gap);
+    s += `<rect class="${i === 0 || i === steps.length - 1 ? "boxk" : "box"}" x="${x}" y="20" width="${bw}" height="52" rx="8"/><text x="${x + bw / 2}" y="43" text-anchor="middle" font-weight="600">${esc(st[0])}</text><text class="sm" x="${x + bw / 2}" y="61" text-anchor="middle">${esc(st[1])}</text>`;
+    if (i) s += `<line class="arr" x1="${x - gap + 2}" y1="46" x2="${x - 3}" y2="46" marker-end="url(#ah)"/>`;
+  });
+  s += `<text class="sm" x="${10 + 2 * (bw + gap) + bw / 2}" y="90" text-anchor="middle">phase is lost here</text></svg>`;
+  $("#diagForward").innerHTML = s;
+
+  const H = 272;
+  let b = `<svg viewBox="0 0 ${W} ${H}" style="width:100%;min-width:720px;height:auto" role="img" aria-label="Phase retrieval loop">`;
+  b += `<defs><marker id="ah2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="arrh" d="M0,0L10,5L0,10z"/></marker></defs>`;
+  const box = (x, y, w, h, t1, t2, k) => `<rect class="${k ? "boxk" : "box"}" x="${x}" y="${y}" width="${w}" height="${h}" rx="8"/><text x="${x + w / 2}" y="${y + h / 2 - (t2 ? 3 : -4)}" text-anchor="middle" font-weight="600">${esc(t1)}</text>` + (t2 ? `<text class="sm" x="${x + w / 2}" y="${y + h / 2 + 14}" text-anchor="middle">${esc(t2)}</text>` : "");
+  b += box(250, 20, 190, 56, "current guess g", "starts as random noise");
+  b += box(530, 20, 210, 56, "Fourier transform G", "magnitude |G|, phase φ");
+  b += box(530, 170, 210, 56, "new magnitudes, old φ", "replace |G| by the measured");
+  b += box(250, 170, 190, 56, "inverse transform g′", "fits the magnitudes");
+  b += box(770, 170, 120, 56, "our image", "→ magnitudes", true);
+  b += `<line class="arr" x1="440" y1="48" x2="526" y2="48" marker-end="url(#ah2)"/><text class="sm" x="483" y="40" text-anchor="middle">FFT</text>`;
+  b += `<line class="arr" x1="635" y1="76" x2="635" y2="166" marker-end="url(#ah2)"/><text class="sm" x="645" y="126">Fourier side</text>`;
+  b += `<line class="arr" x1="770" y1="198" x2="744" y2="198" marker-end="url(#ah2)"/>`;
+  b += `<line class="arr" x1="530" y1="198" x2="444" y2="198" marker-end="url(#ah2)"/><text class="sm" x="487" y="190" text-anchor="middle">inverse FFT</text>`;
+  b += `<line class="arr" x1="345" y1="170" x2="345" y2="80" marker-end="url(#ah2)"/>`;
+  b += `<text x="335" y="114" font-size="12.5" text-anchor="end">image side: pixels that are negative</text><text x="335" y="130" font-size="12.5" text-anchor="end">or outside the 22×22 box → towards 0</text>`;
+  b += `<text class="sm" x="830" y="246" text-anchor="middle">undo min-max (trial log range)</text><text class="sm" x="830" y="260" text-anchor="middle">and log1p</text>`;
+  b += `<text class="sm" x="10" y="${H - 6}">repeat about 900 times from 8 random starts; keep the best fit; search the log range per image</text>`;
+  b += `</svg>`;
+  $("#diagBack").innerHTML = b;
+}
+
+function renderStages() {
+  const item = D.gallery[0].items[0];
+  const u = bytes(item.source); const s = Float64Array.from(u, v => v / 255);
+  const mag = fftMag(s);
+  const log = mag.map(v => Math.log1p(v));
+  const cen = shift(log);
+  const host = $("#stages");
+  const stage = (c, t) => div("", [c, txt(t)]);
+  const arrow = () => { const a = document.createElement("div"); a.className = "arrow"; a.textContent = "→"; a.setAttribute("aria-hidden", "true"); return a; };
+  host.append(
+    stage(img(item.source, { digit: true, size: 96, alt: "recovered digit" }), "digit s"),
+    arrow(), stage(imgFloat(mag, { size: 96, zero: true, alt: "magnitude, linear" }), "|FFT|, linear (uncentred)"),
+    arrow(), stage(imgFloat(log, { size: 96, alt: "log magnitude" }), "log1p, uncentred"),
+    arrow(), stage(imgFloat(cen, { size: 96, alt: "centred, min-max" }), "centred + min-max"),
+    arrow(), stage(img(item.spectrum, { size: 96, alt: "given dataset image" }), "the given image (" + item.label + ")"),
+  );
+}
+
+function renderDemo() {
+  const demos = D.retrieval_demo; let di = 0, fi = 0, timer = null;
+  const pick = $("#demoPick"), slider = $("#demoSlider"), play = $("#demoPlay");
+  const cS = $("#demoSpec"), cI = $("#demoImg");
+  [cS, cI].forEach(c => { c.style.width = "128px"; c.style.height = "128px"; });
+  const render = () => {
+    const d = demos[di], f = d.frames[fi];
+    paint(cS, bytes(d.spectrum), false); paint(cI, bytes(f.image), true);
+    $("#demoRead").innerHTML = `Iteration <b>${esc(f.iteration)}</b> of ${esc(d.frames[d.frames.length - 1].iteration)} · error <b>${esc(fix(f.error, 4))}</b><br><span class="note">class ${esc(d.label)} (digit ${esc(d.digit)}), image #${esc(d.index)}</span>`;
+    const dot = $("#demoChart .curdot"); if (dot) { const p = demoPos(f); dot.setAttribute("cx", p[0]); dot.setAttribute("cy", p[1]); }
+  };
+  let demoPos = () => [0, 0];
+  const chartEl = $("#demoChart");
+  const drawLogChart = () => {
+    chartEl.innerHTML = "";
+    const w = Math.max(280, chartEl.clientWidth || 500), fr = demos[di].frames, h = 240;
+    const f = { w, h, m: { l: 52, r: 14, t: 28, b: 42 } };
+    const xmax = fr[fr.length - 1].iteration + 1;
+    const sx = logS(1, xmax, f.m.l, w - f.m.r);
+    const ymin = Math.min(...fr.map(q => q.error)) / 1.5, ymax = 0.3;
+    const sy = logS(ymin, ymax, h - f.m.b, f.m.t);
+    let s = svgOpen(w, h, "Round-trip error against iteration, log scales");
+    s += yAxis(f, sy, logTicks(ymin, ymax, [1, 3]), v => fmtNum(v), "round-trip error (RMS, log scale)");
+    s += xAxis(f, sx, [1, 2, 11, 101, xmax].filter((v, i, a) => v <= xmax && a.indexOf(v) === i), v => String(v - 1), "iteration (log scale; 0 = random start)");
+    const hio = fr.find(q => q.iteration === 800);
+    if (hio) s += vref(f, sx(801), "error reduction →", "end");
+    s += `<path d="${fr.map((q, i) => (i ? "L" : "M") + sx(q.iteration + 1).toFixed(1) + "," + sy(q.error).toFixed(1)).join("")}" fill="none" stroke-width="2" stroke-linejoin="round" style="stroke:var(--s-x)"/>`;
+    fr.forEach((q, i) => { s += `<g class="hit" data-tip="${esc("iteration " + q.iteration + "\nerror " + fix(q.error, 4))}" style="cursor:pointer" data-fi="${i}"><circle cx="${sx(q.iteration + 1)}" cy="${sy(q.error)}" r="11" fill="transparent"/><circle cx="${sx(q.iteration + 1)}" cy="${sy(q.error)}" r="3" style="fill:var(--s-x)"/></g>`; });
+    s += `<circle class="curdot" r="6" stroke-width="2" style="fill:var(--s-x);stroke:var(--card)"/>`;
+    s += "</svg>";
+    chartEl.insertAdjacentHTML("beforeend", s);
+    chartEl.querySelectorAll("[data-fi]").forEach(g => g.addEventListener("click", () => { stop(); fi = +g.getAttribute("data-fi"); slider.value = fi; render(); }));
+    demoPos = q => [sx(q.iteration + 1), sy(q.error)];
+    render();
+  };
+  charts.push(() => safe("demo chart", drawLogChart, chartEl));
+  const stop = () => { if (timer) { clearInterval(timer); timer = null; play.textContent = "Play"; } };
+  demos.forEach((d, i) => {
+    const b = document.createElement("button"); b.type = "button"; b.className = "chip" + (i === 0 ? " on" : "");
+    b.textContent = `${d.label} (digit ${d.digit})`;
+    b.onclick = () => { stop(); di = i; fi = 0; slider.max = demos[di].frames.length - 1; slider.value = 0; pick.querySelectorAll(".chip").forEach((c, j) => c.classList.toggle("on", j === i)); drawLogChart(); };
+    pick.appendChild(b);
+  });
+  slider.max = demos[0].frames.length - 1;
+  slider.addEventListener("input", () => { stop(); fi = +slider.value; render(); });
+  play.addEventListener("click", () => {
+    if (timer) return stop();
+    if (fi >= demos[di].frames.length - 1) fi = 0;
+    play.textContent = "Pause";
+    timer = setInterval(() => { fi++; slider.value = fi; render(); if (fi >= demos[di].frames.length - 1) stop(); }, 650);
+  });
+  drawLogChart();
+}
+
+function renderGallery() {
+  const host = $("#gallery"), modeEl = $("#galMode"); let mode = "both";
+  const draw = () => {
+    host.innerHTML = "";
+    for (const g of D.gallery) {
+      const isJunk = g.group === "junk";
+      const head = div("gal-head"); head.innerHTML = isJunk ? `<b>junk</b>= digit ${esc(g.digit)}` : `<b>${esc(g.group)}</b>= digit ${esc(g.digit)}`;
+      const row = div("gal-row", [head]);
+      for (const it of g.items) {
+        const kids = [];
+        if (mode !== "digits") kids.push(img(it.spectrum, { size: 56, alt: `image of class ${it.label}` }));
+        if (mode !== "spectra") kids.push(img(it.source, { digit: true, size: 56, alt: `recovered digit, class ${it.label}` }));
+        if (isJunk) kids.push(txt("label " + it.label));
+        const cell = div("gal-cell", kids);
+        cell.setAttribute("data-tip", `image #${it.index}, label ${it.label}\nround-trip error ${fix(it.error, 4)}`);
+        row.appendChild(cell);
+      }
+      host.appendChild(row);
+    }
+  };
+  [["both", "Image and digit"], ["spectra", "Images only"], ["digits", "Digits only"]].forEach(([k, t]) => {
+    const b = document.createElement("button"); b.type = "button"; b.className = "chip" + (k === mode ? " on" : ""); b.textContent = t;
+    b.onclick = () => { mode = k; modeEl.querySelectorAll(".chip").forEach(c => c.classList.toggle("on", c === b)); draw(); };
+    modeEl.appendChild(b);
+  });
+  draw();
+}
+
+function renderTwins() {
+  const g = $("#twinGrid"); g.style.gridTemplateColumns = "auto repeat(4, 76px) auto";
+  ["", "digit", "turned 180°", "its image", "image of turned", "largest difference"].forEach(h => g.appendChild(txt(h, "h")));
+  for (const t of D.twins) {
+    g.appendChild(txt(`${t.label} (${t.digit})`, "rl"));
+    g.appendChild(img(t.source, { digit: true, size: 64 }));
+    g.appendChild(img(t.turned, { digit: true, size: 64 }));
+    g.appendChild(img(t.spectrum, { size: 64 }));
+    g.appendChild(img(t.spectrum_turned, { size: 64 }));
+    g.appendChild(txt(sci(t.max_difference)));
+  }
+}
+
+function renderConfusion() {
+  let reg = "source"; const pick = $("#cmPick");
+  REG.forEach(k => {
+    const b = document.createElement("button"); b.type = "button"; b.className = "chip" + (k === reg ? " on" : ""); b.textContent = regName(k);
+    b.onclick = () => { reg = k; pick.querySelectorAll(".chip").forEach(c => c.classList.toggle("on", c === b)); draw(); };
+    pick.appendChild(b);
+  });
+  const el = $("#cmChart");
+  const draw = () => {
+    el.innerHTML = "";
+    const M = D.regimes[reg].seeds["19"].confusion_nonjunk, C = D.classes, n = C.length;
+    const cell = Math.min(42, Math.max(28, Math.floor(((el.clientWidth || 400) - 70) / n)));
+    const L = 52, T = 34, w = L + n * cell + 4, h = T + n * cell + 6;
+    let maxOff = 1; M.forEach((r, i) => r.forEach((v, j) => { if (i !== j) maxOff = Math.max(maxOff, v); }));
+    let s = svgOpen(w, h, "Confusion matrix");
+    s += `<text class="axl" x="${L}" y="12">predicted →</text><text class="axl" x="0" y="${T - 4}">true ↓</text>`;
+    C.forEach((c, j) => { s += `<text class="ax" x="${L + j * cell + cell / 2}" y="${T - 6}" text-anchor="middle">${esc(c)}</text>`; });
+    M.forEach((row, i) => {
+      s += `<text class="ax" x="${L - 8}" y="${T + i * cell + cell / 2 + 4}" text-anchor="end">${esc(C[i])} (${esc(D.digit_of_class[C[i]])})</text>`;
+      const tot = row.reduce((a, b) => a + b, 0);
+      row.forEach((v, j) => {
+        const x = L + j * cell, y = T + i * cell, diag = i === j;
+        const a = diag ? 0 : Math.sqrt(v / maxOff) * 0.9;
+        const dark = !diag && a > 0.5;
+        s += `<g class="hit" tabindex="0" data-tip="${esc(`true ${C[i]} (${D.digit_of_class[C[i]]}) → predicted ${C[j]} (${D.digit_of_class[C[j]]})\n${v} of ${tot} images`)}">`;
+        s += `<rect x="${x + 1}" y="${y + 1}" width="${cell - 2}" height="${cell - 2}" rx="3" style="fill:${diag ? "var(--chip)" : `rgba(var(--heat), ${a.toFixed(3)})`}"/>`;
+        if (v) s += `<text x="${x + cell / 2}" y="${y + cell / 2 + 4}" text-anchor="middle" font-size="11" style="fill:${dark ? "var(--card)" : diag ? "var(--muted)" : "var(--fg)"}">${v}</text>`;
+        s += `</g>`;
+      });
+    });
+    s += "</svg>";
+    el.insertAdjacentHTML("beforeend", s);
+  };
+  charts.push(() => safe("confusion", draw, el));
+  draw();
+}
+
+function renderHidden() {
+  const host = $("#hiddenGrid");
+  for (const e of D.hidden_ones.examples) {
+    const it = div("it", [div("two", [img(e.spectrum, { size: 52 }), img(e.source, { digit: true, size: 52 })]), txt(`label ${e.label}`), txt(`${fix(e.thin_axis, 2)} px · ${fix(e.junk_score, 2)}`)]);
+    it.setAttribute("data-tip", `image #${e.index}, label ${e.label}\nthin-axis spread ${fix(e.thin_axis, 2)} px\ndetector score ${fix(e.junk_score, 2)}`);
+    host.appendChild(it);
+  }
+  const L = D.hidden_ones.train.labels;
+  chart($("#hiddenLabels"), (el, w) => barsH(el, w, {
+    aria: "Hidden 1s per label", max: Math.max(...Object.values(L)) * 1.1, labelWidth: 100,
+    rows: D.classes.map(c => ({ label: `${c} (${D.digit_of_class[c]})`, value: L[c], color: "var(--s-x)", tip: `label ${c}: ${L[c]} hidden 1s` })),
+  }));
+  const V2 = D.hidden_ones.val.labels;
+  $("#hiddenTable").innerHTML = table(["label", "training", "validation"], D.classes.map(c => [c, int(L[c]), int(V2[c])]).concat([["total", int(D.hidden_ones.train.hidden), int(D.hidden_ones.val.hidden)]]));
+}
+
+function renderAugment() {
+  const g = $("#augGrid"); const ex = D.augmentation.examples;
+  g.style.gridTemplateColumns = "auto 64px 14px repeat(5, 64px)";
+  ["", "given", "", "redraw 1", "redraw 2", "redraw 3", "redraw 4", "redraw 5"].forEach(h => g.appendChild(txt(h, "h")));
+  for (const e of ex) {
+    g.appendChild(txt(`${e.label} (${e.digit})`, "rl"));
+    g.appendChild(div("", [img(e.spectrum, { size: 60 }), img(e.source, { digit: true, size: 60 })]));
+    g.appendChild(txt("→"));
+    for (const v of e.variants) g.appendChild(div("", [img(v.spectrum, { size: 60 }), img(v.source, { digit: true, size: 60 })]));
+  }
+  const r = $("#rotGrid"); r.style.gridTemplateColumns = "auto repeat(4, 80px)";
+  ["", "given image", "old: image rotated 10°", "new: digit turned 10°", "new: its image"].forEach(h => r.appendChild(txt(h, "h")));
+  for (const e of ex) {
+    r.appendChild(txt(`${e.label} (${e.digit})`, "rl"));
+    r.appendChild(img(e.spectrum, { size: 76 }));
+    r.appendChild(img(e.rotation_10deg.old_spectrum, { size: 76 }));
+    r.appendChild(img(e.rotation_10deg.new_source, { digit: true, size: 76 }));
+    r.appendChild(img(e.rotation_10deg.new_spectrum, { size: 76 }));
+  }
+  const bands = D.augmentation.brightness_bands, br = D.augmentation.brightness_ratio;
+  const bColor = n => n.startsWith("spectrum rotation") ? "var(--s-rot)" : n.startsWith("source affine") ? "var(--s-src)" : "var(--s-x)";
+  const names = Object.keys(br);
+  $("#brightLegend").innerHTML = legendHTML(names.map(n => ({ name: n + (n.startsWith("spectrum rotation") ? " (old regime)" : n.startsWith("source affine") ? " (source regime)" : " (pilot)"), color: bColor(n), shape: "line" })));
+  const all = names.flatMap(n => br[n]);
+  chart($("#brightChart"), (el, w) => lineChart(el, w, {
+    h: 260, aria: "Brightness ratio by ring", labels: true, labelWidth: 150,
+    x: { min: 0, max: bands.length - 1, ticks: bands.map((_, i) => i), fmt: i => `${bands[i][0]}–${bands[i][1]}`, label: "distance from centre (pixels)" },
+    y: { min: Math.floor(Math.min(...all) * 50) / 50 - 0.01, max: Math.ceil(Math.max(...all) * 50) / 50 + 0.01, label: "brightness relative to real images" },
+    series: names.map(n => ({ name: n, label: n.replace(" ±10°", "").replace("source affine + elastic", "source regime"), color: bColor(n), dots: true, pts: br[n].map((v, i) => [i, v]) })),
+    vrefs: [], tipX: i => `ring ${bands[i][0]}–${bands[i][1]} px`, tipY: v => fix(v, 3),
+  }));
+  $("#brightTable").innerHTML = table(["ring (px)", ...names], bands.map((b, i) => [`${b[0]}–${b[1]}`, ...names.map(n => fix(br[n][i], 3))]));
+}
+
+function renderResults() {
+  const R = D.regimes;
+  $("#resTiles").innerHTML = REG.map(k => `<div class="tile"><div class="l"><i class="sw-dot" style="background:${regColor(k)}"></i>${esc(regName(k))}</div><div class="v">${esc(pct(R[k].mean_all, 2))}</div><div class="d">all images · ${esc(pct(R[k].mean_nonjunk, 2))} non-junk</div></div>`).join("");
+  regimeLegend($("#seedLegend"));
+  let which = "all"; const pick = $("#seedPick");
+  [["all", "All images"], ["nonjunk", "Non-junk images"]].forEach(([k, t]) => {
+    const b = document.createElement("button"); b.type = "button"; b.className = "chip" + (k === which ? " on" : ""); b.textContent = t;
+    b.onclick = () => { which = k; pick.querySelectorAll(".chip").forEach(c => c.classList.toggle("on", c === b)); seedDraw(); };
+    pick.appendChild(b);
+  });
+  const seedEl = $("#seedChart");
+  const seedDraw = () => safe("seed chart", () => {
+    seedEl.innerHTML = ""; const w = Math.max(280, seedEl.clientWidth || 600);
+    const key = which === "all" ? "acc_all" : "acc_nonjunk";
+    const vals = REG.flatMap(k => Object.values(R[k].seeds).map(s => s[key] * 100));
+    const lo = Math.floor(Math.min(...vals) - 0.5), hi = Math.ceil(Math.max(...vals) + 0.5);
+    dotPlot(seedEl, w, {
+      aria: "Accuracy per seed", labelWidth: 180, rowH: 40,
+      x: { min: lo, max: hi, fmt: v => v + "%", label: "validation accuracy (%)" },
+      rows: REG.map(k => {
+        const seeds = Object.entries(R[k].seeds); const m = mean(seeds.map(([, s]) => s[key])) * 100;
+        return { label: regName(k), short: regShort(k), dots: [
+          ...seeds.map(([sd, s]) => ({ x: s[key] * 100, color: regColor(k), r: 4, tip: `${regName(k)}, seed ${sd}\n${pct(s[key], 2)}` })),
+          { x: m, color: regColor(k), hollow: true, r: 8, tip: `${regName(k)}, mean of 3 seeds\n${fix(m, 2)}%` }] };
+      }),
+    });
+  }, seedEl);
+  charts.push(seedDraw); seedDraw();
+
+  const P = D.paired;
+  const prs = Object.keys(P);
+  const pname = k => k.split(" - ").map(regShort).join(" − ");
+  chart($("#pairedChart"), (el, w) => {
+    const rows = [];
+    for (const k of prs) for (const sub of ["all", "nonjunk"]) {
+      const p = P[k][sub];
+      rows.push({ label: `${pname(k)}, ${sub === "all" ? "all images" : "non-junk"}`, short: `${pname(k)} ${sub === "all" ? "all" : "nj"}`, range: [p.low, p.high], ticks: p.per_seed,
+        dots: [{ x: p.mean, color: "var(--fg)", r: 5, tip: `${pname(k)} (${sub === "all" ? "all images" : "non-junk"})\nmean ${pp(p.mean)}\n95% interval ${pp(p.low)} to ${pp(p.high)}\nseeds: ${p.per_seed.map(v => pp(v)).join(", ")}` }] });
+    }
+    const ext = rows.flatMap(r => r.range.concat(r.ticks));
+    dotPlot(el, w, { aria: "Paired differences", labelWidth: 230, rowH: 32, zero: 0,
+      x: { min: Math.min(-0.5, Math.floor(Math.min(...ext) * 2) / 2), max: Math.ceil(Math.max(...ext) * 2) / 2 + 0.25, fmt: v => signed(v, 1), label: "difference in accuracy (percentage points)" }, rows });
+  });
+  $("#pairedTable").innerHTML = table(["comparison", "images", "mean", "95% low", "95% high", "seed 19", "seed 20", "seed 21"],
+    prs.flatMap(k => ["all", "nonjunk"].map(sub => { const p = P[k][sub]; return [pname(k), sub === "all" ? "all" : "non-junk", pp(p.mean), pp(p.low), pp(p.high), ...p.per_seed.map(v => pp(v))]; })));
+
+  // error breakdown, seed 19
+  const segs = [["other", "fixable (other)"], ["six_nine", "6/9 (f↔k)"], ["hidden_ones", "hidden 1s"]];
+  $("#errLegend").innerHTML = legendHTML([{ name: "fixable errors (regime colour)", color: "var(--s-src)", shape: "rect" }, { name: "6/9 confusions", color: "var(--seg-a)", shape: "rect" }, { name: "hidden 1s", color: "var(--seg-b)", shape: "rect" }]);
+  chart($("#errChart"), (el, w) => {
+    const narrow = w < 520, lw = narrow ? 80 : 170, rh = 40;
+    const tot = REG.map(k => R[k].seeds["19"].errors.total), max = Math.max(...tot) * 1.05;
+    const f = { w, h: REG.length * rh + 40, m: { l: lw, r: 50, t: 6, b: 34 } };
+    const sx = lin(0, max, f.m.l, w - f.m.r);
+    let s = svgOpen(w, f.h, "Error breakdown") + xGrid(f, sx, niceTicks(0, max, 5)) + xAxis(f, sx, niceTicks(0, max, 5), fmtNum, "errors on non-junk validation images", false);
+    REG.forEach((k, i) => {
+      const E = R[k].seeds["19"].errors, y = f.m.t + i * rh + 8, bh = 22; let x = sx(0);
+      s += `<text class="dl" x="${lw - 10}" y="${y + 15}" text-anchor="end">${esc(narrow ? regShort(k) : regName(k))}</text>`;
+      segs.forEach(([key, name], j) => {
+        const v = E[key]; const wd = sx(v) - sx(0); if (wd <= 0) return;
+        const col = key === "other" ? regColor(k) : key === "six_nine" ? "var(--seg-a)" : "var(--seg-b)";
+        const last = j === segs.length - 1, gap = last ? 0 : 2, ww = Math.max(0, wd - gap), rad = last ? Math.min(4, ww / 2) : 0;
+        s += `<g class="hit" tabindex="0" data-tip="${esc(`${regName(k)}, seed 19\n${name}: ${v}`)}"><path d="M${x},${y}H${x + ww - rad}Q${x + ww},${y} ${x + ww},${y + rad}V${y + bh - rad}Q${x + ww},${y + bh} ${x + ww - rad},${y + bh}H${x}Z" style="fill:${col}"/>`;
+        const label = String(v); if (ww > label.length * 7 + 10) s += `<text x="${x + 6}" y="${y + 15}" font-size="12" style="fill:${key === "hidden_ones" ? "#0b0b0b" : "#ffffff"}">${label}</text>`;
+        s += `</g>`; x += wd;
+      });
+      s += `<text class="dl" x="${x + 6}" y="${y + 15}">${E.total}</text>`;
+    });
+    s += "</svg>"; el.insertAdjacentHTML("beforeend", s);
+  });
+  $("#errTable").innerHTML = table(["regime", "seed", "fixable", "6/9", "hidden 1s", "total"],
+    REG.flatMap(k => Object.entries(R[k].seeds).map(([sd, s]) => [regName(k), sd, s.errors.other, s.errors.six_nine, s.errors.hidden_ones, s.errors.total])));
+
+  // learning curves
+  let metric = "val_accuracy"; const hp = $("#histPick");
+  const metrics = [["val_accuracy", "Validation accuracy"], ["accuracy", "Training accuracy"], ["val_loss", "Validation loss"], ["loss", "Training loss"]];
+  metrics.forEach(([k, t]) => {
+    const b = document.createElement("button"); b.type = "button"; b.className = "chip" + (k === metric ? " on" : ""); b.textContent = t;
+    b.onclick = () => { metric = k; hp.querySelectorAll(".chip").forEach(c => c.classList.toggle("on", c === b)); histDraw(); };
+    hp.appendChild(b);
+  });
+  regimeLegend($("#histLegend"), "line");
+  const hEl = $("#histChart");
+  const histDraw = () => safe("history", () => {
+    hEl.innerHTML = ""; const w = Math.max(280, hEl.clientWidth || 600);
+    const H = REG.map(k => R[k].seeds["19"].history[metric]);
+    const all = H.flat(); const isAcc = metric.includes("accuracy");
+    const tail = H.flatMap(h => h.slice(Math.floor(h.length * 0.1)));
+    let lo = Math.min(...tail), hi = Math.max(...all);
+    if (isAcc) { lo = Math.floor(lo * 50) / 50; hi = Math.min(1, Math.ceil(hi * 50) / 50); } else { hi = Math.ceil(Math.max(...tail) * 10) / 10; lo = Math.max(0, Math.floor(lo * 10) / 10); }
+    lineChart(hEl, w, { h: 280, aria: "Learning curves", labels: true, labelWidth: 120,
+      x: { min: 1, max: H[0].length, label: "epoch" },
+      y: { min: lo, max: hi, fmt: isAcc ? (v => (v * 100).toFixed(0) + "%") : fmtNum, label: metrics.find(m => m[0] === metric)[1] },
+      series: REG.map((k, i) => ({ name: regName(k), label: regShort(k), color: regColor(k), pts: H[i].map((v, j) => [j + 1, v]) })),
+      tipX: v => "epoch " + v, tipY: v => isAcc ? pct(v, 2) : fix(v, 4) });
+  }, hEl);
+  charts.push(histDraw); histDraw();
+
+  // ensembles & variants
+  const E = D.ensembles;
+  const rows = [
+    { label: "source, 1 model (mean of 3 seeds)", short: "source ×1", x: R.source.mean_all, c: "source", tip: "mean of seeds 19, 20, 21" },
+    { label: "rotation, 3-model ensemble", short: "rot ens", x: E["rotation, 3 seeds"].acc_all, c: "rotation", diamond: true, tip: `${E["rotation, 3 seeds"].correct} of ${D.counts.val} correct` },
+    { label: "rotation, 3 models + f/k specialist", short: "rot ens+fk", x: E["rotation, 3 seeds + f/k specialist"].acc_all, c: "rotation", diamond: true, tip: `${E["rotation, 3 seeds + f/k specialist"].correct} of ${D.counts.val} correct` },
+    { label: "source, 3-model ensemble", short: "src ens", x: E["source, 3 seeds"].acc_all, c: "source", diamond: true, tip: `${E["source, 3 seeds"].correct} of ${D.counts.val} correct` },
+    { label: "rotation, 1 model (mean of 3)", short: "rotation ×1", x: R.rotation.mean_all, c: "rotation", tip: "mean of seeds 19, 20, 21" },
+    { label: "none, 1 model (mean of 3)", short: "none ×1", x: R.none.mean_all, c: "none", tip: "mean of seeds 19, 20, 21" },
+  ];
+  if (D.epochs_200) rows.push({ label: "source, 200 epochs (seed 19)", short: "src 200 ep", x: D.epochs_200.acc_all, c: "source", hollow: true, tip: "one run, seed 19" });
+  const w16 = sweep("source", 16);
+  if (w16) rows.push({ label: `source, width 16 (${w16.seeds.length === 1 ? "seed " + w16.seeds[0] : w16.seeds.length + " seeds"})`, short: "src w16", x: w16.acc_all, c: "source", hollow: w16.seeds.length < 3, tip: `${int(w16.params_trainable)} parameters` });
+  $("#ensLegend").innerHTML = legendHTML([...REG.map(k => ({ name: regName(k), color: regColor(k) })), { name: "one model", color: "var(--ink2)" }, { name: "single run (seed 19)", color: "var(--ink2)", shape: "hollow" }]) + `<span><i class="sw-rect" style="background:var(--ink2);transform:rotate(45deg) scale(.8)"></i>ensemble</span>`;
+  chart($("#ensChart"), (el, w) => {
+    const xs = rows.map(r => r.x * 100);
+    dotPlot(el, w, { aria: "Ensembles and variants", labelWidth: 250, rowH: 30,
+      x: { min: Math.floor(Math.min(...xs) - 0.3), max: Math.ceil(Math.max(...xs) + 0.3), fmt: v => v + "%", label: "validation accuracy, all images (%)" },
+      rows: rows.map(r => ({ label: r.label, short: r.short, dots: [{ x: r.x * 100, color: regColor(r.c), diamond: r.diamond, hollow: r.hollow, r: r.diamond ? 5 : 5.5, tip: `${r.label}\n${pct(r.x, 2)}\n${r.tip}` }] })) });
+  });
+
+  // size sweep
+  regimeLegend($("#sizeLegend"), "dot");
+  const SS = D.size_sweep;
+  chart($("#sizeChart"), (el, w) => {
+    const ps = SS.map(p => p.params_trainable), ys = SS.map(p => p.acc_all);
+    const series = REG.map(k => {
+      const pts = SS.filter(p => sweepRegime(p.series) === k).sort((a, b) => a.params_trainable - b.params_trainable);
+      return { name: regName(k), label: regShort(k), color: regColor(k), dots: true, pts: pts.map(p => [p.params_trainable, p.acc_all]), hollow: i => pts[i].seeds.length < 3,
+        tipExtra: x => { const p = pts.find(q => q.params_trainable === x); return p ? ` (width ${p.width}, ${p.seeds.length === 1 ? "seed " + p.seeds[0] : p.seeds.length + " seeds"})` : ""; } };
+    });
+    lineChart(el, w, { h: 300, aria: "Accuracy against parameters", labels: true, labelWidth: 80,
+      x: { min: Math.min(...ps) / 1.3, max: Math.max(...ps) * 1.3, log: true, ticks: logTicks(Math.min(...ps) / 1.3, Math.max(...ps) * 1.3, [1, 2, 5]), fmt: fmtK, label: "trainable parameters (log scale)" },
+      y: { min: Math.floor(Math.min(...ys) * 100) / 100, max: Math.ceil(Math.max(...ys) * 100) / 100 + 0.005, fmt: v => (v * 100).toFixed(1) + "%", label: "validation accuracy, all images" },
+      series, tipX: v => int(v) + " parameters", tipY: v => pct(v, 2) });
+  });
+  $("#sizeTable").innerHTML = table(["series", "width", "parameters", "seeds", "all images", "non-junk", "CPU ms"],
+    SS.map(p => [p.series, p.width, int(p.params_trainable), p.seeds.join(", "), pct(p.acc_all, 2), pct(p.acc_nonjunk, 2), fix(p.cpu_ms, 0)]), 1);
+
+  // pilots
+  const augText = a => Object.entries(a).map(([k, v]) => {
+    const n = k.replace("src_", "");
+    if (n === "rotate") return `turn ±${v}°`; if (n === "shear") return `shear ${v}`; if (n === "scale") return `size ±${pct(v, 0)}`;
+    if (n === "aspect") return `aspect ±${pct(v, 0)}`; if (n === "elastic") return `elastic ${v} px`; if (n === "stroke") return `stroke ${v}`; return `${n} ${v}`;
+  }).join(", ");
+  const chosen = JSON.stringify(D.augmentation.setting);
+  const pr = D.pilots_seed19;
+  $("#pilotTable").innerHTML = table(["setting (seed 19)", "all images", "non-junk", "best val. loss"],
+    [["no augmentation", pct(pr.baseline_none, 2), "", ""], ["spectrum rotation", pct(pr.baseline_rotation, 2), "", ""]]
+      .concat(pr.source.map(p => [augText(p.augment) + (JSON.stringify(p.augment) === chosen ? "  ← chosen" : ""), pct(p.acc_all, 2), pct(p.acc_nonjunk, 2), fix(p.val_loss, 4)])));
+}
+
+function renderRoundTrip() {
+  const rt = D.round_trip;
+  $("#rtTiles").innerHTML = [
+    ["Median error, training", fix(rt.train.median, 4), `${int(rt.train.n)} images`],
+    ["99th percentile", fix(rt.train.p99, 4), `largest ${fix(rt.train.max, 4)}`],
+    ["Within tolerance", pct(rt.train.within_tolerance, 2), `tolerance ${fix(rt.tolerance, 2)}`],
+    ["Validation", fix(rt.val.median, 4), `median; ${pct(rt.val.within_tolerance, 2)} within, p99 ${fix(rt.val.p99, 4)}`],
+  ].map(t => `<div class="tile"><div class="l">${esc(t[0])}</div><div class="v">${esc(t[1])}</div><div class="d">${esc(t[2])}</div></div>`).join("");
+  const H = rt.train.histogram;
+  chart($("#rtChart"), (el, w) => histLog(el, w, { aria: "Round-trip error histogram", edges: H.edges, counts: H.counts, color: "var(--s-x)", xmin: H.edges[0], xmax: 0.2,
+    xlabel: "round-trip error (RMS, log scale)", ylabel: "images",
+    vrefs: [{ x: rt.tolerance, label: "tolerance " + fix(rt.tolerance, 2), anchor: "end" }, { x: rt.same_class_distance, label: "same-class " + fix(rt.same_class_distance, 2), anchor: "end" }] }));
+}
+
+function renderControls() {
+  const C = D.controls, sets = Object.keys(C.sets);
+  const xmin = C.sets[sets[0]].histogram.edges[0], xmax = C.sets[sets[0]].histogram.edges.slice(-1)[0];
+  const host = $("#ctlChart");
+  const panels = sets.map(n => { const d = document.createElement("div"); host.appendChild(d); return [n, d]; });
+  const ymax = Math.max(...sets.flatMap(n => C.sets[n].histogram.counts)) * 1.08;
+  panels.forEach(([n, d], i) => chart(d, (el, w) => histLog(el, w, { aria: n, edges: C.sets[n].histogram.edges, counts: C.sets[n].histogram.counts, color: "var(--s-x)", xmin, xmax, ymax, h: i === panels.length - 1 ? 150 : 128,
+    title: `${n}: median ${fix(C.sets[n].median, 4)}`, xlabel: i === panels.length - 1 ? "round-trip error (RMS, log scale)" : null, ylabel: null,
+    vrefs: [{ x: C.tolerance, label: i === 0 ? "tolerance" : "", anchor: "start" }] })));
+  $("#ctlTable").innerHTML = table(["set", "10th pct", "median", "90th pct", "99th pct", "within tolerance"], sets.map(n => { const s = C.sets[n]; return [n, fix(s.p10, 4), fix(s.median, 4), fix(s.p90, 4), fix(s.p99, 4), pct(s.within_tolerance, 1)]; }));
+
+  const LR = C.log_range_offset;
+  $("#lrLegend").innerHTML = legendHTML([{ name: "median", color: "var(--s-x)", shape: "line" }, { name: "90th percentile", color: "var(--s-x2)", shape: "line" }]);
+  chart($("#lrChart"), (el, w) => lineChart(el, w, { h: 230, aria: "Error against log range offset",
+    x: { min: LR[0].offset, max: LR[LR.length - 1].offset, fmt: v => signed(v, 1), label: "offset from best log range" },
+    y: { min: 0, max: Math.ceil(Math.max(...LR.map(r => r.p90)) * 100) / 100, label: "round-trip error" },
+    series: [{ name: "90th percentile", color: "var(--s-x2)", dots: true, pts: LR.map(r => [r.offset, r.p90]) }, { name: "median", color: "var(--s-x)", dots: true, pts: LR.map(r => [r.offset, r.median]) }],
+    tipX: v => "offset " + signed(v, 1), tipY: v => fix(v, 4) }));
+
+  const I = C.ink_pixels;
+  chart($("#inkChart"), (el, w) => barsH(el, w, { aria: "Ink pixels against spectrum values", max: Math.max(I.box, I.independent_spectrum_values) * 1.12, labelWidth: 150,
+    rows: [
+      { label: "ink pixels, median", value: I.median, color: "var(--s-x)", tip: `median recovered digit: ${int(I.median)} pixels with ink` },
+      { label: "ink pixels, 90th pct", value: I.p90, color: "var(--s-x)", tip: `90th percentile: ${int(I.p90)} pixels` },
+      { label: "pixels in the box", value: I.box, color: "var(--seg-b)", tip: `${Math.round(Math.sqrt(I.box))}×${Math.round(Math.sqrt(I.box))} box: ${int(I.box)} pixels allowed` },
+      { label: "independent values", value: I.independent_spectrum_values, color: "var(--seg-a)", tip: `${int(I.independent_spectrum_values)} independent spectrum values to match` },
+    ] }));
+
+  const P = D.round_trip.peak_pixel;
+  chart($("#peakChart"), (el, w) => dotPlot(el, w, { aria: "Peak pixel percentiles", labelWidth: 90, rowH: 44,
+    x: { min: Math.floor(P["5"] * 10) / 10 - 0.05, max: Math.ceil(P["95"] * 10) / 10 + 0.05, fmt: v => fix(v, 1), label: "brightest pixel of the recovered digit" },
+    refs: [{ x: 1, label: "1.0", anchor: "start" }],
+    rows: [{ label: "training", range: [P["5"], P["95"]], box: [P["25"], P["75"]], dots: [{ x: P["50"], color: "var(--s-x)", r: 6, tip: `median ${fix(P["50"], 3)}\n25th–75th ${fix(P["25"], 3)}–${fix(P["75"], 3)}\n5th–95th ${fix(P["5"], 3)}–${fix(P["95"], 3)}` }] }] }));
+}
+
+function renderCV(cv) {
+  const c = cvSummary(cv);
+  const st = $("#cvStatus");
+  if (!c.rows.length) st.textContent = `No folds have finished yet (0 of ${c.K} in). The charts below fill in as results arrive; re-run compute.py and build_html.py.`;
+  else if (cvComplete(c) && c.perSetting.every(p => p.n === c.K)) {
+    const all = tInterval(c.diffs.map(d => d.all)), nj = tInterval(c.diffs.map(d => d.nonjunk));
+    const pooled = c.settings.map(x => `${regName(x)} ${pct(cvPooled(c, x), 2)}`).join(", ");
+    st.textContent = `All ${c.K} folds are in for every setting. Source-domain minus spectrum rotation: ${pp(all.mean)} on average, 95% interval ${signed(all.low)} to ${signed(all.high)} (non-junk images ${pp(nj.mean)}, ${signed(nj.low)} to ${signed(nj.high)}). Pooled over all ${int(c.rows.filter(r => r.setting === "source").reduce((a, r) => a + r.n_val, 0))} validation predictions: ${pooled}. Each model here trains on about ${int(c.rows.reduce((a, r) => a + r.n_train, 0) / c.rows.length)} images, fewer than in the main runs, so the absolute numbers are a little lower.`;
+    const open = $("#cvOpen"); if (open) open.remove();
+  }
+  else st.textContent = `Status: ${c.folds.length} of ${c.K} folds have at least one result. ${c.perSetting.map(p => `${regName(p.s)}: ${p.n} of ${c.K} folds`).join("; ")}. ${c.diffs.length} of ${c.K} folds have both source-domain and spectrum rotation, so ${c.diffs.length} paired difference${c.diffs.length === 1 ? "" : "s"} can be shown.`;
+  regimeLegend($("#cvLegend"), "dot", c.settings.length ? c.settings : REG);
+  const cvEl = $("#cvChart"), dEl = $("#cvDiffChart");
+  if (!c.rows.length) { cvEl.innerHTML = `<div class="empty">No cross-validation results yet.</div>`; dEl.innerHTML = `<div class="empty">Needs at least one fold with both settings.</div>`; $("#cvTable").innerHTML = `<div class="empty">No rows yet.</div>`; return; }
+  chart(cvEl, (el, w) => {
+    const xs = c.rows.map(r => r.acc_all * 100);
+    const lo = Math.floor(Math.min(...xs) - 0.3), hi = Math.ceil(Math.max(...xs) + 0.3);
+    dotPlot(el, w, { aria: "Cross-validation accuracy per fold", labelWidth: 110, rowH: 36,
+      x: { min: lo, max: hi === lo ? lo + 1 : hi, fmt: v => v + "%", label: "validation accuracy, all images (%)" },
+      rows: Array.from({ length: c.K }, (_, k) => {
+        const rs = c.rows.filter(r => r.fold === k);
+        return { label: `fold ${k + 1}`, note: rs.length ? "" : "not in yet", noteX: hi, dots: rs.map(r => ({ x: r.acc_all * 100, color: regColor(r.setting), r: 6,
+          tip: `fold ${k + 1}, ${regName(r.setting)}\n${pct(r.acc_all, 2)} all (${int(r.correct)} of ${int(r.n_val)})\n${pct(r.acc_nonjunk, 2)} non-junk (${int(r.correct_nonjunk)} of ${int(r.n_val_nonjunk)})\ntrained on ${int(r.n_train)}` })) };
+      }) });
+  });
+  const tRows = c.rows.slice().sort((a, b) => a.fold - b.fold || REG.indexOf(a.setting) - REG.indexOf(b.setting))
+    .map(r => [`fold ${r.fold + 1}`, regName(r.setting), int(r.n_train), int(r.n_val), pct(r.acc_all, 2), pct(r.acc_nonjunk, 2)]);
+  // pooled accuracy for settings with all folds in
+  for (const p of c.perSetting) if (p.n === c.K) {
+    const rs = c.rows.filter(r => r.setting === p.s); const cor = rs.reduce((a, r) => a + r.correct, 0), n = rs.reduce((a, r) => a + r.n_val, 0);
+    const corj = rs.reduce((a, r) => a + r.correct_nonjunk, 0), nj = rs.reduce((a, r) => a + r.n_val_nonjunk, 0);
+    tRows.push([`all ${c.K} folds pooled`, regName(p.s), "", int(n), pct(cor / n, 2), pct(corj / nj, 2)]);
+  }
+  $("#cvTable").innerHTML = table(["fold", "setting", "trained on", "validated on", "all images", "non-junk"], tRows, 2);
+  if (!c.diffs.length) { dEl.innerHTML = `<div class="empty">No fold has both source-domain and spectrum rotation yet.</div>`; return; }
+  chart(dEl, (el, w) => {
+    const ext = c.diffs.flatMap(d => [d.all, d.nonjunk]);
+    dotPlot(el, w, { aria: "Per-fold difference", labelWidth: 110, rowH: 36, zero: 0,
+      x: { min: Math.min(-0.5, Math.floor(Math.min(...ext) * 2) / 2), max: Math.max(0.5, Math.ceil(Math.max(...ext) * 2) / 2), fmt: v => signed(v, 1), label: "source − rotation (percentage points)" },
+      rows: Array.from({ length: c.K }, (_, k) => {
+        const d = c.diffs.find(q => q.fold === k);
+        return { label: `fold ${k + 1}`, note: d ? "" : "not in yet", dots: d ? [
+          { x: d.all, color: "var(--fg)", r: 5.5, tip: `fold ${k + 1}, all images\n${pp(d.all)}` },
+          { x: d.nonjunk, color: "var(--fg)", hollow: true, r: 5, tip: `fold ${k + 1}, non-junk\n${pp(d.nonjunk)}` }] : [] };
+      }) });
+    el.insertAdjacentHTML("afterbegin", `<div class="legend">${legendHTML([{ name: "all images", color: "var(--fg)" }, { name: "non-junk images", color: "var(--fg)", shape: "hollow" }])}</div>`);
+  });
+}
+
+function renderJunk() {
+  const R = D.regimes; const ours = D.hidden_ones.val.flagged / D.hidden_ones.val.n;
+  regimeLegend($("#junkLegend"), "line");
+  const js = Array.from({ length: 31 }, (_, i) => i / 100);
+  const acc = (k, j) => (1 - j) * R[k].mean_nonjunk + j * R[k].mean_junk;
+  chart($("#junkChart"), (el, w) => {
+    const all = REG.flatMap(k => [acc(k, 0), acc(k, 0.3)]);
+    lineChart(el, w, { h: 280, aria: "Accuracy against junk share", labels: true, labelWidth: 80,
+      x: { min: 0, max: 0.3, ticks: [0, 0.05, 0.1, 0.15, 0.2, 0.25, 0.3], fmt: v => (v * 100).toFixed(0) + "%", label: "share of junk images j" },
+      y: { min: Math.floor(Math.min(...all) * 50) / 50, max: Math.ceil(Math.max(...all) * 50) / 50, fmt: v => (v * 100).toFixed(0) + "%", label: "expected accuracy, all images" },
+      series: REG.map(k => ({ name: regName(k), label: regShort(k), color: regColor(k), pts: js.map(j => [j, acc(k, j)]) })),
+      vrefs: [{ x: ours, label: "ours " + pct(ours, 1) }],
+      tipX: v => "junk share " + pct(v, 0), tipY: v => pct(v, 1) });
+  });
+  $("#junkTable").innerHTML = table(["regime", "non-junk acc.", "junk acc.", "j = 0%", "j = 10%", "j = 20%", "j = 30%"],
+    REG.map(k => [regName(k), pct(R[k].mean_nonjunk, 2), pct(R[k].mean_junk, 1), ...[0, 0.1, 0.2, 0.3].map(j => pct(acc(k, j), 1))]));
+}
+
+function renderShift() {
+  const S = D.shift; const C = S.conditions;
+  regimeLegend($("#geoLegend"), "line");
+  const geo = C.filter(c => c.family === "geometry").sort((a, b) => a.level - b.level);
+  chart($("#geoChart"), (el, w) => {
+    const ys = geo.flatMap(c => REG.map(k => c.accuracy[k].mean));
+    lineChart(el, w, { h: 300, aria: "Accuracy against geometry scale", labels: true, labelWidth: 80,
+      x: { min: 0, max: Math.max(...geo.map(c => c.level)), ticks: geo.map(c => c.level), fmt: v => "×" + v, label: "geometry ×s (range of turn, slant, size, aspect, bend)" },
+      y: { min: Math.floor(Math.min(...ys) * 20) / 20, max: Math.min(1, Math.ceil(Math.max(...ys) * 50) / 50 + 0.01), fmt: v => (v * 100).toFixed(0) + "%", label: "accuracy, non-junk validation digits" },
+      series: REG.map(k => ({ name: regName(k), label: regShort(k), color: regColor(k), dots: true, pts: geo.map(c => [c.level, c.accuracy[k].mean]) })),
+      vrefs: [{ x: 1, label: "← source regime's training range", anchor: "end", bottom: true }],
+      tipX: v => { const c = geo.find(q => q.level === v); return `${c.name}\nimage change RMS ${fix(c.rms_change, 3)}`; }, tipY: v => pct(v, 1) });
+  });
+  regimeLegend($("#othLegend"), "dot");
+  const other = C.filter(c => c.family !== "geometry");
+  chart($("#othChart"), (el, w) => {
+    const xs = other.flatMap(c => REG.map(k => c.accuracy[k].mean * 100));
+    dotPlot(el, w, { aria: "Accuracy under stroke, noise and ink changes", labelWidth: 150, rowH: 30,
+      x: { min: Math.floor(Math.min(...xs) - 0.3), max: Math.ceil(Math.max(...xs) + 0.3), fmt: v => v + "%", label: "accuracy, non-junk validation digits (%)" },
+      rows: other.map(c => ({ label: c.name, bold: c.family === "reference", dots: REG.map(k => ({ x: c.accuracy[k].mean * 100, color: regColor(k), r: 5,
+        tip: `${c.name}: ${regName(k)}\nmean ${pct(c.accuracy[k].mean, 2)}\nseeds ${Object.values(c.accuracy[k].per_seed).map(v => pct(v, 1)).join(", ")}\nimage change RMS ${fix(c.rms_change, 3)}` })) })) });
+  });
+  $("#shiftTable").innerHTML = table(["condition", "image change (RMS)", ...REG.map(regName)], C.map(c => [c.name, fix(c.rms_change, 3), ...REG.map(k => pct(c.accuracy[k].mean, 2))]));
+}
+
+function setupTOC() {
+  const links = [...document.querySelectorAll("#toc a")];
+  const targets = links.map(a => document.getElementById(a.getAttribute("href").slice(1))).filter(Boolean);
+  if (!("IntersectionObserver" in window)) return;
+  const io = new IntersectionObserver(es => {
+    const vis = es.filter(e => e.isIntersecting).sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top)[0];
+    if (vis) links.forEach(a => a.classList.toggle("on", a.getAttribute("href") === "#" + vis.target.id));
+  }, { rootMargin: "0px 0px -75% 0px" });
+  targets.forEach(t => io.observe(t));
+}
+
+/* =================================================================== boot */
+function boot() {
+  if (!D) { document.querySelector("main").insertAdjacentHTML("afterbegin", `<div class="err">No data embedded. Run build_html.py.</div>`); return; }
+  fillValues();
+  regimeLegend($("#regimeLegendTop"));
+  safe("diagrams", renderDiagrams, $("#diagForward"));
+  safe("stages", renderStages, $("#stages"));
+  safe("demo", renderDemo, $("#demoChart"));
+  safe("gallery", renderGallery, $("#gallery"));
+  safe("twins", renderTwins, $("#twinGrid"));
+  safe("confusion", renderConfusion, $("#cmChart"));
+  safe("hidden", renderHidden, $("#hiddenGrid"));
+  safe("augment", renderAugment, $("#augGrid"));
+  safe("results", renderResults, $("#resTiles"));
+  safe("round trip", renderRoundTrip, $("#rtChart"));
+  safe("controls", renderControls, $("#ctlChart"));
+  safe("cv", () => renderCV(D.cv), $("#cvChart"));
+  safe("junk", renderJunk, $("#junkChart"));
+  safe("shift", renderShift, $("#geoChart"));
+  safe("toc", setupTOC);
+}
+boot();
+</script>
+</body>
+</html>

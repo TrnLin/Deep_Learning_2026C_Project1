@@ -1,0 +1,2 @@
+# Model snapshots are large and already live in /exports; keep only the manifests here.
+exports/**/*.keras

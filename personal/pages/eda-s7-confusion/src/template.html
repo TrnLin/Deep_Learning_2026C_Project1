@@ -1,0 +1,665 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Class Confusion Explained</title>
+<style>
+:root { color-scheme: light;
+  --page:#f9f9f7; --surface:#fcfcfb; --card:#ffffff; --ink:#0b0b0b; --ink2:#52514e; --muted:#898781; --grid:#e4e3df; --axis:#c3c2b7;
+  --s1:#2a78d6; --s2:#eb6834; --s1-soft:#e8f0fb; --s2-soft:#fdf0ea; --ctx:#c9c8c1; --code:#f0efea; --tipbg:#0b0b0b; --tipfg:#ffffff;
+  --ramp: #fcfcfb,#cde2fb,#86b6ef,#3987e5,#1c5cab,#0d366b; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { color-scheme: dark;
+  --page:#0d0d0d; --surface:#1a1a19; --card:#222220; --ink:#f0efec; --ink2:#c3c2b7; --muted:#898781; --grid:#2c2c2a; --axis:#383835;
+  --s1:#3987e5; --s2:#d95926; --s1-soft:#15253a; --s2-soft:#33201a; --ctx:#4a4a46; --code:#2a2a28; --tipbg:#f0efec; --tipfg:#0b0b0b;
+  --ramp: #1a1a19,#104281,#2a78d6,#6da7ec,#b7d3f6,#eef5fe; } }
+:root[data-theme="dark"] { color-scheme: dark;
+  --page:#0d0d0d; --surface:#1a1a19; --card:#222220; --ink:#f0efec; --ink2:#c3c2b7; --muted:#898781; --grid:#2c2c2a; --axis:#383835;
+  --s1:#3987e5; --s2:#d95926; --s1-soft:#15253a; --s2-soft:#33201a; --ctx:#4a4a46; --code:#2a2a28; --tipbg:#f0efec; --tipfg:#0b0b0b;
+  --ramp: #1a1a19,#104281,#2a78d6,#6da7ec,#b7d3f6,#eef5fe; }
+* { box-sizing: border-box; }
+body { margin:0; background:var(--page); color:var(--ink); font: 15px/1.55 system-ui, -apple-system, "Segoe UI", sans-serif; }
+main { max-width: 1080px; margin: 0 auto; padding: 24px 16px 80px; }
+h1 { font-size: 28px; margin: 8px 0 4px; } h2 { font-size: 20px; margin: 0 0 6px; } h3 { font-size: 15px; margin: 18px 0 6px; }
+.top { display:flex; justify-content:space-between; align-items:flex-start; gap:12px; }
+.lead { color: var(--ink2); margin: 0 0 16px; max-width: 820px; }
+section { background: var(--surface); border: 1px solid var(--grid); border-radius: 12px; padding: 18px 20px; margin: 0 0 20px; }
+.step-no { display:inline-block; font-size:12px; font-weight:600; color:var(--ink2); border:1px solid var(--grid); border-radius:6px; padding:0 6px; margin-right:6px; vertical-align:2px; }
+p { max-width: 860px; margin: 6px 0 10px; } .muted { color: var(--ink2); } .small { font-size: 13px; }
+code { background:var(--code); border-radius:4px; padding:0 4px; font-size: 13px; }
+.tiles { display:grid; grid-template-columns: repeat(auto-fill, minmax(155px, 1fr)); gap: 12px; margin: 8px 0 20px; }
+.tile { border:1px solid var(--grid); border-radius:10px; padding:10px 14px; background:var(--card); }
+.tile .l { font-size:12.5px; color:var(--ink2); } .tile .v { font-size:28px; font-weight:600; font-variant-numeric: tabular-nums; line-height:1.25; }
+.tile .s { font-size:12px; color:var(--muted); }
+.grid2 { display:grid; grid-template-columns: 1.2fr 1fr; gap: 20px; align-items:start; } @media (max-width: 800px) { .grid2 { grid-template-columns: 1fr; } }
+svg.chart { width:100%; height:auto; display:block; overflow:visible; }
+svg text { font: 11.5px system-ui, sans-serif; fill: var(--ink2); } svg .t-ink { fill: var(--ink); } svg .t-strong { fill: var(--ink); font-weight: 600; }
+.legend { display:flex; flex-wrap:wrap; gap:14px; font-size:13px; color:var(--ink2); margin: 4px 0 8px; }
+.legend i { display:inline-block; width:11px; height:11px; border-radius:3px; margin-right:5px; vertical-align:-1px; }
+.legend i.ring { background:transparent; border:2px solid var(--s2); }
+.legend i.tick { width:3px; border-radius:1px; background:var(--ink); }
+.ctrl { display:flex; flex-wrap:wrap; gap:10px 14px; align-items:center; margin: 6px 0 10px; font-size: 14px; }
+.ctrl label { color: var(--ink2); }
+.ctrl input[type=range] { width: 240px; max-width: 70vw; accent-color: var(--s1); }
+.seg { display:inline-flex; flex-wrap:wrap; }
+.seg button { border:1px solid var(--grid); background:var(--card); padding:4px 10px; font: 13px system-ui, sans-serif; cursor:pointer; color:var(--ink2); margin-left:-1px; }
+.seg button:first-child { border-radius:6px 0 0 6px; margin-left:0; } .seg button:last-child { border-radius:0 6px 6px 0; }
+.seg button.on { background:var(--ink); color:var(--page); border-color:var(--ink); }
+.chips { display:flex; flex-wrap:wrap; gap:6px; }
+.chip { border:1px solid var(--grid); background:var(--card); color:var(--ink); border-radius:999px; min-width:32px; padding:3px 10px; font: 600 13px system-ui, sans-serif; cursor:pointer; }
+.chip.a { background:var(--s1); border-color:var(--s1); color:#fff; } .chip.b { background:var(--s2); border-color:var(--s2); color:#fff; }
+.callout { background:var(--s1-soft); border-left:4px solid var(--s1); padding:10px 14px; border-radius:6px; margin:10px 0; max-width: 900px; }
+.callout.warn { background:var(--s2-soft); border-left-color: var(--s2); }
+.callout ul { margin: 6px 0 0; padding-left: 20px; } .callout li { margin: 3px 0; }
+table.t { border-collapse: collapse; font-size: 13.5px; font-variant-numeric: tabular-nums; margin: 6px 0; }
+table.t th, table.t td { border-bottom:1px solid var(--grid); padding:5px 10px; text-align:right; } table.t th { color:var(--ink2); font-weight:600; }
+table.t td:first-child, table.t th:first-child { text-align:left; } .tw { overflow-x:auto; }
+#tip { position:fixed; display:none; pointer-events:none; background:var(--tipbg); color:var(--tipfg); font-size:12.5px; line-height:1.4; padding:6px 9px; border-radius:6px; z-index:10; max-width: 280px; }
+#tip img { width:64px; height:64px; image-rendering: pixelated; display:block; margin-bottom:4px; border-radius:3px; }
+.cv-wrap { position:relative; border:1px solid var(--grid); border-radius:10px; background:var(--card); overflow:hidden; }
+canvas#tsne { display:block; width:100%; cursor:crosshair; }
+.thumbs { display:grid; grid-template-columns: repeat(auto-fill, minmax(62px, 1fr)); gap: 6px; }
+.th { text-align:center; font-size:11px; color:var(--ink2); font-variant-numeric: tabular-nums; position:relative; }
+.th img { width:100%; aspect-ratio:1; image-rendering: pixelated; border-radius:4px; display:block; border:2px solid transparent; }
+.th.flag img { border: 2px dashed var(--ink); }
+.cmp { display:grid; grid-template-columns: 110px 1fr; gap: 6px 10px; align-items:center; margin: 8px 0 4px; }
+.cmp .rl { font-size: 13px; color: var(--ink2); line-height:1.3; } .cmp .rl b { color: var(--ink); }
+.cmp .row { display:grid; grid-template-columns: repeat(auto-fill, minmax(52px, 1fr)); gap:5px; }
+.cmp .row img { width:100%; aspect-ratio:1; image-rendering: pixelated; border-radius:4px; display:block; }
+.cmp .row.sus img { outline: 2px solid var(--s2); outline-offset:-2px; }
+.panel { border:1px solid var(--grid); border-radius:10px; background:var(--card); padding:12px 14px; margin-bottom: 12px; }
+.panel h3 { margin-top:0; }
+.hit { fill: transparent; cursor: pointer; }
+button.theme { border:1px solid var(--grid); background:var(--card); color:var(--ink2); border-radius:8px; padding:5px 10px; font: 13px system-ui, sans-serif; cursor:pointer; white-space:nowrap; margin-top:12px; }
+.takeaway { font-weight: 600; color: var(--ink); }
+@media (max-width: 640px) { main { padding: 12px 16px 60px; } section { padding: 14px 12px; } .tile .v { font-size: 23px; } .cmp { grid-template-columns: 1fr; } }
+</style></head>
+<body><main>
+<div class="top">
+<div>
+<h1>Which classes get confused, and are any labels wrong?</h1>
+<p class="lead">A visual walk through Section 7 of <code>notebooks/01_eda.ipynb</code> (<code>SEED = 19</code>, same numbers).
+It looks only at the <span id="nclean"></span> <b>non-junk</b> images: the junk bars from Section 6 are set aside so that their random
+labels do not blur the picture. "Close" always means close in the 50-number PCA summary of each image (PCA-50).</p>
+</div>
+<button class="theme" id="themeBtn" type="button">Light / dark</button>
+</div>
+
+<div class="tiles" id="tiles"></div>
+
+<section>
+<h2>Two questions</h2>
+<p><b>1. Which classes are hard to tell apart?</b> If many images of one class sit among images of another class, those two classes
+overlap. That tells us where a model will make its mistakes.</p>
+<p><b>2. Is there a second kind of label noise?</b> Section 6 found junk images with random labels. If some <i>real-looking</i> images
+also had random labels, they would show up as images whose neighbours all agree on a different class.</p>
+<p class="muted">Short answer: the classes overlap a lot, mostly inside the two orientation groups
+(near-vertical <b>b c e</b>, diagonal <b>a d f g h k</b>). But the labels themselves look clean.</p>
+</section>
+
+<section id="s71">
+<h2><span class="step-no">7.1</span>Whose neighbours are they?</h2>
+<p>For every non-junk image, take its 15 nearest non-junk neighbours and look at their labels. Row = the image's own label.
+Column = the neighbour's label. Each row adds up to 100%. A clean, well-separated class would have a dark cell on the diagonal and
+pale cells everywhere else.</p>
+<div class="ctrl">
+  <span class="seg" id="hmSrc"><button data-v="nb" class="on">Neighbour labels</button><button data-v="RBF-SVM">RBF-SVM predictions</button><button data-v="15-NN">15-NN predictions</button></span>
+  <span class="seg" id="hmScale"><button data-v="all" class="on">Colour: all cells</button><button data-v="off">Colour: off-diagonal only</button></span>
+</div>
+<div class="grid2">
+  <div><svg class="chart" id="heat" viewBox="0 0 470 476" role="img" aria-label="Neighbour label heatmap"></svg>
+    <div class="legend"><span><i class="ring"></i>4 largest off-diagonal shares</span><span>Boxes = orientation groups</span></div></div>
+  <div>
+    <div id="hmText"></div>
+  </div>
+</div>
+</section>
+
+<section id="s72">
+<h2><span class="step-no">7.2</span>Which pairs does a simple classifier confuse?</h2>
+<p>Two quick classifiers on PCA-50, scored with 5-fold cross-validation on the non-junk images. Each mistake is counted for the pair
+{true label, predicted label}, in either direction. <b style="color:var(--s1)">Blue</b> pairs are in the same orientation group;
+<b style="color:var(--s2)">orange</b> pairs cross groups.</p>
+<div class="ctrl"><span class="seg" id="pairModel"><button data-v="RBF-SVM" class="on">RBF-SVM</button><button data-v="15-NN">15-NN</button></span></div>
+<div class="grid2">
+  <div>
+    <h3 style="margin-top:4px">The 12 most confused pairs (share of all errors)</h3>
+    <svg class="chart" id="pairs" viewBox="0 0 480 360" role="img" aria-label="Most confused pairs"></svg>
+    <div class="legend"><span><i style="background:var(--s1)"></i>within a group</span><span><i style="background:var(--s2)"></i>across groups</span><span><i class="tick"></i><span id="otherModelName"></span></span></div>
+  </div>
+  <div>
+    <h3 style="margin-top:4px">Do errors stay inside a group?</h3>
+    <svg class="chart" id="within" viewBox="0 0 420 190" role="img" aria-label="Errors within vs across groups"></svg>
+    <p class="small muted">If errors went to wrong classes at random (in proportion to class size), about <span class="expw"></span> of them would land
+    inside a group. Both models are well above that. So the orientation groups really describe where the classes overlap.</p>
+    <div class="tw"><table class="t" id="accTable"></table></div>
+  </div>
+</div>
+</section>
+
+<section id="s73">
+<h2><span class="step-no">7.3</span>A 2-D map of the data (t-SNE)</h2>
+<p>t-SNE squeezes the 50 numbers per image down to 2, keeping similar images close. Here are 6,000 random images, junk included.
+It is a picture, not a measurement: the size of a region and the gaps between regions mean little.
+Use it to see <i>what shares territory with what</i>. Hover a dot to see its label.</p>
+<div class="ctrl">
+  <span class="seg" id="tsPreset">
+    <button data-v="junk">Junk vs real</button><button data-v="f,k" class="on">f vs k</button><button data-v="d,g">d vs g</button><button data-v="c,e">c vs e</button><button data-v="b,e">b vs e</button><button data-v="a,">a alone</button>
+  </span>
+</div>
+<div class="ctrl"><span class="muted small">Pick up to two classes:</span><span class="chips" id="tsChips"></span>
+  <label><input type="checkbox" id="tsJunk" checked> show junk</label></div>
+<div class="legend" id="tsLegend"></div>
+<div class="cv-wrap"><canvas id="tsne" height="560" aria-label="t-SNE scatter"></canvas></div>
+<p class="small muted" id="tsNote"></p>
+</section>
+
+<section id="s74">
+<h2><span class="step-no">7.4</span>Is there label noise outside the junk? The purity ladder</h2>
+<p>The trick: a <b>random</b> relabelling does not care what an image looks like. So a randomly mislabelled image is as likely to sit in a
+"pure" neighbourhood (where nearly all 15 neighbours agree) as anywhere else. If a share <i>r</i> of labels were random, about
+<i>r</i> × 8/9 of images in pure neighbourhoods would disagree with their neighbours. Class overlap, on the other hand, lives at the
+<i>edges</i> of classes, so it disappears as the neighbourhood gets purer.</p>
+<div class="grid2">
+  <div>
+    <h3 style="margin-top:4px">Disagreement at each agreement level</h3>
+    <svg class="chart" id="fine" viewBox="0 0 470 280" role="img" aria-label="Disagreement by agreement level"></svg>
+    <p class="small muted">Each bar: images where exactly <i>k</i> of 15 neighbours share the majority label; height = share whose own label is different.
+    The rate falls steeply. That is the signature of overlap at class edges, not of random noise.</p>
+  </div>
+  <div>
+    <h3 style="margin-top:4px">The three rungs from the notebook</h3>
+    <svg class="chart" id="ladder" viewBox="0 0 420 210" role="img" aria-label="Purity ladder"></svg>
+    <div class="ctrl"><label for="noise">Pretend <b id="noiseVal"></b> of labels were random:</label>
+      <input type="range" id="noise" min="0" max="2" step="0.05" value="0.5"></div>
+    <p class="small" id="noiseText"></p>
+  </div>
+</div>
+<div class="tw"><table class="t" id="ladderTable"></table></div>
+</section>
+
+<section id="s75">
+<h2><span class="step-no">7.5</span>The suspects: what do they look like?</h2>
+<p>A <b>suspect</b> is a non-junk image where at least 12 of its 15 neighbours (≥ 80%) agree on a label <i>different</i> from its own.
+There are <b id="nsus"></b> of them, <span id="psus"></span> of the non-junk images.</p>
+<div class="grid2">
+  <div>
+    <h3 style="margin-top:4px">Which pairs produce the suspects?</h3>
+    <svg class="chart" id="susPairs" viewBox="0 0 470 300" role="img" aria-label="Suspect pairs"></svg>
+    <div class="legend"><span><i style="background:var(--s1)"></i>within a group</span><span><i style="background:var(--s2)"></i>across groups</span></div>
+  </div>
+  <div>
+    <div class="callout"><b>Are they missed junk?</b> No. <span id="susJs"></span></div>
+    <div class="callout"><b>Are they mislabels?</b> Unlikely. They cluster in the same few overlapping pairs that the classifiers confuse,
+    and they look like plausible members of both classes (see the rows below). Random mislabels would be spread over all pairs.</div>
+  </div>
+</div>
+
+<h3>Side by side: typical members vs suspects</h3>
+<p class="small muted">Middle row in each panel: the suspects (orange frame), strongest first. Top and bottom rows: random typical members of
+the two classes (images whose neighbours mostly agree with their label). Hover any image for details.</p>
+<div class="panel"><div class="cmp" id="cmpDG"></div></div>
+<div class="panel"><div class="cmp" id="cmpFK"></div></div>
+
+<h3>All suspects</h3>
+<div class="ctrl"><span class="seg" id="susFilter"></span></div>
+<p class="small muted">Caption: own label → what the neighbours say (share of the 15). A dashed frame marks a junk score ≥ 0.2,
+the uncertain band from Section 6.</p>
+<div class="thumbs" id="susGrid"></div>
+</section>
+
+<section id="model">
+<h2>What this means for modelling</h2>
+<div class="callout">
+<ul>
+  <li><b>No second cleaning step.</b> Outside the junk, random label noise is below about 0.5%, probably near 0.1%. Removing junk is enough.</li>
+  <li><b>Keep the suspects.</b> They are hard examples on a class boundary, not mislabels. The model needs them to learn that boundary.</li>
+  <li><b>Watch these pairs in every confusion matrix:</b> <b>f–k</b> (the hardest by far), <b>c–e</b>, <b>b–e</b> and <b>d–g</b>.
+  They are the first place to look for gains.</li>
+  <li><b>Avoid augmentation that changes orientation</b> (rot90, transpose, large rotations). Orientation is a big part of what separates
+  the two groups, so changing it could turn one class into another.</li>
+  <li><b>The bar to beat:</b> an RBF-SVM on PCA-50 already gets <b id="svmAcc"></b> on non-junk images. A CNN has to beat about 83% there
+  to be worth its parameters.</li>
+</ul>
+</div>
+<p class="small muted"><b>Caveat.</b> Everything here uses straight-line distance between PCA-50 summaries. A trained CNN sees the images
+differently and may pair the classes differently, so re-check the confused pairs on the CNN's own validation predictions.</p>
+</section>
+
+<p class="small muted">Built by <code>src/compute.py</code> (numbers, thumbnails) and <code>src/build_html.py</code> (this page) from the arrays
+dumped by the notebook. Checks against the notebook's arrays: <span id="checks"></span>.</p>
+</main>
+<div id="tip"></div>
+
+<script>
+const D = /*DATA*/null;
+const C = D.classes, NC = C.length;
+const GROUP_OF = {}; for (const [g, m] of Object.entries(D.groups)) for (const c of m) GROUP_OF[c] = g;
+const ORDER = [...D.groups["near vertical"], ...D.groups["diagonal"]];   // grouped order for the heatmap
+const $ = s => document.querySelector(s);
+const NS = "http://www.w3.org/2000/svg";
+const pct = (v, d = 1) => (100 * v).toFixed(d) + "%";
+const fmt = n => n.toLocaleString("en-US");
+const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+function el(tag, attrs = {}, parent) { const e = document.createElementNS(NS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); if (parent) parent.appendChild(e); return e; }
+function txt(parent, x, y, s, attrs = {}) { const t = el("text", { x, y, ...attrs }, parent); t.textContent = s; return t; }
+const within = p => D.pair_within[p];
+const pairKey = (a, b) => [a, b].sort().join("–");
+
+// ---------- tooltip ----------
+const tip = $("#tip");
+function showTip(e, html) { tip.innerHTML = html; tip.style.display = "block"; moveTip(e); }
+function moveTip(e) {
+  const w = tip.offsetWidth, h = tip.offsetHeight;
+  let x = e.clientX + 14, y = e.clientY + 14;
+  if (x + w > innerWidth - 8) x = e.clientX - w - 14;
+  if (y + h > innerHeight - 8) y = e.clientY - h - 14;
+  tip.style.left = Math.max(4, x) + "px"; tip.style.top = Math.max(4, y) + "px";
+}
+function hideTip() { tip.style.display = "none"; }
+function bindTip(node, fn) { node.addEventListener("mousemove", e => showTip(e, fn())); node.addEventListener("mouseleave", hideTip); }
+
+// ---------- colour helpers ----------
+function hex2rgb(h) { h = h.replace("#", ""); return [0, 2, 4].map(i => parseInt(h.slice(i, i + 2), 16)); }
+function ramp(t) {
+  const stops = css("--ramp").split(",").map(s => hex2rgb(s.trim()));
+  t = Math.max(0, Math.min(1, t)) * (stops.length - 1);
+  const i = Math.min(stops.length - 2, Math.floor(t)), f = t - i;
+  const c = stops[i].map((v, k) => Math.round(v + (stops[i + 1][k] - v) * f));
+  return { css: `rgb(${c})`, lum: (0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]) / 255 };
+}
+
+// ---------- headline tiles ----------
+const svm = D.models["RBF-SVM"], knn = D.models["15-NN"];
+const nnTop = Object.entries(svm.pairs).sort((a, b) => b[1] - a[1])[0];
+const tiles = [
+  ["Non-junk images studied", fmt(D.n_clean), `of ${fmt(D.n_all)}; ${fmt(D.n_junk)} junk set aside`],
+  ["Best simple model (RBF-SVM)", pct(svm.acc), `15-NN gets ${pct(knn.acc)}; 5-fold CV, non-junk`],
+  ["Errors inside an orientation group", `${Math.round(100 * Math.min(svm.within, knn.within))}–${pct(Math.max(svm.within, knn.within), 0)}`, `vs ${pct(D.expected_within)} if errors were random`],
+  ["Hardest pair", nnTop[0], `${pct(nnTop[1] / svm.n_err, 0)} of all RBF-SVM errors`],
+  ["Random label noise (non-junk)", "< 0.5%", `${pct(D.ladder[1].rate, 2)} disagree where ≥ 90% of neighbours agree`],
+  ["Suspects", fmt(D.n_suspect), `${pct(D.n_suspect / D.n_clean, 2)} of non-junk; hard examples, keep them`],
+];
+$("#tiles").innerHTML = tiles.map(([l, v, s]) => `<div class="tile"><div class="l">${l}</div><div class="v">${v}</div><div class="s">${s}</div></div>`).join("");
+$("#nclean").textContent = fmt(D.n_clean);
+$("#svmAcc").textContent = pct(svm.acc);
+document.querySelectorAll(".expw").forEach(e => e.textContent = pct(D.expected_within));
+$("#checks").textContent = Object.entries(D.check).map(([k, v]) => `${k.replace(/_/g, " ")}: ${typeof v === "number" ? pct(v) : v}`).join("; ");
+
+// ---------- segmented controls ----------
+function seg(id, cb) {
+  const root = $(id);
+  root.addEventListener("click", e => {
+    const b = e.target.closest("button"); if (!b) return;
+    root.querySelectorAll("button").forEach(x => x.classList.toggle("on", x === b)); cb(b.dataset.v);
+  });
+}
+
+// ---------- 7.1 heatmap ----------
+const hm = { src: "nb", scale: "all" };
+function hmMatrix() {
+  if (hm.src === "nb") return D.nb_matrix;
+  return D.models[hm.src].conf.map(r => { const s = r.reduce((a, b) => a + b, 0); return r.map(v => v / s); });
+}
+function topOff(M, n) {
+  const out = [];
+  for (let i = 0; i < NC; i++) for (let j = 0; j < NC; j++) if (i !== j) out.push([M[i][j], C[i], C[j]]);
+  return out.sort((a, b) => b[0] - a[0]).slice(0, n);
+}
+function drawHeat() {
+  const svg = $("#heat"); svg.innerHTML = "";
+  const M = hmMatrix(), x0 = 82, y0 = 64, cs = 40;
+  const ix = c => C.indexOf(c);
+  let vmax = 0;
+  for (let i = 0; i < NC; i++) for (let j = 0; j < NC; j++) if (hm.scale === "all" || i !== j) vmax = Math.max(vmax, M[i][j]);
+  const top4 = topOff(M, 4).map(t => t[1] + t[2]);
+  const colWord = hm.src === "nb" ? "neighbour label" : "predicted label";
+  txt(svg, x0 + cs * NC / 2, 12, colWord + " →", { "text-anchor": "middle", class: "t-strong" });
+  const yl = txt(svg, 12, y0 + cs * NC / 2, (hm.src === "nb" ? "image's own label" : "true label") + " →", { "text-anchor": "middle", class: "t-strong" });
+  yl.setAttribute("transform", `rotate(-90 12 ${y0 + cs * NC / 2})`);
+  // group bands
+  const gw = [3, 6], gn = ["near-vertical", "diagonal"]; let off = 0;
+  gw.forEach((w, g) => {
+    txt(svg, x0 + (off + w / 2) * cs, 30, gn[g], { "text-anchor": "middle" });
+    const t = txt(svg, 40, y0 + (off + w / 2) * cs, gn[g], { "text-anchor": "middle" });
+    t.setAttribute("transform", `rotate(-90 40 ${y0 + (off + w / 2) * cs})`);
+    off += w;
+  });
+  ORDER.forEach((r, i) => {
+    txt(svg, x0 - 10, y0 + i * cs + cs / 2 + 4, r, { "text-anchor": "end", class: "t-strong" });
+    txt(svg, x0 + i * cs + cs / 2, y0 - 8, r, { "text-anchor": "middle", class: "t-strong" });
+    ORDER.forEach((c, j) => {
+      const v = M[ix(r)][ix(c)];
+      const shade = (hm.scale === "off" && i === j) ? { css: css("--card"), lum: 1 } : ramp(v / vmax);
+      el("rect", { x: x0 + j * cs + 1, y: y0 + i * cs + 1, width: cs - 2, height: cs - 2, rx: 3, fill: shade.css,
+        stroke: hm.scale === "off" && i === j ? css("--grid") : "none" }, svg);
+      const light = shade.lum < 0.5;
+      txt(svg, x0 + j * cs + cs / 2, y0 + i * cs + cs / 2 + 4, v.toFixed(2).replace(/^0/, ""),
+        { "text-anchor": "middle", style: `fill:${light ? "#ffffff" : "#0b0b0b"};font-size:11.5px;font-variant-numeric:tabular-nums` });
+      if (top4.includes(r + c)) el("rect", { x: x0 + j * cs + 2, y: y0 + i * cs + 2, width: cs - 4, height: cs - 4, rx: 3, fill: "none", stroke: css("--s2"), "stroke-width": 2.5 }, svg);
+      const hit = el("rect", { x: x0 + j * cs, y: y0 + i * cs, width: cs, height: cs, class: "hit" }, svg);
+      bindTip(hit, () => hm.src === "nb"
+        ? `<b>${r} → ${c}: ${pct(v)}</b><br>Of the 15 nearest neighbours of class-${r} images, ${pct(v)} are labelled ${c}.<br>${GROUP_OF[r] === GROUP_OF[c] ? "Same" : "Different"} orientation group.`
+        : `<b>${r} → ${c}: ${pct(v)}</b><br>Of the true-${r} images, ${hm.src} predicts ${c} for ${pct(v)}.`);
+    });
+  });
+  // group boxes
+  off = 0;
+  gw.forEach(w => { el("rect", { x: x0 + off * cs - 1, y: y0 + off * cs - 1, width: w * cs + 2, height: w * cs + 2, rx: 4, fill: "none", stroke: css("--ink"), "stroke-width": 1.5 }, svg); off += w; });
+  // colour key
+  const kx = x0, ky = y0 + NC * cs + 14, kw = NC * cs;
+  for (let k = 0; k < 60; k++) el("rect", { x: kx + k * kw / 60, y: ky, width: kw / 60 + 0.5, height: 8, fill: ramp(k / 59).css }, svg);
+  txt(svg, kx, ky + 22, "0"); txt(svg, kx + kw, ky + 22, vmax.toFixed(2), { "text-anchor": "end" });
+  txt(svg, kx + kw / 2, ky + 22, hm.scale === "off" ? "colour scaled to the largest off-diagonal cell" : "share of the row", { "text-anchor": "middle" });
+  // side text
+  const diag = C.map((c, i) => [M[i][i], c]).sort((a, b) => b[0] - a[0]);
+  const t8 = topOff(M, 8);
+  const what = hm.src === "nb" ? "neighbours share the image's own label" : `${hm.src} gets the class right (recall)`;
+  $("#hmText").innerHTML = `
+    <h3 style="margin-top:0">Diagonal: how often ${what}</h3>
+    <p>Best: <b>${diag[0][1]}</b> ${pct(diag[0][0], 0)} and <b>${diag[1][1]}</b> ${pct(diag[1][0], 0)}.
+    Worst: <b>${diag[NC - 1][1]}</b> ${pct(diag[NC - 1][0], 0)} and <b>${diag[NC - 2][1]}</b> ${pct(diag[NC - 2][0], 0)}.
+    ${hm.src === "nb" ? "So for f and e, fewer than half of the nearest images share their class." : ""}</p>
+    <h3>Largest off-diagonal shares</h3>
+    <div class="tw"><table class="t"><thead><tr><th>${hm.src === "nb" ? "label → neighbour" : "true → predicted"}</th><th>share</th><th>groups</th></tr></thead><tbody>
+    ${t8.map(([v, a, b]) => `<tr><td>${a} → ${b}</td><td>${v.toFixed(2)}</td><td>${GROUP_OF[a] === GROUP_OF[b] ? "same" : "<b>across</b>"}</td></tr>`).join("")}
+    </tbody></table></div>
+    <p class="small muted">Most of the big off-diagonal cells sit inside the two boxes: classes mix mainly with other classes of the same orientation group.
+    The matrix is not symmetric: e loses many neighbours to b and c, but b and c lose fewer to e.</p>`;
+}
+seg("#hmSrc", v => { hm.src = v; drawHeat(); });
+seg("#hmScale", v => { hm.scale = v; drawHeat(); });
+
+// ---------- 7.2 pairs ----------
+let pairModel = "RBF-SVM";
+function drawPairs() {
+  const svg = $("#pairs"); svg.innerHTML = "";
+  const m = D.models[pairModel], other = pairModel === "RBF-SVM" ? "15-NN" : "RBF-SVM", mo = D.models[other];
+  $("#otherModelName").textContent = other + " (for comparison)";
+  const rows = Object.entries(m.pairs).map(([p, n]) => [p, n / m.n_err, (mo.pairs[p] || 0) / mo.n_err]).sort((a, b) => b[1] - a[1]).slice(0, 12);
+  const x0 = 46, w = 380, bh = 20, gap = 8, y0 = 8;
+  const vmax = Math.ceil(Math.max(...rows.map(r => Math.max(r[1], r[2]))) * 20) / 20;
+  const X = v => x0 + v / vmax * w;
+  for (let t = 0; t <= vmax + 1e-9; t += 0.05) {
+    el("line", { x1: X(t), x2: X(t), y1: y0 - 4, y2: y0 + rows.length * (bh + gap), stroke: css("--grid") }, svg);
+    txt(svg, X(t), y0 + rows.length * (bh + gap) + 14, pct(t, 0), { "text-anchor": "middle" });
+  }
+  rows.forEach(([p, v, vo], i) => {
+    const y = y0 + i * (bh + gap);
+    txt(svg, x0 - 8, y + bh / 2 + 4, p, { "text-anchor": "end", class: "t-strong" });
+    el("rect", { x: x0, y, width: Math.max(1, X(v) - x0), height: bh, rx: 4, fill: within(p) ? css("--s1") : css("--s2") }, svg);
+    el("line", { x1: X(vo), x2: X(vo), y1: y - 3, y2: y + bh + 3, stroke: css("--ink"), "stroke-width": 2.5, "stroke-linecap": "round" }, svg);
+    txt(svg, X(Math.max(v, vo)) + 7, y + bh / 2 + 4, pct(v, 1), { class: "t-ink" });
+    const hit = el("rect", { x: 0, y: y - gap / 2, width: 480, height: bh + gap, class: "hit" }, svg);
+    bindTip(hit, () => `<b>${p}</b> (${within(p) ? "same group" : "across groups"})<br>${pairModel}: ${fmt(m.pairs[p])} errors, ${pct(v)} of ${fmt(m.n_err)}<br>${other}: ${pct(vo)} of its errors`);
+  });
+  el("line", { x1: x0, x2: x0, y1: y0 - 4, y2: y0 + rows.length * (bh + gap), stroke: css("--axis") }, svg);
+}
+function drawWithin() {
+  const svg = $("#within"); svg.innerHTML = "";
+  const x0 = 70, w = 320, bh = 30;
+  ["RBF-SVM", "15-NN"].forEach((name, i) => {
+    const m = D.models[name], y = 28 + i * 62;
+    txt(svg, x0 - 8, y + bh / 2 + 4, name, { "text-anchor": "end", class: "t-strong" });
+    el("rect", { x: x0, y, width: w * m.within - 1, height: bh, rx: 4, fill: css("--s1") }, svg);
+    el("rect", { x: x0 + w * m.within + 1, y, width: w * (1 - m.within) - 1, height: bh, rx: 4, fill: css("--s2") }, svg);
+    txt(svg, x0 + 8, y + bh / 2 + 4, `${pct(m.within)} within`, { style: "fill:#fff;font-weight:600" });
+    txt(svg, x0 + w - 8, y + bh / 2 + 4, `${pct(1 - m.within)} across`, { "text-anchor": "end", style: "fill:#fff;font-weight:600" });
+    const hit = el("rect", { x: 0, y, width: 420, height: bh, class: "hit" }, svg);
+    bindTip(hit, () => `<b>${name}</b>: ${fmt(m.n_err)} errors<br>${pct(m.within)} within a group, ${pct(1 - m.within)} across.<br>Random errors would give ${pct(D.expected_within)} within.`);
+  });
+  const xe = x0 + w * D.expected_within;
+  el("line", { x1: xe, x2: xe, y1: 16, y2: 28 + 62 + bh + 8, stroke: css("--ink"), "stroke-width": 2, "stroke-dasharray": "4 3" }, svg);
+  txt(svg, xe, 11, `random errors: ${pct(D.expected_within)} within`, { "text-anchor": "middle", class: "t-ink" });
+  [0, 0.25, 0.5, 0.75, 1].forEach(t => txt(svg, x0 + w * t, 28 + 62 + bh + 24, pct(t, 0), { "text-anchor": "middle" }));
+}
+$("#accTable").innerHTML = `<thead><tr><th>model (PCA-50, 5-fold CV)</th><th>accuracy (non-junk)</th><th>errors</th><th>within a group</th></tr></thead><tbody>` +
+  ["15-NN", "RBF-SVM"].map(n => { const m = D.models[n]; return `<tr><td>${n}</td><td>${pct(m.acc)}</td><td>${fmt(m.n_err)}</td><td>${pct(m.within)}</td></tr>`; }).join("") + `</tbody>`;
+seg("#pairModel", v => { pairModel = v; drawPairs(); });
+
+// ---------- 7.3 t-SNE ----------
+const T = D.tsne, NT = T.x.length;
+const ts = { mode: "classes", a: "f", b: "k", junk: true, hover: -1 };
+const cv = $("#tsne"), ctx = cv.getContext("2d");
+let geom = null;
+const medians = {};
+(function () {
+  const med = a => { const s = a.slice().sort((p, q) => p - q); return s[Math.floor(s.length / 2)]; };
+  C.forEach((c, k) => { const xs = [], ys = []; for (let i = 0; i < NT; i++) if (!T.junk[i] && T.lab[i] === k) { xs.push(T.x[i]); ys.push(T.y[i]); } medians[c] = [med(xs), med(ys)]; });
+  const xs = [], ys = []; for (let i = 0; i < NT; i++) if (T.junk[i]) { xs.push(T.x[i]); ys.push(T.y[i]); } medians.junk = [med(xs), med(ys)];
+})();
+function tsVisible(i) { return T.junk[i] ? (ts.junk || ts.mode === "junk") : true; }
+function tsColour(i) {
+  if (ts.mode === "junk") return T.junk[i] ? "s2" : "s1";
+  if (T.junk[i]) return "junk";
+  const c = C[T.lab[i]];
+  return c === ts.a ? "s1" : c === ts.b ? "s2" : "ctx";
+}
+function drawTsne() {
+  const dpr = window.devicePixelRatio || 1, W = cv.clientWidth, H = Math.round(Math.min(620, Math.max(360, W * 0.72)));
+  cv.style.height = H + "px"; cv.width = W * dpr; cv.height = H * dpr; ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  const pad = 16; geom = { W, H, sx: v => pad + v * (W - 2 * pad), sy: v => pad + (1 - v) * (H - 2 * pad) };
+  ctx.fillStyle = css("--card"); ctx.fillRect(0, 0, W, H);
+  const col = { s1: css("--s1"), s2: css("--s2"), ctx: css("--ctx"), junk: css("--ctx") };
+  const layers = ts.mode === "junk" ? ["s1", "s2"] : ["junk", "ctx", "s1", "s2"];
+  for (const L of layers) {
+    ctx.fillStyle = col[L];
+    ctx.globalAlpha = L === "ctx" ? 0.55 : L === "junk" ? 0.35 : 0.75;
+    for (let i = 0; i < NT; i++) {
+      if (!tsVisible(i) || tsColour(i) !== L) continue;
+      const x = geom.sx(T.x[i]), y = geom.sy(T.y[i]);
+      ctx.beginPath();
+      if (L === "junk") { ctx.rect(x - 1.6, y - 1.6, 3.2, 3.2); } else ctx.arc(x, y, L === "ctx" ? 1.8 : 2.3, 0, 7);
+      ctx.fill();
+    }
+  }
+  ctx.globalAlpha = 1;
+  // class letters at class medians
+  ctx.font = "600 15px system-ui, sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.lineJoin = "round";
+  const labels = ts.mode === "junk" ? [["junk", medians.junk, col.s2]] : C.map(c => [c, medians[c], c === ts.a ? col.s1 : c === ts.b ? col.s2 : css("--ink2")]);
+  if (ts.mode !== "junk" && ts.junk) labels.push(["junk", medians.junk, css("--ink2")]);
+  for (const [s, [mx, my]] of labels) {
+    const x = geom.sx(mx), y = geom.sy(my);
+    ctx.lineWidth = 4; ctx.strokeStyle = css("--card"); ctx.strokeText(s, x, y); ctx.fillStyle = css("--ink"); ctx.fillText(s, x, y);
+  }
+  if (ts.hover >= 0) {
+    const x = geom.sx(T.x[ts.hover]), y = geom.sy(T.y[ts.hover]);
+    ctx.beginPath(); ctx.arc(x, y, 6, 0, 7); ctx.strokeStyle = css("--ink"); ctx.lineWidth = 2; ctx.stroke();
+  }
+  // legend + note
+  const nOf = c => { let n = 0; const k = C.indexOf(c); for (let i = 0; i < NT; i++) if (!T.junk[i] && T.lab[i] === k) n++; return n; };
+  if (ts.mode === "junk") {
+    $("#tsLegend").innerHTML = `<span><i style="background:var(--s1)"></i>real (non-junk) ${fmt(NT - T.n_junk)}</span><span><i style="background:var(--s2)"></i>junk ${fmt(T.n_junk)}</span>`;
+    $("#tsNote").textContent = "The junk forms its own island, apart from every real class. This independently confirms Section 6 with a different method.";
+  } else {
+    let lg = "";
+    if (ts.a) lg += `<span><i style="background:var(--s1)"></i>class ${ts.a} (${fmt(nOf(ts.a))})</span>`;
+    if (ts.b) lg += `<span><i style="background:var(--s2)"></i>class ${ts.b} (${fmt(nOf(ts.b))})</span>`;
+    lg += `<span><i style="background:var(--ctx)"></i>other real classes</span>`;
+    if (ts.junk) lg += `<span><i style="background:var(--ctx);opacity:.6;border-radius:0"></i>junk (small squares)</span>`;
+    $("#tsLegend").innerHTML = lg;
+    const notes = {
+      "f,k": "f and k cover much the same ground: the hardest pair in every test.",
+      "d,g": "g sits on the edge of d and pushes into it. Most suspects are g images inside d regions.",
+      "c,e": "e has no region of its own; it spreads over c's and b's territory.",
+      "b,e": "b and e, both near-vertical, share a large area.",
+    };
+    const key = [ts.a, ts.b].filter(Boolean).sort().join(",");
+    $("#tsNote").textContent = (notes[key] || "No class forms a clean island: every class shares space with others.") + " Letters mark each class's median position.";
+  }
+}
+function tsChips() {
+  $("#tsChips").innerHTML = C.map(c => `<button class="chip${c === ts.a && ts.mode !== "junk" ? " a" : c === ts.b && ts.mode !== "junk" ? " b" : ""}" data-c="${c}">${c}</button>`).join("");
+}
+$("#tsChips").addEventListener("click", e => {
+  const b = e.target.closest("button"); if (!b) return; const c = b.dataset.c;
+  if (ts.mode === "junk") { ts.mode = "classes"; ts.a = c; ts.b = null; }
+  else if (c === ts.a) { ts.a = ts.b; ts.b = null; }
+  else if (c === ts.b) ts.b = null;
+  else if (!ts.a) ts.a = c; else if (!ts.b) ts.b = c; else ts.b = c;
+  document.querySelectorAll("#tsPreset button").forEach(x => x.classList.toggle("on", x.dataset.v === [ts.a, ts.b ?? ""].join(",")));
+  tsChips(); drawTsne();
+});
+seg("#tsPreset", v => {
+  if (v === "junk") ts.mode = "junk"; else { ts.mode = "classes"; [ts.a, ts.b] = v.split(","); ts.b = ts.b || null; }
+  tsChips(); drawTsne();
+});
+$("#tsJunk").addEventListener("change", e => { ts.junk = e.target.checked; drawTsne(); });
+cv.addEventListener("mousemove", e => {
+  if (!geom) return;
+  const r = cv.getBoundingClientRect(), mx = e.clientX - r.left, my = e.clientY - r.top;
+  let best = -1, bd = 100;   // 10 px radius
+  for (let i = 0; i < NT; i++) {
+    if (!tsVisible(i)) continue;
+    const dx = geom.sx(T.x[i]) - mx, dy = geom.sy(T.y[i]) - my, d = dx * dx + dy * dy;
+    if (d < bd) { bd = d; best = i; }
+  }
+  if (best !== ts.hover) { ts.hover = best; drawTsne(); }
+  if (best >= 0) showTip(e, `<b>label ${C[T.lab[best]]}</b> · ${T.junk[best] ? "junk (Section 6)" : "real pattern"}<br>image #${T.idx[best]}`);
+  else hideTip();
+});
+cv.addEventListener("mouseleave", () => { ts.hover = -1; hideTip(); drawTsne(); });
+
+// ---------- 7.4 purity ladder ----------
+function drawFine() {
+  const svg = $("#fine"); svg.innerHTML = "";
+  const F = D.ladder_fine, x0 = 44, y0 = 14, w = 410, h = 200, bw = w / F.length;
+  const rate = F.map(f => f.dis / f.n), vmax = Math.ceil(Math.max(...rate) * 10) / 10;
+  const Y = v => y0 + h - v / vmax * h;
+  for (let t = 0; t <= vmax + 1e-9; t += 0.1) {
+    el("line", { x1: x0, x2: x0 + w, y1: Y(t), y2: Y(t), stroke: css("--grid") }, svg);
+    txt(svg, x0 - 6, Y(t) + 4, pct(t, 0), { "text-anchor": "end" });
+  }
+  F.forEach((f, i) => {
+    const x = x0 + i * bw + 8, v = rate[i], hi = f.k >= 12;
+    el("rect", { x, y: Y(v), width: bw - 16, height: Math.max(1, Y(0) - Y(v)), rx: 3, fill: hi ? css("--s1") : css("--ctx") }, svg);
+    txt(svg, x + (bw - 16) / 2, Y(v) - 5, pct(v, v < 0.01 ? 2 : 1), { "text-anchor": "middle", class: "t-ink" });
+    txt(svg, x + (bw - 16) / 2, Y(0) + 15, `${f.k}/15`, { "text-anchor": "middle", class: "t-strong" });
+    txt(svg, x + (bw - 16) / 2, Y(0) + 29, fmt(f.n), { "text-anchor": "middle", style: "font-size:10.5px" });
+    const hit = el("rect", { x: x - 4, y: y0, width: bw - 8, height: h + 30, class: "hit" }, svg);
+    bindTip(hit, () => `<b>exactly ${f.k} of 15 neighbours agree</b><br>${fmt(f.n)} images; ${fmt(f.dis)} carry a different label (${pct(v, 2)})${hi ? "<br>part of the ≥ 80% rung: these are the suspects" : ""}`);
+  });
+  el("line", { x1: x0, x2: x0 + w, y1: Y(0), y2: Y(0), stroke: css("--axis") }, svg);
+  txt(svg, x0 + w, Y(0) + 46, "neighbours agreeing (images below)", { "text-anchor": "end" });
+  txt(svg, x0 + 4 * bw + 8, y0 + 8, "blue = ≥ 80% agree (12/15 or more)", { class: "t-ink" });
+}
+function drawLadder() {
+  const svg = $("#ladder"); svg.innerHTML = "";
+  const L = D.ladder, x0 = 128, w = 270, bh = 28, y0 = 26, vmax = 0.02;
+  const r = +$("#noise").value / 100, exp = r * 8 / 9;
+  const X = v => x0 + Math.min(v, vmax) / vmax * w;
+  for (let t = 0; t <= vmax + 1e-9; t += 0.005) {
+    el("line", { x1: X(t), x2: X(t), y1: y0 - 6, y2: y0 + 3 * (bh + 14), stroke: css("--grid") }, svg);
+    txt(svg, X(t), y0 + 3 * (bh + 14) + 14, pct(t, 1), { "text-anchor": "middle" });
+  }
+  const names = ["≥ 80% agree", "≥ 90% agree", "all 15 agree"];
+  L.forEach((l, i) => {
+    const y = y0 + i * (bh + 14);
+    txt(svg, x0 - 8, y + 12, names[i], { "text-anchor": "end", class: "t-strong" });
+    txt(svg, x0 - 8, y + 26, `${fmt(l.n)} images`, { "text-anchor": "end", style: "font-size:10.5px" });
+    el("rect", { x: x0, y, width: Math.max(2, X(l.rate) - x0), height: bh, rx: 4, fill: css("--s1") }, svg);
+    txt(svg, X(l.rate) + 6, y + bh / 2 + 4, `${pct(l.rate, 2)} (${l.dis})`, { class: "t-ink" });
+    const hit = el("rect", { x: 0, y, width: 420, height: bh, class: "hit" }, svg);
+    bindTip(hit, () => `<b>${names[i]}</b>: ${fmt(l.n)} images, ${l.dis} disagree (${pct(l.rate, 2)})<br>Most common: ${l.cases.map(c => esc(c[0]) + " (" + c[1] + ")").join(", ")}`);
+  });
+  const xe = X(exp);
+  el("line", { x1: xe, x2: xe, y1: y0 - 10, y2: y0 + 3 * (bh + 14) - 6, stroke: css("--s2"), "stroke-width": 2.5, "stroke-dasharray": "5 3" }, svg);
+  txt(svg, Math.min(xe, x0 + w - 70), y0 - 14, `expected: ${pct(exp, 2)}`, { "text-anchor": "middle", style: `fill:${css("--s2")};font-weight:600` });
+  $("#noiseVal").textContent = pct(r, 2);
+  const below = L.filter(l => l.rate < exp).map(l => names[l.thr === 1 ? 2 : l.thr === 0.9 ? 1 : 0]);
+  $("#noiseText").innerHTML = r === 0 ? "With no random labels, only overlap could cause disagreement, and it fades in pure neighbourhoods." :
+    `With ${pct(r, 2)} random labels, about <b>${pct(exp, 2)}</b> of images in pure neighbourhoods would disagree (dashed line) at <i>every</i> rung. ` +
+    (below.length ? `The observed rate is below that on: ${below.join(", ")}. So the real random-noise rate must be lower than ${pct(r, 2)}.`
+                   : `All rungs are above that line, so this much noise cannot be ruled out by this test.`);
+}
+$("#noise").addEventListener("input", drawLadder);
+$("#ladderTable").innerHTML = `<thead><tr><th>neighbours agreeing</th><th>images</th><th>label disagrees</th><th>rate</th><th>most common cases</th></tr></thead><tbody>` +
+  D.ladder.map(l => `<tr><td>${l.thr === 1 ? "100% (all 15)" : "≥ " + pct(l.thr, 0)}</td><td>${fmt(l.n)}</td><td>${l.dis}</td><td>${pct(l.rate, 2)}</td><td style="text-align:left">${l.cases.map(c => esc(c[0]) + " (" + c[1] + ")").join(", ")}</td></tr>`).join("") + `</tbody>`;
+
+// ---------- 7.5 suspects ----------
+const SUS = D.suspects;
+$("#nsus").textContent = fmt(D.n_suspect);
+$("#psus").textContent = pct(D.n_suspect / D.n_clean, 2);
+(function () {
+  const js = D.suspect_junk_score, flagged = SUS.filter(s => s.js >= 0.2);
+  $("#susJs").innerHTML = `Their median junk score is ${js.median.toExponential(0)}, essentially 0, and none is above the 0.5 cut. ` +
+    `${flagged.length} sit in the uncertain band 0.2–0.5 (max ${js.max.toFixed(2)}): ` +
+    flagged.map(s => `#${s.i} (${s.lab} in a ${s.maj} region, ${s.js.toFixed(2)})`).join(", ") +
+    `. They have a dashed frame in the gallery below, so you can judge them by eye.`;
+})();
+function susTip(s) {
+  return `<img src="${s.png}" alt=""><b>#${s.i}</b>: labelled <b>${s.lab}</b><br>${Math.round(s.share * 15)} of 15 neighbours say <b>${s.maj}</b> (${pct(s.share, 0)})<br>` +
+    `RBF-SVM predicts ${s.svc}<br>junk score ${s.js < 0.001 ? "≈ 0" : s.js.toFixed(3)}<br>${GROUP_OF[s.lab] === GROUP_OF[s.maj] ? "same" : "different"} orientation group`;
+}
+function thumb(s) {
+  const d = document.createElement("div"); d.className = "th" + (s.js >= 0.2 ? " flag" : "");
+  d.innerHTML = `<img src="${s.png}" alt="image ${s.i}"><div>${s.lab}→${s.maj} ${Math.round(s.share * 100)}%</div>`;
+  bindTip(d, () => susTip(s)); return d;
+}
+function drawSusPairs() {
+  const svg = $("#susPairs"); svg.innerHTML = "";
+  const P = D.suspect_pairs, big = P.filter(p => p[1] >= 4), rest = P.filter(p => p[1] < 4);
+  const restN = rest.reduce((a, p) => a + p[1], 0), restW = rest.filter(p => { const [a, b] = p[0].split("|"); return GROUP_OF[a] === GROUP_OF[b]; }).reduce((a, p) => a + p[1], 0);
+  const rows = big.map(p => { const [a, b] = p[0].split("|"); return { name: `${a} in ${b} region`, n: p[1], w: GROUP_OF[a] === GROUP_OF[b] }; });
+  rows.push({ name: `other (${rest.length} pairs)`, n: restN, w: null, wn: restW });
+  const x0 = 118, w = 300, bh = 18, gap = 7, y0 = 6, vmax = Math.ceil(Math.max(...rows.map(r => r.n)) / 10) * 10;
+  svg.setAttribute("viewBox", `0 0 470 ${y0 + rows.length * (bh + gap) + 24}`);
+  const X = v => x0 + v / vmax * w;
+  for (let t = 0; t <= vmax; t += 10) {
+    el("line", { x1: X(t), x2: X(t), y1: y0 - 3, y2: y0 + rows.length * (bh + gap), stroke: css("--grid") }, svg);
+    txt(svg, X(t), y0 + rows.length * (bh + gap) + 14, t, { "text-anchor": "middle" });
+  }
+  rows.forEach((r, i) => {
+    const y = y0 + i * (bh + gap);
+    txt(svg, x0 - 8, y + bh / 2 + 4, r.name, { "text-anchor": "end", class: r.w === null ? "" : "t-strong" });
+    if (r.w === null) {
+      el("rect", { x: x0, y, width: X(r.wn) - x0, height: bh, rx: 4, fill: css("--s1") }, svg);
+      el("rect", { x: X(r.wn) + 1, y, width: X(r.n) - X(r.wn) - 1, height: bh, rx: 4, fill: css("--s2") }, svg);
+    } else el("rect", { x: x0, y, width: X(r.n) - x0, height: bh, rx: 4, fill: r.w ? css("--s1") : css("--s2") }, svg);
+    txt(svg, X(r.n) + 6, y + bh / 2 + 4, r.n, { class: "t-ink" });
+  });
+  el("line", { x1: x0, x2: x0, y1: y0 - 3, y2: y0 + rows.length * (bh + gap), stroke: css("--axis") }, svg);
+}
+function cmpPanel(id, A, B) {   // A = region class (neighbours say), B = suspect label
+  const root = $(id); root.innerHTML = "";
+  const sus = SUS.filter(s => s.lab === B && s.maj === A).slice(0, 12);
+  const rows = [
+    [`<b>typical ${A}</b>`, D.typical[A].map(t => ({ png: t.png, tip: `<img src="${t.png}" alt=""><b>#${t.i}</b>: typical ${A}` })), ""],
+    [`<b>${B} in ${A} regions</b><br>${SUS.filter(s => s.lab === B && s.maj === A).length} suspects`, sus.map(s => ({ png: s.png, tip: susTip(s) })), "sus"],
+    [`<b>typical ${B}</b>`, D.typical[B].map(t => ({ png: t.png, tip: `<img src="${t.png}" alt=""><b>#${t.i}</b>: typical ${B}` })), ""],
+  ];
+  for (const [lab, items, cls] of rows) {
+    const l = document.createElement("div"); l.className = "rl"; l.innerHTML = lab; root.appendChild(l);
+    const r = document.createElement("div"); r.className = "row " + cls;
+    for (const it of items) { const im = document.createElement("img"); im.src = it.png; im.alt = ""; bindTip(im, () => it.tip); r.appendChild(im); }
+    root.appendChild(r);
+  }
+}
+const FILTERS = [
+  ["all", "All", () => true],
+  ["gd", "g in d", s => s.lab === "g" && s.maj === "d"],
+  ["fk", "f in k", s => s.lab === "f" && s.maj === "k"],
+  ["ow", "other, same group", s => GROUP_OF[s.lab] === GROUP_OF[s.maj] && !((s.lab === "g" && s.maj === "d") || (s.lab === "f" && s.maj === "k"))],
+  ["ac", "across groups", s => GROUP_OF[s.lab] !== GROUP_OF[s.maj]],
+  ["fl", "junk score ≥ 0.2", s => s.js >= 0.2],
+];
+$("#susFilter").innerHTML = FILTERS.map(([k, n, f], i) => `<button data-v="${k}"${i === 0 ? ' class="on"' : ""}>${n} (${SUS.filter(f).length})</button>`).join("");
+function drawGrid(k) {
+  const f = FILTERS.find(x => x[0] === k)[2], g = $("#susGrid"); g.innerHTML = "";
+  SUS.filter(f).forEach(s => g.appendChild(thumb(s)));
+}
+seg("#susFilter", drawGrid);
+
+// ---------- theme ----------
+function drawAll() { drawHeat(); drawPairs(); drawWithin(); drawTsne(); drawFine(); drawLadder(); drawSusPairs(); }
+$("#themeBtn").addEventListener("click", () => {
+  const cur = css("color-scheme") === "dark" ? "dark" : "light";
+  document.documentElement.setAttribute("data-theme", cur === "dark" ? "light" : "dark");
+  try { localStorage.setItem("s7-theme", document.documentElement.getAttribute("data-theme")); } catch (e) {}
+  drawAll();
+});
+try { const t = localStorage.getItem("s7-theme"); if (t) document.documentElement.setAttribute("data-theme", t); } catch (e) {}
+matchMedia("(prefers-color-scheme: dark)").addEventListener("change", drawAll);
+let rz; addEventListener("resize", () => { clearTimeout(rz); rz = setTimeout(drawTsne, 120); });
+
+tsChips(); cmpPanel("#cmpDG", "d", "g"); cmpPanel("#cmpFK", "k", "f"); drawGrid("all"); drawAll();
+</script>
+</body></html>

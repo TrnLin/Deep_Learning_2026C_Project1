@@ -1,0 +1,509 @@
+<!doctype html>
+<html lang="en" data-mode="page">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Adam, step by step</title>
+<style>
+:root {
+  color-scheme: light;
+  --bg: #fcfcfb; --fg: #0b0b0b; --fg2: #52514e; --muted: #898781;
+  --grid: #e1e0d9; --axis: #c3c2b7; --line: rgba(11,11,11,0.10); --wash: rgba(11,11,11,0.045);
+  --s1: #2a78d6; --s2: #eb6834; --s3: #1baf7a; --ref: #898781; --tip: #ffffff;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --bg: #1a1a19; --fg: #f0efec; --fg2: #c3c2b7; --muted: #898781;
+    --grid: #2c2c2a; --axis: #383835; --line: rgba(255,255,255,0.10); --wash: rgba(255,255,255,0.05);
+    --s1: #3987e5; --s2: #d95926; --s3: #199e70; --ref: #898781; --tip: #262625;
+  }
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #1a1a19; --fg: #f0efec; --fg2: #c3c2b7; --muted: #898781;
+  --grid: #2c2c2a; --axis: #383835; --line: rgba(255,255,255,0.10); --wash: rgba(255,255,255,0.05);
+  --s1: #3987e5; --s2: #d95926; --s3: #199e70; --ref: #898781; --tip: #262625;
+}
+html[data-mode="page"] body { background: var(--bg); margin: 0; }
+html[data-mode="embed"] .page-only { display: none !important; }
+.wrap { max-width: 760px; margin: 0 auto; padding: 24px 16px 48px; color: var(--fg);
+  font: 15px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; }
+html[data-mode="embed"] .wrap { padding: 0; max-width: none; }
+h1 { font-size: 22px; line-height: 1.25; margin: 0 0 4px; }
+h2 { font-size: 17px; margin: 30px 0 4px; }
+p { margin: 0 0 10px; }
+.lede, .sub { color: var(--fg2); }
+.sub { font-size: 14px; }
+.topbar { display: flex; justify-content: space-between; align-items: start; gap: 12px; }
+code, .mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.92em; }
+.recipe { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin: 14px 0 6px; }
+.recipe div { background: var(--wash); border-radius: 8px; padding: 12px 16px; font-size: 13px; }
+.recipe b { display: block; font-size: 13px; margin-bottom: 4px; }
+.recipe .mono { display: block; color: var(--fg); margin-bottom: 4px; }
+.recipe span.note { color: var(--fg2); }
+@media (max-width: 620px) { .recipe { grid-template-columns: 1fr; } }
+.controls { display: flex; flex-wrap: wrap; gap: 10px 18px; align-items: end; margin: 10px 0 8px; font-size: 13px; color: var(--fg2); }
+.ctl { display: flex; flex-direction: column; gap: 2px; flex: 1 1 150px; min-width: 140px; }
+.ctl label { display: flex; justify-content: space-between; gap: 8px; }
+.ctl output { color: var(--fg); font-variant-numeric: tabular-nums; }
+input[type=range] { width: 100%; accent-color: var(--s1); margin: 2px 0; }
+button { font: inherit; font-size: 13px; color: var(--fg); background: transparent; border: 1px solid var(--line);
+  border-radius: 6px; padding: 5px 10px; cursor: pointer; }
+button:hover { background: var(--wash); }
+button:focus-visible { outline: 2px solid var(--s1); outline-offset: 1px; }
+.btns { display: flex; gap: 6px; }
+.legend { display: flex; flex-wrap: wrap; gap: 6px; margin: 2px 0 6px; }
+.chip { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; padding: 3px 9px 3px 7px; }
+.chip[aria-pressed="false"] { opacity: 0.45; }
+.chip svg { width: 22px; height: 12px; overflow: visible; }
+.seg { display: inline-flex; border: 1px solid var(--line); border-radius: 6px; overflow: hidden; }
+.seg button { border: 0; border-radius: 0; }
+.seg button[aria-pressed="true"] { background: var(--wash); font-weight: 600; }
+.chart { position: relative; }
+.chart svg { display: block; width: 100%; overflow: visible; touch-action: none; }
+.tip { position: absolute; pointer-events: none; background: var(--tip); color: var(--fg); border: 1px solid var(--line);
+  border-radius: 6px; padding: 6px 9px; font-size: 12px; line-height: 1.45; box-shadow: 0 2px 10px rgba(0,0,0,0.14);
+  white-space: nowrap; display: none; z-index: 3; }
+.tip .k { display: inline-block; width: 12px; height: 0; border-top: 2px solid; vertical-align: middle; margin-right: 6px; }
+.tip strong { font-variant-numeric: tabular-nums; }
+.tip .n { color: var(--fg2); }
+.tablewrap { overflow-x: auto; margin: 6px 0 4px; }
+table { border-collapse: collapse; width: 100%; font-size: 13px; font-variant-numeric: tabular-nums; }
+th, td { text-align: right; padding: 5px 8px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+th:first-child, td:first-child { text-align: left; }
+th { color: var(--fg2); font-weight: 500; }
+td.em { font-weight: 600; }
+.grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; margin-top: 8px; }
+@media (max-width: 620px) { .grid2 { grid-template-columns: 1fr; } }
+.ctitle { font-size: 13px; font-weight: 600; margin: 0; }
+.cnote { font-size: 12px; color: var(--fg2); margin: 0 0 4px; min-height: 18px; }
+.minilegend { display: flex; gap: 12px; font-size: 12px; color: var(--fg2); margin: 0 0 2px; flex-wrap: wrap; }
+.minilegend i { display: inline-block; width: 14px; border-top: 2px solid; vertical-align: middle; margin-right: 5px; }
+.minilegend i.dash { border-top-style: dashed; }
+ul.take { padding-left: 20px; margin: 6px 0; }
+ul.take li { margin: 6px 0; }
+.foot { color: var(--fg2); font-size: 12px; margin-top: 26px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="topbar page-only">
+    <div>
+      <h1>Adam, step by step</h1>
+      <p class="lede">Four optimisers walk down the same valley with the same gradients. Change the settings and watch what each idea in Adam does.</p>
+    </div>
+    <button id="theme" type="button" title="Switch light / dark">Theme</button>
+  </div>
+
+  <div class="recipe">
+    <div><b>Idea 1 · momentum</b><span class="mono">m ← 0.9·m + 0.1·g</span><span class="note">Average of recent gradients. Noise cancels, a steady direction builds up.</span></div>
+    <div><b>Idea 2 · per-weight scaling</b><span class="mono">v ← 0.999·v + 0.001·g²</span><span class="note">√v is each weight's typical gradient size. Dividing by it puts every weight on the same scale.</span></div>
+    <div><b>Adam = both</b><span class="mono">w ← w − lr · m̂ / (√v̂ + ε)</span><span class="note">m̂, v̂: m and v with the start-up bias removed. Each step moves a weight about lr at most.</span></div>
+  </div>
+
+  <h2>1 · The race down a narrow valley</h2>
+  <p class="sub">The loss depends on two weights. Along weight 1 the valley is almost flat; along weight 2 it is 80× steeper, like the steep and flat directions inside a real network. Everyone starts at the same point and gets the same gradient noise.</p>
+
+  <div class="controls">
+    <div class="btns"><button id="play" type="button">▶ Play</button><button id="reset" type="button">Reset</button></div>
+    <div class="ctl"><label for="step">Steps shown <output id="stepOut"></output></label><input id="step" type="range" min="0" max="150" step="1"></div>
+    <div class="ctl"><label for="noise">Gradient noise <output id="noiseOut"></output></label><input id="noise" type="range" min="0" max="4" step="0.25"></div>
+  </div>
+  <div class="controls">
+    <div class="ctl"><label for="lrS">lr for SGD and momentum <output id="lrSOut"></output></label><input id="lrS" type="range" min="0" max="100" step="1"></div>
+    <div class="ctl"><label for="lrA">lr for RMSProp and Adam <output id="lrAOut"></output></label><input id="lrA" type="range" min="0" max="100" step="1"></div>
+  </div>
+  <div class="legend" id="legend"></div>
+  <div class="chart" id="race"><svg id="raceSvg" role="img" aria-label="Paths of four optimisers on a loss contour plot"></svg><div class="tip" id="raceTip"></div></div>
+
+  <div class="tablewrap"><table id="raceTable" aria-label="Loss per optimiser"></table></div>
+  <p class="sub" id="raceNote"></p>
+
+  <h2>2 · Inside Adam, one weight at a time</h2>
+  <p class="sub">The same Adam run as above. Hover a chart to pick a step; the table compares both weights at that step, and the ring on the race chart shows where Adam was.</p>
+  <div class="controls" style="margin-bottom:0">
+    <div class="seg" role="group" aria-label="Weight shown in the charts">
+      <button type="button" id="w1" aria-pressed="false">Weight 1 · flat</button>
+      <button type="button" id="w2" aria-pressed="true">Weight 2 · steep</button>
+    </div>
+  </div>
+  <div class="grid2">
+    <div>
+      <p class="ctitle">Idea 1: the gradient and its running average</p>
+      <div class="minilegend"><span><i style="border-color:var(--ref)"></i>gradient g (this batch)</span><span><i style="border-color:var(--s1)"></i>Adam's average m̂</span></div>
+      <div class="chart" id="cg"><svg role="img" aria-label="Gradient and its average per step"></svg><div class="tip"></div></div>
+    </div>
+    <div>
+      <p class="ctitle">Idea 2: how far the weight moves each step</p>
+      <div class="minilegend"><span><i style="border-color:var(--s1)"></i>Adam step</span><span><i class="dash" style="border-color:var(--ref)"></i>SGD step, same g</span></div>
+      <div class="chart" id="cs"><svg role="img" aria-label="Step size per step, log scale"></svg><div class="tip"></div></div>
+    </div>
+  </div>
+  <div class="tablewrap"><table id="inspect" aria-label="Adam's numbers for both weights at the inspected step"></table></div>
+  <p class="sub" id="inspectNote"></p>
+
+  <h2>3 · What to take away</h2>
+  <ul class="take">
+    <li><b>Adam starts by moving every weight about the same distance, lr, whatever its gradient size.</b> At step 1 it moves both weights by 0.2, although weight 2's gradient is 80× larger; SGD's two steps differ by 100×. That's why Adam's first steps head diagonally. Switch the charts between weight 1 and weight 2 to compare.</li>
+    <li><b>m̂ / √v̂ is a confidence score between about −1 and +1.</b> Turn the noise up: when the gradient keeps pointing the same way the score stays near ±1 and Adam takes full steps; when it flips around the score drops toward 0 and Adam takes small, careful steps.</li>
+    <li><b>RMSProp has idea 2 without idea 1.</b> It also goes diagonally and arrives first, but it never settles: its √v only remembers about 10 steps, so every step stays about lr long and it bounces across the minimum, even without noise. With noise it follows each noisy gradient directly.</li>
+    <li><b>Momentum alone is fast but swings.</b> It builds up speed along the flat direction, overshoots the minimum and has to come back. With noise it can wander off.</li>
+    <li><b>Adam's √v̂ has a long memory (about 1,000 steps).</b> It still remembers the big early gradients, so as the gradients shrink near the minimum its steps shrink too, and it settles. With noise on, though, it keeps wandering along the flat direction. That's one reason our training halves lr when validation loss stops improving (<code>ReduceLROnPlateau</code>). With noise on, try a smaller Adam lr and watch it settle closer.</li>
+    <li><b>Honest caveat:</b> here the steep and flat directions line up exactly with the two weights, which is where per-weight scaling helps most. In a real network Adam's main advantage is that lr = 0.001 works without much tuning, not that it always wins the race.</li>
+  </ul>
+  <p class="foot page-only">Toy loss: L = ½·(0.5·w₁² + 40·w₂²), start (−9, 2.5). Same formulas and defaults as Keras: Adam β₁ = 0.9, β₂ = 0.999, ε = 1e-7; RMSProp ρ = 0.9; SGD momentum 0.9. Our project uses AdamW (Adam plus a separate weight decay of 1e-4) with lr = 1e-3. Noise is Gaussian, the same sequence for every optimiser (seed 19).</p>
+</div>
+
+<script>
+(() => {
+  "use strict";
+  const root = document.documentElement;
+  // Embedded in a host that sets its own theme: pick ours from the host's text colour.
+  if (root.dataset.mode === "embed") {
+    const c = getComputedStyle(document.body).color.match(/\d+(\.\d+)?/g);
+    if (c) root.dataset.theme = (0.299 * c[0] + 0.587 * c[1] + 0.114 * c[2]) > 140 ? "dark" : "light";
+  }
+  const themeBtn = document.getElementById("theme");
+  themeBtn.onclick = () => {
+    const dark = root.dataset.theme ? root.dataset.theme === "dark" : matchMedia("(prefers-color-scheme: dark)").matches;
+    root.dataset.theme = dark ? "light" : "dark";
+  };
+
+  // ---------- model ----------
+  const A = 0.5, B = 40, START = [-9, 2.5], NMAX = 150, EPS = 1e-7;
+  const loss = w => 0.5 * (A * w[0] * w[0] + B * w[1] * w[1]);
+  const GOAL = 0.05;
+
+  function mulberry32(a) { return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a);
+    t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+  const rnd = mulberry32(19), NOISE = [];
+  for (let i = 0; i < NMAX; i++) { const u1 = rnd() || 1e-12, u2 = rnd(), r = Math.sqrt(-2 * Math.log(u1));
+    NOISE.push([r * Math.cos(2 * Math.PI * u2), r * Math.sin(2 * Math.PI * u2)]); }
+
+  const OPTS = [
+    { id: "adam", name: "Adam", color: "var(--s1)", shape: "circle", lr: "lrA" },
+    { id: "rms", name: "RMSProp", color: "var(--s3)", shape: "triangle", lr: "lrA" },
+    { id: "mom", name: "SGD + momentum", color: "var(--s2)", shape: "square", lr: "lrS" },
+    { id: "sgd", name: "SGD", color: "var(--ref)", shape: "diamond", lr: "lrS", dash: "5 4" },
+  ];
+  // log-scale sliders: 0..100 -> [lo, hi]
+  const LR = { lrS: [0.004, 0.05], lrA: [0.02, 0.6] };
+  const toLr = (k, s) => LR[k][0] * Math.pow(LR[k][1] / LR[k][0], s / 100);
+  const toSlider = (k, v) => Math.round(100 * Math.log(v / LR[k][0]) / Math.log(LR[k][1] / LR[k][0]));
+  const DEFAULTS = { step: 60, noise: 0, lrS: 0.045, lrA: 0.2 };
+  const S = { ...DEFAULTS, on: { adam: true, rms: true, mom: true, sgd: true }, weight: 1, hover: null, playing: false };
+  let RUNS = {};
+
+  function simulate(id) {
+    const lr = S[OPTS.find(o => o.id === id).lr];
+    const w = START.slice(), m = [0, 0], v = [0, 0];
+    const pos = [w.slice()], L = [loss(w)], rec = [null];
+    let dead = false;
+    for (let t = 1; t <= NMAX; t++) {
+      if (dead) { pos.push(pos[pos.length - 1]); L.push(Infinity); rec.push(null); continue; }
+      const g = [A * w[0] + S.noise * NOISE[t - 1][0], B * w[1] + S.noise * NOISE[t - 1][1]];
+      const r = { g: g.slice(), mh: [0, 0], sv: [0, 0], ratio: [0, 0], step: [0, 0], sgd: [0, 0], w: [0, 0] };
+      for (let i = 0; i < 2; i++) {
+        if (id === "sgd") w[i] -= lr * g[i];
+        else if (id === "mom") { m[i] = 0.9 * m[i] - lr * g[i]; w[i] += m[i]; }
+        else if (id === "rms") { v[i] = 0.9 * v[i] + 0.1 * g[i] * g[i]; w[i] -= lr * g[i] / (Math.sqrt(v[i]) + EPS); }
+        else {
+          m[i] = 0.9 * m[i] + 0.1 * g[i]; v[i] = 0.999 * v[i] + 0.001 * g[i] * g[i];
+          const mh = m[i] / (1 - Math.pow(0.9, t)), sv = Math.sqrt(v[i] / (1 - Math.pow(0.999, t)));
+          const ratio = mh / (sv + EPS);
+          r.mh[i] = mh; r.sv[i] = sv; r.ratio[i] = ratio; r.step[i] = lr * ratio; r.sgd[i] = S.lrS * g[i];
+          w[i] -= lr * ratio;
+        }
+      }
+      r.w = w.slice();
+      if (!isFinite(w[0]) || !isFinite(w[1]) || Math.abs(w[0]) > 1e4 || Math.abs(w[1]) > 1e4) dead = true;
+      pos.push(w.slice()); L.push(dead ? Infinity : loss(w)); rec.push(r);
+    }
+    return { pos, L, rec };
+  }
+  const recompute = () => { RUNS = {}; OPTS.forEach(o => RUNS[o.id] = simulate(o.id)); };
+
+  // ---------- helpers ----------
+  const $ = id => document.getElementById(id);
+  const minus = s => s.replace(/-/g, "−");
+  function fmt(v) {
+    if (!isFinite(v)) return "diverged";
+    const a = Math.abs(v);
+    if (a === 0) return "0";
+    if (a >= 100) return minus(v.toFixed(0));
+    if (a >= 1) return minus(v.toFixed(2));
+    if (a >= 0.01) return minus(v.toFixed(3));
+    return minus(v.toExponential(1));
+  }
+  function shapeSvg(shape, x, y, r, attrs) {
+    if (shape === "circle") return `<circle cx="${x}" cy="${y}" r="${r}" ${attrs}/>`;
+    if (shape === "square") { const s = r * 0.88; return `<rect x="${x - s}" y="${y - s}" width="${2 * s}" height="${2 * s}" rx="1.5" ${attrs}/>`; }
+    if (shape === "triangle") { const s = r * 1.15; return `<polygon points="${x},${y - s} ${x + s * 0.95},${y + s * 0.7} ${x - s * 0.95},${y + s * 0.7}" ${attrs}/>`; }
+    const s = r * 1.2; return `<polygon points="${x},${y - s} ${x + s},${y} ${x},${y + s} ${x - s},${y}" ${attrs}/>`;
+  }
+  function placeTip(tip, box, px, py) {
+    tip.style.display = "block";
+    const w = tip.offsetWidth, h = tip.offsetHeight, W = box.clientWidth;
+    let x = px + 14; if (x + w > W) x = px - w - 14; if (x < 0) x = Math.max(0, W - w);
+    let y = py - h - 10; if (y < 0) y = py + 14;
+    tip.style.left = x + "px"; tip.style.top = y + "px";
+  }
+  function tipRow(color, value, name, dash) {
+    const d = document.createElement("div");
+    const k = document.createElement("span"); k.className = "k"; k.style.borderTopColor = color; if (dash) k.style.borderTopStyle = "dashed";
+    const v = document.createElement("strong"); v.textContent = value;
+    const n = document.createElement("span"); n.className = "n"; n.textContent = " " + name;
+    d.append(k, v, n); return d;
+  }
+
+  // ---------- controls ----------
+  function syncControls() {
+    $("step").value = S.step; $("stepOut").textContent = S.step;
+    $("noise").value = S.noise; $("noiseOut").textContent = S.noise === 0 ? "off" : S.noise.toFixed(2);
+    $("lrS").value = toSlider("lrS", S.lrS); $("lrSOut").textContent = S.lrS.toPrecision(2);
+    $("lrA").value = toSlider("lrA", S.lrA); $("lrAOut").textContent = S.lrA.toPrecision(2);
+    $("w1").setAttribute("aria-pressed", S.weight === 0); $("w2").setAttribute("aria-pressed", S.weight === 1);
+  }
+  $("step").oninput = e => { S.step = +e.target.value; stop(); S.hover = null; syncControls(); draw(); };
+  $("noise").oninput = e => { S.noise = +e.target.value; recompute(); syncControls(); draw(); };
+  $("lrS").oninput = e => { S.lrS = toLr("lrS", +e.target.value); recompute(); syncControls(); draw(); };
+  $("lrA").oninput = e => { S.lrA = toLr("lrA", +e.target.value); recompute(); syncControls(); draw(); };
+  $("w1").onclick = () => { S.weight = 0; syncControls(); draw(); };
+  $("w2").onclick = () => { S.weight = 1; syncControls(); draw(); };
+  $("reset").onclick = () => { stop(); Object.assign(S, DEFAULTS, { hover: null }); OPTS.forEach(o => S.on[o.id] = true);
+    recompute(); buildLegend(); syncControls(); draw(); };
+
+  let timer = null;
+  function stop() { if (timer) clearInterval(timer); timer = null; $("play").textContent = "▶ Play"; }
+  $("play").onclick = () => {
+    if (timer) return stop();
+    if (S.step >= NMAX) S.step = 0;
+    S.hover = null; $("play").textContent = "❚❚ Pause";
+    timer = setInterval(() => { S.step = Math.min(NMAX, S.step + 1); syncControls(); draw(); if (S.step >= NMAX) stop(); }, 45);
+  };
+
+  function buildLegend() {
+    const box = $("legend"); box.textContent = "";
+    OPTS.forEach(o => {
+      const b = document.createElement("button"); b.type = "button"; b.className = "chip"; b.setAttribute("aria-pressed", S.on[o.id]);
+      b.innerHTML = `<svg viewBox="0 0 22 12" aria-hidden="true"><line x1="0" y1="6" x2="22" y2="6" stroke="${o.color}" stroke-width="2" ${o.dash ? `stroke-dasharray="4 3"` : ""}/>${shapeSvg(o.shape, 11, 6, 4, `fill="${o.color}" stroke="var(--bg)" stroke-width="1.5"`)}</svg>`;
+      b.append(o.name);
+      b.onclick = () => { S.on[o.id] = !S.on[o.id]; b.setAttribute("aria-pressed", S.on[o.id]); draw(); };
+      box.append(b);
+    });
+  }
+
+  // ---------- race chart ----------
+  const XD = [-10, 3.5], YD = [-3.2, 3.2];
+  let race = null;
+  function drawRace() {
+    const svg = $("raceSvg"), W = svg.parentNode.clientWidth || 700, H = W < 520 ? 250 : 310;
+    const m = { l: 34, r: 10, t: 10, b: 34 }, pw = W - m.l - m.r, ph = H - m.t - m.b;
+    const sx = x => m.l + (x - XD[0]) / (XD[1] - XD[0]) * pw, sy = y => m.t + (YD[1] - y) / (YD[1] - YD[0]) * ph;
+    const kx = pw / (XD[1] - XD[0]), ky = ph / (YD[1] - YD[0]);
+    const clampPx = v => Math.max(-5000, Math.min(5000, v));
+    let s = `<defs><clipPath id="rc"><rect x="${m.l}" y="${m.t}" width="${pw}" height="${ph}"/></clipPath></defs>`;
+    // contours
+    s += `<g clip-path="url(#rc)" fill="none" stroke="var(--grid)" stroke-width="1">`;
+    [0.05, 0.5, 2, 5, 10, 20, 40, 70, 110, 160].forEach(c => {
+      s += `<ellipse cx="${sx(0)}" cy="${sy(0)}" rx="${Math.sqrt(2 * c / A) * kx}" ry="${Math.sqrt(2 * c / B) * ky}"${c === GOAL ? ` stroke="var(--axis)" stroke-dasharray="3 3"` : ""}/>`;
+    });
+    s += `</g>`;
+    // axes
+    s += `<g font-size="11" fill="var(--muted)">`;
+    for (let x = -10; x <= 2; x += 2) s += `<text x="${sx(x)}" y="${H - m.b + 15}" text-anchor="middle">${minus(String(x))}</text>`;
+    for (let y = -3; y <= 3; y += 1.5) s += `<text x="${m.l - 6}" y="${sy(y) + 4}" text-anchor="end">${minus(String(y))}</text>`;
+    s += `<text x="${m.l + pw / 2}" y="${H - 3}" text-anchor="middle">weight 1 (flat direction)</text>`;
+    s += `</g><text x="${m.l + 2}" y="${m.t + 12}" font-size="11" fill="var(--muted)">weight 2 (steep) ↕</text>`;
+    s += `<rect x="${m.l}" y="${m.t}" width="${pw}" height="${ph}" fill="none" stroke="var(--line)"/>`;
+    // start and minimum
+    s += `<circle cx="${sx(START[0])}" cy="${sy(START[1])}" r="5" fill="none" stroke="var(--fg2)" stroke-width="1.5"/>`;
+    s += `<text x="${sx(START[0]) + 9}" y="${sy(START[1]) - 7}" font-size="11" fill="var(--fg2)">start</text>`;
+    s += `<path d="M${sx(0) - 5},${sy(0)}h10M${sx(0)},${sy(0) - 5}v10" stroke="var(--fg)" stroke-width="1.5"/>`;
+    s += `<text x="${sx(0) + 7}" y="${sy(0) + ph * 0.5 - 16}" font-size="11" fill="var(--fg2)" text-anchor="middle">minimum</text>`;
+    s += `<line x1="${sx(0)}" y1="${sy(0) + 7}" x2="${sx(0)}" y2="${sy(0) + ph * 0.5 - 28}" stroke="var(--axis)" stroke-width="1"/>`;
+    // paths, back to front so Adam is on top
+    const on = OPTS.filter(o => S.on[o.id]);
+    s += `<g clip-path="url(#rc)">`;
+    on.slice().reverse().forEach(o => {
+      const pts = RUNS[o.id].pos.slice(0, S.step + 1).map(p => `${clampPx(sx(p[0])).toFixed(1)},${clampPx(sy(p[1])).toFixed(1)}`).join(" ");
+      s += `<polyline points="${pts}" fill="none" stroke="${o.color}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" ${o.dash ? `stroke-dasharray="${o.dash}"` : ""} opacity="0.95"/>`;
+    });
+    // inspected Adam position
+    const insp = inspectStep();
+    if (S.on.adam && insp != null) {
+      const p = RUNS.adam.pos[insp];
+      s += `<circle cx="${sx(p[0])}" cy="${sy(p[1])}" r="9" fill="none" stroke="var(--s1)" stroke-width="1.5" stroke-dasharray="2 2"/>`;
+    }
+    // current markers
+    const labels = [];
+    on.slice().reverse().forEach(o => {
+      const p = RUNS[o.id].pos[S.step], x = sx(p[0]), y = sy(p[1]);
+      const inside = x >= m.l && x <= m.l + pw && y >= m.t && y <= m.t + ph;
+      if (inside) { s += shapeSvg(o.shape, x, y, 5, `fill="${o.color}" stroke="var(--bg)" stroke-width="2"`); labels.push({ o, x, y }); }
+    });
+    s += `</g>`;
+    // direct labels, pushed apart vertically
+    labels.sort((a, b) => a.y - b.y);
+    const placed = [];
+    labels.forEach(l => {
+      let ly = l.y + 4; const prev = placed[placed.length - 1];
+      if (prev && ly - prev < 14) ly = prev + 14;
+      ly = Math.min(ly, m.t + ph - 3); placed.push(ly);
+      const right = l.x < m.l + pw - 120;
+      s += `<text x="${right ? l.x + 10 : l.x - 10}" y="${ly}" font-size="12" fill="var(--fg)" text-anchor="${right ? "start" : "end"}" paint-order="stroke" stroke="var(--bg)" stroke-width="3" stroke-linejoin="round">${l.o.name}</text>`;
+    });
+    s += `<g id="raceHover"></g>`;
+    svg.setAttribute("viewBox", `0 0 ${W} ${H}`); svg.setAttribute("height", H); svg.innerHTML = s;
+    race = { sx, sy, m, pw, ph };
+  }
+  function raceHover(ev) {
+    if (!race) return;
+    const svg = $("raceSvg"), rect = svg.getBoundingClientRect();
+    const px = ev.clientX - rect.left, py = ev.clientY - rect.top;
+    let best = null;
+    OPTS.filter(o => S.on[o.id]).forEach(o => RUNS[o.id].pos.slice(0, S.step + 1).forEach((p, t) => {
+      const d = Math.hypot(race.sx(p[0]) - px, race.sy(p[1]) - py);
+      if (!best || d < best.d) best = { d, o, t, p };
+    }));
+    const tip = $("raceTip"), g = $("raceHover");
+    if (!best || best.d > 24) { tip.style.display = "none"; g.innerHTML = ""; return; }
+    g.innerHTML = shapeSvg(best.o.shape, race.sx(best.p[0]), race.sy(best.p[1]), 7, `fill="none" stroke="${best.o.color}" stroke-width="2"`);
+    tip.textContent = "";
+    tip.append(tipRow(best.o.color, "loss " + fmt(RUNS[best.o.id].L[best.t]), `${best.o.name}, step ${best.t}`, best.o.dash));
+    const d = document.createElement("div"); d.className = "n";
+    d.textContent = `weight 1 = ${fmt(best.p[0])}, weight 2 = ${fmt(best.p[1])}`; tip.append(d);
+    placeTip(tip, svg.parentNode, px, py);
+  }
+  $("raceSvg").addEventListener("pointermove", raceHover);
+  $("raceSvg").addEventListener("pointerleave", () => { $("raceTip").style.display = "none"; const g = $("raceHover"); if (g) g.innerHTML = ""; });
+
+  function drawRaceTable() {
+    const t = $("raceTable");
+    let h = `<thead><tr><th>Optimiser</th><th>lr</th><th>Loss at step ${S.step}</th><th>First step with loss &lt; ${GOAL}</th></tr></thead><tbody>`;
+    OPTS.forEach(o => {
+      const r = RUNS[o.id], hit = r.L.findIndex(v => v < GOAL);
+      h += `<tr style="${S.on[o.id] ? "" : "opacity:.45"}"><td><svg width="22" height="12" viewBox="0 0 22 12" style="vertical-align:-1px;margin-right:6px" aria-hidden="true"><line x1="0" y1="6" x2="22" y2="6" stroke="${o.color}" stroke-width="2" ${o.dash ? `stroke-dasharray="4 3"` : ""}/>${shapeSvg(o.shape, 11, 6, 4, `fill="${o.color}" stroke="var(--bg)" stroke-width="1.5"`)}</svg>${o.name}</td>`
+        + `<td>${S[o.lr].toPrecision(2)}</td><td>${fmt(r.L[S.step])}</td><td>${hit < 0 ? `not within ${NMAX}` : hit}</td></tr>`;
+    });
+    t.innerHTML = h + `</tbody>`;
+    const a = RUNS.adam.L.findIndex(v => v < GOAL), sg = RUNS.sgd.L.findIndex(v => v < GOAL);
+    $("raceNote").textContent = S.noise === 0
+      ? `Without noise: SGD zigzags across the steep direction, then crawls along the flat one${sg < 0 ? "" : ` (${sg} steps)`}. Adam ${a < 0 ? "has not arrived yet" : `arrives in ${a} steps`} and then settles; RMSProp arrives sooner but keeps bouncing. Turn the noise up to see what Adam's averaging buys.`
+      : `With noise σ = ${S.noise}: SGD, momentum and RMSProp jitter across the steep direction because they react to every noisy gradient. Adam's average m̂ smooths most of that out; the noise still pushes it around along the flat direction, where the true gradient is tiny.`;
+  }
+
+  // ---------- line charts (section 2) ----------
+  const charts = {};
+  function inspectStep() { return S.hover != null ? S.hover : (S.step >= 1 ? S.step : null); }
+  function lineChart(key, cfg) {
+    const box = $(key), svg = box.querySelector("svg"), W = box.clientWidth || 340, H = 190;
+    const m = { l: 46, r: 8, t: 8, b: 26 }, pw = W - m.l - m.r, ph = H - m.t - m.b;
+    const n = Math.max(S.step, 10);
+    const sx = t => m.l + (t - 1) / Math.max(1, n - 1) * pw;
+    const vals = cfg.series.flatMap(sr => sr.vals.slice(1, S.step + 1)).filter(v => v != null && isFinite(v));
+    let lo, hi;
+    if (cfg.log) {
+      const pos = vals.filter(v => v > 0);
+      lo = Math.max(1e-5, Math.min(...pos, cfg.ref || 1)); hi = Math.max(...pos, cfg.ref || 1);
+      lo = Math.pow(10, Math.floor(Math.log10(lo))); hi = Math.pow(10, Math.ceil(Math.log10(hi)));
+      if (hi / lo < 100) lo = hi / 100;
+    } else {
+      const a = Math.max(1e-9, ...vals.map(Math.abs)); lo = -a * 1.08; hi = a * 1.08;
+    }
+    const sy = cfg.log ? v => m.t + (Math.log10(hi) - Math.log10(Math.max(v, lo))) / (Math.log10(hi) - Math.log10(lo)) * ph
+                       : v => m.t + (hi - v) / (hi - lo) * ph;
+    let s = `<g font-size="11" fill="var(--muted)">`;
+    if (cfg.log) {
+      for (let e = Math.round(Math.log10(lo)); e <= Math.round(Math.log10(hi)); e++) {
+        const y = sy(Math.pow(10, e));
+        s += `<line x1="${m.l}" x2="${m.l + pw}" y1="${y}" y2="${y}" stroke="var(--grid)"/><text x="${m.l - 6}" y="${y + 4}" text-anchor="end">${minus(fmt(Math.pow(10, e)))}</text>`;
+      }
+    } else {
+      const step = niceStep(hi);
+      for (let v = -Math.floor(hi / step) * step; v <= hi + 1e-9; v += step) {
+        const y = sy(v);
+        s += `<line x1="${m.l}" x2="${m.l + pw}" y1="${y}" y2="${y}" stroke="${Math.abs(v) < 1e-9 ? "var(--axis)" : "var(--grid)"}"/><text x="${m.l - 6}" y="${y + 4}" text-anchor="end">${fmt(v)}</text>`;
+      }
+    }
+    const xstep = n <= 30 ? 5 : n <= 80 ? 20 : 50;
+    for (let t = xstep; t <= n; t += xstep) s += `<text x="${sx(t)}" y="${H - 8}" text-anchor="middle">${t}</text>`;
+    s += `<text x="${m.l}" y="${H - 8}" text-anchor="start">step 1</text></g>`;
+    if (cfg.ref) {
+      const y = sy(cfg.ref);
+      s += `<line x1="${m.l}" x2="${m.l + pw}" y1="${y}" y2="${y}" stroke="var(--s1)" stroke-width="1" stroke-dasharray="3 3" opacity="0.7"/>`;
+      s += `<text x="${m.l + pw}" y="${y - 5}" font-size="11" text-anchor="end" fill="var(--fg2)" paint-order="stroke" stroke="var(--bg)" stroke-width="3">Adam lr = ${S.lrA.toPrecision(2)}</text>`;
+    }
+    s += `<defs><clipPath id="c_${key}"><rect x="${m.l}" y="${m.t - 2}" width="${pw + 2}" height="${ph + 4}"/></clipPath></defs><g clip-path="url(#c_${key})">`;
+    cfg.series.forEach(sr => {
+      const pts = [];
+      for (let t = 1; t <= S.step; t++) { const v = sr.vals[t]; if (v != null && isFinite(v)) pts.push(`${sx(t).toFixed(1)},${sy(v).toFixed(1)}`); }
+      if (pts.length) s += `<polyline points="${pts.join(" ")}" fill="none" stroke="${sr.color}" stroke-width="${sr.width || 2}" stroke-linejoin="round" ${sr.dash ? `stroke-dasharray="${sr.dash}"` : ""}/>`;
+    });
+    s += `</g><g class="xh"></g>`;
+    if (S.step < 1) s += `<text x="${m.l + pw / 2}" y="${m.t + ph / 2}" text-anchor="middle" font-size="12" fill="var(--fg2)">Move the step slider or press Play</text>`;
+    svg.setAttribute("viewBox", `0 0 ${W} ${H}`); svg.setAttribute("height", H); svg.innerHTML = s;
+    charts[key] = { box, svg, sx, sy, m, pw, ph, n, cfg };
+    if (!box.dataset.bound) {
+      box.dataset.bound = "1";
+      svg.addEventListener("pointermove", ev => {
+        const c = charts[key]; if (S.step < 1) return;
+        const rect = c.svg.getBoundingClientRect(), px = ev.clientX - rect.left;
+        const t = Math.max(1, Math.min(S.step, Math.round(1 + (px - c.m.l) / c.pw * Math.max(1, c.n - 1))));
+        S.hover = t; drawCrosshairs(key, ev.clientY - rect.top); drawRace(); drawInspect();
+      });
+      svg.addEventListener("pointerleave", () => { S.hover = null; Object.values(charts).forEach(c => { c.box.querySelector(".tip").style.display = "none"; }); drawCrosshairs(); drawRace(); drawInspect(); });
+    }
+  }
+  function niceStep(hi) { const raw = hi / 2, p = Math.pow(10, Math.floor(Math.log10(raw))), f = raw / p; return (f < 1.5 ? 1 : f < 3.5 ? 2 : 5) * p; }
+  function drawCrosshairs(activeKey, py) {
+    Object.entries(charts).forEach(([key, c]) => {
+      const g = c.svg.querySelector(".xh"), tip = c.box.querySelector(".tip");
+      if (S.hover == null) { g.innerHTML = ""; tip.style.display = "none"; return; }
+      const x = c.sx(S.hover);
+      let h = `<line x1="${x}" x2="${x}" y1="${c.m.t}" y2="${c.m.t + c.ph}" stroke="var(--fg2)" stroke-width="1" opacity="0.6"/>`;
+      c.cfg.series.forEach(sr => { const v = sr.vals[S.hover]; if (v != null && isFinite(v)) h += `<circle cx="${x}" cy="${c.sy(v)}" r="4" fill="${sr.color}" stroke="var(--bg)" stroke-width="2"/>`; });
+      g.innerHTML = h;
+      if (key === activeKey) {
+        tip.textContent = "";
+        const head = document.createElement("div"); head.className = "n"; head.textContent = `step ${S.hover} · weight ${S.weight + 1}`; tip.append(head);
+        c.cfg.series.forEach(sr => tip.append(tipRow(sr.color, fmt(sr.vals[S.hover]), sr.name, sr.dash)));
+        placeTip(tip, c.box, x, py);
+      } else tip.style.display = "none";
+    });
+  }
+  function drawLines() {
+    const rec = RUNS.adam.rec, i = S.weight;
+    lineChart("cg", { series: [
+      { name: "gradient g", color: "var(--ref)", width: 1.5, vals: rec.map(r => r && r.g[i]) },
+      { name: "Adam's average m̂", color: "var(--s1)", vals: rec.map(r => r && r.mh[i]) },
+    ] });
+    lineChart("cs", { log: true, ref: S.lrA, series: [
+      { name: "SGD step lr·|g|", color: "var(--ref)", dash: "5 4", vals: rec.map(r => r && Math.abs(r.sgd[i])) },
+      { name: "Adam step |lr·m̂/√v̂|", color: "var(--s1)", vals: rec.map(r => r && Math.abs(r.step[i])) },
+    ] });
+    drawCrosshairs();
+  }
+  function drawInspect() {
+    const t = inspectStep(), tab = $("inspect");
+    if (t == null) { tab.innerHTML = ""; $("inspectNote").textContent = ""; return; }
+    const r = RUNS.adam.rec[t];
+    if (!r) { tab.innerHTML = ""; $("inspectNote").textContent = "Adam diverged before this step."; return; }
+    let h = `<thead><tr><th>Step ${t}</th><th>gradient g</th><th>m̂</th><th>√v̂</th><th>m̂ / √v̂</th><th>Adam step</th><th>SGD step (same g)</th></tr></thead><tbody>`;
+    ["Weight 1 · flat", "Weight 2 · steep"].forEach((name, i) => {
+      h += `<tr${i === S.weight ? ` style="background:var(--wash)"` : ""}><td>${name}</td><td>${fmt(r.g[i])}</td><td>${fmt(r.mh[i])}</td><td>${fmt(r.sv[i])}</td><td class="em">${fmt(r.ratio[i])}</td><td class="em">${fmt(-r.step[i])}</td><td>${fmt(-r.sgd[i])}</td></tr>`;
+    });
+    tab.innerHTML = h + `</tbody>`;
+    const ratio = Math.abs(r.sgd[1] / (r.sgd[0] || 1e-12)), aRatio = Math.abs(r.step[1] / (r.step[0] || 1e-12));
+    $("inspectNote").textContent = `At step ${t}, SGD would move weight 2 ${fmt(ratio)}× as far as weight 1; Adam moves it ${fmt(aRatio)}× as far. `
+      + `A score m̂/√v̂ near ±1 means "the gradient keeps pointing this way"; near 0 means "it keeps flipping".`;
+  }
+
+  function draw() { drawRace(); drawRaceTable(); drawLines(); drawInspect(); }
+  recompute(); buildLegend(); syncControls(); draw();
+  let rt; addEventListener("resize", () => { clearTimeout(rt); rt = setTimeout(draw, 80); });
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,306 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Source-domain augmentation, explained</title>
+<style>
+/*__STYLE__*/
+</style>
+</head>
+<body>
+<main>
+
+<h1>Source-domain augmentation</h1>
+<p class="lede">Every training image is the Fourier spectrum of a handwritten digit. We do not distort the spectrum. We rebuild the digit behind it, change the digit
+the way handwriting varies, and compute a fresh spectrum. The network gets a new, valid image of every digit in every epoch. All pictures below are computed in your browser with the project's own formulas.</p>
+
+<div class="tiles">
+  <div class="tile"><div class="v" id="t-acc">87.30%</div><div class="l">validation accuracy, mean of 3 seeds<br><span id="t-none">85.63%</span> without augmentation</div></div>
+  <div class="tile"><div class="v" id="t-gain">+1.67</div><div class="l">points over no augmentation<br><span id="t-gain2">+0.79</span> over rotating the spectrum</div></div>
+  <div class="tile"><div class="v" id="t-seen">1.88 M</div><div class="l">different training images in 100 epochs<br>from <span id="t-ntrain">18,785</span> digits</div></div>
+  <div class="tile"><div class="v">0</div><div class="l">extra parameters, extra prediction time<br>training: about 0.3 s more per epoch</div></div>
+</div>
+
+<nav class="toc" aria-label="Sections">
+  <a href="#s-idea">1 The idea</a><a href="#s-why">2 Why the digit</a><a href="#s-phase">3 Getting the digit back</a><a href="#s-recipe">4 The five changes</a>
+  <a href="#s-train">5 In training</a><a href="#s-results">6 Did it work</a><a href="#s-limits">7 Limits</a><a href="#s-qa">8 Q&amp;A</a><a href="#s-book">9 Book map</a>
+</nav>
+
+<!-- ============================================================ 1 -->
+<h2 id="s-idea"><span class="num">1</span>The idea</h2>
+<p class="lede"><b>Data augmentation</b> means training on changed copies of the training images, so the network learns the digit and not one particular picture of it.
+A change must keep the label true. For a photo you would flip or rotate the photo. Our images are spectra, so we make the change one step earlier: on the digit.</p>
+<div class="box">
+  <div class="picker" data-picker></div>
+  <div class="pipe loop" style="margin-top:14px">
+    <div class="step"><canvas id="h-given" width="32" height="32" style="width:72px;height:72px"></canvas>given spectrum<br><span class="mono" id="h-label">class c</span></div>
+    <div class="op">phase retrieval<small>once, before training</small><i></i></div>
+    <div class="step"><canvas id="h-digit" class="paper" width="32" height="32" style="width:72px;height:72px"></canvas>rebuilt digit</div>
+    <div class="op">turn · slant · resize<br>stretch · bend<small>new random draw each epoch</small><i></i></div>
+    <div class="step"><canvas id="h-new" class="paper" width="32" height="32" style="width:96px;height:96px"></canvas><b style="color:var(--fg)">new digit</b></div>
+    <div class="op">FFT → |·| → log<br>→ min-max<small>the dataset's own formula</small><i></i></div>
+    <div class="step"><canvas id="h-spec" width="32" height="32" style="width:96px;height:96px"></canvas><b style="color:var(--fg)">new spectrum</b><br>same label</div>
+  </div>
+  <div class="ctl" style="margin-top:14px">
+    <button id="h-play" class="primary" aria-pressed="true">Pause</button>
+    <button id="h-next">Next epoch</button>
+    <span id="h-epoch" class="mono" aria-live="off">epoch 1</span>
+    <span id="h-values" class="mono mut"></span>
+  </div>
+  <div class="strip" id="h-strip" aria-label="The last epochs of this digit"></div>
+  <p class="small mut" style="margin-top:10px">Top row of the strip: the digit as the network would have met it in each epoch. Bottom row: the spectrum it actually receives. The label never changes. Hover a pair for the numbers that were drawn.</p>
+</div>
+<div class="cards">
+  <div class="box"><h3>"Source domain"?</h3><p class="small">The <b>source</b> is the handwritten digit that produced the spectrum. The model works in the <b>spectrum domain</b>; the augmentation works in the <b>source domain</b>. Hence the name.</p></div>
+  <div class="box"><h3>What it is not</h3><p class="small">It is not a layer and not part of the model. It runs only on training images, before they reach the network. Validation and test images are never changed, and prediction uses the given spectrum as it is.</p></div>
+</div>
+
+<!-- ============================================================ 2 -->
+<h2 id="s-why"><span class="num">2</span>Why change the digit and not the spectrum?</h2>
+<p class="lede">A spectrum is not a picture of an object. Position means frequency, the centre pixel (16, 16) is always the brightest, and the image is point symmetric.
+The usual photo tricks (shift, crop, zoom, flip) produce images that can never occur. What a change of the digit does to the spectrum follows fixed Fourier rules. Try each one.</p>
+<div class="box">
+  <div class="picker" data-picker></div>
+  <div class="play" style="margin-top:14px">
+    <div class="play-ctl">
+      <div class="guide" id="pg-guide" role="group" aria-label="Show me one change">
+        <span class="mut small">Show me:</span>
+        <button data-v="move">Move</button><button data-v="turn">Turn</button><button data-v="size">Resize</button><button data-v="slant">Slant</button><button data-v="bend">Bend</button>
+      </div>
+      <div class="sliders" id="pg-sliders"></div>
+      <div class="ctl" style="margin-top:8px"><button id="pg-random">Random draw</button><button id="pg-field">New bend pattern</button><button id="pg-reset">Reset</button></div>
+      <p class="small mut" style="margin-top:8px">The shaded part of each slider is the range used in training. "Move" is not used in training; the demo shows why.</p>
+    </div>
+    <div class="play-view">
+      <div class="prow">
+        <div class="cv"><canvas id="pg-digit" class="paper" width="32" height="32"></canvas>the digit</div>
+        <div class="cv"><canvas id="pg-spec" width="32" height="32"></canvas>its spectrum</div>
+        <div class="cv"><canvas id="pg-diff" width="32" height="32"></canvas>what changed</div>
+      </div>
+      <div class="pread"><span>spectrum changed by <b class="mono" id="pg-rms">0.000</b> RMS</span><span id="pg-model"></span></div>
+      <div class="rule" id="pg-rule" aria-live="polite"></div>
+    </div>
+  </div>
+</div>
+<div class="box">
+  <h3>The rules in one table</h3>
+  <table id="rules">
+    <thead><tr><th class="l">Change of the digit</th><th class="l">What happens to the spectrum</th><th class="l">Can you do it on the spectrum image?</th></tr></thead>
+    <tbody>
+      <tr><td class="l">Move it</td><td class="l">Nothing. Only the phase changes, and the dataset dropped the phase.</td><td class="l">No need. Shifting the spectrum instead moves the centre: an impossible image.</td></tr>
+      <tr><td class="l">Turn it by an angle</td><td class="l">The spectrum turns by the same angle.</td><td class="l">Yes, by rotating about pixel (16, 16). This was our earlier method. Interpolating a spectrum blurs its fine detail.</td></tr>
+      <tr><td class="l">Make it larger</td><td class="l">The spectrum gets smaller (sizes invert).</td><td class="l">Only roughly: zooming the spectrum image blurs it or pushes frequencies out of the frame.</td></tr>
+      <tr><td class="l">Slant it</td><td class="l">The spectrum slants the other way, along the other axis.</td><td class="l">Only roughly, for the same reason.</td></tr>
+      <tr><td class="l">Bend its strokes</td><td class="l">Every frequency changes a little. No simple rule.</td><td class="l"><b>No.</b> Only the digit route can make this change.</td></tr>
+    </tbody>
+  </table>
+  <p class="small mut" style="margin-top:8px">The Keras layers <code>RandomFlip</code> and <code>RandomRotation</code> were rejected earlier in the project: they turn about (15.5, 15.5), which moves the centre pixel, and flips break the orientation cues that separate classes.</p>
+</div>
+
+<!-- ============================================================ 3 -->
+<h2 id="s-phase"><span class="num">3</span>Step 0: getting the digit back</h2>
+<p class="lede">The dataset stores how strong each frequency is (the magnitude) and drops where its stripes sit (the phase). Without the phase you cannot just invert the transform.
+But we know two things about the hidden image: it has no negative values, and the digit fits in a 22×22 box. Fienup's hybrid input-output algorithm (HIO, 1982) goes back and forth between what we measured and what we know. Recovering an image from magnitudes alone is called <b>phase retrieval</b>.</p>
+<div class="box">
+  <div class="picker" data-picker></div>
+  <svg id="hio-loop" viewBox="0 0 720 96" role="img" aria-label="The retrieval loop" style="width:100%;height:auto;margin-top:12px"></svg>
+  <div class="hio">
+    <div class="cv"><canvas id="hio-given" width="32" height="32"></canvas>given spectrum<br><span class="mut">(what we measured)</span></div>
+    <div class="cv"><div class="boxed"><canvas id="hio-est" class="paper" width="32" height="32"></canvas><i></i></div>current estimate<br><span class="mut">(dashed: the 22×22 box)</span></div>
+    <div class="cv"><canvas id="hio-spec" width="32" height="32"></canvas>spectrum of the estimate</div>
+    <div class="grow chart" style="min-width:220px">
+      <div class="title">Round-trip error <span class="mut" style="font-weight:400">(RMS between the two spectra, log scale)</span></div>
+      <svg id="hio-chart" viewBox="0 0 300 150"></svg>
+    </div>
+  </div>
+  <div class="ctl" style="margin-top:12px">
+    <button id="hio-play" class="primary">Run retrieval</button>
+    <button id="hio-new">New random start</button>
+    <span class="mono" id="hio-it">iteration 0 / 900</span>
+  </div>
+  <p id="hio-status" class="note" aria-live="polite" style="min-height:40px"></p>
+</div>
+<div class="cards">
+  <div class="box">
+    <div class="chart"><div class="title">Does it find a digit in anything? No.</div>
+    <svg id="ch-controls" viewBox="0 0 340 190"></svg></div>
+    <p class="small mut" id="controls-note"></p>
+  </div>
+  <div class="box">
+    <div class="chart"><div class="title">The one unknown: the log range</div>
+    <svg id="ch-range" viewBox="0 0 340 190"></svg></div>
+    <p class="small mut" id="range-note"></p>
+  </div>
+</div>
+<div class="recipe" id="phase-facts" style="margin-top:12px"></div>
+
+<!-- ============================================================ 4 -->
+<h2 id="s-recipe"><span class="num">4</span>Step 1: the five changes</h2>
+<p class="lede">This is the part named in the run label: <code>rotate 12, shear 0.2, scale 0.08, aspect 0.08, elastic 1</code>. For every digit and every epoch, five numbers are drawn at random inside these ranges.
+Each one copies a way handwriting really varies. The previews sweep through each range.</p>
+<div class="knobs" id="knobs"></div>
+<div class="box">
+  <h3>How the five numbers become one picture</h3>
+  <p class="small">The first four make one 2×2 matrix that maps the digit about its centre (16, 16):</p>
+  <div class="formula">M = Rotation(θ) · Shear(u) · Stretch(s<sub>x</sub>, s<sub>y</sub>), &nbsp; s<sub>x</sub> = e<sup>size + aspect/2</sup>, &nbsp; s<sub>y</sub> = e<sup>size − aspect/2</sup></div>
+  <p class="small">The bend adds a small, smooth displacement to every pixel on top of that. Sizes are drawn on a log scale, so "8% larger" and "8% smaller" are equally likely.</p>
+</div>
+<div class="box">
+  <div class="inhead"><h3>One digit, twelve epochs</h3><div class="picker compact" data-picker></div></div>
+  <div class="ctl" style="margin-top:8px">
+    <span>Strength of every range:</span>
+    <div class="seg" id="vg-k"><button data-v="0.5" aria-pressed="false">×0.5</button><button data-v="1" aria-pressed="true">×1 (this run)</button><button data-v="1.5" aria-pressed="false">×1.5</button><button data-v="2" aria-pressed="false">×2</button><button data-v="3" aria-pressed="false">×3</button></div>
+    <button id="vg-again">Draw again</button>
+  </div>
+  <div class="vgrid" id="vgrid"></div>
+  <p class="small mut" id="vg-note" style="margin-top:8px"></p>
+</div>
+<div class="box">
+  <h3>A detail that matters: drawing the digit again</h3>
+  <p class="small">Moving pixels with plain interpolation blurs the strokes, and a blurred digit has a darker outer spectrum than any real image. So the digit is sampled on a 3× finer grid, the grey levels are turned back into sharp ink, and each 3×3 block is averaged.</p>
+  <div class="ctl" style="margin:8px 0"><div class="seg" id="rd-mode"><button data-v="plain" aria-pressed="false">Plain interpolation</button><button data-v="ink" aria-pressed="true">Fine grid + new ink (ours)</button></div></div>
+  <div class="prow" style="justify-content:flex-start">
+    <div class="cv"><canvas id="rd-digit" class="paper" width="32" height="32" style="width:150px;height:150px"></canvas>redrawn digit (turned 10°, slanted 0.12)</div>
+    <div class="cv"><canvas id="rd-spec" width="32" height="32" style="width:150px;height:150px"></canvas>its spectrum</div>
+    <div class="grow" style="min-width:200px">
+      <div class="loss"><div><div class="v" id="rd-ratio">–</div><div class="l">brightness of the outer spectrum (beyond radius 12)<br>of redrawn digits, relative to the given images</div></div></div>
+      <p class="small mut" id="rd-note" style="margin-top:10px"></p>
+    </div>
+  </div>
+</div>
+
+<!-- ============================================================ 5 -->
+<h2 id="s-train"><span class="num">5</span>Where it sits in training</h2>
+<p class="lede">The rebuilt digits are stored once. At the start of every epoch the whole training set is shuffled, redrawn and transformed on the GPU, then cut into batches. Nothing else in training changes.</p>
+<div class="box">
+  <div class="pipe">
+    <div class="step"><div class="netbox plain"><b id="ep-n">18,785</b><br>rebuilt digits</div>stored once</div>
+    <div class="op">shuffle<i></i></div>
+    <div class="step"><div class="netbox plain">redraw<br>+ FFT</div>GPU, about 0.3 s</div>
+    <div class="op">batches of 128<i></i></div>
+    <div class="step"><div class="netbox"><b id="ep-steps">147</b> weight<br>updates</div>the network</div>
+    <div class="op">next epoch<i></i></div>
+    <div class="step"><div class="answer" id="ep-count">1</div>epoch of 100</div>
+  </div>
+  <div class="progress" aria-hidden="true"><i id="ep-bar"></i></div>
+  <div class="ctl" style="margin-top:8px"><button id="ep-play" aria-pressed="true">Pause</button><span id="ep-text" class="mono"></span></div>
+  <div class="recipe" id="train-facts" style="margin-top:14px"></div>
+</div>
+<div class="box">
+  <div class="inhead"><h3>What it does to the training curves</h3>
+    <div class="seg" id="tc-metric"><button data-v="accuracy" aria-pressed="true">Accuracy</button><button data-v="loss" aria-pressed="false">Loss</button></div></div>
+  <div class="chart" style="margin-top:8px"><svg id="ch-train" viewBox="0 0 700 260"></svg></div>
+  <div class="key" id="tc-key"></div>
+  <p class="note" id="tc-note"></p>
+</div>
+
+<!-- ============================================================ 6 -->
+<h2 id="s-results"><span class="num">6</span>Did it work?</h2>
+<p class="lede">Same network, same recipe, three training regimes: no augmentation, rotating the spectrum by up to 10° (our earlier method), and source-domain augmentation. Only the training images differ.</p>
+<div class="box">
+  <div class="inhead"><h3>Validation accuracy, three seeds each</h3>
+    <div class="seg" id="rg-which"><button data-v="all" aria-pressed="true">All validation images</button><button data-v="nonjunk" aria-pressed="false">Without junk</button></div></div>
+  <div class="chart" style="margin-top:8px"><svg id="ch-regimes" viewBox="0 0 700 150"></svg></div>
+  <p class="small mut" id="rg-note"></p>
+</div>
+<div class="cards">
+  <div class="box">
+    <div class="chart"><div class="title">Checked again with 3-fold cross-validation</div>
+    <svg id="ch-cv" viewBox="0 0 340 220"></svg></div>
+    <p class="small mut" id="cv-note"></p>
+  </div>
+  <div class="box">
+    <div class="chart"><div class="title">Which classes gained (recall, non-junk)</div>
+    <svg id="ch-class" viewBox="0 0 340 250"></svg></div>
+    <div class="key" id="class-key"></div>
+    <p class="small mut" id="class-note"></p>
+  </div>
+</div>
+<div class="box">
+  <h3>How the recipe was found (seed 19)</h3>
+  <div class="chart" style="margin-top:6px"><svg id="ch-pilots" viewBox="0 0 700 300"></svg></div>
+  <p class="small mut" id="pilot-note"></p>
+</div>
+<div class="box">
+  <h3>The second reason: handwriting the model has not seen</h3>
+  <p class="small">The hidden test set may come from other writers. To imitate that, the validation digits were rebuilt, distorted more and more strongly, and turned into spectra again. ×1 means distortions as large as in training; ×2 twice as large.</p>
+  <div class="chart" style="margin-top:6px"><svg id="ch-robust" viewBox="0 0 700 260"></svg></div>
+  <div class="key" id="robust-key"></div>
+  <p class="small mut" id="robust-note"></p>
+  <table id="robust-table" style="margin-top:10px"><thead><tr><th class="l">Other changes of the digit or image</th><th>none</th><th>rotation</th><th>source</th></tr></thead><tbody></tbody></table>
+</div>
+<div class="box">
+  <div class="inhead"><h3>Try it: two trained networks, one distorted digit</h3><div class="picker compact" data-picker></div></div>
+  <p class="small mut">Both networks are in this page: the same <code>cnn_base</code> width 32, seed 19, trained without augmentation and with source-domain augmentation. The digits are validation images that neither network trained on.</p>
+  <div class="stress">
+    <div class="prow" style="justify-content:flex-start">
+      <div class="cv"><canvas id="st-digit" class="paper" width="32" height="32" style="width:112px;height:112px"></canvas>distorted digit</div>
+      <div class="cv"><canvas id="st-spec" width="32" height="32" style="width:112px;height:112px"></canvas>what the networks see</div>
+    </div>
+    <div class="grow" style="min-width:260px">
+      <div class="sliders"><label for="st-k">Distortion</label><div class="rng"><input type="range" id="st-k" min="0" max="3" step="0.25" value="1.5"></div><span class="val mono" id="st-kv">×1.5</span></div>
+      <div class="verdicts" id="st-verdicts"></div>
+      <div class="ctl" style="margin-top:10px"><button id="st-draw">New random draw</button><button id="st-all">Test all 36 digits at this strength</button></div>
+      <p class="small" id="st-result" aria-live="polite" style="min-height:36px;margin-top:8px"></p>
+    </div>
+  </div>
+</div>
+
+<!-- ============================================================ 7 -->
+<h2 id="s-limits"><span class="num">7</span>What it cannot do</h2>
+<div class="box">
+  <h3>It cannot separate 6 from 9</h3>
+  <p class="small">A 6 turned by 180° is a 9, and a 180° turn leaves the spectrum exactly unchanged. The two classes (f and k) differ only in handwriting style. No augmentation can add information that the input does not contain.</p>
+  <div class="prow" style="justify-content:flex-start;margin-top:10px">
+    <div class="cv"><canvas id="fk-digit" class="paper spin" width="32" height="32" style="width:112px;height:112px"></canvas><span id="fk-cap">a 6 (class f)</span></div>
+    <div class="cv"><canvas id="fk-spec" width="32" height="32" style="width:112px;height:112px"></canvas>its spectrum</div>
+    <div class="grow" style="min-width:220px">
+      <button id="fk-turn" class="primary">Turn the digit 180°</button>
+      <p class="small" id="fk-note" aria-live="polite" style="margin-top:10px"></p>
+    </div>
+  </div>
+</div>
+<div class="cards" id="limits"></div>
+
+<!-- ============================================================ 8 -->
+<h2 id="s-qa"><span class="num">8</span>Questions the teacher may ask</h2>
+<p class="lede">Each answer starts with one sentence you can say out loud, then the detail and the number behind it.</p>
+<div class="qatools">
+  <input type="search" id="qa-q" placeholder="Search the questions…" aria-label="Search the questions">
+  <div class="seg" id="qa-tags"></div>
+  <button id="qa-all">Open all</button>
+  <button id="qa-quiz">Ask me one</button>
+</div>
+<div id="qa-list"></div>
+
+<!-- ============================================================ 9 -->
+<h2 id="s-book"><span class="num">9</span>Where this is in the book</h2>
+<p class="lede"><i>Deep Learning with Python</i>, 3rd edition (Chollet &amp; Watson). The idea of augmentation is from the book; the way we apply it to spectra is our own extension.</p>
+<div class="box">
+  <table id="book">
+    <thead><tr><th class="l">Chapter</th><th class="l">Idea</th><th class="l">Where it is in this run</th></tr></thead>
+    <tbody></tbody>
+  </table>
+</div>
+
+<footer>
+  Code: <code>src/p1/augment.py</code> (the <code>src_*</code> settings), <code>src/p1/phase.py</code>. Run <span class="mono" id="f-run"></span>.
+  Numbers: <code>results/runs.jsonl</code>, <code>results/source-augmentation-cv.jsonl</code>, <code>results/shift-robustness-validation.json</code>, <code>results/phase-retrieval-controls.json</code>.
+  <span id="f-test"></span>
+  Chapter numbers follow the 3rd edition's table of contents as noted in the project; check them against your copy before citing.
+</footer>
+</main>
+<div class="tip" id="tip"></div>
+
+<script>
+/*__DATA__*/
+</script>
+<script>
+/*__ENGINE__*/
+</script>
+<script>
+/*__APP__*/
+</script>
+</body>
+</html>

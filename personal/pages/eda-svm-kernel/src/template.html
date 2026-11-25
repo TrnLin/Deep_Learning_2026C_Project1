@@ -1,0 +1,283 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RBF Similarity Explained</title>
+<style>
+:root { color-scheme: light;
+  --page:#f9f9f7; --surface:#fcfcfb; --card:#ffffff; --ink:#0b0b0b; --ink2:#52514e; --muted:#898781; --grid:#e4e3df; --axis:#c3c2b7;
+  --s1:#2a78d6; --s2:#eb6834; --s1-soft:#e8f0fb; --s2-soft:#fdf0ea; --ctx:#c9c8c1; --code:#f0efea; --tipbg:#0b0b0b; --tipfg:#ffffff; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { color-scheme: dark;
+  --page:#0d0d0d; --surface:#1a1a19; --card:#222220; --ink:#f0efec; --ink2:#c3c2b7; --muted:#898781; --grid:#2c2c2a; --axis:#383835;
+  --s1:#3987e5; --s2:#d95926; --s1-soft:#15253a; --s2-soft:#33201a; --ctx:#4a4a46; --code:#2a2a28; --tipbg:#f0efec; --tipfg:#0b0b0b; } }
+:root[data-theme="dark"] { color-scheme: dark;
+  --page:#0d0d0d; --surface:#1a1a19; --card:#222220; --ink:#f0efec; --ink2:#c3c2b7; --muted:#898781; --grid:#2c2c2a; --axis:#383835;
+  --s1:#3987e5; --s2:#d95926; --s1-soft:#15253a; --s2-soft:#33201a; --ctx:#4a4a46; --code:#2a2a28; --tipbg:#f0efec; --tipfg:#0b0b0b; }
+* { box-sizing: border-box; }
+body { margin:0; background:var(--page); color:var(--ink); font: 15px/1.55 system-ui, -apple-system, "Segoe UI", sans-serif; }
+main { max-width: 1080px; margin: 0 auto; padding: 24px 16px 80px; }
+h1 { font-size: 28px; margin: 8px 0 4px; } h2 { font-size: 20px; margin: 0 0 6px; } h3 { font-size: 15px; margin: 14px 0 6px; }
+.top { display:flex; justify-content:space-between; align-items:flex-start; gap:12px; }
+.lead { color: var(--ink2); margin: 0 0 16px; max-width: 820px; }
+section { background: var(--surface); border: 1px solid var(--grid); border-radius: 12px; padding: 18px 20px; margin: 0 0 20px; }
+.step-no { display:inline-block; font-size:12px; font-weight:600; color:var(--ink2); border:1px solid var(--grid); border-radius:6px; padding:0 6px; margin-right:6px; vertical-align:2px; }
+p { max-width: 860px; margin: 6px 0 10px; } .muted { color: var(--ink2); } .small { font-size: 13px; }
+code { background:var(--code); border-radius:4px; padding:0 4px; font-size: 13px; }
+button.theme { background:var(--card); color:var(--ink); border:1px solid var(--grid); border-radius:8px; padding:6px 10px; cursor:pointer; font:inherit; font-size:13px; }
+.formula { display:flex; gap:16px; flex-wrap:wrap; align-items:center; background:var(--card); border:1px solid var(--grid); border-radius:10px; padding:12px 16px; margin: 0 0 20px; }
+.formula .eq { font-size: 19px; font-weight: 600; font-family: ui-serif, Georgia, serif; }
+.callout { border-left: 3px solid var(--s1); background: var(--s1-soft); border-radius: 0 8px 8px 0; padding: 10px 14px; margin: 10px 0; max-width: 860px; }
+.callout.warn { border-left-color: var(--s2); background: var(--s2-soft); }
+.row { display:flex; gap:16px; flex-wrap:wrap; align-items:flex-start; }
+.panel { background:var(--card); border:1px solid var(--grid); border-radius:10px; padding:12px; }
+.toggle { display:inline-flex; border:1px solid var(--grid); border-radius:8px; overflow:hidden; margin: 2px 8px 6px 0; flex-wrap:wrap; vertical-align:middle; }
+.toggle button { background:var(--card); color:var(--ink2); border:0; padding:5px 10px; font:inherit; font-size:13px; cursor:pointer; }
+.toggle button.on { background:var(--s1); color:#fff; }
+.ctrl { display:flex; align-items:center; gap:10px; flex-wrap:wrap; margin: 6px 0; font-size:13.5px; }
+.ctrl input[type=range] { width: 260px; accent-color: var(--s1); }
+.readout { font-variant-numeric: tabular-nums; }
+.meter { display:grid; grid-template-columns: 110px 1fr 56px; gap:6px 8px; align-items:center; font-size:13px; }
+.meter .bar { height:14px; background:var(--grid); border-radius:4px; position:relative; overflow:hidden; }
+.meter .bar span { position:absolute; left:0; top:0; bottom:0; border-radius:4px; }
+.big { font-size: 18px; font-weight: 650; margin: 8px 0 2px; }
+.picker { display:flex; gap:6px; flex-wrap:wrap; align-items:center; margin: 6px 0 10px; font-size:13px; color:var(--ink2); }
+.picker button { width:44px; padding:3px; border:2px solid var(--grid); border-radius:8px; background:var(--card); cursor:pointer; color:var(--ink); font:inherit; font-size:12px; }
+.picker button img { width:100%; image-rendering:pixelated; display:block; border-radius:3px; }
+.picker button.on { border-color: var(--s1); }
+.chart { width:100%; display:block; }
+.chart text { fill: var(--ink2); font-size: 12px; font-family: inherit; }
+.chart .lbl { fill: var(--ink); } .chart .gridl { stroke: var(--grid); } .chart .axisl { stroke: var(--axis); }
+.legend { display:flex; gap:14px; flex-wrap:wrap; font-size:12.5px; color:var(--ink2); margin: 4px 0; }
+.legend i { display:inline-block; width:10px; height:10px; border-radius:50%; margin-right:5px; vertical-align:-1px; }
+ol.steps li, ul.take li { margin: 0 0 8px; max-width: 860px; }
+canvas#lamp { width:100%; height:auto; border-radius:8px; cursor: crosshair; touch-action: none; display:block; }
+@media (max-width: 760px) { .ctrl input[type=range] { width: 100%; } h1 { font-size: 23px; } .meter { grid-template-columns: 90px 1fr 50px; } }
+</style></head>
+<body>
+<main>
+<div class="top">
+  <div>
+    <div class="muted small">EDA · Section 9 · PCA-100 + RBF-SVM · step 3 · SEED 19</div>
+    <h1>RBF similarity, three ways</h1>
+  </div>
+  <button class="theme" id="themeBtn" type="button">Toggle theme</button>
+</div>
+<p class="lead">Step 3 turns the distance between two images into a similarity score. That one idea is easier to grasp from several angles: as lamps in a 2-D playground, as the real distances from one image to every support vector, and as the strange geometry of 100 dimensions.</p>
+
+<div class="formula">
+  <div class="eq">similarity = e<sup>−γ · distance²</sup></div>
+  <div class="small muted" style="max-width:560px">Distance is measured between the 100 scaled PCA weights of two images. Identical images score 1, and the score fades towards 0 as they move apart. γ (gamma) sets how fast it fades. In our model γ = <b id="gam"></b>, so similarity halves at a distance of <b id="half"></b>.</div>
+</div>
+
+<section>
+  <h2><span class="step-no">1</span>Support vectors as lamps</h2>
+  <p>Think of every support vector as a <b>lamp</b>. Its light fades with distance along the bump above. Lamps of class <code id="cA"></code> shine blue and lamps of class <code id="cE"></code> shine orange, each with its own learned brightness. To classify a point, the SVM stands there and compares the two colours of light it receives.</p>
+  <p class="small muted">A real SVM trained on 400 images of <span id="cA2"></span> and <span id="cE2"></span>, using only their first two scaled PCA weights so that it can be drawn. <b>Move the mouse (or tap) over the picture</b> to place the probe.</p>
+  <div class="ctrl"><span>γ (lamp reach):</span><span class="toggle" id="gToggle"></span><span>Show:</span><span class="toggle" id="mToggle"><button data-m="light" class="on">light from each class</button><button data-m="win">who wins</button></span></div>
+  <div class="row">
+    <div class="panel" style="flex:1 1 520px;min-width:280px"><canvas id="lamp" width="640" height="420"></canvas>
+      <div class="legend" style="margin-top:6px"><span><i style="background:var(--s1)"></i>lamp (support vector) of <span class="nA"></span></span><span><i style="background:var(--s2)"></i>lamp of <span class="nE"></span></span><span><i style="background:transparent;border:1.5px solid var(--muted)"></i>training image that is not a lamp</span><span>✚ probe</span></div></div>
+    <div class="panel" style="flex:1 1 280px;min-width:260px">
+      <div class="small"><b>Light received at the probe</b></div>
+      <div class="meter" style="margin-top:8px">
+        <span>from <span class="nA"></span> lamps</span><div class="bar"><span id="barA" style="background:var(--s1)"></span></div><span class="readout" id="valA"></span>
+        <span>from <span class="nE"></span> lamps</span><div class="bar"><span id="barE" style="background:var(--s2)"></span></div><span class="readout" id="valE"></span>
+      </div>
+      <div class="small muted readout" id="bias" style="margin-top:6px"></div>
+      <div class="big" id="verdict"></div>
+      <div class="small muted readout" id="lampInfo"></div>
+      <h3>Try this</h3>
+      <ul class="take small">
+        <li>Put the probe deep among the blue points: almost all light is blue.</li>
+        <li>Move it to where the colours mix: the two totals become close, and the border sits where they are equal.</li>
+        <li>Switch γ to 10: each lamp lights only a small patch, so the border wraps tightly around single images. With 0.1 every lamp lights the whole picture and the border becomes smooth.</li>
+      </ul>
+    </div>
+  </div>
+  <p class="small muted">Notice that the light looks like an even mix almost everywhere. Where the classes overlap, the two totals are nearly equal (at the starting probe position about 450 vs 451, under 1% apart), and that small difference is what decides. Picture 2 shows the same thing in 100 dimensions.</p>
+  <div class="callout">This is all the SVM does at prediction time: <b>add up similarity-weighted light from its support vectors, then compare</b>. In our real model there are 16,957 lamps in 100 dimensions, and 36 such comparisons (one per pair of classes).</div>
+</section>
+
+<section>
+  <h2><span class="step-no">2</span>One real image against all 16,957 support vectors</h2>
+  <p>Back to the real model. Pick a validation image. Every dot below is one support vector, placed by its distance from the image in the 100-D space (a random 1,500 of the 16,957 are drawn), in a row for its class. The black curve converts distance to similarity.</p>
+  <div class="picker" id="pick"></div>
+  <div class="ctrl"><label for="gSlider">γ</label><input type="range" id="gSlider" min="-3" max="-1" step="0.05" value="-2"><span class="readout" id="gVal"></span><button type="button" id="gReset" class="theme" style="padding:3px 9px">reset to the model's 0.01</button></div>
+  <svg class="chart" id="strip"></svg>
+  <div class="small muted readout" id="dInfo"></div>
+  <h3>Average similarity to each class's support vectors, <i>before</i> the learned weights</h3>
+  <svg class="chart" id="raw"></svg>
+  <div class="callout warn" id="rawNote"></div>
+</section>
+
+<section>
+  <h2><span class="step-no">3</span>Why everything is about equally far away</h2>
+  <p>In picture 2, the nearest support vector is never much closer than the median one. That is not special to our data; it is what happens in many dimensions. Below, 400 random points (bell-curve noise, same spread in every direction) and the distances from a typical one of them to all the others.</p>
+  <div class="ctrl"><label for="dimSlider">dimensions</label><input type="range" id="dimSlider" min="0" max="8" step="1" value="0"><span class="readout" id="dimVal"></span><button type="button" id="dimPlay" class="theme" style="padding:3px 9px">▶ play</button></div>
+  <svg class="chart" id="curse"></svg>
+  <div class="small readout" id="curseInfo"></div>
+  <div class="callout">In 1 or 2 dimensions some points are very close and others very far, so "near" means something. In 100 dimensions almost every point is about the same distance away: the nearest is only somewhat closer than the typical one. Our images show the same thing. Their nearest support vector is at about 0.6–0.8 of the median distance, compare the ratio shown above at 100 dimensions.</div>
+</section>
+
+<section>
+  <h2>Putting it together</h2>
+  <ol class="steps">
+    <li><b>Step 3 is only a ruler.</b> It says how similar the new image is to each stored support vector, nothing more.</li>
+    <li><b>In 100 dimensions the ruler gives small differences.</b> Similarities to all support vectors land in a narrow band, so no single neighbour decides.</li>
+    <li><b>Unweighted, the ruler often points to the wrong class</b> (picture 2: right for only <span id="rawRight"></span> of 9 images). Some classes, especially <code>b</code>, sit close to everything.</li>
+    <li><b>Step 4's learned weights fix that.</b> Training gives each lamp a brightness, so that the summed light separates the classes. With the weights the model gets <span id="svmRight"></span> of these 9 right, and 86.7% of all non-junk validation images.</li>
+  </ol>
+</section>
+
+<p class="small muted">Source: refitted from <code>notebooks/01_eda.ipynb</code> Section 9 settings (PCA(100), StandardScaler, SVC(C=10, RBF, gamma="scale"), 80/20 stratified split, SEED 19, junk removed from training). Picture 1 is a separate small SVM (C = 10) on two PCA weights of 400 training images; its decision values match scikit-learn's. The 9 images are the same as on the "Inside PCA-100 + RBF-SVM" page.</p>
+</main>
+
+<script>
+const D = /*DATA*/null;
+const $ = s => document.querySelector(s);
+const NS = "http://www.w3.org/2000/svg";
+const CL = "abcdefghk".split("");
+const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const rgb = h => { h = h.replace("#", ""); return [0, 2, 4].map(i => parseInt(h.slice(i, i + 2), 16)); };
+function el(t, a = {}, p) { const n = document.createElementNS(NS, t); for (const [k, v] of Object.entries(a)) n.setAttribute(k, v); if (p) p.appendChild(n); return n; }
+function txt(p, x, y, s, a = {}) { const t = el("text", {x, y, ...a}, p); t.textContent = s; return t; }
+$("#themeBtn").onclick = () => { const r = document.documentElement;
+  const dark = r.dataset.theme ? r.dataset.theme === "dark" : matchMedia("(prefers-color-scheme: dark)").matches;
+  r.dataset.theme = dark ? "light" : "dark"; drawAll(); };
+
+$("#gam").textContent = D.gamma.toFixed(2); $("#half").textContent = Math.sqrt(Math.LN2 / D.gamma).toFixed(1);
+
+// ===== picture 1: lamps =====
+const T = D.toy, [A, E] = T.pair;
+["#cA", "#cA2"].forEach(s => $(s).textContent = A); ["#cE", "#cE2"].forEach(s => $(s).textContent = E);
+document.querySelectorAll(".nA").forEach(n => n.textContent = A); document.querySelectorAll(".nE").forEach(n => n.textContent = E);
+let gKey = "1", mode = "light", probe = null;
+$("#gToggle").innerHTML = Object.keys(T.fits).sort((p, q) => +p - +q).map(g => `<button data-g="${g}" class="${g === gKey ? "on" : ""}">${g}</button>`).join("");
+$("#gToggle").onclick = e => { const g = e.target.dataset.g; if (!g) return; gKey = g; [...$("#gToggle").children].forEach(b => b.classList.toggle("on", b.dataset.g === g)); field = null; lamp(); };
+$("#mToggle").onclick = e => { const m = e.target.dataset.m; if (!m) return; mode = m; [...$("#mToggle").children].forEach(b => b.classList.toggle("on", b.dataset.m === m)); lamp(); };
+const cv = $("#lamp"), W = cv.width, H = cv.height, [lx, ly] = T.lo, [hx, hy] = T.hi;
+const px = u => (u - lx) / (hx - lx) * W, py = v => (hy - v) / (hy - ly) * H;
+const ux = X => lx + X / W * (hx - lx), uy = Y => hy - Y / H * (hy - ly);
+function light(u, v) { const F = T.fits[gKey], g = +gKey; let a = 0, e = 0;
+  F.sv.forEach((i, k) => { const [p, q] = T.pts[i], s = Math.exp(-g * ((u - p) ** 2 + (v - q) ** 2)), al = F.alpha[k];
+    if (al < 0) a += -al * s; else e += al * s; }); return [a, e]; }
+let field = null; const GW = 160, GH = 105;
+function computeField() { field = new Float32Array(GW * GH * 2); let m = 0;
+  for (let r = 0; r < GH; r++) for (let c = 0; c < GW; c++) { const [a, e] = light(ux((c + 0.5) * W / GW), uy((r + 0.5) * H / GH));
+    field[(r * GW + c) * 2] = a; field[(r * GW + c) * 2 + 1] = e; m = Math.max(m, a, e); } field.max = m; }
+function lamp() {
+  if (!field) computeField();
+  const c = cv.getContext("2d"), F = T.fits[gKey], cA = rgb(css("--s1")), cE = rgb(css("--s2")), bg = rgb(css("--card"));
+  const off = document.createElement("canvas"); off.width = GW; off.height = GH; const oc = off.getContext("2d"), im = oc.createImageData(GW, GH);
+  for (let i = 0; i < GW * GH; i++) { const a = field[i * 2], e = field[i * 2 + 1]; let col;
+    if (mode === "light") { const share = e / (a + e + 1e-12), t = Math.min(1, (a + e) / (2 * field.max)) * 0.9;
+      const mix = cA.map((v, k) => v + share * (cE[k] - v)); col = bg.map((v, k) => v + t * (mix[k] - v)); }
+    else { const d = e - a + F.b, t = Math.min(1, Math.abs(d) / 1.5) * 0.6 + 0.12, cc = d > 0 ? cE : cA; col = bg.map((v, k) => v + t * (cc[k] - v)); }
+    im.data.set([...col.map(v => Math.max(0, Math.min(255, v))), 255], i * 4); }
+  oc.putImageData(im, 0, 0); c.clearRect(0, 0, W, H); c.imageSmoothingEnabled = true; c.drawImage(off, 0, 0, W, H);
+  // border where e - a + b = 0
+  c.fillStyle = css("--ink");
+  for (let r = 0; r < GH; r++) for (let q = 0; q < GW - 1; q++) { const i = r * GW + q, d1 = field[i * 2 + 1] - field[i * 2] + F.b, d2 = field[(i + 1) * 2 + 1] - field[(i + 1) * 2] + F.b;
+    const d3 = r < GH - 1 ? field[(i + GW) * 2 + 1] - field[(i + GW) * 2] + F.b : d1;
+    if ((d1 > 0) !== (d2 > 0) || (d1 > 0) !== (d3 > 0)) c.fillRect((q + 1) * W / GW - 1, (r + 0.5) * H / GH - 1, 2, 2); }
+  const isSV = new Set(F.sv);
+  T.pts.forEach(([u, v], i) => { if (isSV.has(i)) return; c.beginPath(); c.arc(px(u), py(v), 2.6, 0, 7); c.strokeStyle = css("--muted"); c.lineWidth = 1; c.stroke(); });
+  const amax = Math.max(...F.alpha.map(Math.abs));
+  F.sv.forEach((i, k) => { const [u, v] = T.pts[i], al = F.alpha[k]; c.beginPath(); c.arc(px(u), py(v), 2 + 2.5 * Math.abs(al) / amax, 0, 7);
+    c.fillStyle = al < 0 ? css("--s1") : css("--s2"); c.fill(); c.strokeStyle = css("--card"); c.lineWidth = 0.8; c.stroke(); });
+  if (probe) { const [u, v] = probe, X = px(u), Y = py(v);
+    // reach circle: where a lamp's light falls to 10%
+    const rr = Math.sqrt(Math.log(10) / +gKey); c.beginPath(); c.ellipse(X, Y, rr / (hx - lx) * W, rr / (hy - ly) * H, 0, 0, 7);
+    c.setLineDash([4, 4]); c.strokeStyle = css("--ink"); c.lineWidth = 1.2; c.stroke(); c.setLineDash([]);
+    c.strokeStyle = css("--ink"); c.lineWidth = 2.5; c.beginPath(); c.moveTo(X - 9, Y); c.lineTo(X + 9, Y); c.moveTo(X, Y - 9); c.lineTo(X, Y + 9); c.stroke();
+    const [a, e] = light(u, v), d = e - a + F.b, m = Math.max(a, e, 1e-9) * 1.15;
+    $("#barA").style.width = (a / m * 100) + "%"; $("#barE").style.width = (e / m * 100) + "%";
+    $("#valA").textContent = a.toFixed(2); $("#valE").textContent = e.toFixed(2);
+    $("#bias").textContent = `difference ${E} − ${A} = ${(e - a).toFixed(2)}, plus a learned offset of ${F.b.toFixed(2)} → score ${d.toFixed(2)}`;
+    $("#verdict").innerHTML = `predicts <span style="color:${d > 0 ? "var(--s2)" : "var(--s1)"}">${d > 0 ? E : A}</span>`;
+    let n10 = 0; F.sv.forEach(i => { const [p, q] = T.pts[i]; if (Math.exp(-(+gKey) * ((u - p) ** 2 + (v - q) ** 2)) > 0.1) n10++; });
+    $("#lampInfo").textContent = `${n10} of ${F.sv.length} lamps reach this point with more than 10% of their light (dashed circle). This setting: ${F.sv.length} lamps, training accuracy ${(F.acc * 100).toFixed(1)}%.`; }
+}
+function setProbe(ev) { const r = cv.getBoundingClientRect(), t = ev.touches ? ev.touches[0] : ev;
+  probe = [ux((t.clientX - r.left) / r.width * W), uy((t.clientY - r.top) / r.height * H)]; lamp(); }
+cv.addEventListener("mousemove", setProbe); cv.addEventListener("click", setProbe);
+cv.addEventListener("touchstart", e => { setProbe(e); e.preventDefault(); }, {passive: false});
+cv.addEventListener("touchmove", e => { setProbe(e); e.preventDefault(); }, {passive: false});
+
+// ===== picture 2: one real image =====
+let ex = 5, gamma = D.gamma;
+$("#pick").innerHTML = "Image: " + D.images.map((m, i) => `<button type="button" data-i="${i}" class="${i === ex ? "on" : ""}" title="#${m.index}, true ${m.label}, SVM says ${m.pred}"><img src="${m.img}" alt="${m.label}">${m.label}</button>`).join("");
+$("#pick").onclick = e => { const b = e.target.closest("button"); if (!b) return; ex = +b.dataset.i; document.querySelectorAll("#pick button").forEach(x => x.classList.toggle("on", +x.dataset.i === ex)); strip(); raw(); };
+$("#gSlider").oninput = () => { gamma = 10 ** +$("#gSlider").value; strip(); raw(); };
+$("#gReset").onclick = () => { $("#gSlider").value = Math.log10(D.gamma); gamma = D.gamma; strip(); raw(); };
+function strip() {
+  const m = D.images[ex], svg = $("#strip"), W = 900, rowH = 22, mg = {l: 30, r: 46, t: 14, b: 40}, H = mg.t + mg.b + rowH * 9;
+  svg.innerHTML = ""; svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
+  const xmax = 25, x = d => mg.l + d / xmax * (W - mg.l - mg.r), ys = s => H - mg.b - s * (H - mg.t - mg.b);
+  for (let d = 0; d <= xmax; d += 5) { el("line", {x1: x(d), x2: x(d), y1: mg.t, y2: H - mg.b, class: "gridl"}, svg); txt(svg, x(d), H - mg.b + 16, d, {"text-anchor": "middle"}); }
+  txt(svg, (mg.l + W - mg.r) / 2, H - 6, "distance from the selected image (100 scaled PCA weights)", {"text-anchor": "middle"});
+  [0, 0.5, 1].forEach(s => txt(svg, W - mg.r + 6, ys(s) + 4, s, {"font-size": 11}));
+  txt(svg, W - mg.r + 6, mg.t - 3, "sim.", {"font-size": 10});
+  let seed = 3; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  CL.forEach((c, i) => txt(svg, mg.l - 8, mg.t + i * rowH + rowH / 2 + 4, c, {"text-anchor": "end", class: "lbl", "font-weight": c === m.label ? 700 : 400}));
+  const col = c => c === m.label ? css("--s1") : c === m.pred ? css("--s2") : css("--muted");
+  m.samp_d.forEach((d, k) => { const c = CL[m.samp_c[k]], i = m.samp_c[k];
+    el("circle", {cx: x(d), cy: mg.t + i * rowH + 4 + rnd() * (rowH - 8), r: 1.8, fill: col(c), "fill-opacity": c === m.label || c === m.pred ? 0.75 : 0.35}, svg); });
+  let pts = ""; for (let d = 0; d <= xmax; d += 0.2) pts += `${x(d)},${ys(Math.exp(-gamma * d * d))} `;
+  el("polyline", {points: pts, fill: "none", stroke: css("--ink"), "stroke-width": 2.2}, svg);
+  [[m.dmin, "nearest"], [m.dmed, "median"], [m.dmax, "farthest"]].forEach(([d, lab], i) => {
+    const s = Math.exp(-gamma * d * d); el("line", {x1: x(d), x2: x(d), y1: mg.t, y2: H - mg.b, stroke: css("--ink"), "stroke-dasharray": "3 3", "stroke-width": 1}, svg);
+    txt(svg, x(d) + 4, mg.t + 10 + i * 12, `${lab}: d ${d.toFixed(1)} → ${s.toFixed(2)}`, {class: "lbl", "font-size": 11, stroke: css("--surface"), "stroke-width": 3, "paint-order": "stroke"}); });
+  $("#gVal").textContent = `γ = ${gamma.toFixed(4)}${Math.abs(gamma - D.gamma) < 1e-4 ? " (the model's value)" : ""}`;
+  $("#dInfo").innerHTML = `Selected image: true class <b>${m.label}</b>, the SVM predicts <b>${m.pred}</b>. Dots: blue = support vectors of the true class${m.pred !== m.label ? ", orange = of the predicted class" : ""}, grey = others. Every support vector lies between ${m.dmin.toFixed(1)} and ${m.dmax.toFixed(1)} away, so at γ = ${gamma.toFixed(3)} the similarities run only from ${Math.exp(-gamma * m.dmax ** 2).toFixed(3)} to ${Math.exp(-gamma * m.dmin ** 2).toFixed(2)}.`;
+}
+function rawMeans(m) { const B = D.bins, out = {};
+  CL.forEach(c => { const h = m.hist[c]; let s = 0, n = 0; h.forEach((k, i) => { const d = (B[i] + B[i + 1]) / 2; s += k * Math.exp(-gamma * d * d); n += k; }); out[c] = s / n; }); return out; }
+function raw() {
+  const m = D.images[ex], R = rawMeans(m), svg = $("#raw"), W = 900, H = 170, mg = {l: 30, r: 10, t: 18, b: 24};
+  svg.innerHTML = ""; svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
+  const vmax = Math.max(...Object.values(R)) * 1.12, bw = (W - mg.l - mg.r) / 9, y = v => H - mg.b - v / vmax * (H - mg.t - mg.b);
+  const top = CL.reduce((a, c) => R[c] > R[a] ? c : a, CL[0]);
+  CL.forEach((c, i) => { const v = R[c], fill = c === m.label ? css("--s1") : c === m.pred ? css("--s2") : css("--ctx");
+    el("rect", {x: mg.l + i * bw + bw * 0.2, y: y(v), width: bw * 0.6, height: y(0) - y(v), rx: 3, fill}, svg);
+    txt(svg, mg.l + i * bw + bw / 2, y(v) - 4, v.toFixed(3) + (c === top ? " ★" : ""), {"text-anchor": "middle", class: "lbl", "font-size": 11});
+    txt(svg, mg.l + i * bw + bw / 2, H - 6, c, {"text-anchor": "middle", class: "lbl", "font-weight": 600}); });
+  el("line", {x1: mg.l, x2: W - mg.r, y1: y(0), y2: y(0), class: "axisl"}, svg);
+  const vals = Object.values(R), spread = (Math.max(...vals) / Math.min(...vals));
+  let nRight = 0; D.images.forEach(im => { const r = rawMeans(im); if (CL.reduce((a, c) => r[c] > r[a] ? c : a, CL[0]) === im.label) nRight++; });
+  $("#rawNote").innerHTML = `★ = highest average similarity. For this image it is <b>${top}</b>; the true class is <b>${m.label}</b> (blue) and the SVM predicts <b>${m.pred}</b>${m.pred !== m.label ? " (orange)" : ""}. The highest bar is only ${spread.toFixed(2)}× the lowest. Picking the class with the highest unweighted similarity would be right for <b>${nRight} of the 9</b> images at this γ, against <b>${D.images.filter(i => i.pred === i.label).length} of 9</b> for the trained SVM. The difference comes from the <b>learned lamp weights</b> (step 4 of the SVM page): training makes the lamps that help separate classes bright and the rest dim.`;
+  $("#rawRight").textContent = nRight; $("#svmRight").textContent = D.images.filter(i => i.pred === i.label).length;
+}
+
+// ===== picture 3: curse of dimensionality =====
+const DIMS = [1, 2, 3, 5, 10, 20, 50, 100, 500];
+let dimI = 0;
+function gauss(seed) { let s = seed; const r = () => (s = (s * 16807) % 2147483647) / 2147483647;
+  return () => { const u = Math.max(r(), 1e-12), v = r(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v); }; }
+function curse() {
+  const d = DIMS[dimI], g = gauss(11), n = 400; for (let i = 0; i < 50; i++) g();   // warm up the generator
+  const P = Array.from({length: n}, () => Array.from({length: d}, g));
+  // measure from a typical point: the one whose distance from the centre is the median
+  const norms = P.map(p => Math.hypot(...p)), ref = norms.indexOf([...norms].sort((a, b) => a - b)[Math.floor(n / 2)]);
+  const ds = P.filter((_, i) => i !== ref).map(p => Math.sqrt(p.reduce((s, v, k) => s + (v - P[ref][k]) ** 2, 0))).sort((a, b) => a - b);
+  const med = ds[Math.floor(ds.length / 2)], rel = ds.map(v => v / med);
+  const svg = $("#curse"), W = 900, H = 220, mg = {l: 40, r: 14, t: 14, b: 40}; svg.innerHTML = ""; svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
+  const xmax = 3, nb = 60, hist = new Array(nb).fill(0); rel.forEach(v => { const b = Math.min(nb - 1, Math.floor(v / xmax * nb)); hist[b]++; });
+  const hmax = Math.max(...hist), x = v => mg.l + v / xmax * (W - mg.l - mg.r), y = v => H - mg.b - v / hmax * (H - mg.t - mg.b);
+  for (let v = 0; v <= xmax; v += 0.5) { el("line", {x1: x(v), x2: x(v), y1: mg.t, y2: H - mg.b, class: "gridl"}, svg); txt(svg, x(v), H - mg.b + 16, v === 1 ? "1 = median" : v, {"text-anchor": "middle"}); }
+  txt(svg, (mg.l + W - mg.r) / 2, H - 6, "distance to the other points, as a multiple of the median distance", {"text-anchor": "middle"});
+  hist.forEach((k, b) => el("rect", {x: x(b * xmax / nb) + 0.5, y: y(k), width: (W - mg.l - mg.r) / nb - 1, height: y(0) - y(k), fill: css("--s1"), rx: 1}, svg));
+  [[rel[0], "nearest"], [rel[rel.length - 1], "farthest"]].forEach(([v, lab]) => { el("line", {x1: x(Math.min(v, xmax)), x2: x(Math.min(v, xmax)), y1: mg.t, y2: H - mg.b, stroke: css("--s2"), "stroke-width": 1.5}, svg);
+    const edge = v > xmax * 0.85; txt(svg, x(Math.min(v, xmax)) + (edge ? -4 : 4), mg.t + 12, `${lab} ${v.toFixed(2)}×${v > xmax ? " (off scale)" : ""}`, {fill: css("--s2"), "font-size": 11.5, "text-anchor": edge ? "end" : "start"}); });
+  $("#dimVal").textContent = `${d} dimension${d > 1 ? "s" : ""}${d === 100 ? " (like our model)" : ""}`;
+  $("#curseInfo").innerHTML = `nearest point at <b>${rel[0].toFixed(2)}×</b> the median distance, farthest at <b>${rel[rel.length - 1].toFixed(2)}×</b>.`;
+}
+$("#dimSlider").oninput = () => { dimI = +$("#dimSlider").value; curse(); };
+let dt = null;
+$("#dimPlay").onclick = () => { if (dt) { clearInterval(dt); dt = null; $("#dimPlay").textContent = "▶ play"; return; }
+  dimI = 0; $("#dimSlider").value = 0; curse(); $("#dimPlay").textContent = "■ stop";
+  dt = setInterval(() => { if (dimI >= DIMS.length - 1) { clearInterval(dt); dt = null; $("#dimPlay").textContent = "▶ play"; return; } dimI++; $("#dimSlider").value = dimI; curse(); }, 900); };
+
+function drawAll() { lamp(); strip(); raw(); curse(); }
+probe = [ (lx + hx) / 2, (ly + hy) / 2 ];
+drawAll();
+</script>
+</body></html>
