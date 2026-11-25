@@ -1,0 +1,30 @@
+--tag s_w16 --width 16 --det 0 --seed 19
+--tag s_w16_d --width 16 --tspec base_fv_s19 base_fv_s20 base_fv_s21 --alpha 0.5 --temp 2 --det 0 --seed 19
+--tag s_w24 --width 24 --det 0 --seed 19
+--tag s_w24_d --width 24 --tspec base_fv_s19 base_fv_s20 base_fv_s21 --alpha 0.5 --temp 2 --det 0 --seed 19
+--tag s_w32_gap --head gap --det 0 --seed 19
+--tag s_w24_gap --width 24 --head gap --det 0 --seed 19
+--tag s_w32_c211 --cps 2,1,1 --det 0 --seed 19
+--tag s_half32 --model cnn_half --det 0 --seed 19
+--tag s_w20 --width 20 --det 0 --seed 19
+--tag d_spec3_t2 --tspec base_fv_s19 base_fv_s20 base_fv_s21 --alpha 0.5 --temp 2 --det 0 --seed 19
+--tag s_w16 --width 16 --det 0 --seed 20
+--tag s_w16_d --width 16 --tspec base_fv_s19 base_fv_s20 base_fv_s21 --alpha 0.5 --temp 2 --det 0 --seed 20
+--tag s_w24 --width 24 --det 0 --seed 20
+--tag s_w24_d --width 24 --tspec base_fv_s19 base_fv_s20 base_fv_s21 --alpha 0.5 --temp 2 --det 0 --seed 20
+--tag s_w32_gap --head gap --det 0 --seed 20
+--tag s_w24_gap --width 24 --head gap --det 0 --seed 20
+--tag s_w32_c211 --cps 2,1,1 --det 0 --seed 20
+--tag s_half32 --model cnn_half --det 0 --seed 20
+--tag s_w20 --width 20 --det 0 --seed 20
+--tag d_spec3_t2 --tspec base_fv_s19 base_fv_s20 base_fv_s21 --alpha 0.5 --temp 2 --det 0 --seed 20
+--tag s_w16 --width 16 --det 0 --seed 21
+--tag s_w16_d --width 16 --tspec base_fv_s19 base_fv_s20 base_fv_s21 --alpha 0.5 --temp 2 --det 0 --seed 21
+--tag s_w24 --width 24 --det 0 --seed 21
+--tag s_w24_d --width 24 --tspec base_fv_s19 base_fv_s20 base_fv_s21 --alpha 0.5 --temp 2 --det 0 --seed 21
+--tag s_w32_gap --head gap --det 0 --seed 21
+--tag s_w24_gap --width 24 --head gap --det 0 --seed 21
+--tag s_w32_c211 --cps 2,1,1 --det 0 --seed 21
+--tag s_half32 --model cnn_half --det 0 --seed 21
+--tag s_w20 --width 20 --det 0 --seed 21
+--tag d_spec3_t2 --tspec base_fv_s19 base_fv_s20 base_fv_s21 --alpha 0.5 --temp 2 --det 0 --seed 21

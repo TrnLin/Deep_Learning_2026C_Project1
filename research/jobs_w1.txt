@@ -1,0 +1,23 @@
+--tag base --seed 19
+--tag base --seed 20
+--tag base --seed 21
+--tag timg --domain img --seed 19
+--tag timg --domain img --seed 20
+--tag timg --domain img --seed 21
+--tag base_fr50 --frac 0.5 --seed 19
+--tag base_fr50 --frac 0.5 --seed 20
+--tag base_fr50 --frac 0.5 --seed 21
+--tag base_fr75 --frac 0.75 --seed 19
+--tag base_fr75 --frac 0.75 --seed 20
+--tag base_fr75 --frac 0.75 --seed 21
+--tag sam05 --sam 0.05 --seed 19
+--tag sam05 --sam 0.05 --seed 20
+--tag sam05 --sam 0.05 --seed 21
+--tag ema999 --ema 0.999 --seed 19
+--tag ema999 --ema 0.999 --seed 20
+--tag ema999 --ema 0.999 --seed 21
+--tag aux1 --aux 1.0 --seed 19
+--tag aux1 --aux 1.0 --seed 20
+--tag aux1 --aux 1.0 --seed 21
+--tag timg_w48 --domain img --width 48 --seed 19
+--tag timg_w48 --domain img --width 48 --seed 20

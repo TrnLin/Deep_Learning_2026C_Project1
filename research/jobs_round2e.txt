@@ -1,0 +1,6 @@
+--tag n_swa50 --model flex2 --swa 0.5 --swa_every 20 --epochs 100 --det 0 --seed 19
+--tag n_swa50 --model flex2 --swa 0.5 --swa_every 20 --epochs 100 --det 0 --seed 20
+--tag n_swa50 --model flex2 --swa 0.5 --swa_every 20 --epochs 100 --det 0 --seed 21
+--tag n_swa50 --model flex2 --swa 0.5 --swa_every 20 --epochs 100 --det 0 --seed 22
+--tag n_swa50 --model flex2 --swa 0.5 --swa_every 20 --epochs 100 --det 0 --seed 23
+--tag n_swa50 --model flex2 --swa 0.5 --swa_every 20 --epochs 100 --det 0 --seed 24

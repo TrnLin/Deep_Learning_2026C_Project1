@@ -1,0 +1,29 @@
+--tag s_w24_d --width 24 --tspec base_fv_s19 base_fv_s20 base_fv_s21 --alpha 0.5 --temp 2 --det 0 --seed 20
+--tag s_w32_c211 --cps 2,1,1 --det 0 --seed 20
+--tag base_nd --det 0 --seed 22
+--tag base --seed 22
+--tag base_nd --det 0 --seed 23
+--tag base --seed 23
+--tag base_nd --det 0 --seed 24
+--tag base --seed 24
+--tag s_w16_e300 --width 16 --epochs 300 --det 0 --seed 19
+--tag s_w24_e300 --width 24 --epochs 300 --det 0 --seed 19
+--tag s_half32_e300 --model cnn_half --epochs 300 --det 0 --seed 19
+--tag s_c211_e300 --cps 2,1,1 --epochs 300 --det 0 --seed 19
+--tag s_w16_e300 --width 16 --epochs 300 --det 0 --seed 20
+--tag s_w24_e300 --width 24 --epochs 300 --det 0 --seed 20
+--tag s_half32_e300 --model cnn_half --epochs 300 --det 0 --seed 20
+--tag s_c211_e300 --cps 2,1,1 --epochs 300 --det 0 --seed 20
+--tag s_w16_e300 --width 16 --epochs 300 --det 0 --seed 21
+--tag s_w24_e300 --width 24 --epochs 300 --det 0 --seed 21
+--tag s_half32_e300 --model cnn_half --epochs 300 --det 0 --seed 21
+--tag s_c211_e300 --cps 2,1,1 --epochs 300 --det 0 --seed 21
+--tag base_e300 --epochs 300 --det 0 --seed 22
+--tag base_e300 --epochs 300 --det 0 --seed 23
+--tag base_e300 --epochs 300 --det 0 --seed 24
+--tag base_e600 --epochs 600 --det 0 --seed 19
+--tag base_e600 --epochs 600 --det 0 --seed 20
+--tag base_e600 --epochs 600 --det 0 --seed 21
+--tag base_e1000 --epochs 1000 --det 0 --seed 19
+--tag base_e1000 --epochs 1000 --det 0 --seed 20
+--tag base_e1000 --epochs 1000 --det 0 --seed 21

@@ -1,0 +1,54 @@
+--tag n_plain --model flex2 --epochs 100 --det 0 --seed 19
+--tag n_coord --model flex2 --coord 1 --epochs 100 --det 0 --seed 19
+--tag n_acorr --model flex2 --acorr 4.6 --epochs 100 --det 0 --seed 19
+--tag n_swa75 --model flex2 --swa 0.75 --epochs 100 --det 0 --seed 19
+--tag n_supcon --model flex2 --supcon 0.5 --epochs 100 --det 0 --seed 19
+--tag n_supcon2 --model flex2 --probe 15 --epochs 100 --det 0 --seed 19
+--tag n_silu --model flex2 --act silu --epochs 100 --det 0 --seed 19
+--tag n_gelu --model flex2 --act gelu --epochs 100 --det 0 --seed 19
+--tag n_se8 --model flex2 --se 8 --epochs 100 --det 0 --seed 19
+--tag n_plain --model flex2 --epochs 100 --det 0 --seed 20
+--tag n_coord --model flex2 --coord 1 --epochs 100 --det 0 --seed 20
+--tag n_acorr --model flex2 --acorr 4.6 --epochs 100 --det 0 --seed 20
+--tag n_swa75 --model flex2 --swa 0.75 --epochs 100 --det 0 --seed 20
+--tag n_supcon --model flex2 --supcon 0.5 --epochs 100 --det 0 --seed 20
+--tag n_supcon2 --model flex2 --probe 15 --epochs 100 --det 0 --seed 20
+--tag n_silu --model flex2 --act silu --epochs 100 --det 0 --seed 20
+--tag n_gelu --model flex2 --act gelu --epochs 100 --det 0 --seed 20
+--tag n_se8 --model flex2 --se 8 --epochs 100 --det 0 --seed 20
+--tag n_plain --model flex2 --epochs 100 --det 0 --seed 21
+--tag n_coord --model flex2 --coord 1 --epochs 100 --det 0 --seed 21
+--tag n_acorr --model flex2 --acorr 4.6 --epochs 100 --det 0 --seed 21
+--tag n_swa75 --model flex2 --swa 0.75 --epochs 100 --det 0 --seed 21
+--tag n_supcon --model flex2 --supcon 0.5 --epochs 100 --det 0 --seed 21
+--tag n_supcon2 --model flex2 --probe 15 --epochs 100 --det 0 --seed 21
+--tag n_silu --model flex2 --act silu --epochs 100 --det 0 --seed 21
+--tag n_gelu --model flex2 --act gelu --epochs 100 --det 0 --seed 21
+--tag n_se8 --model flex2 --se 8 --epochs 100 --det 0 --seed 21
+--tag n_plain --model flex2 --epochs 100 --det 0 --seed 22
+--tag n_coord --model flex2 --coord 1 --epochs 100 --det 0 --seed 22
+--tag n_acorr --model flex2 --acorr 4.6 --epochs 100 --det 0 --seed 22
+--tag n_swa75 --model flex2 --swa 0.75 --epochs 100 --det 0 --seed 22
+--tag n_supcon --model flex2 --supcon 0.5 --epochs 100 --det 0 --seed 22
+--tag n_supcon2 --model flex2 --probe 15 --epochs 100 --det 0 --seed 22
+--tag n_silu --model flex2 --act silu --epochs 100 --det 0 --seed 22
+--tag n_gelu --model flex2 --act gelu --epochs 100 --det 0 --seed 22
+--tag n_se8 --model flex2 --se 8 --epochs 100 --det 0 --seed 22
+--tag n_plain --model flex2 --epochs 100 --det 0 --seed 23
+--tag n_coord --model flex2 --coord 1 --epochs 100 --det 0 --seed 23
+--tag n_acorr --model flex2 --acorr 4.6 --epochs 100 --det 0 --seed 23
+--tag n_swa75 --model flex2 --swa 0.75 --epochs 100 --det 0 --seed 23
+--tag n_supcon --model flex2 --supcon 0.5 --epochs 100 --det 0 --seed 23
+--tag n_supcon2 --model flex2 --probe 15 --epochs 100 --det 0 --seed 23
+--tag n_silu --model flex2 --act silu --epochs 100 --det 0 --seed 23
+--tag n_gelu --model flex2 --act gelu --epochs 100 --det 0 --seed 23
+--tag n_se8 --model flex2 --se 8 --epochs 100 --det 0 --seed 23
+--tag n_plain --model flex2 --epochs 100 --det 0 --seed 24
+--tag n_coord --model flex2 --coord 1 --epochs 100 --det 0 --seed 24
+--tag n_acorr --model flex2 --acorr 4.6 --epochs 100 --det 0 --seed 24
+--tag n_swa75 --model flex2 --swa 0.75 --epochs 100 --det 0 --seed 24
+--tag n_supcon --model flex2 --supcon 0.5 --epochs 100 --det 0 --seed 24
+--tag n_supcon2 --model flex2 --probe 15 --epochs 100 --det 0 --seed 24
+--tag n_silu --model flex2 --act silu --epochs 100 --det 0 --seed 24
+--tag n_gelu --model flex2 --act gelu --epochs 100 --det 0 --seed 24
+--tag n_se8 --model flex2 --se 8 --epochs 100 --det 0 --seed 24

@@ -1,0 +1,36 @@
+--tag base_nd --det 0 --fold 0 --seed 19
+--tag base_e300 --epochs 300 --det 0 --fold 0 --seed 19
+--tag s_c211_e300 --cps 2,1,1 --epochs 300 --det 0 --fold 0 --seed 19
+--tag f_24-24_48_96_e300 --stages 24,24|48|96 --epochs 300 --det 0 --fold 0 --seed 19
+--tag f_16-16_32_64_e300 --stages 16,16|32|64 --epochs 300 --det 0 --fold 0 --seed 19
+--tag s_w16_e300 --width 16 --epochs 300 --det 0 --fold 0 --seed 19
+--tag base_nd --det 0 --fold 0 --seed 20
+--tag base_e300 --epochs 300 --det 0 --fold 0 --seed 20
+--tag s_c211_e300 --cps 2,1,1 --epochs 300 --det 0 --fold 0 --seed 20
+--tag f_24-24_48_96_e300 --stages 24,24|48|96 --epochs 300 --det 0 --fold 0 --seed 20
+--tag f_16-16_32_64_e300 --stages 16,16|32|64 --epochs 300 --det 0 --fold 0 --seed 20
+--tag s_w16_e300 --width 16 --epochs 300 --det 0 --fold 0 --seed 20
+--tag base_nd --det 0 --fold 1 --seed 19
+--tag base_e300 --epochs 300 --det 0 --fold 1 --seed 19
+--tag s_c211_e300 --cps 2,1,1 --epochs 300 --det 0 --fold 1 --seed 19
+--tag f_24-24_48_96_e300 --stages 24,24|48|96 --epochs 300 --det 0 --fold 1 --seed 19
+--tag f_16-16_32_64_e300 --stages 16,16|32|64 --epochs 300 --det 0 --fold 1 --seed 19
+--tag s_w16_e300 --width 16 --epochs 300 --det 0 --fold 1 --seed 19
+--tag base_nd --det 0 --fold 1 --seed 20
+--tag base_e300 --epochs 300 --det 0 --fold 1 --seed 20
+--tag s_c211_e300 --cps 2,1,1 --epochs 300 --det 0 --fold 1 --seed 20
+--tag f_24-24_48_96_e300 --stages 24,24|48|96 --epochs 300 --det 0 --fold 1 --seed 20
+--tag f_16-16_32_64_e300 --stages 16,16|32|64 --epochs 300 --det 0 --fold 1 --seed 20
+--tag s_w16_e300 --width 16 --epochs 300 --det 0 --fold 1 --seed 20
+--tag base_nd --det 0 --fold 2 --seed 19
+--tag base_e300 --epochs 300 --det 0 --fold 2 --seed 19
+--tag s_c211_e300 --cps 2,1,1 --epochs 300 --det 0 --fold 2 --seed 19
+--tag f_24-24_48_96_e300 --stages 24,24|48|96 --epochs 300 --det 0 --fold 2 --seed 19
+--tag f_16-16_32_64_e300 --stages 16,16|32|64 --epochs 300 --det 0 --fold 2 --seed 19
+--tag s_w16_e300 --width 16 --epochs 300 --det 0 --fold 2 --seed 19
+--tag base_nd --det 0 --fold 2 --seed 20
+--tag base_e300 --epochs 300 --det 0 --fold 2 --seed 20
+--tag s_c211_e300 --cps 2,1,1 --epochs 300 --det 0 --fold 2 --seed 20
+--tag f_24-24_48_96_e300 --stages 24,24|48|96 --epochs 300 --det 0 --fold 2 --seed 20
+--tag f_16-16_32_64_e300 --stages 16,16|32|64 --epochs 300 --det 0 --fold 2 --seed 20
+--tag s_w16_e300 --width 16 --epochs 300 --det 0 --fold 2 --seed 20

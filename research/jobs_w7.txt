@@ -1,0 +1,6 @@
+--tag f_24-24_48_96_d_e300 --stages 24,24|48|96 --tspec base_e300_fv_s19 base_e300_fv_s20 base_e300_fv_s21 --alpha 0.5 --temp 2 --epochs 300 --det 0 --seed 19
+--tag f_16-16_32_64_d_e300 --stages 16,16|32|64 --tspec base_e300_fv_s19 base_e300_fv_s20 base_e300_fv_s21 --alpha 0.5 --temp 2 --epochs 300 --det 0 --seed 19
+--tag f_24-24_48_96_d_e300 --stages 24,24|48|96 --tspec base_e300_fv_s19 base_e300_fv_s20 base_e300_fv_s21 --alpha 0.5 --temp 2 --epochs 300 --det 0 --seed 20
+--tag f_16-16_32_64_d_e300 --stages 16,16|32|64 --tspec base_e300_fv_s19 base_e300_fv_s20 base_e300_fv_s21 --alpha 0.5 --temp 2 --epochs 300 --det 0 --seed 20
+--tag f_24-24_48_96_d_e300 --stages 24,24|48|96 --tspec base_e300_fv_s19 base_e300_fv_s20 base_e300_fv_s21 --alpha 0.5 --temp 2 --epochs 300 --det 0 --seed 21
+--tag f_16-16_32_64_d_e300 --stages 16,16|32|64 --tspec base_e300_fv_s19 base_e300_fv_s20 base_e300_fv_s21 --alpha 0.5 --temp 2 --epochs 300 --det 0 --seed 21

@@ -45,7 +45,7 @@ The 2026-11-16 Status entry has the tier-1 summary.
 
 | Tested | # | What | Open point |
 |---|---|---|---|
-| ⬜ | C9 | CoordConv (radius/angle channels) | needs one registered custom layer, copied into Cell 1 and Cell 2 |
+| ✅ `research/NOTES.md` Result 5 | C9 | CoordConv (row, column and radius channels) | tested 2026-11-25 as a research run only: +0.09 [−0.00, +0.19] over 6 seeds, no gain shown; it would need one registered custom layer, copied into Cell 1 and Cell 2 |
 | ✅ 05 §4 | D1 | distillation from the best big model into the best small CNN | in scope? |
 | ✅ 05 §1, §4 | E1 | 3-seed ensemble | accuracy upper bound only; efficiency cost rules it out for submission |
 | ✅ 05 §2–3 | A1 | source-domain augmentation: rebuild each training digit by phase retrieval (`p1.phase`), transform and redraw it, take its spectrum again (`p1.augment`, the `src_*` settings) | runs logged 2026-11-20 (Status); `ADR-source-domain-augmentation`; `05_sources_and_final_model.ipynb` §2–3; Cell 1 runs the retrieval with the final settings (8 starts, 800 + 100 iterations): 5.2 min on one GPU, about 7.4 h on a 64-thread CPU |
@@ -236,5 +236,36 @@ head for 20 epochs, then every layer except BatchNorm for 80 more (`ExperimentCo
     1.3 min on the GPU; the same settings on the CPU take about 85 min for the 18,785 training images. Cell 1 keeps
     the final model's settings (8 starts, 800 + 100 iterations) so it retrains the frozen model: 5.2 min on one GPU,
     about 7.4 h on a 64-thread CPU, for all 21,000 training images.
+- 2026-11-25, **overnight search for a better model** (`research/NOTES.md`; page
+  `personal/pages/overnight-model-search`; about 300 runs; validation and 3-fold CV only, the hold-out was not read;
+  not yet in a notebook; `decision/ADR-final-model-300-epochs-fewer-convs.md` is a draft with status Proposed).
+  - No approach breaks the ceiling. No gain shown (3 seeds cannot see effects below about 0.45 points) for: the same CNN on the
+    recovered digits (87.04%), teachers from the digit domain and the spectrum domain, SAM, an auxiliary
+    reconstruction head, stronger augmentation, dropout 0.5, label smoothing 0.1, weight decay 5e-4, width 48, and more
+    data at equal training steps. GAP head at 300 epochs: −0.39 [−0.62, −0.17] (6 seeds). f/k (6/9) errors stay at 52
+    to 60 of 901 for single models and at 47 for the largest ensemble.
+  - **300 epochs instead of 100**: project pipeline, 6 seeds, 87.50% against 87.30% (+0.20 [−0.05, +0.44]); 3-fold CV
+    +0.30 [+0.14, +0.46]; 600 and 1,000 epochs show no further gain.
+  - **Convolutions per stage (2, 1, 1) instead of (2, 2, 1)** at 300 epochs: 120,617 trainable parameters (−23%),
+    19.2 M MACs, CPU 504 ms against 603; 87.45% over 6 seeds (+0.14 [+0.02, +0.27] against the current recipe); CV
+    −0.04 [−0.22, +0.15] against the full model at 300 epochs. Width 24 (2, 1, 1): 71,457 parameters, 87.39% (3 seeds),
+    CPU 359 ms, 0.20 below the full width-32 model in CV.
+  - Out-of-fold predictions reject the labels of 102 cleaned training digits (0.54%), almost all 1s the junk detector
+    missed; training without them: +0.15 on validation (6 seeds), +0.09 in CV, neither interval excludes zero.
+  - Independent check by Claude Opus 5.5 (`research/verification.md`): no leakage, numbers reproduced, only the
+    300-epoch gain confirmed without a caveat.
+- 2026-11-25, **second round: new approaches at a fixed 100 epochs** (`research/NOTES.md` Result 5; 96 runs;
+  validation only; asked for because gains through longer training were not wanted).
+  - Each change alone on the current model, 6 seeds, against the unchanged model in the same batch (87.23%):
+    CoordConv +0.09, autocorrelation channel +0.09, weight averaging (SWA) +0.01 and +0.02, supervised contrastive
+    loss added to cross-entropy +0.07, SiLU +0.09, GELU +0.04, squeeze-and-excitation +0.02; no interval excludes
+    zero. Contrastive training alone, then a linear classifier: −0.30 [−0.46, −0.14]. All six changes together:
+    −0.03 [−0.22, +0.17]. **No gain shown for any new approach**; the design detects about 0.25 points.
+  - Convolutions per stage (2, 1, 1) at 100 epochs in the project pipeline, 6 seeds: 87.16% against 87.30%
+    (−0.14 [−0.34, +0.06]), CPU 530 ms against 603; in the research runs +0.01 [−0.10, +0.11].
+  - 300 epochs against the same reference: +0.28 [+0.15, +0.42]. The first round's 100-epoch reference was a low
+    draw, so its 100-epoch differences are about 0.1 points too high.
+  - Independent check by Claude Opus 5.5 (`research/verification_round2.md`): no bug in the new code, numbers
+    reproduced, "no gain shown" confirmed.
 - Next: a notebook section and an ADR for source-domain augmentation, then Cell 1; rotation range and the remaining
   training-setting ablations.
