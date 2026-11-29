@@ -80,6 +80,8 @@ FILE_ROLES = {
     "source-inference-exports.json": ("evaluation", "Folded source exports: label parity per seed"),
     "source-inference-latency-supplement.json": ("benchmark", "Single-image latency of the source predictor"),
     "source-order-sensitivity.json": ("audit", "Source predictions vs batch order of the spectra"),
+    "research_100ep_fair.jsonl": ("training", "Research models at the fixed 100-epoch budget, seeds 19-21 (incl. NeuroHIO B2)"),
+    "research_100ep_fair_summary.json": ("evaluation", "Seed means and paired differences for research_100ep_fair.jsonl"),
 }
 
 
@@ -658,9 +660,41 @@ def holdout(b):
           "number and never used to choose a model", artifacts=[d["model"]["file"], "results/final-model-holdout-plan.json"])
 
 
+def neurohio_b2(b):
+    """NeuroHIO B2 (preset v3_153k_pro): learned guess -> fixed HIO phase retrieval -> two-branch reader.
+    Copied from the research worktree's results/; models in runs/research/fair100_b2_nhio_153k_100ep_s<seed>/ there."""
+    rows = [r for r in (b.load("research_100ep_fair.jsonl") or []) if r.get("tag") == "b2_nhio_153k_100ep"]
+    if not rows:
+        return
+    summary = b.load("research_100ep_fair_summary.json") or {}
+    b.current = "research_100ep_fair.jsonl"
+    base = summary.get("baseline_100ep_protocol", {})
+    base_acc = dict(zip(base.get("seeds", []), base.get("all_seeds", [])))
+    exp = "NeuroHIO B2 (rebuild the digit, then read it)"
+    note = ("Guesser CNN (51,582) -> fixed HIO phase retrieval, 1,290 iterations, 0 weights -> picture + spectrum reader "
+            "(107,727); reader trained with two privileged teachers (55% label + 45% teacher). Labels shift slightly between "
+            "runs (HIO amplifies rounding). Validation only; never scored on the hold-out.")
+    for r in sorted(rows, key=lambda r: r["seed"]):
+        ref = base_acc.get(r["seed"])
+        b.add(kind="training", experiment=exp, title=f"NeuroHIO B2 · seed {r['seed']}", model="neurohio_b2 (v3_153k_pro)",
+              seed=r["seed"], epochs=r["epochs"], correct=r["correct_all"], acc_all=r["acc_all"], acc_nonjunk=r["acc_nonjunk"],
+              delta_pp=100 * (r["acc_all"] - ref) if ref is not None else None, ref="same-seed submitted spectrum CNN",
+              params_trainable=r["params_trainable"], train_seconds=r["train_seconds"],
+              run_id=f"fair100_b2_nhio_153k_100ep_s{r['seed']}", note=note)
+    agg = summary.get("runs", {}).get("b2_nhio_153k_100ep")
+    if agg:
+        b.current = "research_100ep_fair_summary.json"
+        d = agg["delta_all_vs_base100"]
+        b.add(kind="training", level="aggregate", experiment=exp, title="NeuroHIO B2 · mean of seeds 19-21",
+              model="neurohio_b2 (v3_153k_pro)", seeds=agg["seeds"], epochs=agg["epochs"], acc_all=agg["all_mean"],
+              acc_nonjunk=agg["nj_mean"], delta_pp=d["mean_pp"], ref="submitted spectrum CNN, mean of the same seeds",
+              params_trainable=agg["params"],
+              note=f"95% interval of the difference: {d['lo_pp']:+.2f} to {d['hi_pp']:+.2f} points. " + note)
+
+
 EXTRACTORS = [source_w32, source_w16, alternate_split, source_cv, multiview, paired_size, calibration_compression,
               logged_run_checks, ensembles_misc, cascades, source_exports, forest_and_judges, benchmarks,
-              audits, holdout]
+              audits, holdout, neurohio_b2]
 
 
 # ----------------------------------------------------------------------------------------------- catalog
