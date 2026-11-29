@@ -1,9 +1,9 @@
 # Project 1 journey: notes for the report
 
-Written on 2026-11-20 as raw material for the report (the PDF of the full experimental notebook, at most 30 pages).
-Sections follow the report requirements in `docs/instructions/project1_instructions.md` §4. Every number is
-**validation** accuracy (split `ce1ae4ceb3b1`: 21,000 / 4,500 / 4,500) unless it says otherwise. The hold-out test
-part has not been read. Where the evidence lives is given in brackets: notebook §, script, results file, figure.
+These notes cover the experiments through 2026-11-29. Sections follow the report requirements in
+`docs/instructions/project1_instructions.md` §4. Accuracy figures use the original validation split
+(`ce1ae4ceb3b1`, 21,000 training / 4,500 validation / 4,500 hold-out) unless otherwise labelled.
+Only the frozen submission has a reported hold-out score, **3,918 / 4,500 (87.07%)**. [Hold-out result](../results/final-model-holdout-result.json)
 Day-by-day detail is in the Status list of `docs/experiment_plan.md`; decisions are in `decision/ADR-*.md`.
 
 ## 0. The story in one paragraph
@@ -50,7 +50,7 @@ random-label tests (§6.1, §6.4), confusion pairs (§7.2), baseline ladder (§9
 ## 3. Validation and preprocessing
 
 - **Split** (`ADR-split-70-15-15-holdout`, `ADR-stratified-split-and-seeds`): stratified 70/15/15, seed 19,
-  fingerprint `ce1ae4ceb3b1`. The test part is the untouched hold-out, to be scored once for the final model.
+  fingerprint `ce1ae4ceb3b1`. The frozen model was scored once on the reserved hold-out.
 - **Junk cleaning** (`ADR-junk-training-cleaning`): PCA-50 → k-means 30 → clusters with label evenness ≥ 0.97 →
   logistic junk score; training images with score > 0.5 are dropped (2,215 of 21,000). Fitted on the training split
   only; validation and test images are never removed, `predict_fn` answers for every image.
@@ -73,7 +73,7 @@ random-label tests (§6.1, §6.4), confusion pairs (§7.2), baseline ladder (§9
 - Determinism: TensorFlow op determinism on; the same seed in two processes on two GPUs gave bit-identical weights.
 - Measurement (`src/p1/measure.py`): trainable parameters, analytic MACs, `predict_fn` time for 4,500 images on one
   RTX A6000 and on the CPU (AMD Threadripper 3970X, separate process, no GPU), median of repeated calls after warm-up.
-- Everything runs through `p1.runner.run_experiment`; every run is one row in `results/runs.jsonl`.
+- The common training runner writes to `results/runs.jsonl`. The [experiment dashboard](../personal/pages/experiments/experiments.html) also indexes standalone training runs, ensembles and inference measurements from their individual result files.
 
 ## 5. Experiments and results, in order
 
@@ -178,6 +178,23 @@ The specialist no longer helps (the remaining 6/9 cases are an information limit
 trained on exact spectra, and distillation stayed within seed noise. The ensemble's +0.26 over one model costs ×3
 parameters and about ×2 CPU time.
 
+### 5.8 Follow-up experiments on the frozen submission
+
+The submission is the five-convolution width-32 **spectrum CNN**. It uses reconstructed digits for training augmentation and classifies the supplied spectrum directly at inference. The **source CNNs** also reconstruct digits at inference. That step accounts for nearly all their end-to-end time. [GPU and CPU benchmark](../results/source-inference-benchmark.html)
+
+| Predictor | Stored parameters | Seed 19 validation | Three-seed validation mean | Warm GPU time for 4,500 spectra |
+|---|---:|---:|---:|---:|
+| Submitted spectrum CNN | 158,249 | 87.47% | 87.30% | 49.4 ms |
+| Width-16 source CNN, three views, folded | 44,089 | 87.67% | 88.07% | 205.8 s |
+| Width-32 source CNN, three views, folded | 157,289 | 88.33% | 88.36% | 206.0 s |
+
+The table uses the original validation split. The spectrum mean comes from the training log for seeds 19–21. Re-scoring those checkpoints on the GPU gave 87.27%. Timings cover raw spectra to labels on an RTX A6000 in separate benchmark sessions. The source rows use full three-view inference. [Accuracy and model size](../results/accuracy-and-model-size.html) · [Spectrum timing](../results/textbook-ch8-validation.html) · [Source timing](../results/source-inference-benchmark.html)
+
+- **Faster reconstruction.** Computing the third view only for unresolved images took 147.36 s for width 32 and reproduced all 4,500 original validation labels in one warm run. Shortening the reconstruction took 51.00 s and changed 26 labels, leaving three fewer correct. [Packed third view](../results/packed-third-view.html) · [Short reconstruction](../results/short-hio-inference.html)
+- **Selective reconstruction.** The cascade scores every spectrum directly and reconstructs only uncertain cases. It reached 88.18% in about 11.7 s on the original split, with 314,578 stored parameters across both models. The same routing rule scored 87.53% on the alternate split. The cap applies to each call, so how the caller batches a larger input affects routing. [Latency and accuracy](../results/accuracy-with-latency-budget.html) · [Routing check](../results/cascade-check.json)
+- **Other direct classifiers.** The two Chapter 8 adaptations averaged 84.93% (dogs/cats) and 82.30% (MNIST). Training with extra filters that merge into the deployed CNN gave 87.27%. Recomputing the existing CNN’s BatchNorm statistics gave mixed results across seeds. [Chapter 8 comparison](../results/textbook-ch8-validation.html) · [Extra-filter experiment](../results/acb-reparam-validation.html) · [BatchNorm calibration](../results/bn-recalibration-validation.html)
+- **Strength of the evidence.** The alternate split repartitions the same 25,500 development images. The audit found disjoint split indices and zero byte-identical spectra across splits. Repeated model selection on the original validation images and earlier exploration of the full dataset limit how confidently these gains transfer to new data. [Alternate split](../results/alternate-split-validation.html) · [Generalization audit](../results/source-generalization-audit.html)
+
 ## 6. Final model (notebook 05 §6)
 
 `cnn_base` width 32: Conv-BN-ReLU stages 32-32 / 64-64 / 128 with max pooling, Flatten head, dropout 0.3, Dense 9
@@ -191,7 +208,7 @@ points vs 30); pretrained backbones are no more accurate at 100× the size.
 
 ## 7. Robustness: what if the private set differs? (notebook 05 §5)
 
-- Prediction never uses phase retrieval; `predict_fn` classifies the given image. A wrong theory could only make the
+- The submitted model’s `predict_fn` classifies the given spectrum directly. A wrong theory could only make the
   augmentation useless, and the gain is measured on real, untouched images.
 - Junk share: accuracy = (1 − j) × non-junk + j × junk; the regimes never cross for any j.
 - Handwriting shift (validation digits rebuilt, distorted, re-imaged; 3 seeds each): with every training range ×1.5
@@ -213,7 +230,7 @@ points vs 30); pretrained backbones are no more accurate at 100× the size.
 ## 9. Reflection: limitations and open points
 
 - The augmentation setting was picked on the validation part from six pilots; cross-validation (87.02% pooled,
-  smaller training sets) is the cautious figure. The hold-out test is the final check, once.
+  smaller training sets) is the cautious figure. The single hold-out evaluation is reported in §10.
 - Cell 1 must rebuild the junk detector and the digits. With the final model's retrieval settings (8 starts,
   800 + 100 iterations) that is ~5.2 min on one GPU and ~7.4 h on a 64-thread CPU, and Cell 1 takes ~10 min on a GPU
   and ~9 h on that CPU in all. Cheaper settings (4 starts, 400 iterations) would take ~1.3 min / ~85 min, but they

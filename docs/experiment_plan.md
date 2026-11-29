@@ -8,9 +8,10 @@ time (30 pts), and rewards ablations and critical analysis (20 pts). The list be
 references to beat, a reference CNN for ablations, a size sweep for the efficiency curve, and other
 families, including pretrained ones, for comparison.
 
-Every run goes through `p1.runner.run_experiment`: the same split (fingerprint `ce1ae4ceb3b1`), the same
-junk flags, the same measurement, one row in `results/runs.jsonl`. Every Keras model follows the contract
-in `src/p1/models/__init__.py`.
+The common runner logs one row per run in `results/runs.jsonl`. The original comparison uses split
+`ce1ae4ceb3b1` and the same junk flags. Standalone experiments record their own split, predictions and
+timing protocol. The [experiment dashboard](../personal/pages/experiments/experiments.html) shows both
+sources and highlights the proposed submission.
 
 ## Tier 1: core
 
@@ -236,5 +237,11 @@ head for 20 epochs, then every layer except BatchNorm for 80 more (`ExperimentCo
     1.3 min on the GPU; the same settings on the CPU take about 85 min for the 18,785 training images. Cell 1 keeps
     the final model's settings (8 starts, 800 + 100 iterations) so it retrains the frozen model: 5.2 min on one GPU,
     about 7.4 h on a 64-thread CPU, for all 21,000 training images.
-- Next: a notebook section and an ADR for source-domain augmentation, then Cell 1; rotation range and the remaining
-  training-setting ablations.
+- 2026-11-22. The frozen seed-19 width-32 spectrum CNN scored 3,918 / 4,500 (87.07%) in the
+  pre-registered hold-out evaluation. [Hold-out result](../results/final-model-holdout-result.json)
+- 2026-11-28–29. The reconstruction classifiers reached 88.07% (width 16) and 88.36% (width 32)
+  across three training seeds on the original validation split. Full three-view inference took about
+  206 s for 4,500 spectra on the RTX A6000. The deployed spectrum CNN took 49.4 ms on the same
+  workload in a separate benchmark. The follow-up compared shorter and selective reconstruction,
+  the textbook architectures and direct changes to the spectrum CNN, and checked split overlap and
+  validation reuse. [Results and report index](report_journey.md#58-follow-up-experiments-on-the-frozen-submission)
