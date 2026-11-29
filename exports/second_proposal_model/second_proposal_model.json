@@ -1,0 +1,80 @@
+{
+ "model": "NeuroHIO B2: Guesser (51,582) -> 0-weight HIO+ER Fixer -> Reader (107,727)",
+ "split": "validation, 4,500 images; hold-out test not used",
+ "loader": "import second_proposal_hio before keras.models.load_model(..., compile=False)",
+ "module_sha256": "c647e1fd0d1bcbc27d70832277ebf83231d33d063637dd5ea617bce5643fd52a",
+ "models": [
+  {
+   "file": "second_proposal_model.keras",
+   "seed": 19,
+   "preset": "v3_153k_pro",
+   "source": "runs/research/fair100_b2_nhio_153k_100ep_s19/model_clean.keras (research worktree)",
+   "trained_from": "runs/research/fair100_b2_nhio_153k_100ep_s19/model.keras, scripts/research/eval_100ep_fair.py (100 + 100 epochs)",
+   "params_trainable": 159309,
+   "size_mb": 1.95,
+   "sha256": "630c207f9e683a59c3110585aead1ca8462b29e942a2fe3539930b902a3c8899",
+   "classes": "abcdefghk",
+   "batch_size": 1024,
+   "check_gpu": {
+    "correct": 3971,
+    "acc": 0.88244
+   },
+   "check_cpu": {
+    "correct": 3957,
+    "acc": 0.87933,
+    "labels_differing_from_gpu": 109
+   },
+   "empty_input_shape": [
+    0
+   ]
+  },
+  {
+   "file": "second_proposal_model_seed20.keras",
+   "seed": 20,
+   "preset": "v3_153k_pro",
+   "source": "runs/research/fair100_b2_nhio_153k_100ep_s20/model_clean.keras (research worktree)",
+   "trained_from": "runs/research/fair100_b2_nhio_153k_100ep_s20/model.keras, scripts/research/eval_100ep_fair.py (100 + 100 epochs)",
+   "params_trainable": 159309,
+   "size_mb": 1.95,
+   "sha256": "d60afaa82497d677e1069f3b764033327d6ea7142c873dfee9b1de97d740cb3d",
+   "classes": "abcdefghk",
+   "batch_size": 1024,
+   "check_gpu": {
+    "correct": 3963,
+    "acc": 0.88067
+   },
+   "check_cpu": {
+    "correct": 3949,
+    "acc": 0.87756,
+    "labels_differing_from_gpu": 89
+   },
+   "empty_input_shape": [
+    0
+   ]
+  },
+  {
+   "file": "second_proposal_model_seed21.keras",
+   "seed": 21,
+   "preset": "v3_153k_pro",
+   "source": "runs/research/fair100_b2_nhio_153k_100ep_s21/model_clean.keras (research worktree)",
+   "trained_from": "runs/research/fair100_b2_nhio_153k_100ep_s21/model.keras, scripts/research/eval_100ep_fair.py (100 + 100 epochs)",
+   "params_trainable": 159309,
+   "size_mb": 1.95,
+   "sha256": "4d173f44e2b7352a06efe83c34ad4975284d965dff89c21fb9b885ebcb98de13",
+   "classes": "abcdefghk",
+   "batch_size": 1024,
+   "check_gpu": {
+    "correct": 3954,
+    "acc": 0.87867
+   },
+   "check_cpu": {
+    "correct": 3948,
+    "acc": 0.87733,
+    "labels_differing_from_gpu": 101
+   },
+   "empty_input_shape": [
+    0
+   ]
+  }
+ ]
+}

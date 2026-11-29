@@ -60,3 +60,10 @@ file byte for byte, with the AdamW optimizer state kept: the first and second mo
 weight (315,219 values), the step counter (14,700 steps), the loss and the metrics. Weights and validation predictions
 are identical to the submission file. It is only needed to resume training, so it stays in the repository and is
 **not** uploaded; Canvas gets the file without the optimizer.
+
+## Second proposal model (NeuroHIO B2)
+
+[second_proposal_model/](second_proposal_model/README.md) holds a checkpoint of the research model NeuroHIO B2
+(159,309 trainable weights; seeds 19, 20 and 21). Seed 19 gets 3,971–3,972 of 4,500 validation images right on GPU
+(88.2%) and 3,957 on CPU. Loading it needs the included `second_proposal_hio.py` and TensorFlow. It is a second
+proposal, not the submission.
