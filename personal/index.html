@@ -81,6 +81,16 @@
 //   rebuild     optional: how to regenerate it
 window.HUB_PAGES = [
   {
+    title: "Explainer: HIO phase retrieval (what it is, how it works, its role in our models)",
+    path: "pages/hio-explained/hio_explained.html",
+    date: "2026-11-29",
+    tags: ["explainer", "phase retrieval", "report", "interactive", "q&a"],
+    summary:
+      "Fienup's hybrid input-output algorithm from the ground up: why the missing phase matters (true vs zero vs random phase), the two rules (measured magnitudes via M, ink >= 0 inside the 22x22 box; 484 unknowns vs 514 magnitudes), one iteration taken apart on a real example, projection onto the magnitude circle (draggable), ER vs HIO formulas and a measurement (14 digits x 4 starts: ER 7/56 fit, 800 HIO + 100 ER 38/56), a live lab (method, start, beta, M error, seed), limits (180-degree twin, shift, wrong M), HIO's two roles (offline source augmentation for the submitted CNN: 86,400 iterations/image, 99.94% trusted; inside B2: 1,290 iterations from the Guesser's start), draft report text with pseudo-code and references, Q&A, glossary.",
+    rebuild:
+      "cd pages/hio-explained && python3 build.py   (borrows hio.js, styles and examples from ../neurohio-b2-explained; node src/measure.js recomputes the measured numbers; --refresh re-copies inputs and the training retrieval stats from the main checkout's cache)",
+  },
+  {
     title: "Explainer: NeuroHIO B2 (rebuild the digit, then read it), step by step with live demos",
     path: "pages/neurohio-b2-explained/neurohio_b2_explained.html",
     date: "2026-11-29",
