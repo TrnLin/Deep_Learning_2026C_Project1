@@ -140,7 +140,7 @@ The guess does not need to be accurate. It only needs to start the Fixer near th
   <div class="goals">
     <div><b class="lt1">Picture loss.</b> The guess should look like the recovered digit. Because the twin is invisible (section 2), the loss compares the guess with the digit <i>and</i> with its 180° turn and keeps the <b>smaller</b> error. The guess is not punished for drawing the digit upside down.</div>
     <div><b class="lt2">Spectrum loss.</b> Converting the guess back into a spectrum should reproduce the input. The physics is written directly into the loss.</div>
-    <div><b class="lt3">Brightness loss.</b> The predicted M should match the true M (an error term of |ΔM| + 2·ΔM²).</div>
+    <div><b class="lt3">Brightness loss.</b> The predicted M should match the "true" M, which is the brightness the slow retrieval (below) found to fit that image best, on a 0.05 grid (an error term of |ΔM| + 2·ΔM²).</div>
   </div>
   <p class="small mut">Where do "recovered digits" come from? The project's slow retrieval (<code>p1.phase</code>: 12 brightness trials × 8 random starts × 900 iterations)
   was run once on every training spectrum. A digit was trusted only if its spectrum matched the input with an error of at most 0.02. B2 learns to do the same job much faster.</p>

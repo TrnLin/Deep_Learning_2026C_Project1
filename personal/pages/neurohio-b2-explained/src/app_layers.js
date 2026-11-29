@@ -329,7 +329,7 @@
       custom: () => reachHtml("g_p3"),
       layers: ["conv2d_4", "batch_normalization_4", "activation_11", "conv2d_5", "batch_normalization_5", "activation_12", "conv2d_6", "flatten"],
       acts: () => mapsHtml("init/activation_12", "after conv pair 3 (4×4×30)") + mapsHtml("init/conv2d_6", "after the 1×1 squeeze (4×4×10 = 160 numbers)") },
-    g_mh: { io: "4×4×30 + 160 → 1", side: "g", title: "Brightness head (predicts M̂)", what: "Predicts the one number the 0…1 squeeze erased: the log range M. It reads the 30 map averages plus the 160 squeezed numbers, passes them through a small dense layer of 24, and outputs one number. The last Rescaling adds 4.6, so the dense layer only has to learn the difference from a typical value.",
+    g_mh: { io: "4×4×30 + 160 → 1", side: "g", title: "Brightness head (predicts M̂)", what: "Predicts the one number the 0…1 squeeze erased: the log range M. It reads the 30 map averages plus the 160 squeezed numbers, passes them through a small dense layer of 24, and outputs one number. The last Rescaling adds 4.6, the middle of the training targets (median 4.600, mean 4.59 over the 21,000 training images), so the dense layers only have to learn the difference from a typical value.",
       custom: fcHtml, after: fcInit,
       layers: ["global_average_pooling2d", "concatenate_2", "dense", "m_delta", "log_range"],
       acts: () => mapsHtml("init/global_average_pooling2d", "the 30 map averages") + mapsHtml("init/dense", "the 24 hidden numbers (after swish)") + vecHtml([e().m_hat], `M̂ for this example (true M ${e().m_true.toFixed(3)})`) },

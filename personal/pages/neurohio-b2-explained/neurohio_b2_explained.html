@@ -669,7 +669,7 @@ The guess does not need to be accurate. It only needs to start the Fixer near th
   <div class="goals">
     <div><b class="lt1">Picture loss.</b> The guess should look like the recovered digit. Because the twin is invisible (section 2), the loss compares the guess with the digit <i>and</i> with its 180° turn and keeps the <b>smaller</b> error. The guess is not punished for drawing the digit upside down.</div>
     <div><b class="lt2">Spectrum loss.</b> Converting the guess back into a spectrum should reproduce the input. The physics is written directly into the loss.</div>
-    <div><b class="lt3">Brightness loss.</b> The predicted M should match the true M (an error term of |ΔM| + 2·ΔM²).</div>
+    <div><b class="lt3">Brightness loss.</b> The predicted M should match the "true" M, which is the brightness the slow retrieval (below) found to fit that image best, on a 0.05 grid (an error term of |ΔM| + 2·ΔM²).</div>
   </div>
   <p class="small mut">Where do "recovered digits" come from? The project's slow retrieval (<code>p1.phase</code>: 12 brightness trials × 8 random starts × 900 iterations)
   was run once on every training spectrum. A digit was trusted only if its spectrum matched the input with an error of at most 0.02. B2 learns to do the same job much faster.</p>
@@ -1927,7 +1927,7 @@ onExample(e => {
       custom: () => reachHtml("g_p3"),
       layers: ["conv2d_4", "batch_normalization_4", "activation_11", "conv2d_5", "batch_normalization_5", "activation_12", "conv2d_6", "flatten"],
       acts: () => mapsHtml("init/activation_12", "after conv pair 3 (4×4×30)") + mapsHtml("init/conv2d_6", "after the 1×1 squeeze (4×4×10 = 160 numbers)") },
-    g_mh: { io: "4×4×30 + 160 → 1", side: "g", title: "Brightness head (predicts M̂)", what: "Predicts the one number the 0…1 squeeze erased: the log range M. It reads the 30 map averages plus the 160 squeezed numbers, passes them through a small dense layer of 24, and outputs one number. The last Rescaling adds 4.6, so the dense layer only has to learn the difference from a typical value.",
+    g_mh: { io: "4×4×30 + 160 → 1", side: "g", title: "Brightness head (predicts M̂)", what: "Predicts the one number the 0…1 squeeze erased: the log range M. It reads the 30 map averages plus the 160 squeezed numbers, passes them through a small dense layer of 24, and outputs one number. The last Rescaling adds 4.6, the middle of the training targets (median 4.600, mean 4.59 over the 21,000 training images), so the dense layers only have to learn the difference from a typical value.",
       custom: fcHtml, after: fcInit,
       layers: ["global_average_pooling2d", "concatenate_2", "dense", "m_delta", "log_range"],
       acts: () => mapsHtml("init/global_average_pooling2d", "the 30 map averages") + mapsHtml("init/dense", "the 24 hidden numbers (after swish)") + vecHtml([e().m_hat], `M̂ for this example (true M ${e().m_true.toFixed(3)})`) },
