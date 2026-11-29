@@ -81,12 +81,12 @@
 //   rebuild     optional: how to regenerate it
 window.HUB_PAGES = [
   {
-    title: "Accuracy and model size: recommended model, benchmark, architecture, why it wins",
+    title: "Source CNNs by accuracy and parameter count",
     path: "../results/accuracy-and-model-size.html",
-    date: "2026-11-28",
+    date: "2026-11-29",
     tags: ["results", "experiments", "phase retrieval", "model size", "interactive"],
     summary:
-      "The 2026-11-28 search for a better model at 100 epochs on the 70/15/15 split. Recommends the width-16 source CNN with three reconstructions: 88.07% validation accuracy (3-seed mean; +0.79 pp over the submitted CNN's 87.27% on the same GPU, interval +0.36 to +1.22) with 44,089 parameters (-72.1%). Sections: 1 recommendation with size bars and caveats; 2 benchmark (interactive accuracy-vs-parameters scatter of 15 predictors, per-seed dot plot, training curves); 3 architecture (clickable pipeline, parameter blocks against the submitted CNN, worked examples on real validation images with each orientation's probabilities); 4 why it wins (per-letter recall change, fixed vs broken per seed, the built-in 180-degree turn, one vs three reconstructions, what the other ideas gave, honest limits). Test set not used.",
+      "With three reconstructions per image, width 16 averaged 88.07% with 44,089 stored parameters and width 32 averaged 88.36% with 157,289. Both took about 206 seconds for 4,500 spectra on an RTX A6000. The submission uses a width-32 spectrum CNN that classifies the input directly.",
     rebuild:
       "from the project root: CUDA_VISIBLE_DEVICES= PYTHONPATH=src .venv/bin/python3 personal/pages/accuracy-and-model-size/build.py   (template in personal/pages/accuracy-and-model-size/; writes results/accuracy-and-model-size.html)",
   },
@@ -169,12 +169,12 @@ window.HUB_PAGES = [
     rebuild: "hand-written, no build step",
   },
   {
-    title: "Experiment runs: every model run, side by side",
+    title: "Experiment dashboard and proposed submission",
     path: "pages/experiments/experiments.html",
-    date: "2026-11-20",
+    date: "2026-11-29",
     tags: ["experiments", "modelling", "results", "interactive"],
     summary:
-      "Every run logged by p1.runner (results/runs.jsonl in main and all worktrees), except the superseded 60-epoch cosine runs: headline tiles, accuracy vs trainable params / MACs / CPU / GPU time with the SVM baseline re-run on this split and the 90.7% ceiling, configurations across seeds (mean ± sd), runs coloured by family (plain / separable / dilated / residual CNN, pretrained, MLP, classical), a sortable and filterable run table, overlaid validation curves for up to 3 runs, and a per-run view with loss / accuracy / learning-rate curves, per-class recall, a clickable non-junk confusion matrix and the misclassified images.",
+      "Open the proposed run to see the five-convolution width-32 spectrum CNN. Its seed-19 checkpoint scored 87.47% on validation and 87.07% on the hold-out. Compare it with the source models, ensembles above 88%, textbook CNNs and archived runs. The dashboard lists individual checkpoints, seed averages and inference benchmarks separately.",
     rebuild:
       "cd pages/experiments/src && ../../../../.venv/bin/python3 compute.py && ../../../../.venv/bin/python3 build_html.py",
   },
