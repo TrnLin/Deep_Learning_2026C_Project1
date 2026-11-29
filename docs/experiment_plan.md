@@ -250,3 +250,10 @@ head for 20 epochs, then every layer except BatchNorm for 80 more (`ExperimentCo
   workload in a separate benchmark. The follow-up compared shorter and selective reconstruction,
   the textbook architectures and direct changes to the spectrum CNN, and checked split overlap and
   validation reuse. [Results and report index](report_journey.md#58-follow-up-experiments-on-the-frozen-submission)
+- 2026-11-29. Recovered into main 58 logged runs that only existed on unmerged branches or in uncommitted
+  worktree logs (`results/runs.jsonl`, rows unchanged): `ablation:regularise` 12 (2026-11-20 entry above),
+  `ablation:kernel` 6, `ablation:width` 6, and on the source-domain recipe `ablation:activation` 12,
+  `ablation:leave-one-out` 12, `ablation:size` 8 and `ablation:budget` 2. `cnn_base` gained `activation`,
+  `stage_filters` and `kernel_size`, and `cnn_snn` was added, so each run's model builds again with its logged
+  parameter count. Only the regularisation runs have a notebook section (04 §6.7). The three `ablation:size`
+  width-24 runs repeat the `ablation:width` width-24 configurations (same seeds, same results).
