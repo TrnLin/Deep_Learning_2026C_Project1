@@ -24,6 +24,16 @@ Everything below runs the real rule in your browser.</p>
   <div class="tile"><div class="v">β = 0.9</div><div class="l">the "push back" strength<br>the only setting in the rule</div></div>
 </div>
 
+<div class="box" id="loopbox">
+  <h3>The loop at a glance</h3>
+  <p class="small">The spectrum is <b>given</b>; the digit is <b>unknown</b>. HIO starts from noise and goes round this loop. Each round it checks and fixes two things:
+  <b>1</b> does the picture's spectrum match the input? <b>2</b> is the ink inside the box and never negative? After the last round, one final check decides whether we trust the rebuilt digit.
+  Live, on the example chosen below.</p>
+  <div class="ctlrow"><button class="primary" id="lp-play">❚❚ Pause</button><button id="lp-step">next round ›</button><button id="lp-restart">Restart</button>
+    <span class="small mut">early rounds one by one, later rounds skipped ahead</span></div>
+  <svg id="lp" viewBox="0 0 760 470" role="img" aria-label="The HIO loop: picture, Fourier transform, check 1 and fix, inverse transform, check 2 and fix, next round; after the last round a final check"></svg>
+</div>
+
 <nav class="toc" aria-label="Sections">
   <a href="#s-problem">1 The problem</a><a href="#s-rules">2 The two rules</a><a href="#s-step">3 One iteration</a><a href="#s-hio">4 ER vs HIO</a>
   <a href="#s-lab">5 Try it</a><a href="#s-limits">6 Limits</a><a href="#s-role">7 Role in our models</a><a href="#s-report">8 For the report</a><a href="#s-qa">9 Q&amp;A</a><a href="#s-words">10 Words</a>

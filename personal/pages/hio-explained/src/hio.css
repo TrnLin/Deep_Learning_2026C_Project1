@@ -48,3 +48,24 @@ table.cmp { margin-top: 12px; }
 .chain .cs { width: 84px; flex: none; }
 .chain canvas.c88 { width: 76px; height: 76px; }
 .chain .ca { max-width: 62px; flex: none; font-size: 10.5px; }
+/* the loop at a glance */
+#lp { width: 100%; height: auto; display: block; margin-top: 4px; }
+#lp .lp-img { image-rendering: pixelated; }
+#lp .lp-box { fill: none; stroke: rgba(255, 255, 255, .6); stroke-dasharray: 2 2; }
+#lp .lp-st { fill: var(--wash); stroke: var(--line); transition: stroke .2s; }
+#lp .lp-st.act, #lp .lp-ck.act { stroke: var(--st2); stroke-width: 2.5; }
+#lp .lp-ck { fill: var(--wash); stroke: var(--line); stroke-width: 1.5; transition: stroke .2s, fill .3s; }
+#lp .lp-ck.bad { fill: color-mix(in srgb, var(--bad) 10%, transparent); }
+#lp .lp-ck.ok { fill: color-mix(in srgb, var(--good) 12%, transparent); }
+#lp .lp-fin { fill: none; stroke: var(--line); stroke-dasharray: 4 3; }
+#lp .lp-fin.on { stroke-dasharray: none; stroke-width: 1.5; }
+#lp .lp-fin.on.ok { fill: color-mix(in srgb, var(--good) 12%, transparent); stroke: var(--good); }
+#lp .lp-fin.on.bad { fill: color-mix(in srgb, var(--bad) 10%, transparent); stroke: var(--bad); }
+#lp .lp-t { fill: var(--fg); font-size: 12px; font-weight: 650; }
+#lp .lp-s { fill: var(--fg2); font-size: 11px; }
+#lp .lp-v { fill: var(--fg); font-size: 12px; font-family: var(--mono); }
+#lp .lp-al { fill: var(--fg2); font-size: 11.5px; font-weight: 600; }
+#lp .lp-badge { font-size: 22px; font-weight: 700; }
+#lp .lp-badge.ok { fill: var(--good); } #lp .lp-badge.bad { fill: var(--bad); }
+#lp .lp-round { fill: var(--fg); font-size: 22px; font-weight: 700; font-variant-numeric: tabular-nums; }
+#lp .lp-dot { fill: var(--st2); stroke: var(--cardc); stroke-width: 2; }

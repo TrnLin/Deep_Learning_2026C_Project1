@@ -374,5 +374,136 @@ const WORDS = [
 ];
 $("#words").innerHTML = WORDS.map(([w, d]) => `<dt>${w}</dt><dd>${d}</dd>`).join("");
 
+// ================================================================ 0 · the loop at a glance (live)
+(function loopAtAGlance() {
+  const svg = $("#lp"), off = document.createElement("canvas"); off.width = off.height = N;
+  const url = paintFn => { paintFn(off); return off.toDataURL(); };
+  const KS = [0, 1, 2, 3, 4, 9, 19, 49, 99, 199, 399, 599, 799, 819, 849, 899]; // iteration shown on each lap (0-based)
+  const el = (tag, a, txt) => { const n = svgEl(tag, a, svg); if (txt !== undefined) n.textContent = txt; return n; };
+  const defs = el("defs", {}), mk = svgEl("marker", { id: "lpah", viewBox: "0 0 10 10", refX: 9, refY: 5, markerWidth: 7, markerHeight: 7, orient: "auto-start-reverse" }, defs);
+  svgEl("path", { d: "M0,0 L10,5 L0,10 z", fill: "var(--fg2)" }, mk);
+  const arrow = (d, lab, lx, ly, anchor = "middle") => { el("path", { d, fill: "none", stroke: "var(--fg2)", "stroke-width": 1.6, "marker-end": "url(#lpah)", class: "lp-ar" }); if (lab) el("text", { x: lx, y: ly, "text-anchor": anchor, class: "lp-al" }, lab); };
+  const img = (x, y, s, boxed) => { const i = el("image", { x, y, width: s, height: s, preserveAspectRatio: "none", class: "lp-img" }); if (boxed) el("rect", { x: x + s * 5 / 32, y: y + s * 5 / 32, width: s * 22 / 32, height: s * 22 / 32, class: "lp-box" }); return i; };
+  const station = (x, y, w, h) => el("rect", { x, y, width: w, height: h, rx: 8, class: "lp-st" });
+  // stations
+  const stS = station(8, 40, 82, 104), st1 = station(140, 14, 116, 138), st2 = station(456, 14, 222, 138), st3 = station(456, 248, 116, 138);
+  const ck1 = el("rect", { x: 452, y: 154, width: 300, height: 70, rx: 8, class: "lp-ck" }), ck2 = el("rect", { x: 92, y: 272, width: 352, height: 76, rx: 8, class: "lp-ck" });
+  const fin = el("rect", { x: 92, y: 392, width: 352, height: 66, rx: 8, class: "lp-fin" });
+  el("text", { x: 49, y: 34, "text-anchor": "middle", class: "lp-t" }, "start");
+  const iStart = img(17, 52, 64);
+  el("text", { x: 49, y: 134, "text-anchor": "middle", class: "lp-s" }, "random noise");
+  el("text", { x: 198, y: 30, "text-anchor": "middle", class: "lp-t" }, "current picture");
+  const i1 = img(150, 40, 96, true);
+  el("text", { x: 514, y: 30, "text-anchor": "middle", class: "lp-t" }, "its spectrum");
+  const i2 = img(466, 40, 96);
+  el("text", { x: 634, y: 30, "text-anchor": "middle", class: "lp-t" }, "input spectrum");
+  const iX = img(594, 40, 80);
+  el("text", { x: 579, y: 92, "text-anchor": "middle", class: "lp-s" }, "vs");
+  el("text", { x: 634, y: 136, "text-anchor": "middle", class: "lp-s" }, "(given, fixed)");
+  el("text", { x: 514, y: 264, "text-anchor": "middle", class: "lp-t" }, "new picture");
+  const i3 = img(466, 274, 96, true);
+  // check texts
+  el("text", { x: 466, y: 172, class: "lp-t" }, "CHECK 1 · does it match the input?");
+  const c1v = el("text", { x: 466, y: 191, class: "lp-v" }, "");
+  el("text", { x: 466, y: 214, class: "lp-s" }, "FIX ② keep the phase, use the measured sizes");
+  const c1b = el("text", { x: 738, y: 194, "text-anchor": "end", class: "lp-badge" }, "");
+  el("text", { x: 106, y: 292, class: "lp-t" }, "CHECK 2 · ink inside the box, never negative?");
+  const c2v = el("text", { x: 106, y: 312, class: "lp-v" }, "");
+  const c2f = el("text", { x: 106, y: 336, class: "lp-s" }, "");
+  const c2b = el("text", { x: 430, y: 314, "text-anchor": "end", class: "lp-badge" }, "");
+  el("text", { x: 106, y: 412, class: "lp-t" }, "FINAL CHECK · round-trip error below 0.02?");
+  const fv = el("text", { x: 106, y: 434, class: "lp-v" }, "");
+  const fs = el("text", { x: 106, y: 450, class: "lp-s" }, "");
+  const fb = el("text", { x: 430, y: 436, "text-anchor": "end", class: "lp-badge" }, "");
+  const iOut = img(472, 392, 66);
+  el("text", { x: 548, y: 410, class: "lp-t" }, "rebuilt digit");
+  el("text", { x: 548, y: 428, class: "lp-s" }, "→ B2: the Reader classifies it");
+  el("text", { x: 548, y: 444, class: "lp-s" }, "→ submitted CNN: redrawn for training");
+  // arrows
+  arrow("M 92 96 L 136 96");
+  arrow("M 258 96 L 452 96", "① Fourier transform", 355, 88);
+  arrow("M 514 226 L 514 246", "③ inverse transform", 506, 241, "end");
+  arrow("M 454 330 L 448 330");
+  arrow("M 198 270 L 198 156", "next round", 190, 214, "end");
+  arrow("M 250 350 L 250 388", "after the last round", 258, 374, "start");
+  arrow("M 446 425 L 466 425");
+  // centre counter
+  const rTxt = el("text", { x: 330, y: 206, "text-anchor": "middle", class: "lp-round" }, "");
+  const rSub = el("text", { x: 330, y: 226, "text-anchor": "middle", class: "lp-s" }, "");
+  // the travelling dot
+  const loopPath = el("path", { d: "M 198 96 L 514 96 L 514 196 L 514 322 L 250 322 L 198 322 L 198 96", fill: "none", stroke: "none" });
+  const dot = el("circle", { r: 6, class: "lp-dot" });
+  const LEN = loopPath.getTotalLength();
+  const near = [[st1, 198, 96], [st2, 514, 96], [ck1, 514, 196], [st3, 514, 322], [ck2, 250, 322]];
+
+  const L = { k: 0, lap: 0, st: null, e: null, playing: !reduced, t0: null, raf: 0, done: false, hold: 0 };
+  function restart() {
+    const e = EX[S.k];
+    L.e = e; L.lap = 0; L.k = KS[0]; L.done = false; L.hold = 0;
+    L.g0 = HIO.randomStart(1001);
+    L.st = HIO.solver(L.g0, e.x, e.m_true, 800, 100, 0.9);
+    iStart.setAttribute("href", url(c => drawPic(c, L.g0)));
+    iX.setAttribute("href", url(c => drawSpec(c, e.x)));
+    show();
+  }
+  function show() {
+    const e = L.e, st = L.st;
+    st.step(L.k - st.it); // advance the real solver to iteration k
+    const g = Float32Array.from(st.g), a = anatomy(g, e.x, e.m_true), sc = Math.max(absMax(g), absMax(a.out));
+    i1.setAttribute("href", url(c => drawDiv(c, g, sc)));
+    i2.setAttribute("href", url(c => drawSpec(c, a.showMag)));
+    i3.setAttribute("href", url(c => drawDiv(c, a.out, sc)));
+    const d1 = HIO.rms(a.showMag, e.x), ok1 = d1 < 0.01;
+    let outside = 0, neg = 0, tot = 0;
+    for (let i = 0; i < N * N; i++) { const v = Math.abs(a.out[i]); tot += v; if (!HIO.SUPPORT[i]) outside += v; else if (a.out[i] < 0) neg += v; }
+    const sh2 = (outside + neg) / tot, ok2 = sh2 < 0.02, er = L.k >= 800;
+    c1v.textContent = `differs by ${d1.toFixed(3)} ${ok1 ? "(matches)" : "(no match yet)"}`;
+    c1b.textContent = ok1 ? "✓" : "✗"; c1b.setAttribute("class", "lp-badge " + (ok1 ? "ok" : "bad")); ck1.setAttribute("class", "lp-ck " + (ok1 ? "ok" : "bad"));
+    c2v.textContent = `${(100 * outside / tot).toFixed(0)}% of ink outside, ${(100 * neg / tot).toFixed(0)}% negative`;
+    c2f.textContent = er ? "FIX ④ ER: set the broken pixels to 0 (clean-up)" : "FIX ④ HIO: push the broken pixels back (old − 0.9 × new)";
+    c2b.textContent = ok2 ? "✓" : "✗"; c2b.setAttribute("class", "lp-badge " + (ok2 ? "ok" : "bad")); ck2.setAttribute("class", "lp-ck " + (ok2 ? "ok" : "bad"));
+    rTxt.textContent = `round ${L.k + 1}`;
+    rSub.textContent = `of 900 · ${er ? "ER clean-up" : "HIO"}${L.lap >= 5 && L.k > KS[L.lap - 1] + 1 ? " · skipped ahead" : ""}`;
+    if (L.done) {
+      const pic = st.step(1e9).picture(), err = HIO.fitError(pic, e.x), ok = err < 0.02;
+      fv.textContent = `round-trip error ${err.toFixed(4)}`; fs.textContent = ok ? "trusted: it really produces the input spectrum" : "not trusted: try another start, keep the best";
+      fb.textContent = ok ? "✓" : "✗"; fb.setAttribute("class", "lp-badge " + (ok ? "ok" : "bad")); fin.setAttribute("class", "lp-fin on " + (ok ? "ok" : "bad"));
+      iOut.setAttribute("href", url(c => drawPic(c, HIO.centre(pic))));
+    } else {
+      fv.textContent = "waits for the last round"; fs.textContent = ""; fb.textContent = ""; fin.setAttribute("class", "lp-fin"); iOut.removeAttribute("href");
+    }
+  }
+  function nextLap() {
+    if (L.done) { restart(); return; }
+    L.lap++;
+    if (L.lap >= KS.length) { L.done = true; L.k = 899; show(); return; }
+    L.k = KS[L.lap]; show();
+  }
+  const lapMs = () => (L.lap < 5 ? 2200 : 1300);
+  function frame(ts) {
+    if (!L.playing) return;
+    if (!svg.isConnected) return;
+    if (L.t0 === null) L.t0 = ts;
+    const dur = L.done ? 4000 : lapMs(), f = (ts - L.t0) / dur;
+    if (f >= 1) { L.t0 = ts; nextLap(); }
+    if (!L.done) {
+      const p = loopPath.getPointAtLength(Math.min(f, 1) * LEN);
+      dot.setAttribute("cx", p.x); dot.setAttribute("cy", p.y); dot.style.display = "";
+      near.forEach(([r, x, y]) => r.classList.toggle("act", Math.hypot(p.x - x, p.y - y) < 46));
+    } else { dot.style.display = "none"; near.forEach(([r]) => r.classList.remove("act")); }
+    L.raf = requestAnimationFrame(frame);
+  }
+  function play(on) {
+    L.playing = on; $("#lp-play").textContent = on ? "❚❚ Pause" : "▶ Play";
+    cancelAnimationFrame(L.raf); L.t0 = null;
+    if (on) L.raf = requestAnimationFrame(frame);
+  }
+  $("#lp-play").onclick = () => play(!L.playing);
+  $("#lp-step").onclick = () => { play(false); nextLap(); dot.style.display = "none"; near.forEach(([r]) => r.classList.remove("act")); };
+  $("#lp-restart").onclick = () => { restart(); if (L.playing) play(true); };
+  onExample(() => { restart(); play(L.playing); });
+  if (reduced) { $("#lp-play").textContent = "▶ Play"; dot.style.display = "none"; }
+})();
+
 // ---------------------------------------------------------------- start
 pick(0);
