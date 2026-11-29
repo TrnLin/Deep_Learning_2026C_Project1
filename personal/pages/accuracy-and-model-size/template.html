@@ -1,0 +1,1111 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Accuracy and Model Size</title>
+<style>
+  :root {
+    color-scheme: light;
+    --page: #f9f9f7; --surface: #fcfcfb; --ink: #0b0b0b; --ink2: #52514e; --muted: #898781;
+    --grid: #e1e0d9; --axis: #c3c2b7; --border: rgba(11,11,11,0.10); --chip: #f0efec; --hover: rgba(11,11,11,0.04);
+    --s1: #2a78d6; --s2: #eb6834; --s3: #1baf7a; --s7: #6250d6; --sel: #0b0b0b;
+    --good: #006300; --bad: #d03b3b; --tint: rgba(42,120,214,0.07);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      color-scheme: dark;
+      --page: #0d0d0d; --surface: #1a1a19; --ink: #f0efec; --ink2: #c3c2b7; --muted: #898781;
+      --grid: #2c2c2a; --axis: #383835; --border: rgba(255,255,255,0.10); --chip: #2a2a28; --hover: rgba(255,255,255,0.05);
+      --s1: #3987e5; --s2: #d95926; --s3: #199e70; --s7: #9085e9; --sel: #f0efec;
+      --good: #0ca30c; --bad: #e66767; --tint: rgba(57,135,229,0.10);
+    }
+  }
+  :root[data-theme="dark"] {
+    color-scheme: dark;
+    --page: #0d0d0d; --surface: #1a1a19; --ink: #f0efec; --ink2: #c3c2b7; --muted: #898781;
+    --grid: #2c2c2a; --axis: #383835; --border: rgba(255,255,255,0.10); --chip: #2a2a28; --hover: rgba(255,255,255,0.05);
+    --s1: #3987e5; --s2: #d95926; --s3: #199e70; --s7: #9085e9; --sel: #f0efec;
+    --good: #0ca30c; --bad: #e66767; --tint: rgba(57,135,229,0.10);
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } * { transition: none !important; animation: none !important; } }
+  body { margin: 0; background: var(--page); color: var(--ink); font: 14px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  main { max-width: 1080px; margin: 0 auto; padding: 28px 16px 64px; }
+  h1 { font-size: 24px; margin: 0 0 2px; }
+  h2 { font-size: 17px; margin: 0 0 2px; }
+  h3 { font-size: 14px; margin: 0 0 6px; color: var(--ink2); font-weight: 600; }
+  p { margin: 0 0 10px; }
+  a { color: var(--s1); }
+  code { font-size: 12px; color: var(--ink2); overflow-wrap: anywhere; }
+  .sub { color: var(--ink2); margin: 0 0 14px; }
+  .hint { color: var(--muted); font-size: 13px; margin: 0 0 10px; }
+  .card { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 16px 18px; margin-bottom: 16px; min-width: 0; }
+  .tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px; margin: 12px 0; }
+  .tile { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 10px 14px; min-width: 0; }
+  .tile .label { color: var(--ink2); font-size: 12px; }
+  .tile .value { font-size: 22px; font-weight: 600; font-variant-numeric: tabular-nums; }
+  .tile .note { color: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+  .up { color: var(--good); } .down { color: var(--bad); }
+  .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  @media (max-width: 820px) { .row2 { grid-template-columns: 1fr; } }
+
+  /* section headers + sticky nav */
+  .nav { position: sticky; top: 0; z-index: 12; background: var(--page); padding: 8px 0 10px; margin: 0 0 6px; display: flex; flex-wrap: wrap; gap: 6px; }
+  .nav a { font-size: 12px; text-decoration: none; color: var(--ink); background: var(--chip); border-radius: 999px; padding: 4px 11px; }
+  .nav a.on { background: var(--ink); color: var(--page); }
+  .sec { display: flex; align-items: baseline; gap: 10px; margin: 26px 0 10px; scroll-margin-top: 52px; }
+  .sec .num { flex: none; width: 26px; height: 26px; border-radius: 50%; background: var(--ink); color: var(--page); display: inline-flex; align-items: center; justify-content: center; font-weight: 600; font-size: 13px; transform: translateY(-2px); }
+  .sec h2 { font-size: 20px; }
+  .sec .lead { color: var(--ink2); }
+
+  /* hero */
+  .hero { border: 1px solid var(--border); border-left: 4px solid var(--s1); background: var(--surface); border-radius: 10px; padding: 18px 20px; margin-bottom: 16px; }
+  .hero .kicker { font-size: 12px; color: var(--s1); font-weight: 600; letter-spacing: .02em; text-transform: uppercase; }
+  .hero h2 { font-size: 22px; margin: 2px 0 6px; }
+  .pill { display: inline-block; background: var(--chip); border-radius: 999px; padding: 1px 9px; font-size: 12px; color: var(--ink2); margin: 0 4px 4px 0; }
+  .sizebars { display: grid; grid-template-columns: max-content 1fr max-content; gap: 6px 10px; align-items: center; font-size: 12.5px; margin: 6px 0 2px; font-variant-numeric: tabular-nums; }
+  .sizebars .bar { height: 14px; border-radius: 3px; width: 0; transition: width .9s cubic-bezier(.2,.7,.2,1); }
+  .sizebars .lbl { color: var(--ink2); }
+  .callout { border-radius: 8px; background: var(--chip); padding: 10px 14px; font-size: 13px; color: var(--ink2); margin-top: 12px; }
+  .callout b { color: var(--ink); }
+  .alt { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 12px; }
+  .alt .card { flex: 1 1 260px; margin: 0; padding: 12px 14px; }
+  .alt .card b { font-variant-numeric: tabular-nums; }
+  .dl { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+  .dl a { font-size: 12px; text-decoration: none; color: var(--ink); background: var(--chip); border-radius: 6px; padding: 4px 10px; }
+  .dl a:hover { outline: 1px solid var(--axis); }
+
+  /* controls, legends, charts */
+  .quick { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 8px; }
+  .quick button { font: inherit; font-size: 12px; background: var(--chip); color: var(--ink); border: 0; border-radius: 999px; padding: 4px 11px; cursor: pointer; }
+  .quick button.on { background: var(--ink); color: var(--page); }
+  .quick button:hover:not(.on) { outline: 1px solid var(--axis); }
+  .quick .sep { width: 1px; background: var(--grid); margin: 0 4px; }
+  .legend { display: flex; flex-wrap: wrap; gap: 14px; font-size: 12px; color: var(--ink2); margin: 2px 0 6px; }
+  .legend span { display: inline-flex; align-items: center; gap: 6px; }
+  .key-dot { width: 9px; height: 9px; border-radius: 50%; display: inline-block; }
+  .key-dia { width: 8px; height: 8px; display: inline-block; transform: rotate(45deg); }
+  .key-ring { width: 11px; height: 11px; border-radius: 50%; display: inline-block; border: 2px solid var(--ink); }
+  .key-dash { width: 14px; display: inline-block; border-top: 2px dashed var(--ink2); }
+  .key-line { width: 14px; height: 2px; display: inline-block; border-radius: 1px; }
+  svg { display: block; overflow: visible; max-width: 100%; height: auto; }
+  svg text { fill: var(--muted); font-size: 11px; font-variant-numeric: tabular-nums; }
+  svg text.ink { fill: var(--ink); } svg text.ink2 { fill: var(--ink2); }
+  .pt { transition: r .15s, opacity .15s; cursor: pointer; }
+  .dim { opacity: .18; }
+  #tooltip { position: fixed; pointer-events: none; z-index: 40; background: var(--surface); color: var(--ink); border: 1px solid var(--border);
+    border-radius: 8px; padding: 7px 10px; font-size: 12px; line-height: 1.45; box-shadow: 0 4px 16px rgba(0,0,0,0.12); display: none; max-width: 300px; }
+  #tooltip .tl { color: var(--ink2); } #tooltip .tv { font-weight: 600; font-variant-numeric: tabular-nums; }
+  .scroll { overflow-x: auto; }
+
+  table { border-collapse: collapse; width: 100%; font-size: 12.5px; font-variant-numeric: tabular-nums; }
+  th, td { padding: 5px 8px; text-align: right; white-space: nowrap; border-bottom: 1px solid var(--grid); }
+  th { color: var(--ink2); font-weight: 600; }
+  th.left, td.left { text-align: left; }
+  #ptable tbody tr { cursor: pointer; }
+  .archhead { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 10px; }
+  .picker { display: inline-flex; align-items: center; gap: 8px; font-size: 12px; color: var(--ink2); }
+  .picker select { font: inherit; font-size: 13px; padding: 5px 8px; border-radius: 6px; border: 1px solid var(--axis); background: var(--surface); color: var(--ink); max-width: min(420px, 80vw); }
+  .archwhat { margin: 4px 0 0; }
+  #ltable td.note { white-space: normal; min-width: 220px; color: var(--ink2); }
+  #ltable tr.zero td { color: var(--muted); }
+  #ltable tr.fn td { font-weight: 600; }
+  #ltable tr.nested td:first-child { color: var(--ink2); }
+  #ltable tfoot td { font-weight: 600; border-top: 2px solid var(--axis); border-bottom: 0; }
+  .pinbar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin: 8px 0 0; padding: 8px 12px; border-radius: 8px; background: var(--tint); font-size: 13px; animation: fade .2s ease-out; }
+  .pinbar[hidden] { display: none; }
+  .pinbar a { font-weight: 600; }
+  .pinbar button { font: inherit; font-size: 12px; background: none; border: 0; color: var(--muted); cursor: pointer; margin-left: auto; }
+  #ptable tbody tr:hover, #ptable tbody tr.hl { background: var(--hover); }
+  #ptable tr.rec td { font-weight: 600; } #ptable tr.rec td:first-child { box-shadow: inset 3px 0 0 var(--s1); }
+  td .fam { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 6px; }
+  td .fam.ens { border-radius: 1px; transform: rotate(45deg) scale(.9); }
+  td.accbar { position: relative; }
+  td.accbar .b { position: absolute; right: 0; top: 4px; bottom: 4px; border-radius: 3px; opacity: .16; pointer-events: none; }
+  .tag { display: inline-block; background: var(--chip); border-radius: 4px; padding: 0 5px; margin-left: 6px; font-size: 11px; color: var(--ink2); font-weight: 400; }
+
+  /* architecture */
+  .flow { display: grid; grid-template-columns: 84px repeat(8, minmax(92px, 1fr)); gap: 10px 16px; align-items: stretch; margin: 6px 0 12px; min-width: 950px; padding: 3px; }
+  .flow .rowlbl { font-size: 12px; font-weight: 600; align-self: center; line-height: 1.3; }
+  .flow .rowlbl small { display: block; font-weight: 400; color: var(--muted); }
+  .step { font: inherit; text-align: left; min-width: 0; background: var(--chip); color: var(--ink); border: 1px solid transparent; border-radius: 8px; padding: 8px 10px; cursor: pointer; position: relative; transition: transform .12s, border-color .12s, background .12s; }
+  .step:not(.last)::after, .skip:not(.last)::after { content: "→"; position: absolute; right: -14px; top: 50%; transform: translateY(-50%); color: var(--muted); font-size: 13px; }
+  .skip { position: relative; display: flex; align-items: center; justify-content: center; border: 1px dashed var(--grid); border-radius: 8px; color: var(--muted); font-size: 11px; }
+  .skip::before { content: ""; position: absolute; left: -16px; right: -16px; top: 50%; border-top: 1px dashed var(--axis); z-index: 0; }
+  .skip span { position: relative; background: var(--surface); padding: 0 4px; }
+  .step.inc.learn { border-left-color: var(--s2); }
+  .step.inc.on { border-color: var(--s2); box-shadow: 0 0 0 3px color-mix(in srgb, var(--s2) 14%, transparent); }
+  .step:hover { transform: translateY(-1px); border-color: var(--axis); }
+  .step.on { background: var(--surface); border-color: var(--s1); box-shadow: 0 0 0 3px var(--tint); }
+  .step .t { font-weight: 600; font-size: 12.5px; display: block; }
+  .step .s { color: var(--muted); font-size: 11.5px; display: block; font-variant-numeric: tabular-nums; }
+  .step.learn { border-left: 3px solid var(--s1); }
+  .stepinfo { border-radius: 8px; background: var(--tint); padding: 12px 14px; min-height: 96px; }
+  .stepinfo h3 { color: var(--ink); font-size: 14px; margin: 0 0 4px; }
+  .stepinfo .meta { color: var(--ink2); font-size: 12px; font-variant-numeric: tabular-nums; margin-bottom: 6px; }
+  .stepinfo p { margin: 0 0 6px; }
+  .fade { animation: fade .22s ease-out; }
+  @keyframes fade { from { opacity: 0; transform: translateY(3px); } to { opacity: 1; transform: none; } }
+
+  /* example viewer */
+  .samples { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 12px; }
+  .samples button { font: inherit; border: 2px solid transparent; background: var(--chip); border-radius: 6px; padding: 2px; cursor: pointer; line-height: 0; position: relative; }
+  .samples button canvas { width: 40px; height: 40px; image-rendering: pixelated; border-radius: 3px; }
+  .samples button.on { border-color: var(--s1); }
+  .samples button span { position: absolute; right: 2px; bottom: 2px; font-size: 10px; line-height: 1; background: var(--surface); color: var(--ink); border-radius: 3px; padding: 1px 3px; }
+  .viewer { display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); gap: 18px; align-items: start; }
+  @media (max-width: 820px) { .viewer { grid-template-columns: 1fr; } }
+  .imgs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+  .imgs figure { margin: 0; text-align: center; }
+  .imgs canvas { width: 100%; max-width: 150px; aspect-ratio: 1; image-rendering: pixelated; border-radius: 6px; display: block; margin: 0 auto; background: #000; }
+  .imgs figcaption { font-size: 11.5px; color: var(--ink2); margin-top: 4px; }
+  .imgs .arrowrow { grid-column: 1 / -1; font-size: 12px; color: var(--muted); text-align: center; }
+  .probs { display: grid; grid-template-columns: max-content repeat(9, minmax(0, 1fr)); gap: 3px 4px; align-items: end; font-size: 11px; font-variant-numeric: tabular-nums; }
+  .probs .rl { color: var(--ink2); font-size: 12px; padding-right: 6px; align-self: center; }
+  .probs .col { height: 46px; display: flex; flex-direction: column; justify-content: flex-end; align-items: stretch; position: relative; }
+  .probs .col i { display: block; border-radius: 2px 2px 0 0; background: var(--axis); transition: height .35s cubic-bezier(.2,.7,.2,1); min-height: 1px; }
+  .probs .col.pred i { background: var(--s1); }
+  .probs .col.inc.pred i { background: var(--s2); }
+  .probs .col.true::after { content: ""; position: absolute; left: -1px; right: -1px; bottom: -3px; border-bottom: 2px solid var(--ink); }
+  .probs .lt { text-align: center; color: var(--muted); padding-top: 4px; }
+  .probs .lt.true { color: var(--ink); font-weight: 700; }
+  .verdict { font-size: 13px; margin: 10px 0 0; }
+
+  /* reasons */
+  .reasons { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  @media (max-width: 820px) { .reasons { grid-template-columns: 1fr; } }
+  .reasons .card { margin: 0; }
+  .reason-n { display: inline-flex; width: 20px; height: 20px; border-radius: 50%; background: var(--chip); color: var(--ink2); font-size: 11px; font-weight: 600; align-items: center; justify-content: center; margin-right: 6px; }
+  details { margin-top: 6px; font-size: 13px; color: var(--ink2); }
+  details > summary { cursor: pointer; padding: 4px 0; color: var(--ink); font-weight: 600; }
+  details[open] > summary { margin-bottom: 6px; }
+  details pre { background: var(--chip); padding: 10px; border-radius: 6px; overflow-x: auto; color: var(--ink); font-size: 12px; white-space: pre; }
+  details li { margin: .3em 0; }
+  dl.kv { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 4px 16px; margin: 0; font-size: 13px; }
+  dl.kv dt { color: var(--ink2); } dl.kv dd { margin: 0; min-width: 0; }
+  @media (max-width: 560px) { dl.kv { grid-template-columns: 1fr; } dl.kv dd { margin-bottom: 6px; } }
+  footer { color: var(--muted); font-size: 12px; margin-top: 24px; }
+  @media print { .nav { position: static; } .card, .hero { break-inside: avoid; } }
+</style>
+</head>
+<body>
+<main>
+  <h1>Accuracy and model size</h1>
+  <p class="sub">Project 1 experiments · 28 November 2026 · validation split <code>ce1ae4ceb3b1</code> (4,500 images). Every scored run trained for exactly 100 epochs on the same stratified 70/15/15 split. The held-out test images were not used for these candidates.</p>
+
+  <nav class="nav" id="nav">
+    <a href="#s1" data-s="s1" class="on">1 · Recommended model</a>
+    <a href="#s2" data-s="s2">2 · Benchmark</a>
+    <a href="#s3" data-s="s3">3 · Architecture</a>
+    <a href="#s4" data-s="s4">4 · Why it is better</a>
+    <a href="#s5" data-s="s5">Notes &amp; files</a>
+  </nav>
+
+  <!-- ============================== 1. RECOMMENDED ============================== -->
+  <div class="sec" id="s1"><span class="num">1</span><div><h2>Recommended model</h2></div></div>
+
+  <section class="hero">
+    <div class="kicker">Recommendation</div>
+    <h2>Source CNN, width 16, three views</h2>
+    <p>This model reconstructs the handwritten digit from the stored spectrum, then classifies the digit with a small CNN. It is <b>more accurate</b> than the submitted spectrum CNN and has <b>72.1% fewer parameters</b>.</p>
+    <span class="pill">44,089 parameters</span><span class="pill">0 extra parameters for reconstruction</span><span class="pill">100 epochs · seeds 19, 20, 21</span><span class="pill">folded export</span>
+
+    <div class="tiles">
+      <div class="tile"><div class="label">Validation accuracy, 3-seed mean</div><div class="value">88.07%</div><div class="note">submitted CNN 87.27% on the same GPU</div></div>
+      <div class="tile"><div class="label">Gain over the submitted CNN</div><div class="value up">+0.79 pp</div><div class="note">paired 95% interval +0.36 to +1.22</div></div>
+      <div class="tile"><div class="label">Total parameters</div><div class="value">44,089</div><div class="note">submitted file 158,249 · −72.1%</div></div>
+      <div class="tile"><div class="label">Non-junk images</div><div class="value">96.80%</div><div class="note">submitted CNN 95.87% (4,031 images)</div></div>
+    </div>
+
+    <h3 style="margin-top:6px">Size, drawn to scale</h3>
+    <div class="sizebars" id="sizebars"></div>
+
+    <div class="alt">
+      <div class="card"><h3>If size does not matter</h3>
+        <p style="margin:0">The <b>width-32</b> version of the same model averaged <b>88.36%</b> (+1.09 pp, interval +0.67 to +1.50) with 157,289 parameters. That is the same count as the folded submitted CNN.</p></div>
+      <div class="card"><h3>What it costs</h3>
+        <p style="margin:0">Reconstruction adds GPU compute and zero parameters. A warm three-view pass over 4,500 spectra took <b>237 s</b> on one A6000. The submitted CNN reads the spectrum directly.</p></div>
+    </div>
+    <div class="callout"><b>Read with care.</b> 88.07% is a three-seed mean. The downloadable file is the seed-19 checkpoint. It scored 87.67% (3,945 / 4,500), 9 more correct than the submitted seed-19 file. On its own, that lead is not distinguishable from the submission (interval −0.33 to +0.73 pp). These candidates still need an independent test evaluation.</div>
+    <div class="dl">
+      <a href="../exports/source_w16_min.keras">⤓ 44,089-parameter model</a>
+      <a href="../exports/source_w16_pair_min.keras">⤓ width-16 pair (88,178)</a>
+      <a href="../exports/source_w32_min.keras">⤓ width-32 model (157,289)</a>
+      <a href="#predict">How to predict →</a>
+    </div>
+  </section>
+
+  <!-- ============================== 2. BENCHMARK ============================== -->
+  <div class="sec" id="s2"><span class="num">2</span><div><h2>Benchmark</h2><div class="lead">Fifteen predictors on the same split and budget. Up means more accurate; left means smaller.</div></div></div>
+
+  <div class="card">
+    <h2>Accuracy against model size</h2>
+    <p class="hint">Hover a point or a table row to compare them. Click one to select it and see its architecture. The size axis is logarithmic.</p>
+    <div class="quick" id="metricQ"><button data-k="all" class="on">All images</button><button data-k="nj">Non-junk images</button><span class="sep"></span><button data-k="any" class="on" data-g="kind">All predictors</button><button data-k="single" data-g="kind">Single models</button><button data-k="ens" data-g="kind">Ensembles</button></div>
+    <div class="legend">
+      <span><i class="key-dot" style="background:var(--s1)"></i>Source CNN (reads the reconstructed digit)</span>
+      <span><i class="key-dot" style="background:var(--s2)"></i>Spectrum CNN</span>
+      <span><i class="key-dot" style="background:var(--s7)"></i>Spectrum + source</span>
+      <span><i class="key-dia" style="background:var(--ink2)"></i>Ensemble</span>
+      <span><i class="key-ring"></i>Recommended</span>
+      <span><i class="key-dash"></i>Submitted CNN</span>
+    </div>
+    <div id="scatter"></div>
+    <div class="pinbar" id="pinbar" hidden><span>Selected: <b id="pinName"></b></span><a href="#s3" id="pinGo">See its architecture ↓</a><button id="pinClear" aria-label="Clear selection">✕ clear</button></div>
+    <details><summary>Table view</summary>
+      <div class="scroll"><table id="ptable"></table></div>
+      <p class="hint" style="margin-top:8px">Single-model scores average seeds 19, 20 and 21. Ensemble scores come from one fixed set of members, and each ensemble counts every member’s parameters. “3 views, folded” rows use the deployment files, with normalisation folded into the convolutions.</p>
+    </details>
+  </div>
+
+  <div class="row2">
+    <div class="card">
+      <h2>Every seed, every model</h2>
+      <p class="hint">Each dot is one training seed and the tick is the mean. The dashed line is the submitted CNN’s historical mean, 87.30%.</p>
+      <div id="seeds"></div>
+    </div>
+    <div class="card">
+      <h2>Training: validation accuracy per epoch</h2>
+      <p class="hint">Mean of seeds 19 to 21, as logged during the 100 epochs. The axis is cut off at the bottom, so the first few epochs run off the chart. The final weights were kept, so nothing was selected on these curves. The source curve uses one reconstruction. The diamond marks the proposed model’s three-view score after the last epoch.</p>
+      <div class="legend"><span><i class="key-line" style="background:var(--s1)"></i>Source CNN w16, one reconstruction</span><span><i class="key-line" style="background:var(--s2)"></i>Submitted spectrum CNN w32</span><span><i class="key-dia" style="background:var(--s1)"></i>Proposed model, 3 views (final weights)</span></div>
+      <div id="curves"></div>
+    </div>
+  </div>
+
+  <!-- ============================== 3. ARCHITECTURE ============================== -->
+  <div class="sec" id="s3"><span class="num">3</span><div><h2>Architecture</h2><div class="lead">First reconstruct the digit, then classify it. Only steps with a coloured left edge learn weights.</div></div></div>
+
+  <div class="card" id="archcard">
+    <div class="archhead">
+      <div><h2>From spectrum to letter</h2><p class="hint" style="margin:0">Pick any model we trained, here or by clicking it in the benchmark chart or table.</p></div>
+      <label class="picker"><span>Model</span><select id="archSel"></select></label>
+    </div>
+    <div class="quick" id="archQuick" style="margin-top:10px"><button data-i="0">Proposed</button><button data-i="8">Submitted</button><button data-i="7">Width-32 source</button><button data-i="10">Autocorrelation</button><button data-i="5">Compact spectrum</button><button data-i="14">Biggest ensemble</button></div>
+    <p class="archwhat" id="archWhat"></p>
+    <div class="tiles" id="archTiles"></div>
+    <p class="hint">Click a step to see what it does. When a source model is selected, the submitted CNN appears underneath for comparison. It skips the reconstruction steps and reads the spectrum directly.</p>
+    <div class="scroll"><div class="flow" id="flow"></div></div>
+    <div class="stepinfo" id="stepinfo"></div>
+  </div>
+
+  <div class="card">
+    <h2>Inside the selected model</h2>
+    <p class="hint">How it was trained, and every layer as stored in the saved .keras file.</p>
+    <dl class="kv" id="archTrain"></dl>
+    <h3 style="margin-top:14px">Layer table</h3>
+    <div class="quick" id="layerQ"></div>
+    <div class="scroll"><table id="ltable"></table></div>
+    <p class="hint" id="layerNote" style="margin-top:8px"></p>
+  </div>
+
+  <div class="card">
+    <h2>Where the parameters are</h2>
+    <p class="hint">All four use the same five-convolution layout. The proposed model has half the channels, so each 3×3 convolution needs about a quarter of the weights. Reconstruction adds no parameters to any source model. Hover a block for the layer.</p>
+    <div id="params"></div>
+  </div>
+
+  <div class="card">
+    <h2>See it work on real validation images</h2>
+    <p class="hint">Pick a validation image. You see the stored spectrum, the recovered digit and its 180° turn, then each model’s class probabilities. These examples use one reconstruction and the seed-19 checkpoints of both models.</p>
+    <div class="quick" id="groupQ"></div>
+    <div class="samples" id="samples"></div>
+    <div class="viewer">
+      <div class="imgs" id="imgs">
+        <figure><canvas id="cSpec" width="32" height="32"></canvas><figcaption>Stored spectrum<br>(input)</figcaption></figure>
+        <figure><canvas id="cSrc" width="32" height="32"></canvas><figcaption>Recovered digit<br>(upright view)</figcaption></figure>
+        <figure><canvas id="cTurn" width="32" height="32"></canvas><figcaption>Turned 180°<br>(same spectrum)</figcaption></figure>
+      </div>
+      <div>
+        <div class="probs" id="probs"></div>
+        <p class="verdict" id="verdict"></p>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============================== 4. WHY BETTER ============================== -->
+  <div class="sec" id="s4"><span class="num">4</span><div><h2>Why it is better than the other models</h2><div class="lead">Five reasons, then what the other ideas gave.</div></div></div>
+
+  <div class="reasons">
+    <div class="card">
+      <h2><span class="reason-n">1</span>It classifies the digit itself</h2>
+      <p class="hint">A spectrum spreads every pen stroke across the whole 32×32 grid. In the recovered digit, a stroke is a local shape that small convolutions recognise well. Recall rose for eight of nine letters. f fell.</p>
+      <div id="letters"></div>
+      <p class="hint" style="margin-top:6px">Change in recall on the 4,031 non-junk validation images, as images per seed. Mean over three seeds, one reconstruction, width-16 source CNN against the submitted spectrum CNN.</p>
+    </div>
+    <div class="card">
+      <h2><span class="reason-n">2</span>It fixes more than it breaks</h2>
+      <p class="hint">On each seed, images the submitted CNN got wrong and the new model got right (fixed), against the reverse (broken). These counts use the three-view model and all 4,500 images.</p>
+      <div id="fixlost"></div>
+    </div>
+    <div class="card">
+      <h2><span class="reason-n">3</span>The 180° turn is built in</h2>
+      <p class="hint">A digit and its 180° turn have exactly the same spectrum, so reconstruction cannot tell which way up it is. The model sends both orientations through one shared trunk and averages the features. It gets two views for the price of one trunk, with zero extra parameters. The example viewer above shows both views.</p>
+      <div id="turnfig"></div>
+    </div>
+    <div class="card">
+      <h2><span class="reason-n">4</span>Three reconstructions beat one</h2>
+      <p class="hint">Phase retrieval starts from random noise, so each run gives a slightly different digit. Averaging three fixed runs (seeds 0, 1 and 2) smooths this out and makes the prediction repeatable. Three-seed means:</p>
+      <div id="views"></div>
+    </div>
+  </div>
+
+  <div class="card" style="margin-top:16px">
+    <h2><span class="reason-n">5</span>It has the smallest train–validation gap</h2>
+    <p class="hint">Accuracy on the 18,785 training images and the 4,031 validation images that the junk filter keeps. Every model ran in inference mode with no augmentation, and the source models used one reconstruction. A smaller gap means the model memorised less of its training set. Hover a row for each seed.</p>
+    <div class="legend"><span><i class="key-dot" style="background:var(--surface);border:2px solid var(--ink2)"></i>Validation</span><span><i class="key-dot" style="background:var(--ink2)"></i>Training</span></div>
+    <div id="gap"></div>
+  </div>
+
+  <div class="card">
+    <h2>What the other ideas gave</h2>
+    <p class="hint">Mean gain over the submitted CNN’s historical 87.30%, three seeds each, single models only. The bar length shows the gain and the number on the right shows total parameters.</p>
+    <div id="others"></div>
+    <div class="callout"><b>Why they fell short.</b> The <b>autocorrelation</b> branch (+0.19 pp) derives an approximate source autocorrelation from the spectrum. It added 49k parameters for a small gain. The <b>compact spectrum CNN</b> (−0.26 pp) shows that shrinking the spectrum model costs accuracy. The source model can shrink because a recovered digit is easier to read. <b>Low-rank compression</b> (+0.30 pp) saved weights but lost most of the source model’s gain. <b>Ensembles</b> score higher still, up to 88.42% with 955,638 parameters, but at 2 to 22 times the recommended model’s size.</div>
+  </div>
+
+  <div class="card">
+    <h2>Honest limits</h2>
+    <ul style="margin:0;padding-left:1.2rem">
+      <li><b>The ceiling is close.</b> The training-only filter flags 469 of 4,500 validation images as junk. If those labels are uniformly random and every other image is classified correctly, expected accuracy tops out around <b>90.74%</b>. The recommended model is about 2.7 points below that ceiling.</li>
+      <li><b>f got worse.</b> Non-junk recall for f fell from 90.3% to 89.1%. It is the only letter that dropped.</li>
+      <li><b>Inference is slower.</b> Each image needs three phase retrievals on the GPU. A conditional cascade (spectrum CNN plus width-32 source CNN) reconstructs only the 13.1% of spectra the spectrum CNN is unsure about. It took about 12 s per 4,500 images, but scored 87.81%.</li>
+      <li><b>Validation only.</b> The validation split was used many times. The intervals do not adjust for the number of candidates explored, and these models have not been scored on the held-out test images.</li>
+    </ul>
+  </div>
+
+  <!-- ============================== NOTES ============================== -->
+  <div class="sec" id="s5"><span class="num">i</span><div><h2>Notes, protocol and files</h2></div></div>
+
+  <div class="card">
+    <details><summary>How to read these numbers (87.30% vs 87.27%)</summary>
+      <ul>
+        <li><b>87.30% and 87.27% come from the same three incumbent spectrum-CNN checkpoints.</b> 87.30% is the historical mean of the predictions stored when they were trained (3,936, 3,931 and 3,918 of 4,500 correct). 87.27% comes from reloading those checkpoints and scoring them on the current A6000 GPU (3,936, 3,930 and 3,916). The three-image gap across 13,500 predictions comes from near-tied probabilities flipping on seeds 20 and 21. The headline gains and their intervals use the 87.27% GPU reference, so model and reference run on the same device. The chart’s dashed line, the submitted-model row and the seed chart use the historical 87.30% reference. On that reference the three-view models gain 0.77 points at width 16 and 1.07 points at width 32.</li>
+        <li><b>The headline averages cover three seeds. Each single-model export contains the seed-19 checkpoint.</b> Using three views, the exported width-16 file classifies 3,945 of 4,500 validation images correctly (87.67%) and the width-32 file 3,975 (88.33%), against 3,936 (87.47%) for the submitted seed-19 file. The folded width-16 pair combines seeds 19 and 20. With three views it classified 3,960 images correctly (88.00%) using 88,178 parameters.</li>
+        <li>The paired bootstrap resamples validation images. For three-seed means, it keeps all three seed outcomes for each image together (30,000 draws). The seed-19 interval uses only the two matched checkpoints (20,000 draws). The intervals describe these trained seeds on this repeatedly used validation split. They do not adjust for the number of candidates explored. No non-inferiority margin was specified in advance.</li>
+      </ul>
+    </details>
+    <details><summary>Evaluation protocol</summary>
+      <dl class="kv">
+        <dt>Budget</dt><dd>Exactly 100 epochs per scored run; final weights kept. Each ensemble member had its own 100-epoch budget.</dd>
+        <dt>Split</dt><dd>Split seed 19, stratified 70/15/15: 21,000 training, 4,500 validation, 4,500 held-out test images. The split stayed fixed.</dd>
+        <dt>Training data</dt><dd>The training-only junk filter retained 18,785 training images.</dd>
+        <dt>Seeds</dt><dd>Weights, shuffling and augmentation used seeds 19, 20 and 21.</dd>
+        <dt>Recipe</dt><dd>AdamW 1e-3 with cosine decay, weight decay 1e-4, label smoothing 0.05, batch 128. Each epoch redraws the recovered digits with rotation 12°, shear 0.2, scale 0.08, aspect 0.08 and elastic deformation 1.</dd>
+        <dt>Metrics</dt><dd>Primary: accuracy on all 4,500 validation images. Secondary: the 4,031 images the filter marked as non-junk.</dd>
+        <dt>Parameters</dt><dd>Trainable = learned weights and biases. Total also counts stored constants and normalisation statistics. Reconstruction is a fixed algorithm with zero learned parameters.</dd>
+        <dt>Test set</dt><dd>New candidates were compared on validation only. The original holdout score belongs to the frozen submission.</dd>
+      </dl>
+    </details>
+    <details><summary>Reconstruction, cascade and export checks</summary>
+      <p>The reconstruction uses the project’s implementation of the hybrid input–output method (<a href="https://doi.org/10.1364/AO.21.002758">Fienup, Applied Optics 1982</a>). It estimates a nonnegative digit that fits the stored magnitude, then centres it.</p>
+      <p>In the ordinary path, each image’s random starting points depend on its input position. A permutation changed 62 of 4,500 width-32 seed-19 predictions (3,968 to 3,972 correct). For the three-view path, every image gets the same set of starting points for each reconstruction seed (0, 1 and 2). Reordering 512 images and changing the chunk size from 512 to 96 reproduced every source pixel and every predicted label in that check.</p>
+      <p>A fixed 0.25 margin between the two most likely spectrum classes sent 13.1% of validation images for reconstruction. This cascade averaged 87.81% accuracy, compared with 88.32% when reconstructing every image. Both need 318,546 stored parameters.</p>
+      <p>The deployment files replace two fixed 32 × 32 permutation matrices with reverse-and-roll operations and fold normalisation into convolutions. The ordinary width-16 model drops from 46,617 stored values to 44,089, and width 32 from 160,297 to 157,289. Folding the submitted CNN reduced it from 158,249 to 157,289 with identical validation labels for seed 19. GPU verification compared the reloaded files against the original networks on all 4,500 images, with 0, 0 and 0 label disagreements for the narrow model, narrow pair and wide model.</p>
+    </details>
+    <details id="predict"><summary>Predict on new spectra</summary>
+      <p>From the project root with <code>PYTHONPATH=src</code> and the project Keras/TensorFlow environment, supply a float array of shape <code>(N, 32, 32)</code>. The wrapper performs GPU phase retrieval and returns the predicted letters.</p>
+<pre>import keras
+from p1.multiview_predict import make_multiview_predict_fn
+
+model = keras.models.load_model("exports/source_w16_min.keras", compile=False)
+predict = make_multiview_predict_fn(model)
+letters = predict(spectra)</pre>
+      <p>The width-16 pair uses the same wrapper with its own model file. For the ordinary one-reconstruction result, use <code>p1.source_predict.make_spectrum_predict_fn(model)</code>. For the compact spectrum export, use <code>p1.predict.make_predict_fn(model)</code>.</p>
+    </details>
+    <details><summary>Training and evaluation commands</summary>
+<pre>export PYTHONPATH=src
+for seed in 19 20 21
+do
+    python scripts/evaluate_source_classifier.py train 1 "$seed" 32
+    python scripts/evaluate_source_classifier.py train 1 "$seed" 16
+done
+python scripts/evaluate_source_classifier.py evaluate 1
+python scripts/evaluate_source_classifier_w16.py 1
+python scripts/package_compact_source_ensemble.py runs/source_cnn_w16 --gpu 1
+python scripts/run_dual_autocorr.py --gpus 0 --seeds 19 20 21
+python scripts/run_compact_bottleneck.py all
+python scripts/compress_source_cnn_lowrank.py 19 20 21
+python scripts/evaluate_multiview_sources.py views 1
+python scripts/evaluate_multiview_sources.py evaluate 1
+python scripts/evaluate_source_cascade.py --gpu 0
+python scripts/export_source_inference_min.py
+python scripts/evaluate_source_gpu_exports.py --gpu 0
+python scripts/summarize_accuracy_size.py</pre>
+      <p>Historical same-seed comparisons read the original three spectrum CNN checkpoints from the run IDs in <a href="hybrid_cnn_source.json">the incumbent ensemble manifest</a>.</p>
+    </details>
+    <details><summary>All files</summary>
+      <ul>
+        <li><a href="../exports/source_w16_min.keras">44,089-parameter export</a> · <a href="../exports/source_w16_pair_min.keras">88,178-parameter pair</a> · <a href="../exports/source_w32_min.keras">157,289-parameter export</a> · <a href="source-deployment-validation.json">GPU deployment verification</a> · <a href="source-export-gpu-check.json">GPU label checks for the three exported predictors</a> · <a href="source-inference-exports.json">portable export checks</a></li>
+        <li><a href="../exports/source_cnn_w16_seed19.keras">Width-16 source model, seed 19</a> · <a href="../exports/source_w16_seed19_20.keras">width-16 pair</a> · <a href="../exports/source_cnn_w32_seed19.keras">width-32 source model, seed 19</a> · <a href="../exports/source_cnn_lowrank_r32_seed19.keras">rank-32 compressed source model</a></li>
+        <li><a href="../exports/s4043097_project1_model_compact.keras">Compact raw-spectrum model</a> · <a href="../exports/s4043097_project1_model_fused.keras">folded submitted model</a> · <a href="../exports/s4043097_project1_model.keras">original submitted model</a></li>
+        <li><a href="source-classifier-w16-validation.json">Narrow source results</a> · <a href="compact-source-pair-validation.json">width-16 pair from raw spectra</a> · <a href="source-classifier-validation.json">width-32 source results</a> · <a href="source-cnn-lowrank-validation.json">compression results</a> · <a href="compact-bottleneck.json">compact spectrum results</a> · <a href="accuracy-size-paired.json">paired uncertainty estimates</a> · <a href="multiview-sources-validation.json">three-reconstruction results</a> · <a href="source-order-sensitivity.json">input-order check</a></li>
+        <li><a href="source-cascade-validation.json">Conditional reconstruction</a> · <a href="fused-inference-speed.json">folded inference benchmark</a> · <a href="runs.jsonl">training log including the dual-view runs</a></li>
+      </ul>
+    </details>
+  </div>
+
+  <footer>Built by <code>personal/pages/accuracy-and-model-size/build.py</code> from the stored predictions and result files. Headline figures match the Gemini 4 Neon-checked report of 28 November 2026.</footer>
+</main>
+<div id="tooltip"></div>
+
+<script>
+const D = /*__DATA__*/null;
+const L = "abcdefghk".split("");
+const NS = "http://www.w3.org/2000/svg";
+const $ = id => document.getElementById(id);
+const tip = $("tooltip");
+const fmt = n => n.toLocaleString("en");
+const FAM = { source: "var(--s1)", spectrum: "var(--s2)", mixed: "var(--s7)" };
+const FAMNAME = { source: "Source CNN", spectrum: "Spectrum CNN", mixed: "Spectrum + source" };
+function el(tag, attrs, parent, text) {
+  const e = document.createElementNS(NS, tag);
+  for (const k in attrs) if (attrs[k] != null) e.setAttribute(k, attrs[k]);
+  if (tag === "svg") e.setAttribute("viewBox", `0 0 ${attrs.width} ${attrs.height}`);
+  if (text != null) e.textContent = text;
+  if (parent) parent.appendChild(e);
+  return e;
+}
+function showTip(ev, html) {
+  tip.innerHTML = html; tip.style.display = "block";
+  const w = tip.offsetWidth, h = tip.offsetHeight;
+  tip.style.left = Math.max(8, Math.min(ev.clientX + 14, innerWidth - w - 8)) + "px";
+  tip.style.top = (ev.clientY + 14 + h > innerHeight ? ev.clientY - h - 10 : ev.clientY + 14) + "px";
+}
+const hideTip = () => tip.style.display = "none";
+function hover(node, html, on, off) {
+  node.addEventListener("mousemove", ev => { showTip(ev, typeof html === "function" ? html() : html); on && on(); });
+  node.addEventListener("mouseleave", () => { hideTip(); off && off(); });
+}
+
+/* ---------- data from the reviewed report ---------- */
+// name, trainable, total, all %, non-junk %, family, kind, short label
+const ROWS = [
+  ["Source CNN · width 16 · 3 views, folded", 44089, 44089, 88.07, 96.80, "source", "single", "rec"],
+  ["Source CNN · width 16", 44249, 46617, 87.91, 96.68, "source", "single"],
+  ["Two width-16 CNNs · 3 views, folded", 88178, 88178, 88.00, 96.85, "source", "ens"],
+  ["Compressed source CNN (rank 32)", 89833, 92137, 87.59, 96.39, "source", "single"],
+  ["Two width-16 source CNNs", 88498, 93234, 87.78, 96.73, "source", "ens"],
+  ["Compact spectrum CNN", 95081, 95657, 87.04, 95.74, "spectrum", "single"],
+  ["Three width-16 source CNNs", 132747, 139851, 87.96, 96.70, "source", "ens"],
+  ["Source CNN · width 32 · 3 views, folded", 157289, 157289, 88.36, 97.16, "source", "single", "alt"],
+  ["Submitted spectrum CNN", 157609, 158249, 87.30, 95.87, "spectrum", "single", "inc"],
+  ["Source CNN · width 32", 157609, 160297, 88.27, 97.01, "source", "single"],
+  ["Spectrum + autocorrelation", 201849, 206905, 87.48, 96.06, "spectrum", "single"],
+  ["Spectrum + width-32 source CNN", 315218, 318546, 88.32, 97.01, "mixed", "ens"],
+  ["Three submitted spectrum CNNs", 472827, 474747, 87.56, 96.08, "spectrum", "ens"],
+  ["Three width-32 source CNNs", 472827, 480891, 88.02, 96.87, "source", "ens"],
+  ["Three spectrum + three source CNNs", 945654, 955638, 88.42, 97.10, "mixed", "ens"],
+].map(r => ({ name: r[0], train: r[1], total: r[2], all: r[3], nj: r[4], fam: r[5], kind: r[6], role: r[7] || "" }));
+// seeds 19, 20, 21 (all images) and the mean gain over the historical 87.30%
+const SEEDROWS = [
+  ["Submitted spectrum CNN", [87.47, 87.36, 87.07], 0.00, "spectrum", 158249],
+  ["Spectrum + autocorrelation", [87.29, 87.51, 87.64], 0.19, "spectrum", 206905],
+  ["Compact spectrum CNN", [86.93, 87.16, 87.02], -0.26, "spectrum", 95657],
+  ["Compressed source CNN", [87.60, 87.67, 87.51], 0.30, "source", 92137],
+  ["Source CNN · w16", [87.56, 88.09, 88.09], 0.61, "source", 46617],
+  ["Source CNN · w16 · 3 views", [87.67, 88.36, 88.18], 0.77, "source", 44089, "rec"],
+  ["Source CNN · w32", [88.18, 88.36, 88.29], 0.98, "source", 160297],
+  ["Spectrum + w32 source", [88.44, 88.29, 88.22], 1.02, "mixed", 318546],
+  ["Source CNN · w32 · 3 views", [88.33, 88.42, 88.33], 1.07, "source", 157289],
+].map(r => ({ name: r[0], seeds: r[1], gain: r[2], fam: r[3], total: r[4], role: r[5] || "" }));
+const REF = 87.30, REFNJ = 95.87;
+// Exact three-seed mean gains (from unrounded counts) where the seed table has them; otherwise the difference of the rounded scores.
+const GAIN = { 0: 0.77, 1: 0.61, 3: 0.30, 5: -0.26, 7: 1.07, 8: 0.00, 9: 0.98, 10: 0.19, 11: 1.02 };
+const gainOf = i => GAIN[i] ?? +(ROWS[i].all - REF).toFixed(2);
+const sgn = g => (g > 0 ? "+" : g < 0 ? "−" : "±") + Math.abs(g).toFixed(2);
+
+/* ---------- nav: highlight the section in view ---------- */
+(() => {
+  const links = [...document.querySelectorAll("#nav a")];
+  const io = new IntersectionObserver(es => {
+    es.forEach(e => { if (e.isIntersecting) links.forEach(a => a.classList.toggle("on", a.dataset.s === e.target.id)); });
+  }, { rootMargin: "-10% 0px -80% 0px" });
+  ["s1", "s2", "s3", "s4", "s5"].forEach(id => io.observe($(id)));
+})();
+
+/* ---------- 1. size bars (animate on first view) ---------- */
+(() => {
+  const host = $("sizebars");
+  const items = [["Recommended (w16, 3 views)", 44089, "var(--s1)"], ["Width-32 source CNN", 157289, "color-mix(in srgb, var(--s1) 45%, transparent)"], ["Submitted spectrum CNN", 158249, "var(--s2)"]];
+  const max = 158249;
+  const bars = items.map(([n, v, c]) => {
+    host.insertAdjacentHTML("beforeend", `<span class="lbl">${n}</span><div><div class="bar" style="background:${c}" data-w="${100 * v / max}"></div></div><span>${fmt(v)}</span>`);
+  });
+  const grow = () => host.querySelectorAll(".bar").forEach(b => b.style.width = b.dataset.w + "%");
+  new IntersectionObserver((es, o) => { if (es.some(e => e.isIntersecting)) { grow(); o.disconnect(); } }).observe(host);
+})();
+
+/* ---------- 2a. scatter ---------- */
+let metric = "all", kindFilter = "any", pinned = null, hot = null;
+function visible(r) { return kindFilter === "any" || r.kind === kindFilter; }
+function drawScatter() {
+  const host = $("scatter"); host.innerHTML = "";
+  const W = host.clientWidth, H = Math.max(300, Math.min(420, W * 0.5)), ml = 46, mr = 18, mt = 14, mb = 36;
+  const svg = el("svg", { width: W, height: H }, host);
+  const key = metric === "all" ? "all" : "nj", ref = metric === "all" ? REF : REFNJ;
+  const ys = ROWS.map(r => r[key]);
+  const y0 = Math.floor((Math.min(...ys) - 0.15) * 4) / 4, y1 = Math.ceil((Math.max(...ys) + 0.15) * 4) / 4;
+  const lx0 = Math.log10(30000), lx1 = Math.log10(1200000);
+  const x = v => ml + (Math.log10(v) - lx0) / (lx1 - lx0) * (W - ml - mr);
+  const y = v => mt + (y1 - v) / (y1 - y0) * (H - mt - mb);
+  for (let t = y0; t <= y1 + 1e-9; t += 0.25) {
+    el("line", { x1: ml, x2: W - mr, y1: y(t), y2: y(t), stroke: "var(--grid)" }, svg);
+    if (Math.abs(t * 2 - Math.round(t * 2)) < 1e-6) el("text", { x: ml - 6, y: y(t) + 4, "text-anchor": "end" }, svg, t.toFixed(1) + "%");
+  }
+  for (const t of [30000, 50000, 100000, 200000, 500000, 1000000]) {
+    el("line", { x1: x(t), x2: x(t), y1: mt, y2: H - mb, stroke: "var(--grid)", "stroke-dasharray": t === 100000 ? "2 3" : null }, svg);
+    el("text", { x: x(t), y: H - mb + 15, "text-anchor": "middle" }, svg, t >= 1e6 ? "1M" : t / 1000 + "k");
+  }
+  el("text", { x: W - mr, y: H - 4, "text-anchor": "end" }, svg, "total parameters (log scale) →");
+  el("line", { x1: ml, x2: W - mr, y1: y(ref), y2: y(ref), stroke: "var(--ink2)", "stroke-width": 1.5, "stroke-dasharray": "5 4" }, svg);
+  el("text", { x: W - mr, y: y(ref) - 5, "text-anchor": "end", class: "ink2" }, svg, "submitted CNN " + ref.toFixed(2) + "%");
+  const g = el("g", {}, svg);
+  ROWS.forEach((r, i) => {
+    const cx = x(r.total), cy = y(r[key]), c = FAM[r.fam], vis = visible(r);
+    const grp = el("g", { class: "pt" + (vis ? "" : " dim"), "data-i": i }, g);
+    if (r.role === "rec") {
+      const ring = el("circle", { cx, cy, r: 12, fill: "none", stroke: "var(--ink)", "stroke-width": 2 }, grp);
+      el("animate", { attributeName: "r", values: "10;15;10", dur: "2.4s", repeatCount: "indefinite" }, ring);
+      el("animate", { attributeName: "opacity", values: "1;.35;1", dur: "2.4s", repeatCount: "indefinite" }, ring);
+    }
+    if (r.kind === "ens") el("rect", { x: cx - 6, y: cy - 6, width: 12, height: 12, fill: c, transform: `rotate(45 ${cx} ${cy})`, stroke: "var(--surface)", "stroke-width": 1.5 }, grp);
+    else el("circle", { cx, cy, r: 7, fill: c, stroke: "var(--surface)", "stroke-width": 1.5 }, grp);
+    if (pinned === i || hot === i) el("circle", { cx, cy, r: 11, fill: "none", stroke: "var(--sel)", "stroke-width": 2, "stroke-dasharray": pinned === i ? null : "3 2" }, grp);
+    if (r.role === "rec" || r.role === "inc" || r.role === "alt") {
+      const lbl = { rec: "Recommended · 44k", inc: "Submitted · 158k", alt: "Width-32 source · 157k" }[r.role];
+      const above = r.role !== "inc";
+      el("text", { x: cx + (r.role === "alt" ? -12 : 12), y: cy + (above ? -12 : 18), class: "ink", "font-size": 12, "font-weight": 600, "text-anchor": r.role === "alt" ? "end" : "start" }, grp, lbl);
+    }
+    const hit = el("circle", { cx, cy, r: 14, fill: "transparent" }, grp);
+    hover(hit, () => tipRow(r, i), () => setHot(i), () => setHot(null));
+    hit.addEventListener("click", () => setPin(pinned === i ? null : i));
+    hit.addEventListener("dblclick", () => { setPin(i); selectArch(i, { scroll: true }); });
+  });
+}
+function tipRow(r, i) {
+  const dTot = r.total - 158249;
+  return `<div class="tv">${r.name}</div><div class="tl">${FAMNAME[r.fam]} · ${r.kind === "ens" ? "ensemble" : "single model"}</div>` +
+    `<div>All images <span class="tv">${r.all.toFixed(2)}%</span> <span class="${gainOf(i) >= 0 ? "up" : "down"}">(${sgn(gainOf(i))} pp)</span></div>` +
+    `<div>Non-junk <span class="tv">${r.nj.toFixed(2)}%</span></div>` +
+    `<div>Parameters <span class="tv">${fmt(r.total)}</span> <span class="tl">(${dTot <= 0 ? "" : "+"}${(100 * dTot / 158249).toFixed(0)}% vs submitted)</span></div>` +
+    `<div class="tl" style="margin-top:3px">Click to select · double-click to open its architecture</div>`;
+}
+function setHot(i) { if (hot === i) return; hot = i; drawScatter(); markRows(); }
+function setPin(i) {
+  pinned = i; drawScatter(); markRows();
+  $("pinbar").hidden = i == null;
+  if (i != null) { $("pinName").textContent = ROWS[i].name; selectArch(i); }
+}
+$("pinClear").addEventListener("click", () => setPin(null));
+function drawTable() {
+  const t = $("ptable");
+  const maxAcc = Math.max(...ROWS.map(r => r.all)), minAcc = 86.8;
+  t.innerHTML = `<thead><tr><th class="left">Predictor</th><th>Trainable</th><th>Total</th><th>All images</th><th>Non-junk</th></tr></thead><tbody>` +
+    ROWS.map((r, i) => `<tr data-i="${i}" class="${r.role === "rec" ? "rec" : ""}"><td class="left"><span class="fam ${r.kind === "ens" ? "ens" : ""}" style="background:${FAM[r.fam]}"></span>${r.name}${r.role === "rec" ? '<span class="tag">recommended</span>' : r.role === "inc" ? '<span class="tag">submitted</span>' : ""}</td>` +
+      `<td>${fmt(r.train)}</td><td>${fmt(r.total)}</td><td class="accbar"><span class="b" style="background:${FAM[r.fam]};width:${100 * (r.all - minAcc) / (maxAcc - minAcc)}%"></span>${r.all.toFixed(2)}%</td><td>${r.nj.toFixed(2)}%</td></tr>`).join("") + "</tbody>";
+  t.querySelectorAll("tbody tr").forEach(tr => {
+    const i = +tr.dataset.i;
+    tr.addEventListener("mouseenter", () => setHot(i));
+    tr.addEventListener("mouseleave", () => setHot(null));
+    tr.addEventListener("click", () => setPin(pinned === i ? null : i));
+  });
+}
+function markRows() { $("ptable").querySelectorAll("tbody tr").forEach(tr => tr.classList.toggle("hl", +tr.dataset.i === hot || +tr.dataset.i === pinned)); }
+$("metricQ").addEventListener("click", ev => {
+  const b = ev.target.closest("button"); if (!b) return;
+  const group = b.dataset.g ? "kind" : "metric";
+  $("metricQ").querySelectorAll("button").forEach(x => { if ((x.dataset.g ? "kind" : "metric") === group) x.classList.toggle("on", x === b); });
+  if (group === "kind") kindFilter = b.dataset.k; else metric = b.dataset.k;
+  drawScatter();
+});
+
+/* ---------- 2b. seeds ---------- */
+function drawSeeds() {
+  const host = $("seeds"); host.innerHTML = "";
+  const rows = SEEDROWS.slice().sort((a, b) => a.gain - b.gain);
+  const W = host.clientWidth, rh = 26, ml = Math.min(170, W * 0.42), mr = 44, mt = 6, H = mt + rows.length * rh + 24;
+  const svg = el("svg", { width: W, height: H }, host);
+  const x0 = 86.8, x1 = 88.6, x = v => ml + (v - x0) / (x1 - x0) * (W - ml - mr);
+  for (let t = 87; t <= 88.5; t += 0.5) {
+    el("line", { x1: x(t), x2: x(t), y1: mt, y2: H - 22, stroke: "var(--grid)" }, svg);
+    el("text", { x: x(t), y: H - 6, "text-anchor": "middle" }, svg, t.toFixed(1) + "%");
+  }
+  el("line", { x1: x(REF), x2: x(REF), y1: mt, y2: H - 22, stroke: "var(--ink2)", "stroke-width": 1.5, "stroke-dasharray": "5 4" }, svg);
+  rows.forEach((r, j) => {
+    const cy = mt + j * rh + rh / 2, c = FAM[r.fam];
+    const grp = el("g", {}, svg);
+    if (r.role === "rec") el("rect", { x: 0, y: cy - rh / 2 + 1, width: W, height: rh - 2, rx: 4, fill: "var(--tint)" }, grp);
+    el("text", { x: 4, y: cy + 4, class: r.role === "rec" ? "ink" : "ink2", "font-size": 12, "font-weight": r.role === "rec" ? 600 : 400 }, grp, r.name);
+    const lo = Math.min(...r.seeds), hi = Math.max(...r.seeds), mean = r.seeds.reduce((a, b) => a + b) / 3;
+    el("line", { x1: x(lo), x2: x(hi), y1: cy, y2: cy, stroke: c, "stroke-width": 2, opacity: .35 }, grp);
+    r.seeds.forEach(v => el("circle", { cx: x(v), cy, r: 4.5, fill: c, stroke: "var(--surface)", "stroke-width": 1 }, grp));
+    el("line", { x1: x(mean), x2: x(mean), y1: cy - 8, y2: cy + 8, stroke: "var(--ink)", "stroke-width": 2 }, grp);
+    el("text", { x: W - 2, y: cy + 4, "text-anchor": "end", class: r.gain > 0 ? "ink" : "ink2", "font-weight": 600 }, grp, (r.gain > 0 ? "+" : r.gain < 0 ? "−" : "±") + Math.abs(r.gain).toFixed(2));
+    const hit = el("rect", { x: 0, y: cy - rh / 2, width: W, height: rh, fill: "transparent" }, grp);
+    hover(hit, `<div class="tv">${r.name}</div><div class="tl">${fmt(r.total)} parameters</div>` +
+      r.seeds.map((v, k) => `<div>Seed ${19 + k}: <span class="tv">${v.toFixed(2)}%</span></div>`).join("") +
+      `<div>Mean gain vs 87.30%: <span class="tv">${r.gain >= 0 ? "+" : "−"}${Math.abs(r.gain).toFixed(2)} pp</span></div>`,
+      () => hit.setAttribute("fill", "var(--hover)"), () => hit.setAttribute("fill", "transparent"));
+  });
+}
+
+/* ---------- 2c. training curves ---------- */
+function drawCurves() {
+  const host = $("curves"); host.innerHTML = "";
+  const A = D.curves.source, B = D.curves.incumbent, n = A.length;
+  const W = host.clientWidth, H = 230, ml = 42, mr = 12, mt = 10, mb = 28;
+  const svg = el("svg", { width: W, height: H }, host);
+  const clip = el("clipPath", { id: "cclip" }, el("defs", {}, svg)); el("rect", { x: ml, y: mt - 4, width: W - ml - mr, height: H - mt - mb + 4 }, clip);
+  const lo = Math.floor(Math.min(...A.slice(4), ...B.slice(4)) * 100 / 2) * 2 / 100, hi = Math.ceil(Math.max(...A, ...B) * 100 + 0.5) / 100;
+  const x = e => ml + (e - 1) / (n - 1) * (W - ml - mr), y = v => mt + (hi - v) / (hi - lo) * (H - mt - mb);
+  for (let t = lo; t <= hi + 1e-9; t += 0.02) {
+    el("line", { x1: ml, x2: W - mr, y1: y(t), y2: y(t), stroke: "var(--grid)" }, svg);
+    el("text", { x: ml - 6, y: y(t) + 4, "text-anchor": "end" }, svg, Math.round(t * 100) + "%");
+  }
+  for (const e of [1, 25, 50, 75, 100]) el("text", { x: x(e), y: H - 8, "text-anchor": "middle" }, svg, e === 100 ? "epoch 100" : e);
+  const path = arr => arr.map((v, i) => (i ? "L" : "M") + x(i + 1).toFixed(1) + "," + y(v).toFixed(1)).join("");
+  const pB = el("path", { "clip-path": "url(#cclip)", d: path(B), fill: "none", stroke: "var(--s2)", "stroke-width": 2, "stroke-linejoin": "round" }, svg);
+  const pA = el("path", { "clip-path": "url(#cclip)", d: path(A), fill: "none", stroke: "var(--s1)", "stroke-width": 2, "stroke-linejoin": "round" }, svg);
+  for (const p of [pA, pB]) { // draw-in micro-animation
+    const len = p.getTotalLength(); p.style.strokeDasharray = len; p.style.strokeDashoffset = len;
+    p.getBoundingClientRect(); p.style.transition = "stroke-dashoffset 1.4s ease-out";
+    new IntersectionObserver((es, o) => { if (es.some(e => e.isIntersecting)) { p.style.strokeDashoffset = 0; o.disconnect(); } }).observe(host);
+  }
+  // The proposed model's three views exist only at prediction time: one point at the end of training.
+  const px = x(n), py = y(0.8807);
+  el("line", { x1: x(n), x2: px, y1: y(A[n - 1]), y2: py, stroke: "var(--s1)", "stroke-dasharray": "2 2" }, svg);
+  const dia = el("rect", { x: px - 6, y: py - 6, width: 12, height: 12, fill: "var(--s1)", stroke: "var(--surface)", "stroke-width": 1.5, transform: `rotate(45 ${px} ${py})` }, svg);
+  el("text", { x: px - 10, y: py - 10, "text-anchor": "end", class: "ink", "font-weight": 600 }, svg, "Proposed, 3 views: 88.07%");
+  const cross = el("line", { y1: mt, y2: H - mb, stroke: "var(--axis)", "stroke-width": 1, opacity: 0 }, svg);
+  const dA = el("circle", { r: 4, fill: "var(--s1)", opacity: 0 }, svg), dB = el("circle", { r: 4, fill: "var(--s2)", opacity: 0 }, svg);
+  const hit = el("rect", { x: ml, y: mt, width: W - ml - mr, height: H - mt - mb, fill: "transparent" }, svg);
+  hit.addEventListener("mousemove", ev => {
+    const r = svg.getBoundingClientRect();
+    const e = Math.max(1, Math.min(n, Math.round(((ev.clientX - r.left) * W / r.width - ml) / (W - ml - mr) * (n - 1) + 1)));
+    for (const [d, arr] of [[dA, A], [dB, B]]) { d.setAttribute("cx", x(e)); d.setAttribute("cy", Math.min(y(arr[e - 1]), H - mb)); d.setAttribute("opacity", 1); }
+    cross.setAttribute("x1", x(e)); cross.setAttribute("x2", x(e)); cross.setAttribute("opacity", 1);
+    showTip(ev, `<div class="tl">Epoch ${e}</div><div><span style="color:var(--s1)">●</span> Source w16 <span class="tv">${(100 * A[e - 1]).toFixed(2)}%</span></div><div><span style="color:var(--s2)">●</span> Submitted <span class="tv">${(100 * B[e - 1]).toFixed(2)}%</span></div><div class="tl">gap ${(100 * (A[e - 1] - B[e - 1])).toFixed(2)} pp</div>`);
+  });
+  hit.addEventListener("mouseleave", () => { hideTip(); [cross, dA, dB].forEach(n => n.setAttribute("opacity", 0)); });
+  svg.appendChild(dia);
+  hover(dia, `<div class="tv">Proposed model · 3 views</div><div>88.07% validation accuracy, mean of seeds 19–21</div><div class="tl">Final weights at epoch 100. Averaging three reconstructions happens only at prediction time, so there is no per-epoch curve.</div>`);
+}
+
+/* ---------- 3a. architecture of any predictor ---------- */
+const HIO = "Hybrid input–output (Fienup, 1982) searches for a nonnegative digit inside a 22 × 22 box whose spectrum matches the stored one. Each search runs 8 restarts × (800 HIO + 100 error-reduction) iterations and scans the log range from 3.8 to 5.2.";
+const TURN_WHY = "A digit and its 180° turn have exactly the same spectrum, so reconstruction cannot tell which way up it is. Both orientations go forward.";
+const ST = {
+  spec: { t: "Spectrum", s: "32×32 input", h: "Stored spectrum", m: "Input · 32 × 32 · 0 parameters",
+    p: ["Each image stores the Fourier magnitude of a handwritten digit (log scale, min–max normalised). The phase was discarded, so the digit cannot be read directly."] },
+  pr3: { t: "Phase retrieval", s: "×3 views · 0 params", h: "Recover the digit (phase retrieval, three views)", m: "Fixed algorithm · 0 learned parameters · runs on the GPU",
+    p: [HIO, "<b>Three views:</b> the search runs three times with fixed starting seeds 0, 1 and 2. Every image gets the same starting points, so predictions do not depend on batch order."] },
+  pr1: { t: "Phase retrieval", s: "1 view · 0 params", h: "Recover the digit (phase retrieval, one reconstruction)", m: "Fixed algorithm · 0 learned parameters · runs on the GPU",
+    p: [HIO, "<b>One reconstruction</b> (the ordinary path): each image’s random starting points depend on its position in the input. In the width-32 check, reordering the inputs changed 62 of 4,500 predictions."] },
+  centre: { t: "Centre + scale", s: "0 params", h: "Centre and standardise", m: "0 parameters",
+    p: ["The recovered digit is shifted so its centre of mass sits at pixel (16, 16). Each image is then scaled to zero mean and unit variance."] },
+  turnRoll: { t: "Turn 180°", s: "2 orientations · 0 params", h: "Add the 180° turn", m: "Reverse-and-roll operation · 0 parameters",
+    p: [TURN_WHY, "The deployment export turns the image with a reverse-and-roll operation, so it stores nothing for this step."] },
+  turnPerm: { t: "Turn 180°", s: "2,048 frozen values", h: "Add the 180° turn", m: "Two frozen 32 × 32 permutation matrices · 2,048 non-trainable values",
+    p: [TURN_WHY, "This training file turns the image with two frozen 32 × 32 permutation matrices: Dense layers that are never trained. The deployment exports replace them with a reverse-and-roll operation."] },
+  autocorr: { t: "Autocorrelation", s: "4,096 frozen values", h: "Approximate autocorrelation of the digit", m: "Four frozen 32 × 32 DFT matrices · 4,096 non-trainable values",
+    p: ["The spectrum is taken off its log scale with one fixed log range (4.6, the training median) and squared to give power. A fixed inverse Fourier transform then turns it into the digit’s autocorrelation (Wiener–Khinchin): a peak at offset d means stroke pixels d apart.",
+        "The result is standardised per image. Nothing in this step is learned, and it runs beside the spectrum, not instead of it."] },
+  concat: { t: "Concatenate", s: "2,048 + 1,024", h: "Join the two branches", m: "0 parameters",
+    p: ["The spectrum branch’s 4 × 4 × 128 grid (2,048 values) and the autocorrelation branch’s 4 × 4 × 64 grid (1,024 values) are flattened and joined into 3,072 features."] },
+  avg: f => ({ t: "Average", s: `${fmt(f)} features`, h: "Average the two orientations", m: "0 parameters",
+    p: [`The upright and turned feature vectors (${fmt(f)} values each) are averaged. The classifier therefore sees one orientation-free description of the digit.`] }),
+  head: (f, n) => ({ t: "Dense + softmax", s: `${fmt(n)} params`, learn: true, h: "Classifier", m: `${fmt(f)} × 9 weights + 9 biases = ${fmt(n)} parameters`,
+    p: ["Dropout 0.3 (training only), then one dense layer with softmax over the nine letters a–h and k."] }),
+};
+function trunk(w, onDigit, folded) {
+  const params = { "16f": 34864, "16u": 35344, "32f": 138848, "32u": 139808 }[w + (folded ? "f" : "u")];
+  const ch = [w, w, 2 * w, 2 * w, 4 * w];
+  return { t: onDigit ? "Shared CNN trunk" : "CNN trunk", s: `w${w} · ${fmt(params)} params`, learn: true,
+    h: `${onDigit ? "Shared convolutional trunk" : "Convolutional trunk on the spectrum"} (width ${w})`,
+    m: `${fmt(params)} parameters${folded ? " (BatchNorm folded)" : ""} · ${onDigit ? "used twice with the same weights" : "used once"}`,
+    p: [`Conv 3×3 (${ch[0]}) → Conv 3×3 (${ch[1]}) → max-pool → Conv 3×3 (${ch[2]}) → Conv 3×3 (${ch[3]}) → max-pool → Conv 3×3 (${ch[4]}) → max-pool → 4 × 4 × ${ch[4]} = ${fmt(16 * ch[4])} features.`,
+        folded ? "Each convolution was trained with BatchNorm and ReLU. The export folds the BatchNorm into the convolution’s weights and bias."
+               : "Each convolution is followed by BatchNorm (γ and β learned; mean and variance stored) and ReLU.",
+        onDigit ? "It reads the recovered digit, where a pen stroke is a local shape." : "It reads the spectrum directly, where a position is a frequency and an orientation, not a place on the digit."] };
+}
+const T_LOWRANK = { t: "Low-rank trunk", s: "w32 · 71,648 params", learn: true, h: "Shared trunk (width 32) with two low-rank convolutions", m: "71,648 parameters (71,392 trainable) · used twice with the same weights",
+  p: ["The width-32 source trunk, with its two largest convolutions changed: 3×3 64→64 and 3×3 64→128. Each became a 3×3 convolution down to 32 channels, then a 1×1 convolution back to full width (rank 32), with its BatchNorm folded in.",
+      "The factors were computed in closed form, by PCA of the folded outputs on 2,048 junk-filtered training digits. No gradient step was taken."] };
+const T_BOTTLENECK = { t: "Bottleneck trunk", s: "w32 · 86,432 params", learn: true, h: "Spectrum trunk with a residual bottleneck", m: "86,432 parameters · used once",
+  p: ["Stages 1 and 2 match the submitted CNN: Conv 3×3 (32) → Conv 3×3 (32) → max-pool → Conv 3×3 (64) → Conv 3×3 (64) → max-pool.",
+      "Stage 3 replaces the submitted CNN’s Conv 3×3 64→128 (73,728 weights) with a ResNet bottleneck (He et al., 2016). A 1×1 conv 64→32 feeds a 3×3 conv 32→64, which is added to the stage-2 features through an identity shortcut. ReLU and max-pool give 4 × 4 × 64 = 1,024 features."] };
+const T_DUAL = { t: "Two CNN trunks", s: "175,152 params", learn: true, h: "Two trunks: spectrum (width 32) and autocorrelation (width 16)", m: "139,808 + 35,344 = 175,152 parameters",
+  p: ["Spectrum branch: the submitted CNN’s trunk at width 32. Autocorrelation branch: the same five-convolution layout at width 16. Both keep their 4 × 4 position grid, and every convolution has BatchNorm and ReLU."] };
+const out = (s, total, text) => ({ t: "Letter", s, h: "Prediction", m: `Total: ${fmt(total)} parameters`, p: [text] });
+const OUT1 = total => out("one pass", total, "The most likely of the nine letters is the prediction.");
+const OUT3 = total => out("mean of 3 views", total, "The three views’ class probabilities are averaged, and the most likely letter is the prediction.");
+const OUTENS = (n, total, views) => out(`mean of ${n} members`, total, `The ${n} members’ class probabilities are averaged with equal weights${views ? ", over the three shared views" : ""}, and the most likely letter is the prediction.`);
+function times(steps, n) { // mark the learned steps of one ensemble member as repeated n times
+  return steps.map(s => s && s.learn ? { ...s, s: s.s + ` · ×${n}`, m: s.m + ` · ${n} copies, one per member` } : s);
+}
+const SRC16_3V = [ST.spec, ST.pr3, ST.centre, ST.turnRoll, trunk(16, true, true), ST.avg(1024), ST.head(1024, 9225)];
+const SRC16 = [ST.spec, ST.pr1, ST.centre, ST.turnPerm, trunk(16, true, false), ST.avg(1024), ST.head(1024, 9225)];
+const SRC32_3V = [ST.spec, ST.pr3, ST.centre, ST.turnRoll, trunk(32, true, true), ST.avg(2048), ST.head(2048, 18441)];
+const SRC32 = [ST.spec, ST.pr1, ST.centre, ST.turnPerm, trunk(32, true, false), ST.avg(2048), ST.head(2048, 18441)];
+const SPEC32 = [ST.spec, null, null, null, trunk(32, false, false), null, ST.head(2048, 18441)];
+const SPEC32F = [ST.spec, null, null, null, trunk(32, false, true), null, ST.head(2048, 18441)];
+const TR = {
+  source: "100 epochs, AdamW 1e-3 with cosine decay, weight decay 1e-4, label smoothing 0.05, batch 128, final weights kept. Trained on the 18,785 junk-filtered training digits, each recovered once by phase retrieval and cached. Every epoch each digit is redrawn: rotation up to 12°, shear 0.2, scale 0.08, aspect 0.08, elastic 1. Digits whose reconstruction does not reproduce the spectrum (round-trip error above 0.02) are not augmented.",
+  spectrum: "100 epochs, AdamW 1e-3 with cosine decay, weight decay 1e-4, label smoothing 0.05, batch 128, final weights kept. Trained on the 18,785 junk-filtered training spectra with source-domain augmentation: the digit behind each spectrum is redrawn (rotation 12°, shear 0.2, scale 0.08, aspect 0.08, elastic 1) and its spectrum recomputed.",
+  views: "Prediction-time change only, with the same trained weights. Three fixed reconstructions per image, with their probabilities averaged. Folding stores BatchNorm inside the convolutions. GPU checks found 0 label disagreements between the export and the training network on all 4,500 validation images.",
+  ens: "Each member had its own 100-epoch training run. The ensemble averages class probabilities with equal weights. Nothing was trained to combine them.",
+};
+const SPECROW = (label, steps) => ({ label, cls: "inc", steps });
+const SRCROW = (label, steps) => ({ label, cls: "rec", steps });
+const ARCH = [
+  { rows: [SRCROW("Model", [...SRC16_3V, OUT3(44089)])], compare: true,
+    what: "<b>The proposed model.</b> Phase retrieval recovers the digit three times. One small shared CNN reads each recovered digit both upright and turned 180°, and the class probabilities are averaged.",
+    train: [["Training", TR.source], ["Prediction", TR.views], ["Seeds", "19, 20 and 21. The 88.07% headline is their mean. The file holds seed 19 (87.67%)."]],
+    files: [["source_w16_min.keras", "../exports/source_w16_min.keras"], ["three-view results", "multiview-sources-validation.json"]], layers: [["w16_3v", 1, "Folded export, seed 19"]] },
+  { rows: [SRCROW("Model", [...SRC16, OUT1(46617)])], compare: true,
+    what: "The proposed model’s network in its training form, scored with one ordinary reconstruction per image. BatchNorm and the permutation matrices are still separate layers.",
+    train: [["Training", TR.source], ["Seeds", "19, 20 and 21; mean 87.91%. The file holds seed 19."]],
+    files: [["source_cnn_w16_seed19.keras", "../exports/source_cnn_w16_seed19.keras"], ["results", "source-classifier-w16-validation.json"]], layers: [["w16", 1, "Training file, seed 19"]] },
+  { rows: [SRCROW("Each member", [...times(SRC16_3V, 2), OUTENS(2, 88178, true)])], compare: true,
+    what: "Two copies of the proposed network, trained with seeds 19 and 20. They share the three reconstructed views of each image and average their probabilities. The pair was fixed before its score was measured.",
+    train: [["Training", TR.source], ["Ensemble", TR.ens], ["Prediction", TR.views]],
+    files: [["source_w16_pair_min.keras", "../exports/source_w16_pair_min.keras"], ["pair results", "compact-source-pair-validation.json"]], layers: [["pair_3v", 1, "Folded pair export"]] },
+  { rows: [SRCROW("Model", [ST.spec, ST.pr1, ST.centre, ST.turnPerm, T_LOWRANK, ST.avg(2048), ST.head(2048, 18441), OUT1(92137)])], compare: true,
+    what: "The width-32 source model compressed after training. Its two largest convolutions were replaced by rank-32 factors, which brought it under 100k parameters. It scored 87.59%, against 88.27% before compression (three-seed means).",
+    train: [["Training", "None beyond the width-32 source model’s 100 epochs. A closed-form calibration on 2,048 junk-filtered training digits computed the low-rank factors; validation images were not used."], ["Seeds", "19, 20 and 21; mean 87.59%. The file holds seed 19."]],
+    files: [["source_cnn_lowrank_r32_seed19.keras", "../exports/source_cnn_lowrank_r32_seed19.keras"], ["results", "source-cnn-lowrank-validation.json"]], layers: [["lowrank", 1, "Compressed file, seed 19"]] },
+  { rows: [SRCROW("Each member", [...times(SRC16, 2), OUTENS(2, 93234, false)])], compare: true,
+    what: "Two width-16 source CNNs (seeds 19 and 20) on the ordinary path. Each image is reconstructed once, and both members read that reconstruction.",
+    train: [["Training", TR.source], ["Ensemble", TR.ens]],
+    files: [["source_w16_seed19_20.keras", "../exports/source_w16_seed19_20.keras"]], layers: [["w16", 2, "Member layout (seed 19 shown)"]] },
+  { rows: [SPECROW("Model", [...SPEC32.slice(0, 4), T_BOTTLENECK, null, ST.head(1024, 9225), OUT1(95657)])], compare: true,
+    what: "A smaller spectrum CNN. Its first two stages match the submitted CNN, and its most expensive convolution became a residual bottleneck. It reads the spectrum directly, with no reconstruction.",
+    train: [["Training", TR.spectrum], ["Seeds", "19, 20 and 21 (runs 20261128-070742, -071422, -071910); mean 87.04%. The file holds seed 19."]],
+    files: [["s4043097_project1_model_compact.keras", "../exports/s4043097_project1_model_compact.keras"], ["results", "compact-bottleneck.json"]], layers: [["compact", 1, "Compact spectrum export, seed 19"]] },
+  { rows: [SRCROW("Each member", [...times(SRC16, 3), OUTENS(3, 139851, false)])], compare: true,
+    what: "Three width-16 source CNNs (seeds 19, 20 and 21) sharing one ordinary reconstruction per image.",
+    train: [["Training", TR.source], ["Ensemble", TR.ens]],
+    files: [["narrow source results", "source-classifier-w16-validation.json"]], layers: [["w16", 3, "Member layout (seed 19 shown)"]] },
+  { rows: [SRCROW("Model", [...SRC32_3V, OUT3(157289)])], compare: true,
+    what: "The proposed design at width 32. It is the most accurate single model here, at the same stored size as the folded submitted CNN.",
+    train: [["Training", TR.source], ["Prediction", TR.views], ["Seeds", "19, 20 and 21; mean 88.36%. The file holds seed 19 (88.33%)."]],
+    files: [["source_w32_min.keras", "../exports/source_w32_min.keras"], ["three-view results", "multiview-sources-validation.json"]], layers: [["w32_3v", 1, "Folded export, seed 19"]] },
+  { rows: [SPECROW("Model", [...SPEC32, OUT1(158249)])], compare: false,
+    what: "<b>The submitted model.</b> A five-convolution CNN that reads the stored spectrum directly.",
+    train: [["Training", TR.spectrum], ["Seeds", "19, 20 and 21; historical mean 87.30%. The submitted file is seed 19 (run 20261120-172448_cnn_base_7abc102c)."]],
+    files: [["s4043097_project1_model.keras", "../exports/s4043097_project1_model.keras"], ["folded copy", "../exports/s4043097_project1_model_fused.keras"]], layers: [["inc", 1, "Submitted file, seed 19"]] },
+  { rows: [SRCROW("Model", [...SRC32, OUT1(160297)])], compare: true,
+    what: "The width-32 source CNN in its training form, scored with one ordinary reconstruction per image.",
+    train: [["Training", TR.source], ["Seeds", "19, 20 and 21; mean 88.27%. The file holds seed 19."]],
+    files: [["source_cnn_w32_seed19.keras", "../exports/source_cnn_w32_seed19.keras"], ["results", "source-classifier-validation.json"]], layers: [["w32", 1, "Training file, seed 19"]] },
+  { rows: [SPECROW("Model", [ST.spec, ST.autocorr, null, null, T_DUAL, ST.concat, ST.head(3072, 27657), OUT1(206905)])], compare: true,
+    what: "The submitted spectrum CNN plus a second branch. The second branch reads an approximate autocorrelation of the digit, computed from the spectrum by a fixed transform. The two branches’ features are joined before the classifier.",
+    train: [["Training", TR.spectrum], ["Seeds", "19, 20 and 21 (runs 20261128-064346, -065039, -065659); mean 87.48%. The table below is seed 19."]],
+    files: [["training log", "runs.jsonl"]], layers: [["dualac", 1, "Training file, seed 19"]] },
+  { rows: [SRCROW("Source member", [...SRC32, OUTENS(2, 318546, false)]), SPECROW("Spectrum member", [...SPEC32, OUTENS(2, 318546, false)])], compare: false,
+    what: "The submitted spectrum CNN and a width-32 source CNN from the same seed, with their probabilities averaged. The score is the mean over the three same-seed pairs.",
+    train: [["Spectrum member", TR.spectrum], ["Source member", TR.source], ["Ensemble", TR.ens]],
+    files: [["results", "source-classifier-validation.json"]], layers: [["w32", 1, "Source member"], ["inc", 1, "Spectrum member"]] },
+  { rows: [SPECROW("Each member", [...times(SPEC32, 3), OUTENS(3, 474747, false)])], compare: false,
+    what: "Three copies of the submitted spectrum CNN (seeds 19, 20 and 21) with their probabilities averaged.",
+    train: [["Training", TR.spectrum], ["Ensemble", TR.ens]],
+    files: [["ensemble manifest", "hybrid_cnn_source.json"]], layers: [["inc", 3, "Member layout (seed 19 shown)"]] },
+  { rows: [SRCROW("Each member", [...times(SRC32, 3), OUTENS(3, 480891, false)])], compare: true,
+    what: "Three width-32 source CNNs (seeds 19, 20 and 21) sharing one ordinary reconstruction per image.",
+    train: [["Training", TR.source], ["Ensemble", TR.ens]],
+    files: [["results", "source-classifier-validation.json"]], layers: [["w32", 3, "Member layout (seed 19 shown)"]] },
+  { rows: [SRCROW("3 source members", [...times(SRC32, 3), OUTENS(6, 955638, false)]), SPECROW("3 spectrum members", [...times(SPEC32, 3), OUTENS(6, 955638, false)])], compare: false,
+    what: "All six width-32 networks: three spectrum CNNs and three source CNNs (seeds 19, 20 and 21), with their probabilities averaged. It has the highest score here and the most parameters.",
+    train: [["Spectrum members", TR.spectrum], ["Source members", TR.source], ["Ensemble", TR.ens]],
+    files: [["results", "source-classifier-validation.json"]], layers: [["w32", 3, "Source member layout"], ["inc", 3, "Spectrum member layout"]] },
+];
+const COMPARE_ROW = { label: "Submitted<small>for comparison</small>", cls: "inc", steps: [...SPEC32F, out("one pass", 157289, "One forward pass per image, with no reconstruction and no averaging. That makes it much faster at prediction time than the source models.")], compare: true };
+
+let archSel = 0, stepOn = { row: 0, i: 4 }, layerSel = 0;
+function archRows() {
+  const a = ARCH[archSel];
+  return a.compare ? [...a.rows, COMPARE_ROW] : a.rows;
+}
+function drawFlow() {
+  const rows = archRows();
+  const cell = (r, s, i) => {
+    const last = i === 7 ? " last" : "";
+    if (!s) return `<div class="skip${last}"><span>not used</span></div>`;
+    const on = stepOn.row === r && stepOn.i === i ? " on" : "";
+    return `<button class="step ${rows[r].cls}${s.learn ? " learn" : ""}${on}${last}" data-row="${r}" data-i="${i}"><span class="t">${s.t}</span><span class="s">${s.s}</span></button>`;
+  };
+  $("flow").innerHTML = rows.map((row, r) => `<div class="rowlbl" style="color:var(${row.cls === "inc" ? "--s2" : "--s1"})${row.compare ? ";opacity:.75" : ""}">${row.label}</div>` + row.steps.map((s, i) => cell(r, s, i)).join("")).join("");
+  const row = rows[stepOn.row], s = row.steps[stepOn.i];
+  $("stepinfo").style.background = row.cls === "rec" ? "var(--tint)" : "color-mix(in srgb, var(--s2) 9%, transparent)";
+  const who = row.compare ? "Submitted CNN" : ROWS[archSel].name + (rows.length > 1 && !row.compare ? " · " + row.label.replace(/<[^>]+>/g, " ").trim() : "");
+  $("stepinfo").innerHTML = `<div class="fade"><h3>${who} · step ${stepOn.i + 1}. ${s.h}</h3><div class="meta">${s.m}</div>${s.p.map(x => `<p>${x}</p>`).join("")}</div>`;
+}
+function firstLearned(row) { const i = row.steps.findIndex(s => s && s.learn); return i < 0 ? 0 : i; }
+function selectArch(i, opts = {}) {
+  archSel = i; layerSel = 0;
+  stepOn = { row: 0, i: firstLearned(ARCH[i].rows[0]) };
+  const r = ROWS[i], a = ARCH[i];
+  $("archSel").value = i;
+  $("archQuick").querySelectorAll("button").forEach(b => b.classList.toggle("on", +b.dataset.i === i));
+  $("archWhat").innerHTML = a.what;
+  $("archTiles").innerHTML = [
+    ["Validation accuracy", r.all.toFixed(2) + "%", `${sgn(gainOf(i))} pp vs 87.30%`],
+    ["Non-junk images", r.nj.toFixed(2) + "%", "4,031 images"],
+    ["Total parameters", fmt(r.total), `${fmt(r.train)} trainable`],
+    ["Kind", r.kind === "ens" ? "Ensemble" : "Single model", FAMNAME[r.fam]],
+  ].map(([l, v, n]) => `<div class="tile"><div class="label">${l}</div><div class="value">${v}</div><div class="note">${n}</div></div>`).join("");
+  $("archTrain").innerHTML = a.train.map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join("") +
+    `<dt>Files</dt><dd>${a.files.map(([n, h]) => `<a href="${h}">${n}</a>`).join(" · ")}</dd>`;
+  drawFlow(); drawLayers();
+  if (opts.scroll) $("s3").scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+}
+function drawLayers() {
+  const a = ARCH[archSel];
+  $("layerQ").innerHTML = a.layers.length > 1 ? a.layers.map(([k, n, lbl], j) => `<button data-j="${j}" class="${j === layerSel ? "on" : ""}">${lbl}${n > 1 ? " ×" + n : ""}</button>`).join("") : "";
+  const [key, n, lbl] = a.layers[layerSel], t = D.arch[key];
+  const rows = t.rows.filter(r => r[2] !== "InputLayer" || r[0] === 0);
+  $("ltable").innerHTML = `<thead><tr><th class="left">Layer</th><th class="left">Type</th><th>Output</th><th>Params</th><th>Trainable</th><th class="left">What it does</th></tr></thead><tbody>` +
+    rows.map(([d, name, kind, shape, p, tr, note]) => `<tr class="${p ? "" : "zero"}${d ? " nested" : ""}${kind === "Functional" ? " fn" : ""}"><td class="left"><span style="display:inline-block;width:${d * 16}px"></span>${d ? "↳ " : ""}${name}</td><td class="left">${kind === "Functional" ? "sub-network" : kind}</td><td>${shape || "–"}</td><td>${p ? fmt(p) : "0"}</td><td>${tr ? fmt(tr) : "0"}</td><td class="left note">${kind === "Functional" ? "the layers below, as one block" : note}</td></tr>`).join("") +
+    `</tbody><tfoot><tr><td class="left" colspan="3">Total in <code>${t.file}</code>${n > 1 ? ` · used ×${n} in this ensemble` : ""}</td><td>${fmt(t.total)}</td><td>${fmt(t.trainable)}</td><td class="left note">${n > 1 ? `${fmt(n * t.total)} for ${n} copies` : ""}</td></tr></tfoot>`;
+  const notes = [];
+  if (key.endsWith("_3v")) notes.push("The 180° turn is a reverse-and-roll operation inside the graph, not a layer, so it does not appear here.");
+  if (t.rows.some(r => r[2] === "Functional")) notes.push("The sub-network rows are the shared trunk. It is listed once because the upright and turned images go through the same layers.");
+  if (key === "w16" || key === "w32" || key === "lowrank") notes.push("The two frozen Dense layers (turn_cols, turn_rows) are the 180° permutation matrices; they are stored but never trained.");
+  if (!["inc", "compact", "dualac"].includes(key)) notes.push("Phase retrieval runs before this network and has no layers or parameters.");
+  $("layerNote").textContent = notes.join(" ");
+}
+$("flow").addEventListener("click", ev => { const b = ev.target.closest(".step"); if (b) { stepOn = { row: +b.dataset.row, i: +b.dataset.i }; drawFlow(); } });
+$("flow").addEventListener("keydown", ev => {
+  if (ev.key !== "ArrowRight" && ev.key !== "ArrowLeft") return;
+  const list = archRows()[stepOn.row].steps, dir = ev.key === "ArrowRight" ? 1 : -1;
+  let i = stepOn.i;
+  do { i = (i + dir + list.length) % list.length; } while (!list[i]);
+  stepOn = { row: stepOn.row, i }; drawFlow();
+  $("flow").querySelector(`.step[data-row="${stepOn.row}"][data-i="${i}"]`).focus();
+});
+$("archSel").innerHTML = ROWS.map((r, i) => `<option value="${i}">${r.name}${r.role === "rec" ? " (proposed)" : r.role === "inc" ? " (submitted)" : ""} · ${fmt(r.total)}</option>`).join("");
+$("archSel").addEventListener("change", ev => selectArch(+ev.target.value));
+$("archQuick").addEventListener("click", ev => { const b = ev.target.closest("button"); if (b) selectArch(+b.dataset.i); });
+$("layerQ").addEventListener("click", ev => { const b = ev.target.closest("button"); if (b) { layerSel = +b.dataset.j; drawLayers(); } });
+$("pinGo").addEventListener("click", ev => { ev.preventDefault(); if (pinned != null) selectArch(pinned, { scroll: true }); });
+
+/* ---------- 3b. parameter blocks ---------- */
+const LAYERS = {
+  rec: [["Conv 1→16", 160, "32×32×16"], ["Conv 16→16", 2320, "32×32×16"], ["Conv 16→32", 4640, "16×16×32"], ["Conv 32→32", 9248, "16×16×32"], ["Conv 32→64", 18496, "8×8×64"], ["Dense 1,024→9", 9225, "9"]],
+  inc: [["Conv 1→32", 320, "32×32×32"], ["Conv 32→32", 9248, "32×32×32"], ["Conv 32→64", 18496, "16×16×64"], ["Conv 64→64", 36928, "16×16×64"], ["Conv 64→128", 73856, "8×8×128"], ["Dense 2,048→9", 18441, "9"]],
+};
+LAYERS.pair = [...LAYERS.rec.map(l => ["Member 1 · " + l[0], l[1], l[2]]), ...LAYERS.rec.map(l => ["Member 2 · " + l[0], l[1], l[2]])];
+LAYERS.w32 = LAYERS.inc;
+const PROWS = [["rec", "Proposed · w16, 3 views", "var(--s1)", true], ["pair", "Proposed pair · 2 × w16", "var(--s1)"],
+               ["w32", "Source · w32, 3 views", "var(--s1)"], ["inc", "Submitted · w32, folded", "var(--s2)"]];
+function drawParams() {
+  const host = $("params"); host.innerHTML = "";
+  const W = host.clientWidth, ml = Math.min(170, W * 0.32), mr = 64, bh = 26, gap = 14, mt = 4, H = mt + PROWS.length * (bh + gap) + 16;
+  const svg = el("svg", { width: W, height: H }, host);
+  const max = 157289, x = v => (W - ml - mr) * v / max;
+  const shades = [0.35, 0.5, 0.62, 0.75, 0.88, 1];
+  PROWS.forEach(([k, name, c, star], j) => {
+    const y = mt + j * (bh + gap);
+    if (star) el("rect", { x: -4, y: y - 5, width: W + 8, height: bh + 10, rx: 6, fill: "var(--tint)" }, svg);
+    el("text", { x: 0, y: y + bh / 2 + 4, class: star ? "ink" : "ink2", "font-size": 12, "font-weight": star ? 600 : 400 }, svg, name);
+    let acc = 0, total = 0;
+    LAYERS[k].forEach(([ln, p, shape], li) => {
+      const isDense = li % 6 === 5;
+      const r = el("rect", { x: ml + x(acc), y, width: Math.max(1, x(p) - 1.5), height: bh, rx: 3, fill: c, "fill-opacity": isDense ? 0.25 : shades[li % 6], stroke: isDense ? c : "none", "stroke-dasharray": isDense ? "3 2" : null }, svg);
+      r.style.transition = "fill-opacity .12s";
+      hover(r, `<div class="tv">${ln}</div><div class="tl">${name}</div><div>${fmt(p)} parameters · output ${shape}</div><div class="tl">${(100 * p / LAYERS[k].reduce((a, l) => a + l[1], 0)).toFixed(1)}% of this model</div>`,
+        () => r.setAttribute("fill-opacity", 0.15), () => r.setAttribute("fill-opacity", isDense ? 0.25 : shades[li % 6]));
+      acc += p; total += p;
+    });
+    el("text", { x: ml + x(acc) + 6, y: y + bh / 2 + 4, class: "ink", "font-weight": 600 }, svg, fmt(total));
+  });
+  const ly = H - 8;
+  el("text", { x: ml, y: ly }, svg, "convolutions, darker = deeper   ·   dashed = dense classifier");
+}
+
+/* ---------- 3c. example viewer ---------- */
+const GROUPS = [["fixed", "Fixed by the new model"], ["both", "Both right"], ["lost", "New model wrong"]];
+let group = "fixed", sampleIdx = 0;
+function decode(b64) { const s = atob(b64), a = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) a[i] = s.charCodeAt(i); return a; }
+function paint(cv, px, turned) {
+  const ctx = cv.getContext("2d"), img = ctx.createImageData(32, 32);
+  for (let i = 0; i < 32; i++) for (let j = 0; j < 32; j++) {
+    const si = turned ? ((32 - i) % 32) * 32 + (32 - j) % 32 : i * 32 + j, v = px[si], o = 4 * (i * 32 + j);
+    img.data[o] = img.data[o + 1] = img.data[o + 2] = v; img.data[o + 3] = 255;
+  }
+  ctx.putImageData(img, 0, 0);
+}
+function drawGroups() {
+  $("groupQ").innerHTML = GROUPS.map(([k, n]) => `<button data-k="${k}" class="${k === group ? "on" : ""}">${n} (${D.samples.filter(s => s.group === k).length})</button>`).join("");
+  const list = D.samples.filter(s => s.group === group);
+  $("samples").innerHTML = list.map((s, i) => `<button data-i="${i}" class="${i === sampleIdx ? "on" : ""}" title="validation image ${s.index}, true letter ${s.label}"><canvas width="32" height="32"></canvas><span>${s.label}</span></button>`).join("");
+  $("samples").querySelectorAll("canvas").forEach((cv, i) => paint(cv, decode(list[i].source)));
+  showSample();
+}
+function showSample() {
+  const s = D.samples.filter(x => x.group === group)[sampleIdx];
+  const src = decode(s.source);
+  paint($("cSpec"), decode(s.spectrum)); paint($("cSrc"), src); paint($("cTurn"), src, true);
+  const truth = L.indexOf(s.label);
+  const rows = [["Upright view", s.pa, ""], ["Turned view", s.pb, ""], ["Source CNN (combined)", s.pm, ""], ["Submitted spectrum CNN", s.inc, "inc"]];
+  let html = "";
+  for (const [name, p, cls] of rows) {
+    const am = p.indexOf(Math.max(...p));
+    html += `<div class="rl"${name.includes("combined") ? ' style="color:var(--ink);font-weight:600"' : ""}>${name}</div>` +
+      p.map((v, k) => `<div class="col ${cls} ${k === am ? "pred" : ""} ${k === truth ? "true" : ""}" title="${L[k]}: ${(100 * v).toFixed(1)}%"><i style="height:0%" data-h="${Math.max(2, 100 * v)}"></i></div>`).join("");
+  }
+  html += `<div></div>` + L.map((l, k) => `<div class="lt ${k === truth ? "true" : ""}">${l}</div>`).join("");
+  $("probs").innerHTML = html;
+  requestAnimationFrame(() => $("probs").querySelectorAll("i").forEach(i => i.style.height = i.dataset.h + "%"));
+  const pm = L[s.pm.indexOf(Math.max(...s.pm))], pi = L[s.inc.indexOf(Math.max(...s.inc))];
+  const pct = p => (100 * Math.max(...p)).toFixed(0) + "%";
+  $("verdict").innerHTML = `True letter <b>${s.label}</b> · validation image ${s.index}. Source CNN says <b class="${pm === s.label ? "up" : "down"}">${pm}</b> (${pct(s.pm)}); submitted CNN says <b class="${pi === s.label ? "up" : "down"}">${pi}</b> (${pct(s.inc)}). The underline marks the true letter.`;
+}
+$("groupQ").addEventListener("click", ev => { const b = ev.target.closest("button"); if (b) { group = b.dataset.k; sampleIdx = 0; drawGroups(); } });
+$("samples").addEventListener("click", ev => {
+  const b = ev.target.closest("button"); if (!b) return;
+  sampleIdx = +b.dataset.i; $("samples").querySelectorAll("button").forEach(x => x.classList.toggle("on", x === b)); showSample();
+});
+
+/* ---------- 4a. per-letter recall change ---------- */
+function drawLetters() {
+  const host = $("letters"); host.innerHTML = "";
+  const pc = D.per_class;
+  const rows = pc.letters.map((l, k) => ({ l, a: pc.incumbent[k], b: pc.source[k], n: pc.n[k], d: (pc.source[k] - pc.incumbent[k]) * pc.n[k] }));
+  const W = host.clientWidth, rh = 22, mt = 4, H = mt + rows.length * rh + 18, left = 122;
+  const neg = Math.min(0, ...rows.map(r => r.d)) - 2, pos0 = Math.max(...rows.map(r => r.d)) + 2.5;
+  const sc = (W - left - 8) / (pos0 - neg), mid = left + (-neg) * sc;
+  const svg = el("svg", { width: W, height: H }, host);
+  el("line", { x1: mid, x2: mid, y1: mt, y2: H - 18, stroke: "var(--axis)" }, svg);
+  rows.forEach((r, j) => {
+    const cy = mt + j * rh + rh / 2, w = Math.abs(r.d) * sc, pos = r.d >= 0;
+    el("text", { x: 4, y: cy + 4, class: "ink", "font-weight": 600, "font-size": 12 }, svg, r.l);
+    el("text", { x: 22, y: cy + 4, "font-size": 11 }, svg, `${(100 * r.a).toFixed(1)} → ${(100 * r.b).toFixed(1)}%`);
+    const bar = el("rect", { x: pos ? mid : mid - w, y: cy - 7, width: w, height: 14, rx: 2, fill: pos ? "var(--good)" : "var(--bad)", "fill-opacity": .8 }, svg);
+    el("text", { x: pos ? mid + w + 5 : mid - w - 5, y: cy + 4, "text-anchor": pos ? "start" : "end", class: "ink" }, svg, (pos ? "+" : "−") + Math.abs(r.d).toFixed(1));
+    const hit = el("rect", { x: 0, y: cy - rh / 2, width: W, height: rh, fill: "transparent" }, svg);
+    hover(hit, `<div class="tv">Letter ${r.l} · ${r.n} non-junk images</div><div>Submitted CNN ${(100 * r.a).toFixed(2)}%</div><div>Source CNN w16 ${(100 * r.b).toFixed(2)}%</div><div class="tl">${pos ? "+" : "−"}${Math.abs(r.d).toFixed(1)} correct images per seed</div>`,
+      () => bar.setAttribute("fill-opacity", 1), () => bar.setAttribute("fill-opacity", .8));
+  });
+  el("text", { x: mid, y: H - 4, "text-anchor": "middle" }, svg, "0 · images per seed →");
+}
+
+/* ---------- 4b. fixed vs broken ---------- */
+function drawFixLost() {
+  const host = $("fixlost"); host.innerHTML = "";
+  const P = D.paired.multi16, W = host.clientWidth, rh = 40, mt = 18, H = mt + 3 * rh + 26, mid = 58 + 30 + Math.max(...P.lost) * ((W - 58 - 30 - 30 - 64) / (Math.max(...P.lost) + Math.max(...P.fixed))), sc = (W - 58 - 30 - 30 - 64) / (Math.max(...P.lost) + Math.max(...P.fixed));
+  const svg = el("svg", { width: W, height: H }, host);
+  el("text", { x: mid - 6, y: 11, "text-anchor": "end", class: "ink2" }, svg, "← broken");
+  el("text", { x: mid + 6, y: 11, class: "ink2" }, svg, "fixed →");
+  el("line", { x1: mid, x2: mid, y1: mt, y2: mt + 3 * rh, stroke: "var(--axis)" }, svg);
+  [0, 1, 2].forEach(k => {
+    const cy = mt + k * rh + rh / 2, f = P.fixed[k], l = P.lost[k];
+    el("text", { x: 0, y: cy + 4, class: "ink", "font-size": 12 }, svg, "Seed " + (19 + k));
+    const rf = el("rect", { x: mid, y: cy - 9, width: 0, height: 18, rx: 2, fill: "var(--good)" }, svg);
+    const rl = el("rect", { x: mid, y: cy - 9, width: 0, height: 18, rx: 2, fill: "var(--bad)" }, svg);
+    el("text", { x: mid + f * sc + 5, y: cy + 4, class: "ink" }, svg, f);
+    el("text", { x: mid - l * sc - 5, y: cy + 4, "text-anchor": "end", class: "ink" }, svg, l);
+    el("text", { x: W - 2, y: cy + 4, "text-anchor": "end", class: "ink", "font-weight": 600 }, svg, "net +" + (f - l));
+    rf.style.transition = rl.style.transition = "width .8s ease-out, x .8s ease-out";
+    new IntersectionObserver((es, o) => { if (es.some(e => e.isIntersecting)) { rf.setAttribute("width", f * sc); rl.setAttribute("x", mid - l * sc); rl.setAttribute("width", l * sc); o.disconnect(); } }).observe(host);
+    const hit = el("rect", { x: 0, y: cy - rh / 2, width: W, height: rh, fill: "transparent" }, svg);
+    hover(hit, `<div class="tv">Seed ${19 + k}</div><div>${P.correct[k]} correct vs ${P.base_correct[k]} for the submitted CNN</div><div><span class="up">${f} fixed</span> · <span class="down">${l} broken</span> · net +${f - l}</div>`);
+  });
+  el("text", { x: 0, y: H - 4 }, svg, `Total over three seeds: ${P.fixed.reduce((a, b) => a + b)} fixed, ${P.lost.reduce((a, b) => a + b)} broken.`);
+}
+
+/* ---------- 4c. turn figure (uses the first example) ---------- */
+function drawTurn() {
+  const host = $("turnfig");
+  const s = D.samples.find(x => x.group === "both") || D.samples[0];
+  host.innerHTML = `<div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;font-size:12px;color:var(--ink2)">
+    <canvas id="tA" width="32" height="32" style="width:64px;height:64px;image-rendering:pixelated;border-radius:4px;transition:transform .6s"></canvas>
+    <span>&amp;</span>
+    <canvas id="tB" width="32" height="32" style="width:64px;height:64px;image-rendering:pixelated;border-radius:4px"></canvas>
+    <span>→ one shared trunk → average → classifier</span>
+    <button id="tSpin" style="font:inherit;font-size:12px;background:var(--chip);color:var(--ink);border:0;border-radius:999px;padding:4px 11px;cursor:pointer">Turn it</button></div>`;
+  const px = decode(s.source); paint($("tA"), px); paint($("tB"), px, true);
+  let deg = 0; $("tSpin").addEventListener("click", () => { deg += 180; $("tA").style.transform = `rotate(${deg}deg)`; });
+}
+
+/* ---------- 4d. views ---------- */
+function drawViews() {
+  const host = $("views"); host.innerHTML = "";
+  const rows = [["Width 16", 87.91, 88.07, "46,617 → 44,089"], ["Width 32", 88.27, 88.36, "160,297 → 157,289"]];
+  const W = host.clientWidth, rh = 46, mt = 10, H = mt + rows.length * rh + 22, ml = 70, mr = 20;
+  const svg = el("svg", { width: W, height: H }, host);
+  const x0 = 87.8, x1 = 88.5, x = v => ml + (v - x0) / (x1 - x0) * (W - ml - mr);
+  for (let t = 87.8; t <= 88.5 + 1e-9; t += 0.1) {
+    el("line", { x1: x(t), x2: x(t), y1: mt, y2: H - 20, stroke: "var(--grid)" }, svg);
+    if (Math.round(t * 10) % 2 === 0) el("text", { x: x(t), y: H - 6, "text-anchor": "middle" }, svg, t.toFixed(1) + "%");
+  }
+  rows.forEach(([n, a, b, p], j) => {
+    const cy = mt + j * rh + rh / 2;
+    el("text", { x: 0, y: cy + 4, class: "ink", "font-size": 12, "font-weight": 600 }, svg, n);
+    el("line", { x1: x(a), x2: x(b), y1: cy, y2: cy, stroke: "var(--s1)", "stroke-width": 3, "stroke-opacity": .35 }, svg);
+    el("circle", { cx: x(a), cy, r: 6, fill: "var(--surface)", stroke: "var(--s1)", "stroke-width": 2 }, svg);
+    el("circle", { cx: x(b), cy, r: 6, fill: "var(--s1)" }, svg);
+    el("text", { x: x(a), y: cy + 19, "text-anchor": "middle" }, svg, a.toFixed(2));
+    el("text", { x: x(b), y: cy - 10, "text-anchor": "middle", class: "ink", "font-weight": 600 }, svg, b.toFixed(2));
+    const hit = el("rect", { x: 0, y: cy - rh / 2, width: W, height: rh, fill: "transparent" }, svg);
+    hover(hit, `<div class="tv">${n} source CNN</div><div>One reconstruction: ${a.toFixed(2)}%</div><div>Three fixed views, folded: <span class="tv">${b.toFixed(2)}%</span> (+${(b - a).toFixed(2)} pp)</div><div class="tl">Stored values ${p}</div>`);
+  });
+  host.insertAdjacentHTML("beforeend", `<div class="legend" style="margin-top:4px"><span><i class="key-dot" style="background:var(--surface);border:2px solid var(--s1)"></i>One reconstruction</span><span><i class="key-dot" style="background:var(--s1)"></i>Three fixed views</span></div>`);
+}
+
+/* ---------- 4e. train-validation gap ---------- */
+function drawGap() {
+  const host = $("gap"); host.innerHTML = "";
+  const mean = (rows, k) => rows.reduce((a, r) => a + r[k], 0) / rows.length;
+  const rows = [["Proposed · source w16", D.gap.w16, "var(--s1)", true], ["Source w32", D.gap.w32, "var(--s1)"], ["Submitted spectrum CNN w32", D.gap.inc, "var(--s2)"]]
+    .map(([n, r, c, star]) => ({ n, r, c, star, tr: 100 * mean(r, "train"), va: 100 * mean(r, "val"), g: mean(r, "gap") }));
+  const W = host.clientWidth, rh = 40, mt = 6, ml = Math.min(200, W * 0.36), mr = 70, H = mt + rows.length * rh + 24;
+  const svg = el("svg", { width: W, height: H }, host);
+  const lo = Math.floor(Math.min(...rows.map(r => r.va)) - 0.3), hi = Math.ceil(Math.max(...rows.map(r => r.tr)) + 0.3);
+  const x = v => ml + (v - lo) / (hi - lo) * (W - ml - mr);
+  for (let t = lo; t <= hi; t += 1) {
+    el("line", { x1: x(t), x2: x(t), y1: mt, y2: H - 22, stroke: "var(--grid)" }, svg);
+    el("text", { x: x(t), y: H - 6, "text-anchor": "middle" }, svg, t + "%");
+  }
+  rows.forEach((r, j) => {
+    const cy = mt + j * rh + rh / 2;
+    if (r.star) el("rect", { x: 0, y: cy - rh / 2 + 3, width: W, height: rh - 6, rx: 4, fill: "var(--tint)" }, svg);
+    el("text", { x: 4, y: cy + 4, class: r.star ? "ink" : "ink2", "font-size": 12, "font-weight": r.star ? 600 : 400 }, svg, r.n);
+    el("line", { x1: x(r.va), x2: x(r.tr), y1: cy, y2: cy, stroke: r.c, "stroke-width": 4, "stroke-opacity": .35, "stroke-linecap": "round" }, svg);
+    el("circle", { cx: x(r.va), cy, r: 6, fill: "var(--surface)", stroke: r.c, "stroke-width": 2 }, svg);
+    el("circle", { cx: x(r.tr), cy, r: 6, fill: r.c }, svg);
+    el("text", { x: W - 2, y: cy + 4, "text-anchor": "end", class: "ink", "font-weight": 600 }, svg, r.g.toFixed(2) + " pp");
+    const hit = el("rect", { x: 0, y: cy - rh / 2, width: W, height: rh, fill: "transparent" }, svg);
+    hover(hit, `<div class="tv">${r.n}</div><div>Training ${r.tr.toFixed(2)}% · validation ${r.va.toFixed(2)}%</div>` +
+      r.r.map(s => `<div class="tl">Seed ${s.seed}: gap ${s.gap.toFixed(2)} pp</div>`).join(""));
+  });
+}
+
+/* ---------- 4f. other ideas ---------- */
+function drawOthers() {
+  const host = $("others"); host.innerHTML = "";
+  const rows = SEEDROWS.filter(r => r.fam !== "mixed" && r.name !== "Submitted spectrum CNN").sort((a, b) => b.gain - a.gain);
+  const W = host.clientWidth, rh = 26, mt = 4, H = mt + rows.length * rh + 6, ml = Math.min(190, W * 0.42), mr = 70;
+  const svg = el("svg", { width: W, height: H }, host);
+  const lo = -0.3, hi = 1.1, x = v => ml + (v - lo) / (hi - lo) * (W - ml - mr);
+  el("line", { x1: x(0), x2: x(0), y1: mt, y2: H - 6, stroke: "var(--axis)" }, svg);
+  rows.forEach((r, j) => {
+    const cy = mt + j * rh + rh / 2, c = FAM[r.fam];
+    if (r.role === "rec") el("rect", { x: 0, y: cy - rh / 2 + 1, width: W, height: rh - 2, rx: 4, fill: "var(--tint)" }, svg);
+    el("text", { x: 4, y: cy + 4, class: r.role === "rec" ? "ink" : "ink2", "font-size": 12, "font-weight": r.role === "rec" ? 600 : 400 }, svg, r.name);
+    const a = Math.min(x(0), x(r.gain)), w = Math.abs(x(r.gain) - x(0));
+    el("rect", { x: a, y: cy - 7, width: Math.max(w, 1), height: 14, rx: 2, fill: c, "fill-opacity": r.gain < 0 ? .45 : .85 }, svg);
+    el("text", { x: r.gain >= 0 ? x(r.gain) + 5 : x(r.gain) - 5, y: cy + 4, "text-anchor": r.gain >= 0 ? "start" : "end", class: "ink" }, svg, (r.gain >= 0 ? "+" : "−") + Math.abs(r.gain).toFixed(2));
+    el("text", { x: W - 2, y: cy + 4, "text-anchor": "end" }, svg, (r.total / 1000).toFixed(0) + "k");
+  });
+}
+
+/* ---------- boot + resize ---------- */
+function drawAll() { drawScatter(); drawSeeds(); drawCurves(); drawParams(); drawLetters(); drawFixLost(); drawViews(); drawGap(); drawOthers(); }
+drawTable(); selectArch(0); drawGroups(); drawTurn(); drawAll();
+let rt; addEventListener("resize", () => { clearTimeout(rt); rt = setTimeout(drawAll, 120); });
+</script>
+</body>
+</html>

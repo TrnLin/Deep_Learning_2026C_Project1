@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Source Inference Benchmark</title>
+<style>
+:root{--bg:#fbfaf7;--fg:#1d1d1b;--muted:#64625c;--line:#dedbd2;--card:#ffffff;--accent:#3b6ea5;--ok:#2f7d4f;--warn:#9a6a00;--bad:#b23b3b}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--bg:#171716;--fg:#ecebe6;--muted:#a3a19a;--line:#3a3935;--card:#211f1d;--accent:#7fa8d6;--ok:#6cc08c;--warn:#e0b44a;--bad:#e27a7a}}
+:root[data-theme="dark"]{--bg:#171716;--fg:#ecebe6;--muted:#a3a19a;--line:#3a3935;--card:#211f1d;--accent:#7fa8d6;--ok:#6cc08c;--warn:#e0b44a;--bad:#e27a7a}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.55 system-ui,-apple-system,"Segoe UI",sans-serif}
+main{max-width:900px;margin:0 auto;padding:28px 16px 48px}
+h1{font-size:1.5rem;margin:0 0 4px}
+h2{font-size:1.1rem;margin:30px 0 8px;border-bottom:1px solid var(--line);padding-bottom:4px}
+p,li{margin:6px 0}
+.sub{color:var(--muted);margin:0 0 18px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:12px 14px;margin:12px 0}
+.warnbox{border-left:4px solid var(--warn)}
+table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums;font-size:.92rem}
+th,td{padding:5px 8px;border-bottom:1px solid var(--line);text-align:right;vertical-align:top}
+th:first-child,td:first-child{text-align:left}
+th{color:var(--muted);font-weight:600}
+.scroll{overflow-x:auto}
+.ok{color:var(--ok)}.warn{color:var(--warn)}.bad{color:var(--bad)}
+.muted{color:var(--muted)}
+code{font-size:.88em;overflow-wrap:anywhere}
+a{color:var(--accent)}
+</style>
+</head>
+<body>
+<main>
+<h1>Source Inference Benchmark</h1>
+<p class="sub">How long the folded seed-19 source classifiers take from raw spectra to letters, on GPU and CPU, and
+an opt-in early-exit wrapper that skips third views that cannot change the label. Inference only, no training;
+validation part of split ce1ae4ceb3b1 (4,500 images), test part never read.
+Data: <a href="source-inference-benchmark.json">source-inference-benchmark.json</a> ·
+code: <a href="../scripts/benchmark_source_inference.py">scripts/benchmark_source_inference.py</a> ·
+raw repetitions: <code>runs/source_inference_benchmark/measurements.jsonl</code>.</p>
+
+<h2>Result</h2>
+<div class="card">
+<ul><li><strong>w16 seed 19 (source_w16_min.keras)</strong>, 44,089 params: GPU full 4,500 raw spectra → letters <strong>205.8 s</strong> warm median (45.7 ms per image); early exit <strong>159.1 s</strong> (×1.29, labels identical); CPU <em>estimate</em> for 4,500 ≈ 5 h 24 min (from n = 256).</li><li><strong>w32 seed 19 (source_w32_min.keras)</strong>, 157,289 params: GPU full 4,500 raw spectra → letters <strong>206.0 s</strong> warm median (45.8 ms per image); early exit <strong>159.2 s</strong> (×1.29, labels identical); CPU <em>estimate</em> for 4,500 ≈ 5 h 28 min (from n = 256).</li></ul>
+<p>Almost all of the time is phase retrieval (3 views × 12 log-range trials × 900 iterations × 8 restarts), not the
+classifier: the classifier alone on the cached three views takes 60 ms
+(w16) and 106 ms (w32) for all 4,500 images. That is why the two
+models take the same end-to-end time, even though w32 has 3.6 times as many parameters.</p>
+</div>
+
+<h2>GPU, end to end (seconds)</h2>
+<p>NVIDIA RTX A6000, one GPU visible, memory growth on; TensorFlow 2.21.0,
+Keras 3.15.1. <code>make_multiview_predict_fn(model)</code>: view seeds 0, 1, 2, retrieval chunks of
+512 (4,500 = 8 × 512 + 404 per view), classifier batches of 1,024. The clock stops when the NumPy letter array is
+returned, so all device work has finished.</p>
+<div class="scroll"><table>
+<tr><th>model</th><th>params</th><th>round 0, full 4,500</th><th>warm full runs</th><th>warm median</th>
+<th>64 images, warm</th><th>1 image, warm</th><th>classifier only, 3 cached views</th></tr>
+<tr><td>w16</td><td>44,089</td><td>211.3<br><span class=muted>process-first call</span></td><td>205.7, 205.9</td><td><strong>205.8</strong></td><td>1.94, 1.93, 1.93</td><td>1.11, 1.11, 1.11</td><td>59.7 ms</td></tr><tr><td>w32</td><td>157,289</td><td>209.5<br><span class=muted>retrieval warm, classifier cold</span></td><td>206.0, 206.0</td><td><strong>206.0</strong></td><td>1.94, 1.93, 1.93</td><td>1.09, 1.09, 1.09</td><td>105.5 ms</td></tr>
+</table></div>
+<p class="muted">Round 0 ran w16 then w32 with nothing warmed: w16 paid the XLA compilation of the retrieval loop for the 512
+and 404 shapes (about 5 s more than warm); w32 reused it. All shapes were then warmed for both models, and the warm
+rounds alternated the order (w32 w16, then w16 w32). Small batches: 3 alternating repeats each. Classifier only:
+30 interleaved rounds (A B B A), median of 60 calls per model; the three views come from the shared cache
+<code>runs/multiview/val-views-seeds-0-1-2.npz</code>, which is never used in end-to-end timings. A single image still
+takes about 1.1 s, because each retrieval call runs its 900 iterations regardless of batch size.</p>
+
+<h2>Early exit (opt-in, GPU)</h2>
+<p><code>make_early_exit_predict_fn(model, chunk=512, batch_size=1024)</code>: views 0 and 1 for every image; view 2
+only for images whose top two summed probabilities are within 1 (+ a float32 guard), since a third view adds at most 1
+to any class. Pending images are packed into batches of the same 512 / 404 shapes as the full path. Labels only:
+the averaged probabilities are not returned.</p>
+<div class="scroll"><table>
+<tr><th>model</th><th>round 0</th><th>warm full runs</th><th>warm median</th><th>baseline warm median</th><th>speedup</th></tr>
+<tr><td>w16</td><td>164.5</td><td>159.0, 159.1</td><td><strong>159.1</strong></td><td>205.8</td><td><strong>×1.29</strong></td></tr><tr><td>w32</td><td>162.7</td><td>159.1, 159.2</td><td><strong>159.2</strong></td><td>206.0</td><td><strong>×1.29</strong></td></tr>
+</table></div>
+
+<h2>Labels and accuracy (4,500 validation images)</h2>
+<div class="scroll"><table>
+<tr><th>model</th><th>baseline labels ≠ saved predictions</th><th>baseline correct</th><th>early exit ≠ baseline</th>
+<th>early exit correct</th><th>images needing view 2</th><th>single fixed view (seed 0) correct</th></tr>
+<tr><td>w16</td><td>0</td><td>3945 (87.67%)</td><td>0</td><td>3945</td><td>696</td><td>3949 (87.76%)</td></tr><tr><td>w32</td><td>0</td><td>3975 (88.33%)</td><td>0</td><td>3975</td><td>652</td><td>3971 (88.24%)</td></tr>
+</table></div>
+<p class="muted">Saved predictions are <code>runs/multiview/val-pred-&lt;w&gt;-19.npy</code> (unfolded models on the cached
+views). Every end-to-end run, cold or warm, baseline or early exit, gave exactly those labels. "Images needing view 2" is
+counted from the cached views 0 and 1 with the wrapper's rule; the wrapper pads them to whole 512 / 404 batches, so it
+reconstructs somewhat more images than this. The single-view figure uses the cached view of seed 0 only (diagnostic, no timing claim): it is within a
+few images of three views on this validation set (w16 3949 vs
+3945, w32 3971 vs 3975).
+No sweep was run.</p>
+
+<h2>CPU (measured on small batches, 4,500 estimated)</h2>
+<div class="card warnbox">
+<p><strong>The 4,500-image CPU times are estimates</strong>, not measurements: warm median for n images × 4,500 / n.
+They assume the cost is linear in images; a real 4,500-image call would use retrieval chunks of 512, a shape that was
+not timed on CPU.</p>
+</div>
+<p>AMD Ryzen Threadripper 3970X 32-Core Processor (64 logical CPUs), <code>CUDA_VISIBLE_DEVICES=""</code>,
+TensorFlow intra-op threads 16, inter-op 2. Each batch size is one retrieval chunk of that size.
+The first call at a size includes XLA CPU compilation for that shape (for w32 the retrieval loop was already
+compiled by w16).</p>
+<div class="scroll"><table>
+<tr><th>model</th><th>images</th><th>threads</th><th>first call</th><th>warm runs (s)</th><th>warm median</th>
+<th>per image</th><th>4,500 estimate</th></tr>
+<tr><td>w16</td><td>64</td><td>16</td><td>266.0 s</td><td>284.8, 271.9</td><td><strong>278.3 s</strong></td><td>4.35 s</td><td><em>≈ 5 h 26 min</em></td></tr><tr><td>w16</td><td>256</td><td>16</td><td>1,104.6 s</td><td>1106.0</td><td><strong>1,106.0 s</strong></td><td>4.32 s</td><td><em>≈ 5 h 24 min</em></td></tr><tr><td>w32</td><td>64</td><td>16</td><td>277.1 s</td><td>271.9, 253.4</td><td><strong>262.6 s</strong></td><td>4.10 s</td><td><em>≈ 5 h 08 min</em></td></tr><tr><td>w32</td><td>256</td><td>16</td><td>960.9 s</td><td>1119.1</td><td><strong>1,119.1 s</strong></td><td>4.37 s</td><td><em>≈ 5 h 28 min</em></td></tr>
+</table></div>
+<p class="muted">The process used only about 1.5 cores on average despite 16 threads: the compiled 900-step loop of small
+32 × 32 FFTs runs mostly sequentially on CPU, so more threads barely help. CPU and GPU labels:
+w16: 0 of 32 labels differ; w32: 1 of 32 labels differ (first 32 validation images, labels only). The one w32 difference is
+validation image 9, a near tie on the GPU (three-view mean 0.203 for c vs 0.199 for a, from the cached views); the true
+letter is e, so it is wrong on both devices. CPU FFTs give slightly different reconstructions, so CPU and GPU labels
+are <em>not</em> guaranteed to match, and bitwise parity of sources or probabilities was not checked.</p>
+
+<h2>Limitations</h2>
+<ul>
+<li>One machine, one GPU, one process per stage. Two warm full runs per model (plus round 0), so the warm medians are
+small-sample; the spread between warm runs was under 1%.</li>
+<li><code>p1.locks.timing_exclusive()</code> wrapped every timed call, but its lock files are in this checkout's
+<code>cache/locks</code>, so it only pauses training started from this checkout. nvidia-smi compute processes seen just
+before timed calls:<ul><li><code>GPU-f60254c8-cef5-9e88-53a0-39bd15867345, 508791, 266 MiB</code> — before: e2e_full w16</li><li><code>GPU-f60254c8-cef5-9e88-53a0-39bd15867345, 508791, 2142 MiB; GPU-a75bb03a-90a4-ae5f-df60-e77b3cd9836a, 510443, 266 MiB; GPU-a75bb03a-90a4-ae5f-df60-e77b3cd9836a, 511834, 266 MiB</code> — before: e2e_full w32</li><li><code>GPU-f60254c8-cef5-9e88-53a0-39bd15867345, 508791, 4192 MiB</code> — before: classifier_3view_cached w16, classifier_3view_cached w32, e2e_full w16, e2e_full w32, e2e_small w16, e2e_small w32</li><li><code>GPU-f60254c8-cef5-9e88-53a0-39bd15867345, 589638, 266 MiB</code> — before: early_full w16</li><li><code>GPU-f60254c8-cef5-9e88-53a0-39bd15867345, 589638, 2142 MiB</code> — before: early_full w32</li><li><code>GPU-f60254c8-cef5-9e88-53a0-39bd15867345, 589638, 4192 MiB</code> — before: early_full w16, early_full w32</li></ul>
+Processes on the other GPU (UUID a75b…) were seen only before the round-0 w32 call; the benchmark's own GPU showed only
+the benchmark process.</li>
+<li>CPU times vary more than GPU times: the same 256-image w32 call took 961 s once and 1,119 s once (16%), so
+treat the CPU estimates as ±15%. They also depend on the CPU model and its free cores.</li>
+<li>Stages ran one after another, never at once, so CPU timing did not overlap GPU timing.</li>
+<li>CPU: only 64 and 256 images were timed (the planned 512-image step was stopped because one 64-image call already took
+about 4.5 min); the 4,500-image figures are extrapolations.</li>
+<li>The early-exit wrapper returns labels only; use <code>predict_proba_multiview</code> for averaged probabilities.</li>
+</ul>
+</main>
+</body>
+</html>

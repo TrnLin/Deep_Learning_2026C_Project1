@@ -1,0 +1,341 @@
+{
+ "export": {
+  "file": "exports/cnn_acb_w32_folded_seed19.keras",
+  "run_id": "20261128-161220_cnn_acb_608ff4cf",
+  "seed": 19,
+  "size_mb": 0.674,
+  "sha256": "e912893c33abb340ff1b3cfca274dff4c068631cf82e61b6a17ae3be9513729a",
+  "training_model_sha256": "c81c8b5e86202fe0459fbf48116ae8f66372f3bf288c1485b1e90f08c69cd0a4",
+  "params_training_model": {
+   "params_trainable": 232105,
+   "params_non_trainable": 1408,
+   "params_total": 233513
+  },
+  "params_deployed": 157289,
+  "folded_incumbent_params": 157289,
+  "graph_identical_to_folded_incumbent": true,
+  "layer_types_deployed": [
+   "Conv2D",
+   "Dense",
+   "Flatten",
+   "InputLayer",
+   "MaxPooling2D",
+   "Reshape"
+  ],
+  "n_layers_deployed": 12,
+  "n_layers_folded_incumbent": 12,
+  "logged_val_correct_training_process": 3920,
+  "logged_predictions_note": "logged predictions come from the training process (GPU, 1,024-image batches) before saving; reloads recompute them",
+  "reload_check_cell2_batch128": {
+   "gpu": {
+    "device": "gpu",
+    "val_correct_reloaded": 3919,
+    "val_acc_reloaded": 0.8708888888888889,
+    "n_disagree_folded_vs_unfolded_same_device": 1,
+    "max_abs_prob_diff_folded_vs_unfolded_same_device": 0.0004164576530456543,
+    "n_disagree_folded_vs_logged": 2,
+    "n_disagree_unfolded_reloaded_vs_logged": 3,
+    "unfolded_top2_margin_where_folded_differs_from_logged": [
+     0.00194588303565979,
+     0.0004157125949859619
+    ],
+    "val_correct_unfolded_reloaded": 3919,
+    "empty_input_shape": [
+     0
+    ],
+    "params_total": 157289,
+    "layer_types": [
+     "Conv2D",
+     "Dense",
+     "Flatten",
+     "InputLayer",
+     "MaxPooling2D",
+     "Reshape"
+    ],
+    "has_optimizer": false,
+    "keras": "3.15.1"
+   },
+   "cpu": {
+    "device": "cpu",
+    "val_correct_reloaded": 3919,
+    "val_acc_reloaded": 0.8708888888888889,
+    "n_disagree_folded_vs_unfolded_same_device": 0,
+    "max_abs_prob_diff_folded_vs_unfolded_same_device": 1.0728836059570312e-06,
+    "n_disagree_folded_vs_logged": 2,
+    "n_disagree_unfolded_reloaded_vs_logged": 2,
+    "unfolded_top2_margin_where_folded_differs_from_logged": [
+     0.001939728856086731,
+     0.0004984438419342041
+    ],
+    "val_correct_unfolded_reloaded": 3919,
+    "empty_input_shape": [
+     0
+    ],
+    "params_total": 157289,
+    "layer_types": [
+     "Conv2D",
+     "Dense",
+     "Flatten",
+     "InputLayer",
+     "MaxPooling2D",
+     "Reshape"
+    ],
+    "has_optimizer": false,
+    "keras": "3.15.1"
+   }
+  },
+  "submission_files_unchanged": {
+   "exports/s4043097_project1_model.keras": "8d0283d010d6bbc8e57a47bc8e003e79c2d5e3828d4b002c3b68ef22f9536be5",
+   "exports/s4043097_project1_model_fused.keras": "65c14dc986c194a77303daf63d4f4560ef3dff03c02f551b934f9ccebda865e8"
+  }
+ },
+ "timing_gpu": {
+  "timing": {
+   "cell2_predict_fn_4500": {
+    "candidate_folded": {
+     "median_ms": 45.42287276126444,
+     "p25_ms": 45.304092462174594,
+     "p75_ms": 45.547328190878034,
+     "min_ms": 35.96185706555843,
+     "n": 120
+    },
+    "incumbent_folded": {
+     "median_ms": 45.398423448204994,
+     "p25_ms": 45.25956104043871,
+     "p75_ms": 45.500211766920984,
+     "min_ms": 36.02930344641209,
+     "n": 120
+    },
+    "incumbent_submitted": {
+     "median_ms": 49.92134612984955,
+     "p25_ms": 49.767404911108315,
+     "p75_ms": 50.043098512105644,
+     "min_ms": 40.273427963256836,
+     "n": 120
+    }
+   },
+   "one_batch_128": {
+    "candidate_folded": {
+     "median_ms": 1.2751191388815641,
+     "p25_ms": 1.254259841516614,
+     "p75_ms": 1.2953757541254163,
+     "min_ms": 0.9943400509655476,
+     "n": 120
+    },
+    "incumbent_folded": {
+     "median_ms": 1.2709640432149172,
+     "p25_ms": 1.255264040082693,
+     "p75_ms": 1.285496400669217,
+     "min_ms": 0.9521101601421833,
+     "n": 120
+    },
+    "incumbent_submitted": {
+     "median_ms": 1.3954464811831713,
+     "p25_ms": 1.3783170143142343,
+     "p75_ms": 1.4311884297057986,
+     "min_ms": 1.0384791530668736,
+     "n": 120
+    }
+   }
+  },
+  "gpu": "NVIDIA RTX A6000",
+  "tensorflow": "2.21.0",
+  "keras": "3.15.1",
+  "protocol": {
+   "device": "GPU 0 (one process, CUDA_VISIBLE_DEVICES=0)",
+   "images": "4,500 validation",
+   "warmup_calls_per_model_and_workload": 10,
+   "rounds": 60,
+   "order": "each round A B C C B A, leading model rotated every round",
+   "cell2_predict_fn_4500": "Cell 2's predict_fn as submitted: predict_on_batch over 128-image batches, argmax, letters",
+   "one_batch_128": "one predict_on_batch of 128 images plus argmax"
+  }
+ },
+ "experiment": "ACNet-style structural reparameterisation of cnn_base w32: 1x3 and 3x1 Conv+BN branches beside the 3x3 Conv+BN in blocks 4 and 5 (of 5), summed before the ReLU; folded to plain 3x3 convolutions at inference",
+ "model": "cnn_acb",
+ "model_args": {
+  "width": 32
+ },
+ "seeds": [
+  19,
+  20,
+  21
+ ],
+ "params": {
+  "training_trainable": 232105,
+  "training_non_trainable": 1408,
+  "training_total": 233513,
+  "deployed_folded": 157289,
+  "incumbent_training_trainable": 157609,
+  "incumbent_training_total": 158249,
+  "incumbent_deployed_folded": 157289
+ },
+ "macs_training_graph": 38062080,
+ "protocol": {
+  "epochs": 100,
+  "schedule": "cosine",
+  "batch_size": 128,
+  "learning_rate": 0.001,
+  "weight_decay": 0.0001,
+  "label_smoothing": 0.05,
+  "augment": {
+   "src_rotate": 12,
+   "src_shear": 0.2,
+   "src_scale": 0.08,
+   "src_aspect": 0.08,
+   "src_elastic": 1.0
+  },
+  "junk_threshold": 0.5,
+  "split": "ce1ae4ceb3b1",
+  "split_seed": 19,
+  "n_train": 18785,
+  "n_val": 4500,
+  "weights": "final (no early stopping)"
+ },
+ "mean_acc_all": 0.8726666666666666,
+ "mean_acc_nonjunk": 0.9588191515752915,
+ "incumbent_mean_acc_all": 0.8729629629629629,
+ "incumbent_mean_acc_nonjunk": 0.9586537666418589,
+ "paired_seed_mean": {
+  "all": {
+   "diff_pp": -0.029629629629629634,
+   "ci95_pp": [
+    -0.2740740740740741,
+    0.2148148148148149
+   ],
+   "n_images": 4500,
+   "seeds_better": 2
+  },
+  "nonjunk": {
+   "diff_pp": 0.01653849334325642,
+   "ci95_pp": [
+    -0.1984619201190771,
+    0.2232696601339618
+   ],
+   "n_images": 4031,
+   "seeds_better": 1
+  }
+ },
+ "per_seed": {
+  "19": {
+   "run_id": "20261128-161220_cnn_acb_608ff4cf",
+   "incumbent_run_id": "20261120-172448_cnn_base_7abc102c",
+   "acc_all": 0.8711111111111111,
+   "acc_nonjunk": 0.9573306871743984,
+   "incumbent_acc_all": 0.8746666666666667,
+   "incumbent_acc_nonjunk": 0.9593153063755891,
+   "correct": 3920,
+   "incumbent_correct": 3936,
+   "correct_nonjunk": 3859,
+   "incumbent_correct_nonjunk": 3867,
+   "prediction_disagreements": 274,
+   "paired_all": {
+    "n": 4500,
+    "new_only_correct": 46,
+    "old_only_correct": 62,
+    "diff_pp": -0.35555555555555557,
+    "ci95_pp": [
+     -0.8080789363822123,
+     0.09696782527110108
+    ]
+   },
+   "paired_nonjunk": {
+    "n": 4031,
+    "new_only_correct": 25,
+    "old_only_correct": 33,
+    "diff_pp": -0.19846192011907715,
+    "ci95_pp": [
+     -0.5687142668429007,
+     0.17179042660474647
+    ]
+   },
+   "epochs_run": 100,
+   "train_seconds": 325.33098245598376,
+   "incumbent_train_seconds": 245.4990609709639,
+   "reload_ok": true
+  },
+  "20": {
+   "run_id": "20261128-161220_cnn_acb_f9ea0cc5",
+   "incumbent_run_id": "20261120-172956_cnn_base_7921e7e5",
+   "acc_all": 0.8737777777777778,
+   "acc_nonjunk": 0.9588191515752915,
+   "incumbent_acc_all": 0.8735555555555555,
+   "incumbent_acc_nonjunk": 0.9603076159761845,
+   "correct": 3932,
+   "incumbent_correct": 3931,
+   "correct_nonjunk": 3865,
+   "incumbent_correct_nonjunk": 3871,
+   "prediction_disagreements": 320,
+   "paired_all": {
+    "n": 4500,
+    "new_only_correct": 59,
+    "old_only_correct": 58,
+    "diff_pp": 0.022222222222222223,
+    "ci95_pp": [
+     -0.4489026970256893,
+     0.49334714147013387
+    ]
+   },
+   "paired_nonjunk": {
+    "n": 4031,
+    "new_only_correct": 30,
+    "old_only_correct": 36,
+    "diff_pp": -0.14884644008930786,
+    "ci95_pp": [
+     -0.5438362172885575,
+     0.24614333710994174
+    ]
+   },
+   "epochs_run": 100,
+   "train_seconds": 326.0360249863006,
+   "incumbent_train_seconds": 247.5270419360604,
+   "reload_ok": true
+  },
+  "21": {
+   "run_id": "20261128-161807_cnn_acb_918d947c",
+   "incumbent_run_id": "20261120-172956_cnn_base_3b2c2f83",
+   "acc_all": 0.8731111111111111,
+   "acc_nonjunk": 0.9603076159761845,
+   "incumbent_acc_all": 0.8706666666666667,
+   "incumbent_acc_nonjunk": 0.956338377573803,
+   "correct": 3929,
+   "incumbent_correct": 3918,
+   "correct_nonjunk": 3871,
+   "incumbent_correct_nonjunk": 3855,
+   "prediction_disagreements": 228,
+   "paired_all": {
+    "n": 4500,
+    "new_only_correct": 51,
+    "old_only_correct": 40,
+    "diff_pp": 0.24444444444444444,
+    "ci95_pp": [
+     -0.17098768437033252,
+     0.6598765732592213
+    ]
+   },
+   "paired_nonjunk": {
+    "n": 4031,
+    "new_only_correct": 40,
+    "old_only_correct": 24,
+    "diff_pp": 0.3969238402381543,
+    "ci95_pp": [
+     0.008131521662028702,
+     0.78571615881428
+    ]
+   },
+   "epochs_run": 100,
+   "train_seconds": 335.21629264531657,
+   "incumbent_train_seconds": 247.02918042894453,
+   "reload_ok": true
+  }
+ },
+ "held_out_test": {
+  "scored": false,
+  "split_test_references_in_experiment_code": {
+   "scripts/run_acb_reparam.py": 0,
+   "src/p1/models/cnn_acb.py": 0
+  },
+  "note": "training used the junk-cleaned training part via p1.runner; every accuracy here is on the 4,500 validation images. The shared loader builds split indices and reads cached junk scores for all parts. Holdout examples were excluded from training, selection and model evaluation."
+ },
+ "note": "validation split only. Incumbent numbers are its three logged runs with the same protocol."
+}

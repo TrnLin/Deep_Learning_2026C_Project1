@@ -1,0 +1,297 @@
+{
+  "experiment": "alternate development split (one training seed); not independent data",
+  "split": {
+    "old_fingerprint": "ce1ae4ceb3b1",
+    "new_fingerprint": "734e79c58d00",
+    "rule": "new val = sorted(train_test_split(old.train, test_size=4500, stratify=letters[old.train], random_state=73)[1]); new train = sorted((old.train - new val) + old.val); test = old test",
+    "n_train": 21000,
+    "n_val": 4500,
+    "n_test_untouched": 4500,
+    "new_val_from_old_train": 4500,
+    "new_val_overlap_old_val": 0,
+    "new_val_overlap_test": 0,
+    "new_train_from_old_train": 16500,
+    "new_train_from_old_val": 4500,
+    "new_train_overlap_test": 0,
+    "sha256_16": {
+      "train": "1606128367043d7e",
+      "val": "81695f0ba7d9ef60",
+      "test": "ad1166bf0bb21d5b",
+      "old_train": "5f30c6370677fbb1",
+      "old_val": "eb1fd9ee8eff5298"
+    },
+    "new_val_class_counts": {
+      "a": 500,
+      "b": 505,
+      "c": 517,
+      "d": 496,
+      "e": 460,
+      "f": 499,
+      "g": 524,
+      "h": 494,
+      "k": 505
+    },
+    "test_use": "none: not fitted, predicted, tuned or scored (junk detector does not score it either)"
+  },
+  "junk": {
+    "refit_on": "new training images only (PCA, k-means, evenness, logistic regression), seed 19",
+    "threshold": 0.5,
+    "n_train_removed": 2218,
+    "n_val_flagged": 492,
+    "n_val_nonjunk": 4008
+  },
+  "sources": {
+    "training": "old ordinary cached reconstructions reassembled by original index (label-free)",
+    "evaluation": "3 fresh views of the new validation spectra, seeds 0, 1, 2, shared by both widths",
+    "view_round_trip_error_median": [
+      0.0026379406917840242,
+      0.002654844429343939,
+      0.0026724026538431644
+    ],
+    "view_untrusted_share": [
+      0.00044444444444444447,
+      0.0006666666666666666,
+      0.0
+    ]
+  },
+  "protocol": "fresh initialisation, seed 19, 100-epoch cosine from 1e-3 to 0, AdamW wd 1e-4, label smoothing 0.05, batch 128, final weights kept, junk-cleaned new training set, source redraw augmentation",
+  "per_model": {
+    "incumbent": {
+      "all": {
+        "correct": 3910,
+        "n": 4500,
+        "acc": 0.8688888888888889
+      },
+      "nonjunk": {
+        "correct": 3855,
+        "n": 4008,
+        "acc": 0.9618263473053892
+      },
+      "junk": {
+        "correct": 55,
+        "n": 492,
+        "acc": 0.11178861788617886
+      },
+      "params_actual_unfolded": {
+        "trainable": 157609,
+        "non_trainable": 640,
+        "total": 158249
+      },
+      "run_id": "20261128-085934_cnn_base_7abc102c",
+      "epochs_run": 100,
+      "n_train": 18782,
+      "n_train_junk_removed": 2218,
+      "train_seconds": 244.82782603427768,
+      "runner_logged_val_acc_all": 0.8691111111111111,
+      "label_disagreements_vs_runner_val_pred": 2,
+      "inference": "spectrum -> CNN (p1.predict.predict_proba)"
+    },
+    "w32": {
+      "all": {
+        "correct": 3956,
+        "n": 4500,
+        "acc": 0.8791111111111111
+      },
+      "nonjunk": {
+        "correct": 3887,
+        "n": 4008,
+        "acc": 0.9698103792415169
+      },
+      "junk": {
+        "correct": 69,
+        "n": 492,
+        "acc": 0.1402439024390244
+      },
+      "params_actual_unfolded": {
+        "trainable": 157609,
+        "non_trainable": 2688,
+        "total": 160297
+      },
+      "width": 32,
+      "epochs_run": 100,
+      "n_train": 18782,
+      "train_seconds": 351.000082236249,
+      "final_train_acc": 0.9796614050865173,
+      "inference": "3 fresh phase-retrieval views (seeds 0, 1, 2, shared_starts) -> source CNN, mean probabilities",
+      "secondary_single_ordinary_retrieval": {
+        "correct": 3950,
+        "n": 4500,
+        "acc": 0.8777777777777778
+      },
+      "secondary_single_ordinary_retrieval_nonjunk": {
+        "correct": 3880,
+        "n": 4008,
+        "acc": 0.9680638722554891
+      }
+    },
+    "w16": {
+      "all": {
+        "correct": 3932,
+        "n": 4500,
+        "acc": 0.8737777777777778
+      },
+      "nonjunk": {
+        "correct": 3875,
+        "n": 4008,
+        "acc": 0.966816367265469
+      },
+      "junk": {
+        "correct": 57,
+        "n": 492,
+        "acc": 0.11585365853658537
+      },
+      "params_actual_unfolded": {
+        "trainable": 44249,
+        "non_trainable": 2368,
+        "total": 46617
+      },
+      "width": 16,
+      "epochs_run": 100,
+      "n_train": 18782,
+      "train_seconds": 290.11574372276664,
+      "final_train_acc": 0.9681609869003296,
+      "inference": "3 fresh phase-retrieval views (seeds 0, 1, 2, shared_starts) -> source CNN, mean probabilities",
+      "secondary_single_ordinary_retrieval": {
+        "correct": 3933,
+        "n": 4500,
+        "acc": 0.874
+      },
+      "secondary_single_ordinary_retrieval_nonjunk": {
+        "correct": 3876,
+        "n": 4008,
+        "acc": 0.9670658682634731
+      }
+    }
+  },
+  "comparisons": {
+    "primary_w32_minus_incumbent_all": {
+      "candidate": "w32",
+      "reference": "incumbent",
+      "n": 4500,
+      "acc_candidate": 0.8791111111111111,
+      "acc_reference": 0.8688888888888889,
+      "diff_points": 1.0222222222222224,
+      "wins": 102,
+      "losses": 56,
+      "net": 46,
+      "mcnemar_exact_p": 0.00031456796621816757,
+      "bootstrap95_points": [
+        0.4888888888888889,
+        1.577777777777778
+      ],
+      "bootstrap": "20000 paired image resamples, numpy default_rng(19)"
+    },
+    "w16_minus_incumbent_all": {
+      "candidate": "w16",
+      "reference": "incumbent",
+      "n": 4500,
+      "acc_candidate": 0.8737777777777778,
+      "acc_reference": 0.8688888888888889,
+      "diff_points": 0.4888888888888889,
+      "wins": 86,
+      "losses": 64,
+      "net": 22,
+      "mcnemar_exact_p": 0.08607110318597075,
+      "bootstrap95_points": [
+        -0.044444444444444446,
+        1.0222222222222224
+      ],
+      "bootstrap": "20000 paired image resamples, numpy default_rng(19)"
+    },
+    "w32_minus_w16_all": {
+      "candidate": "w32",
+      "reference": "w16",
+      "n": 4500,
+      "acc_candidate": 0.8791111111111111,
+      "acc_reference": 0.8737777777777778,
+      "diff_points": 0.5333333333333333,
+      "wins": 52,
+      "losses": 28,
+      "net": 24,
+      "mcnemar_exact_p": 0.00968284992305757,
+      "bootstrap95_points": [
+        0.15555555555555556,
+        0.9333333333333335
+      ],
+      "bootstrap": "20000 paired image resamples, numpy default_rng(19)"
+    },
+    "w32_minus_incumbent_nonjunk": {
+      "candidate": "w32",
+      "reference": "incumbent",
+      "n": 4008,
+      "acc_candidate": 0.9698103792415169,
+      "acc_reference": 0.9618263473053892,
+      "diff_points": 0.7984031936127743,
+      "wins": 66,
+      "losses": 34,
+      "net": 32,
+      "mcnemar_exact_p": 0.0017899303914868526,
+      "bootstrap95_points": [
+        0.29940119760479045,
+        1.2974051896207583
+      ],
+      "bootstrap": "20000 paired image resamples, numpy default_rng(19)"
+    },
+    "w16_minus_incumbent_nonjunk": {
+      "candidate": "w16",
+      "reference": "incumbent",
+      "n": 4008,
+      "acc_candidate": 0.966816367265469,
+      "acc_reference": 0.9618263473053892,
+      "diff_points": 0.499001996007984,
+      "wins": 58,
+      "losses": 38,
+      "net": 20,
+      "mcnemar_exact_p": 0.05191052214883845,
+      "bootstrap95_points": [
+        0.024950099800399198,
+        0.9730538922155689
+      ],
+      "bootstrap": "20000 paired image resamples, numpy default_rng(19)"
+    },
+    "w32_minus_w16_nonjunk": {
+      "candidate": "w32",
+      "reference": "w16",
+      "n": 4008,
+      "acc_candidate": 0.9698103792415169,
+      "acc_reference": 0.966816367265469,
+      "diff_points": 0.29940119760479045,
+      "wins": 30,
+      "losses": 18,
+      "net": 12,
+      "mcnemar_exact_p": 0.11140289106101875,
+      "bootstrap95_points": [
+        -0.024950099800399198,
+        0.6487025948103792
+      ],
+      "bootstrap": "20000 paired image resamples, numpy default_rng(19)"
+    }
+  },
+  "original_split_context": {
+    "note": "original split ce1ae4ceb3b1, its own validation images (different from these), seed 19 models, from results/multiview-sources-validation.json",
+    "incumbent_acc_all": 0.8746666666666667,
+    "w32_three_view_acc_all": 0.8833333333333333,
+    "w32_minus_incumbent_net": 39,
+    "w32_minus_incumbent_mcnemar_p": 0.0016313112527077745,
+    "w16_three_view_acc_all": 0.8766666666666667,
+    "w16_minus_incumbent_net": 9,
+    "w16_minus_incumbent_mcnemar_p": 0.5206333734262382
+  },
+  "params_note": "actual Keras parameter counts of the saved models (no BatchNorm folding); non-trainable = BatchNorm moving statistics (+ the two frozen 32x32 permutation matrices in the source CNNs)",
+  "outputs": {
+    "runs": "runs/alternate_split",
+    "code": "scripts/run_alternate_split.py"
+  },
+  "env": {
+    "python": "3.12.15",
+    "tensorflow": "2.21.0",
+    "keras": "3.15.1",
+    "numpy": "2.5.4",
+    "sklearn": "1.9.1",
+    "gpu": "NVIDIA RTX A6000",
+    "gpus_visible": 1,
+    "cpu": "AMD Ryzen Threadripper 3970X 32-Core Processor",
+    "cpu_count": 64,
+    "cuda_visible_devices": "0"
+  }
+}

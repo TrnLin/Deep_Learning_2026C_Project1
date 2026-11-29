@@ -1,0 +1,20 @@
+{
+  "split": "ce1ae4ceb3b1",
+  "permutation_seed": 19,
+  "device": "GPU reconstruction, CPU classification",
+  "reason": "Random starting points for ordinary phase retrieval depend on the position of the image within the input batch. We permuted validation image order before fresh reconstruction, then restored row order for scoring.",
+  "models": {
+    "source_cnn_w32_seed19": {
+      "original_correct": 3968,
+      "permuted_correct": 3972,
+      "label_changes": 62,
+      "n": 4500
+    },
+    "source_cnn_lowrank_r32_seed19": {
+      "original_correct": 3942,
+      "permuted_correct": 3946,
+      "label_changes": 53,
+      "n": 4500
+    }
+  }
+}

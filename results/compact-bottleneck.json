@@ -1,0 +1,198 @@
+{
+ "model": "cnn_bottleneck",
+ "model_args": {
+  "width": 32,
+  "reduce": 32
+ },
+ "params_trainable": 95081,
+ "params_non_trainable": 576,
+ "params_total": 95657,
+ "macs": 25207808,
+ "incumbent_params_trainable": 157609,
+ "incumbent_params_total": 158249,
+ "protocol": {
+  "epochs": 100,
+  "schedule": "cosine",
+  "batch_size": 128,
+  "learning_rate": 0.001,
+  "weight_decay": 0.0001,
+  "label_smoothing": 0.05,
+  "augment": {
+   "src_rotate": 12,
+   "src_shear": 0.2,
+   "src_scale": 0.08,
+   "src_aspect": 0.08,
+   "src_elastic": 1.0
+  },
+  "junk_threshold": 0.5,
+  "split": "ce1ae4ceb3b1"
+ },
+ "mean_acc_all": 0.8703703703703702,
+ "mean_acc_nonjunk": 0.9574133796411147,
+ "incumbent_mean_acc_all": 0.8729629629629629,
+ "incumbent_mean_acc_nonjunk": 0.9586537666418589,
+ "paired_seed_mean": {
+  "all": {
+   "diff_pp": -0.2592592592592593,
+   "ci95_pp": [
+    -0.5407407407407406,
+    0.022222222222222223
+   ],
+   "n_images": 4500
+  },
+  "nonjunk": {
+   "diff_pp": -0.12403870007442323,
+   "ci95_pp": [
+    -0.3638468535516415,
+    0.11576945340279503
+   ],
+   "n_images": 4031
+  }
+ },
+ "per_seed": {
+  "19": {
+   "run_id": "20261128-070742_cnn_bottleneck_646d90ae",
+   "incumbent_run_id": "20261120-172448_cnn_base_7abc102c",
+   "acc_all": 0.8693333333333333,
+   "acc_nonjunk": 0.9570826097742495,
+   "incumbent_acc_all": 0.8746666666666667,
+   "incumbent_acc_nonjunk": 0.9593153063755891,
+   "correct": 3912,
+   "incumbent_correct": 3936,
+   "prediction_disagreements": 289,
+   "prediction_disagreements_nonjunk": 81,
+   "paired_all": {
+    "n": 4500,
+    "new_only_correct": 42,
+    "old_only_correct": 66,
+    "diff_pp": -0.5333333333333333,
+    "ci95_pp": [
+     -0.9857076321961278,
+     -0.08095903447053882
+    ]
+   },
+   "paired_nonjunk": {
+    "n": 4031,
+    "new_only_correct": 27,
+    "old_only_correct": 36,
+    "diff_pp": -0.2232696601339618,
+    "ci95_pp": [
+     -0.609142557777512,
+     0.1626032375095885
+    ]
+   },
+   "epochs_run": 100,
+   "train_seconds": 380.0174682242796,
+   "gpu_ms_4500": 50.20401789806783,
+   "reload_ok": true
+  },
+  "20": {
+   "run_id": "20261128-071422_cnn_bottleneck_3a4120c6",
+   "incumbent_run_id": "20261120-172956_cnn_base_7921e7e5",
+   "acc_all": 0.8715555555555555,
+   "acc_nonjunk": 0.9578268419746961,
+   "incumbent_acc_all": 0.8735555555555555,
+   "incumbent_acc_nonjunk": 0.9603076159761845,
+   "correct": 3922,
+   "incumbent_correct": 3931,
+   "prediction_disagreements": 345,
+   "prediction_disagreements_nonjunk": 87,
+   "paired_all": {
+    "n": 4500,
+    "new_only_correct": 62,
+    "old_only_correct": 71,
+    "diff_pp": -0.2,
+    "ci95_pp": [
+     -0.7022731789291611,
+     0.302273178929161
+    ]
+   },
+   "paired_nonjunk": {
+    "n": 4031,
+    "new_only_correct": 29,
+    "old_only_correct": 39,
+    "diff_pp": -0.24807740014884647,
+    "ci95_pp": [
+     -0.64896119004522,
+     0.15280638974752708
+    ]
+   },
+   "epochs_run": 100,
+   "train_seconds": 261.7367369472049,
+   "gpu_ms_4500": 46.41046398319304,
+   "reload_ok": true
+  },
+  "21": {
+   "run_id": "20261128-071910_cnn_bottleneck_430ec82e",
+   "incumbent_run_id": "20261120-172956_cnn_base_3b2c2f83",
+   "acc_all": 0.8702222222222222,
+   "acc_nonjunk": 0.9573306871743984,
+   "incumbent_acc_all": 0.8706666666666667,
+   "incumbent_acc_nonjunk": 0.956338377573803,
+   "correct": 3916,
+   "incumbent_correct": 3918,
+   "prediction_disagreements": 301,
+   "prediction_disagreements_nonjunk": 88,
+   "paired_all": {
+    "n": 4500,
+    "new_only_correct": 59,
+    "old_only_correct": 61,
+    "diff_pp": -0.044444444444444446,
+    "ci95_pp": [
+     -0.521569882952318,
+     0.4326809940634291
+    ]
+   },
+   "paired_nonjunk": {
+    "n": 4031,
+    "new_only_correct": 36,
+    "old_only_correct": 32,
+    "diff_pp": 0.09923096005953858,
+    "ci95_pp": [
+     -0.301714272674179,
+     0.5001761927932561
+    ]
+   },
+   "epochs_run": 100,
+   "train_seconds": 263.4131219270639,
+   "gpu_ms_4500": 48.17507788538933,
+   "reload_ok": true
+  }
+ },
+ "note": "validation split only (4,500 images); the hold-out test split was not read. Training and the logged accuracies ran on GPU 0 (RTX A6000).",
+ "export": {
+  "file": "s4043097_project1_model_compact.keras",
+  "run_id": "20261128-070742_cnn_bottleneck_646d90ae",
+  "seed": 19,
+  "model": "cnn_bottleneck",
+  "model_args": {
+   "width": 32,
+   "reduce": 32
+  },
+  "size_mb": 0.478,
+  "sha256": "f5b704b742e9f63ebaecbd38348707f2913db86b7e417e308d76996ab29b3541",
+  "source_sha256": "bd1fff438990f7a3d86881722e20055d6863bb719bb998448fc6098d0008d1f3",
+  "check": {
+   "gpu": {
+    "device": "gpu",
+    "val_correct_reloaded": 3912,
+    "val_acc_reloaded": 0.8693333333333333,
+    "n_disagree_with_logged": 0,
+    "params_trainable": 95081,
+    "params_total": 95657,
+    "has_optimizer": false,
+    "keras": "3.15.1"
+   },
+   "cpu": {
+    "device": "cpu",
+    "val_correct_reloaded": 3912,
+    "val_acc_reloaded": 0.8693333333333333,
+    "n_disagree_with_logged": 0,
+    "params_trainable": 95081,
+    "params_total": 95657,
+    "has_optimizer": false,
+    "keras": "3.15.1"
+   }
+  }
+ }
+}

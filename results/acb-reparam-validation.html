@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Asymmetric Branch Training</title>
+<style>
+:root { --bg:#fff; --fg:#1d1d1f; --muted:#5f6368; --line:#dadce0; --head:#f4f5f7; }
+@media (prefers-color-scheme: dark) { :root { --bg:#16181c; --fg:#e8eaed; --muted:#9aa0a6; --line:#3c4043; --head:#202328; } }
+body { background:var(--bg); color:var(--fg); font:16px/1.55 system-ui, sans-serif; margin:0 auto; max-width:860px; padding:24px 16px; }
+h1 { font-size:1.6rem; margin:0 0 4px; } h2 { font-size:1.15rem; margin-top:2rem; }
+.muted { color:var(--muted); } .wrap { overflow-x:auto; }
+table { border-collapse:collapse; width:100%; font-variant-numeric:tabular-nums; font-size:.93rem; }
+th, td { border-bottom:1px solid var(--line); padding:6px 8px; text-align:right; }
+th:first-child, td:first-child { text-align:left; } th { background:var(--head); }
+code { font-size:.9em; }
+</style></head><body>
+<h1>Asymmetric branch training for the width-32 CNN</h1>
+<p class="muted">Accuracy was evaluated on 4,500 validation images (split ce1ae4ceb3b1). The shared loader read cached junk scores for every split. Holdout images were excluded from training, selection and model evaluation in this experiment.</p>
+
+<h2>What was tried</h2>
+<p>The two last convolution layers of the current model got two extra helper filters while training: a 1×3
+(horizontal) and a 3×1 (vertical) filter, each with its own batch normalisation, added to the usual 3×3 filter
+before the ReLU. After training, each batch normalisation is merged into its filter and the helpers are folded into
+the 3×3 filter. The model that would be shipped is therefore an ordinary 3×3 CNN with exactly the same layers and
+157,289 parameters as the folded current model, and it reads the raw spectrum directly.</p>
+<p>Training was identical to the current model: same split, same cleaned training images, same source-domain
+augmentation, label smoothing 0.05, AdamW, batch 128, exactly 100 epochs of cosine decay, final weights, seeds 19,
+20 and 21. Each seed is compared with the current model's run of the same seed, image by image.</p>
+
+<h2>Result</h2>
+<p>Averaged over the three seeds the change is <b>-0.03 percentage points</b> on all validation images
+(95% interval -0.27 to +0.21) and <b>+0.02 points</b> on the
+4,031 images not flagged as junk (-0.20 to +0.22). In plain terms:
+<b>not clearly different from</b> the current model. It was ahead on 2 of 3 seeds on all images and on
+1 of 3 on non-junk images. Seed 20 gained one correct prediction. The intervals resample validation images while holding the three training seeds fixed.</p>
+<p><strong>Keep the current model.</strong> The extra filters increased the training parameter count by 48% and training time by roughly a third. Both folded models gave the same median GPU prediction time.</p>
+<div class="wrap"><table>
+<tr><th>Seed</th><th>New, all</th><th>Current, all</th><th>Δ pp</th><th>New, non-junk</th><th>Current, non-junk</th><th>Δ pp</th><th>Only new right / only current right (all)</th></tr>
+<tr><td>19</td><td>87.11%</td><td>87.47%</td><td>-0.36</td><td>95.73%</td><td>95.93%</td><td>-0.20</td><td>46 / 62</td></tr><tr><td>20</td><td>87.38%</td><td>87.36%</td><td>+0.02</td><td>95.88%</td><td>96.03%</td><td>-0.15</td><td>59 / 58</td></tr><tr><td>21</td><td>87.31%</td><td>87.07%</td><td>+0.24</td><td>96.03%</td><td>95.63%</td><td>+0.40</td><td>51 / 40</td></tr>
+<tr><td><b>Mean</b></td><td><b>87.27%</b></td><td><b>87.30%</b></td><td><b>-0.03</b></td>
+<td><b>95.88%</b></td><td><b>95.87%</b></td><td><b>+0.02</b></td><td></td></tr>
+</table></div>
+
+<h2>Size</h2>
+<div class="wrap"><table>
+<tr><th></th><th>While training</th><th>Folded inference export</th></tr>
+<tr><td>New model</td><td>233,513 (232,105 trainable)</td><td>157,289</td></tr>
+<tr><td>Current model</td><td>158,249 (157,609 trainable)</td><td>157,289</td></tr>
+</table></div>
+
+<p>The current submission file stores 158,249 parameters, including 640 batch-normalisation statistics. Both folded exports store 157,289 parameters. All three exports omit optimizer state.</p>
+<h2>Saved file check</h2>
+<p>The folded seed-19 file (<code>exports/cnn_acb_w32_folded_seed19.keras</code>, 0.674 MB) was reloaded in a fresh process
+with Keras only and run through Cell 2's prediction function (batches of 128), next to the saved unfolded training
+model on the same device.</p>
+<ul>
+<li>On CPU the folded and unfolded files agreed on every label. On GPU they disagreed on one. Maximum probability differences were 1.1e-06 and 4.2e-04, respectively.</li>
+<li>The training runner recorded 3,920 correct (87.11%) on GPU with batches of 1,024 and deterministic operations. Reloading in that same process reproduced all predictions. In fresh Cell 2 processes with batches of 128 and default operation settings, both files scored 3,919/4,500 (87.09%) on each device.</li>
+<li>The folded file disagreed with the logged labels on two images on each device. On those rows the unfolded model’s top two scores differed by 0.0019, 0.0005 on CPU and 0.0019, 0.0004 on GPU. Comparing the unfolded file directly with logged labels gave two disagreements on CPU and three on GPU. The checks did not isolate the numerical cause.</li>
+</ul>
+<p>The folded file's layer list and settings match the folded current model exactly.</p>
+
+<h2>Speed on the GPU</h2>
+<p>Warm timings in one process on GPU 0 (NVIDIA RTX A6000), models interleaved,
+60 rounds and two calls per model per round after ten warm-ups per workload (TensorFlow 2.21.0, Keras 3.15.1). Values summarize each model separately. Folding the current model already delivered the measured speed gain. Cold-start and CPU latency were outside this benchmark.</p>
+<div class="wrap"><table>
+<tr><th>Model</th><th>Cell 2, 4,500 images (ms, median)</th><th>Middle half (ms)</th><th>One batch of 128 (ms, median)</th></tr>
+<tr><td>New model (folded)</td><td>45.4</td><td>45.3–45.5</td><td>1.28</td></tr><tr><td>Current model (folded)</td><td>45.4</td><td>45.3–45.5</td><td>1.27</td></tr><tr><td>Current model (submission file, unfolded)</td><td>49.9</td><td>49.8–50.0</td><td>1.40</td></tr>
+</table></div>
+
+<h2>Reproduce</h2>
+<p><code>PYTHONPATH=src python3 scripts/run_acb_reparam.py check | run | export | timing | summary | report</code>
+(the venv's Python). Model code: <code>src/p1/models/cnn_acb.py</code>. Numbers: <code>results/acb-reparam-validation.json</code>.</p>
+</body></html>

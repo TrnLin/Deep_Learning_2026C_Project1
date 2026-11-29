@@ -81,6 +81,16 @@
 //   rebuild     optional: how to regenerate it
 window.HUB_PAGES = [
   {
+    title: "Accuracy and model size: recommended model, benchmark, architecture, why it wins",
+    path: "../results/accuracy-and-model-size.html",
+    date: "2026-11-28",
+    tags: ["results", "experiments", "phase retrieval", "model size", "interactive"],
+    summary:
+      "The 2026-11-28 search for a better model at 100 epochs on the 70/15/15 split. Recommends the width-16 source CNN with three reconstructions: 88.07% validation accuracy (3-seed mean; +0.79 pp over the submitted CNN's 87.27% on the same GPU, interval +0.36 to +1.22) with 44,089 parameters (-72.1%). Sections: 1 recommendation with size bars and caveats; 2 benchmark (interactive accuracy-vs-parameters scatter of 15 predictors, per-seed dot plot, training curves); 3 architecture (clickable pipeline, parameter blocks against the submitted CNN, worked examples on real validation images with each orientation's probabilities); 4 why it wins (per-letter recall change, fixed vs broken per seed, the built-in 180-degree turn, one vs three reconstructions, what the other ideas gave, honest limits). Test set not used.",
+    rebuild:
+      "from the project root: CUDA_VISIBLE_DEVICES= PYTHONPATH=src .venv/bin/python3 personal/pages/accuracy-and-model-size/build.py   (template in personal/pages/accuracy-and-model-size/; writes results/accuracy-and-model-size.html)",
+  },
+  {
     title: "Hold-out score of the final model (the one pre-registered test score)",
     path: "pages/holdout-score/holdout_score.html",
     date: "2026-11-22",
