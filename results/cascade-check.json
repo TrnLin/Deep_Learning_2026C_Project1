@@ -1,0 +1,323 @@
+{
+ "params": {
+  "spectrum": 157289,
+  "source": 157289
+ },
+ "original": {
+  "n": 4500,
+  "n_junk": 469,
+  "spectrum_correct": 3936,
+  "end_to_end": {
+   "seconds": [
+    14.917886697687209,
+    11.653589909896255
+   ],
+   "routed": 757,
+   "correct": 3968,
+   "repeat_identical": true,
+   "nonjunk_correct": 3908,
+   "junk_correct": 60,
+   "spectrum_nonjunk_correct": 3867
+  },
+  "shuffled_label_changes": 0,
+  "cached_vs_end_to_end_label_changes": 0,
+  "margin_sweep": [
+   {
+    "margin": 0.0,
+    "routed": 0,
+    "correct": 3936,
+    "nonjunk_correct": 3867
+   },
+   {
+    "margin": 0.1,
+    "routed": 401,
+    "correct": 3941,
+    "nonjunk_correct": 3881
+   },
+   {
+    "margin": 0.2,
+    "routed": 544,
+    "correct": 3950,
+    "nonjunk_correct": 3891
+   },
+   {
+    "margin": 0.25,
+    "routed": 587,
+    "correct": 3953,
+    "nonjunk_correct": 3893
+   },
+   {
+    "margin": 0.3,
+    "routed": 621,
+    "correct": 3954,
+    "nonjunk_correct": 3894
+   },
+   {
+    "margin": 0.4,
+    "routed": 698,
+    "correct": 3961,
+    "nonjunk_correct": 3901
+   },
+   {
+    "margin": 0.5,
+    "routed": 757,
+    "correct": 3968,
+    "nonjunk_correct": 3908
+   },
+   {
+    "margin": 0.6,
+    "routed": 824,
+    "correct": 3969,
+    "nonjunk_correct": 3909
+   },
+   {
+    "margin": 0.7,
+    "routed": 926,
+    "correct": 3974,
+    "nonjunk_correct": 3914
+   },
+   {
+    "margin": 0.8,
+    "routed": 1072,
+    "correct": 3974,
+    "nonjunk_correct": 3914
+   },
+   {
+    "margin": 0.9,
+    "routed": 1519,
+    "correct": 3974,
+    "nonjunk_correct": 3914
+   },
+   {
+    "margin": 1.0,
+    "routed": 4500,
+    "correct": 3974,
+    "nonjunk_correct": 3914
+   }
+  ],
+  "cap_at_test_size": [
+   {
+    "test_size": 4500,
+    "routed_per_4500": 757,
+    "correct": 3968
+   },
+   {
+    "test_size": 6000,
+    "routed_per_4500": 675,
+    "correct": 3960
+   },
+   {
+    "test_size": 9000,
+    "routed_per_4500": 450,
+    "correct": 3944
+   },
+   {
+    "test_size": 15000,
+    "routed_per_4500": 270,
+    "correct": 3934
+   },
+   {
+    "test_size": 30000,
+    "routed_per_4500": 135,
+    "correct": 3931
+   }
+  ],
+  "source_only": {
+   "one_view_correct": 3971,
+   "three_view_correct": 3975,
+   "one_view_nonjunk_correct": 3917,
+   "cascade_vs_one_view": {
+    "cascade_only_right": 35,
+    "one_view_only_right": 38
+   }
+  },
+  "source_one_view_200_hio": [
+   {
+    "seconds": 24.005681491922587,
+    "correct": 3971,
+    "nonjunk_correct": 3912,
+    "label_changes_vs_800": 48
+   },
+   {
+    "seconds": 23.750589630566537,
+    "correct": 3971,
+    "nonjunk_correct": 3912,
+    "label_changes_vs_800": 48
+   }
+  ],
+  "source_one_view_800_hio": {
+   "seconds": 68.77573981508613,
+   "max_abs_pixel_diff_vs_cached": 0.0,
+   "correct": 3971
+  }
+ },
+ "original_three_seeds": [
+  {
+   "seed": 19,
+   "spectrum_correct": 3936,
+   "cascade_correct": 3968,
+   "routed": 757,
+   "source_one_view_correct": 3971,
+   "source_three_view_correct": 3975
+  },
+  {
+   "seed": 20,
+   "spectrum_correct": 3930,
+   "cascade_correct": 3963,
+   "routed": 738,
+   "source_one_view_correct": 3981,
+   "source_three_view_correct": 3979
+  },
+  {
+   "seed": 21,
+   "spectrum_correct": 3916,
+   "cascade_correct": 3973,
+   "routed": 757,
+   "source_one_view_correct": 3976,
+   "source_three_view_correct": 3975
+  }
+ ],
+ "alternate": {
+  "n": 4500,
+  "n_junk": 492,
+  "spectrum_correct": 3910,
+  "end_to_end": {
+   "seconds": [
+    13.7870735921897,
+    11.629420186858624
+   ],
+   "routed": 757,
+   "correct": 3939,
+   "repeat_identical": true,
+   "nonjunk_correct": 3881,
+   "junk_correct": 58,
+   "spectrum_nonjunk_correct": 3855
+  },
+  "shuffled_label_changes": 0,
+  "cached_vs_end_to_end_label_changes": 0,
+  "margin_sweep": [
+   {
+    "margin": 0.0,
+    "routed": 0,
+    "correct": 3910,
+    "nonjunk_correct": 3855
+   },
+   {
+    "margin": 0.1,
+    "routed": 430,
+    "correct": 3924,
+    "nonjunk_correct": 3864
+   },
+   {
+    "margin": 0.2,
+    "routed": 580,
+    "correct": 3930,
+    "nonjunk_correct": 3872
+   },
+   {
+    "margin": 0.25,
+    "routed": 606,
+    "correct": 3932,
+    "nonjunk_correct": 3874
+   },
+   {
+    "margin": 0.3,
+    "routed": 628,
+    "correct": 3934,
+    "nonjunk_correct": 3876
+   },
+   {
+    "margin": 0.4,
+    "routed": 696,
+    "correct": 3936,
+    "nonjunk_correct": 3878
+   },
+   {
+    "margin": 0.5,
+    "routed": 757,
+    "correct": 3939,
+    "nonjunk_correct": 3881
+   },
+   {
+    "margin": 0.6,
+    "routed": 824,
+    "correct": 3942,
+    "nonjunk_correct": 3884
+   },
+   {
+    "margin": 0.7,
+    "routed": 929,
+    "correct": 3943,
+    "nonjunk_correct": 3885
+   },
+   {
+    "margin": 0.8,
+    "routed": 1081,
+    "correct": 3943,
+    "nonjunk_correct": 3885
+   },
+   {
+    "margin": 0.9,
+    "routed": 1494,
+    "correct": 3942,
+    "nonjunk_correct": 3884
+   },
+   {
+    "margin": 1.0,
+    "routed": 4500,
+    "correct": 3942,
+    "nonjunk_correct": 3884
+   }
+  ],
+  "cap_at_test_size": [
+   {
+    "test_size": 4500,
+    "routed_per_4500": 757,
+    "correct": 3939
+   },
+   {
+    "test_size": 6000,
+    "routed_per_4500": 675,
+    "correct": 3936
+   },
+   {
+    "test_size": 9000,
+    "routed_per_4500": 450,
+    "correct": 3924
+   },
+   {
+    "test_size": 15000,
+    "routed_per_4500": 270,
+    "correct": 3918
+   },
+   {
+    "test_size": 30000,
+    "routed_per_4500": 135,
+    "correct": 3913
+   }
+  ],
+  "source_only": {
+   "one_view_correct": 3952,
+   "three_view_correct": 3956,
+   "one_view_nonjunk_correct": 3885,
+   "cascade_vs_one_view": {
+    "cascade_only_right": 33,
+    "one_view_only_right": 46
+   }
+  },
+  "source_one_view_200_hio": [
+   {
+    "seconds": 23.590992270037532,
+    "correct": 3946,
+    "nonjunk_correct": 3881,
+    "label_changes_vs_800": 40
+   },
+   {
+    "seconds": 23.582645804155618,
+    "correct": 3946,
+    "nonjunk_correct": 3881,
+    "label_changes_vs_800": 40
+   }
+  ]
+ }
+}
