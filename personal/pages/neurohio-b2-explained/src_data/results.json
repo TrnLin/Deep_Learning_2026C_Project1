@@ -1,0 +1,158 @@
+{
+ "b2_seeds": [
+  {
+   "seed": 19,
+   "acc_all": 0.8824444444444445,
+   "acc_nonjunk": 0.9697345571818408,
+   "correct_all": 3971,
+   "errs_fk": 47,
+   "train_seconds": 475.6
+  },
+  {
+   "seed": 20,
+   "acc_all": 0.8791111111111111,
+   "acc_nonjunk": 0.9699826345819896,
+   "correct_all": 3956,
+   "errs_fk": 45,
+   "train_seconds": 431.5
+  },
+  {
+   "seed": 21,
+   "acc_all": 0.8795555555555555,
+   "acc_nonjunk": 0.9694864797816919,
+   "correct_all": 3958,
+   "errs_fk": 43,
+   "train_seconds": 430.2
+  }
+ ],
+ "cnn_seeds": {
+  "seeds": [
+   19,
+   20,
+   21
+  ],
+  "acc_all": [
+   0.8746666666666667,
+   0.8735555555555555,
+   0.8706666666666667
+  ],
+  "acc_nonjunk": [
+   0.9593153063755891,
+   0.9603076159761845,
+   0.956338377573803
+  ]
+ },
+ "delta_all": {
+  "mean_pp": 0.741,
+  "lo_pp": 0.319,
+  "hi_pp": 1.162,
+  "sig": true
+ },
+ "delta_nj": {
+  "mean_pp": 1.108,
+  "lo_pp": 0.654,
+  "hi_pp": 1.562,
+  "sig": true
+ },
+ "fk_mean_b2": 45.0,
+ "shift": [
+  {
+   "name": "given spectra",
+   "family": "reference",
+   "level": 0.0,
+   "cnn": 0.959295110449243,
+   "b2": 0.9694713328369322
+  },
+  {
+   "name": "redrawn, unchanged",
+   "family": "geometry",
+   "level": 0,
+   "cnn": 0.9578059071729957,
+   "b2": 0.9669893273765202
+  },
+  {
+   "name": "geometry x0.5",
+   "family": "geometry",
+   "level": 0.5,
+   "cnn": 0.955572102258625,
+   "b2": 0.9635145197319435
+  },
+  {
+   "name": "geometry x1",
+   "family": "geometry",
+   "level": 1,
+   "cnn": 0.9411764705882353,
+   "b2": 0.9476296847853065
+  },
+  {
+   "name": "geometry x1.5",
+   "family": "geometry",
+   "level": 1.5,
+   "cnn": 0.9019607843137255,
+   "b2": 0.8937701662943659
+  },
+  {
+   "name": "geometry x2",
+   "family": "geometry",
+   "level": 2,
+   "cnn": 0.8351948374286423,
+   "b2": 0.8212956068503351
+  },
+  {
+   "name": "geometry x3",
+   "family": "geometry",
+   "level": 3,
+   "cnn": 0.6557458426408538,
+   "b2": 0.6321667907669397
+  },
+  {
+   "name": "stroke +-0.1",
+   "family": "stroke",
+   "level": 0.1,
+   "cnn": 0.9573095060809134,
+   "b2": 0.9645073219161082
+  },
+  {
+   "name": "stroke +-0.2",
+   "family": "stroke",
+   "level": 0.2,
+   "cnn": 0.9545793000744601,
+   "b2": 0.9672375279225615
+  },
+  {
+   "name": "noise sigma 0.02",
+   "family": "noise",
+   "level": 0.02,
+   "cnn": 0.9525936957061305,
+   "b2": 0.9473814842392654
+  },
+  {
+   "name": "noise sigma 0.05",
+   "family": "noise",
+   "level": 0.05,
+   "cnn": 0.9327376520228344,
+   "b2": 0.7805907172995781
+  },
+  {
+   "name": "ink x0.5",
+   "family": "ink",
+   "level": 0.5,
+   "cnn": 0.9466368826011418,
+   "b2": 0.9488706875155125
+  },
+  {
+   "name": "ink x2",
+   "family": "ink",
+   "level": 2.0,
+   "cnn": 0.9508562918838421,
+   "b2": 0.9538346984363366
+  }
+ ],
+ "shift_n": 4029,
+ "cpu_ms_b2": [
+  20536.9,
+  20081.1,
+  19326.9
+ ],
+ "cpu_ms_cnn": 600
+}

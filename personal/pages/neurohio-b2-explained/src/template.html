@@ -1,0 +1,354 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NeuroHIO B2 explained</title>
+<style>
+/*__STYLE__*/
+</style>
+</head>
+<body>
+<main>
+
+<h1>NeuroHIO B2, step by step</h1>
+<p class="lede">The research model <code>v3_153k_pro</code>, seed 19, 100 epochs for each trained part
+(run <span class="mono">fair100_b2_nhio_153k_100ep_s19</span>). Our submitted CNN reads the spectrum directly.
+B2 first <b>rebuilds the handwritten digit from the spectrum</b> and then reads the rebuilt picture. This page explains each part in plain words, with real numbers from the saved model.</p>
+
+<div class="tiles">
+  <div class="tile"><div class="v" id="t-params">159,309</div><div class="l">trainable weights<br><span id="t-params-cnn"></span></div></div>
+  <div class="tile"><div class="v">3 stages</div><div class="l">guess → fix → read<br>the fixer has 0 weights</div></div>
+  <div class="tile"><div class="v" id="t-acc">–</div><div class="l">validation accuracy, seed 19<br><span id="t-acc-cnn"></span></div></div>
+  <div class="tile"><div class="v" id="t-ms">–</div><div class="l">GPU time for 4,500 images<br><span id="t-ms-cnn"></span></div></div>
+</div>
+
+<nav class="toc" aria-label="Sections">
+  <a href="#s-idea">1 The idea</a><a href="#s-hidden">2 What the spectrum hides</a><a href="#s-guess">3 Guesser</a><a href="#s-fix">4 Fixer</a>
+  <a href="#s-read">5 Reader</a><a href="#s-train">6 Training</a><a href="#s-results">7 Results</a><a href="#s-weak">8 Weak spots</a><a href="#s-qa">9 Q&amp;A</a><a href="#s-words">10 Words</a>
+</nav>
+
+<div class="picker" id="picker" aria-label="Choose the example image">
+  <div class="pk-head"><b>Example image</b> <span class="mut small" id="pk-cap"></span></div>
+  <div class="pk-row" id="pk-row"></div>
+  <div class="pk-key"><span>letters = true class</span><span><i style="background:var(--good)"></i>B2 right, CNN wrong</span><span><i style="background:var(--bad)"></i>CNN right, B2 wrong</span><span><i style="background:#e0a100"></i>poor rebuild</span><span><i style="background:#898781"></i>junk</span></div>
+</div>
+
+<!-- ============================================================ 1 -->
+<h2 id="s-idea"><span class="num">1</span>The idea in 30 seconds</h2>
+<p class="lede">Every input image is the Fourier spectrum of a handwritten digit, not the digit itself. The submitted CNN classifies the spectrum directly.
+B2 works like a detective: it first <b>rebuilds the digit</b>, then <b>reads</b> it.</p>
+<div class="box">
+  <div class="flow" id="flow">
+    <div class="fstep"><canvas id="f-x" width="32" height="32"></canvas><span>spectrum<br><b>input</b></span></div>
+    <div class="farrow s1"><b>Stage 1</b><span>Guesser</span><i></i></div>
+    <div class="fstep"><canvas id="f-s0" width="32" height="32"></canvas><span>rough guess<br>of the digit</span></div>
+    <div class="farrow s2"><b>Stage 2</b><span>Fixer (HIO)</span><i></i></div>
+    <div class="fstep"><canvas id="f-srec" width="32" height="32"></canvas><span>rebuilt digit<br>+ fit score <b id="f-err"></b></span></div>
+    <div class="farrow s3"><b>Stage 3</b><span>Reader</span><i></i></div>
+    <div class="fstep"><div class="answer" id="f-ans">–</div><span>class letter<br><b id="f-conf"></b></span></div>
+  </div>
+  <div class="cards3">
+    <div class="card3 c1"><div class="ct">Stage 1 · Guesser</div><div class="cw" id="c-w1"></div>
+      <p>A small CNN looks at the spectrum and draws a <b>blurry first guess</b> of the digit. It also estimates one number the spectrum has lost, the overall brightness <b>M</b>.</p></div>
+    <div class="card3 c2"><div class="ct">Stage 2 · Fixer</div><div class="cw">0 weights</div>
+      <p>A classic physics algorithm (<b>HIO</b>, 1982) sharpens the guess by repeating one check 1,290 times: "does this picture produce the measured spectrum?" Nothing in it is learned.</p></div>
+    <div class="card3 c3"><div class="ct">Stage 3 · Reader</div><div class="cw" id="c-w3"></div>
+      <p>A CNN reads the <b>rebuilt digit</b>, a second small CNN reads the <b>spectrum</b>, and a dense layer combines both into nine class probabilities.</p></div>
+  </div>
+  <div class="analogy">
+    <b>Analogy.</b> The spectrum is a shadow of a sculpture. The submitted CNN learns to name sculptures from their shadows.
+    B2 first carves a sculpture that casts exactly this shadow (stages 1 and 2) and then names the sculpture it carved (stage 3).
+    Carving costs time, but when the carving fits, the digit is much easier to read.
+  </div>
+</div>
+
+<!-- ============================================================ 2 -->
+<h2 id="s-hidden"><span class="num">2</span>What the spectrum hides, and why rebuilding is hard</h2>
+<p class="lede">A spectrum records <b>how much</b> of each stripe pattern the digit contains (the magnitude) but not <b>where</b> those stripes sit (the phase).
+The dataset also removed two more pieces of information. Each missing piece explains one part of B2's design.</p>
+
+<div class="box">
+  <h3>Missing piece 1: the phase, or where things are</h3>
+  <p class="small mut">Rebuild the current example with the correct magnitudes but different phases. Only the correct phase gives back the digit,
+  and the dataset does not contain it.</p>
+  <div class="seg" id="ph-seg" style="margin:8px 0">
+    <button data-v="true" aria-pressed="true">true phase (cheating)</button><button data-v="zero" aria-pressed="false">phase = 0</button><button data-v="random" aria-pressed="false">random phase</button><button data-v="b2" aria-pressed="false">phase from B2's rebuild</button>
+  </div>
+  <div class="row center">
+    <figure class="fig"><canvas id="ph-src" width="32" height="32" class="big"></canvas><figcaption>the digit<br><span class="mut">(recovered source)</span></figcaption></figure>
+    <figure class="fig"><canvas id="ph-x" width="32" height="32" class="big"></canvas><figcaption>its spectrum<br><span class="mut">magnitude only</span></figcaption></figure>
+    <figure class="fig"><canvas id="ph-out" width="32" height="32" class="big"></canvas><figcaption>inverse FFT with<br><b id="ph-lab">true phase</b></figcaption></figure>
+  </div>
+  <p class="small" id="ph-note"></p>
+</div>
+
+<div class="box">
+  <h3>Missing piece 2: which way up</h3>
+  <p class="small mut">Turning a digit by 180° does not change its spectrum at all. No method can tell a digit from its upside-down twin using the spectrum alone.
+  This is why the Reader in stage 3 always looks at <b>both</b> orientations.</p>
+  <div class="row center">
+    <figure class="fig"><canvas id="tw-a" width="32" height="32" class="big"></canvas><figcaption>digit</figcaption></figure>
+    <figure class="fig"><canvas id="tw-b" width="32" height="32" class="big"></canvas><figcaption>turned 180°</figcaption></figure>
+    <figure class="fig"><canvas id="tw-xa" width="32" height="32" class="big"></canvas><figcaption>spectrum of the digit</figcaption></figure>
+    <figure class="fig"><canvas id="tw-xb" width="32" height="32" class="big"></canvas><figcaption>spectrum of the twin</figcaption></figure>
+  </div>
+  <p class="small" id="tw-note"></p>
+</div>
+
+<div class="box">
+  <h3>Missing piece 3: the brightness scale M</h3>
+  <p class="small mut">Each spectrum was squeezed into 0…1 (log, then min-max), which erased the overall scale. To rebuild the digit, the true magnitudes are needed:
+  <span class="mono">|G| = e<sup>M·x</sup> − 1</span>. The single number <b>M</b> (the "log range", about 3.4 to 5.6) is lost, so stage 1 also estimates it.</p>
+  <div class="mrow">
+    <div class="mbar"><div class="mtrack" id="m-track"></div></div>
+    <p class="small" id="m-note"></p>
+  </div>
+</div>
+
+<!-- ============================================================ 3 -->
+<h2 id="s-guess"><span class="num">3</span>Stage 1 · The Guesser <span class="tagw s1" id="g-w"></span></h2>
+<p class="lede">A compact CNN turns the spectrum into a rough drawing (<code>s0</code>, 22×22 pixels in the middle of a 32×32 canvas) and an estimate of M.
+The guess does not need to be accurate. It only needs to start the Fixer near the right answer.</p>
+<div class="box">
+  <svg id="g-svg" viewBox="0 0 720 230" role="img" aria-label="Guesser architecture"></svg>
+  <p class="small mut" id="g-svg-note">Hover a block for details.</p>
+</div>
+
+<div class="box">
+  <h3>What it reads: the spectrum plus six "physics maps"</h3>
+  <p class="small mut">These maps are not learned. They are inverse Fourier transforms of the spectrum, computed by fixed layers. The useful one is the
+  <b>Patterson map</b>: it shows every distance between two pieces of ink in the digit. It can be computed exactly without the phase,
+  and it looks more like a picture than the spectrum does, which gives the CNN a head start. Each map appears twice, with coarse and fine contrast.</p>
+  <div class="maps" id="g-maps"></div>
+</div>
+
+<div class="box">
+  <h3>What it produces for the current example</h3>
+  <div class="row center">
+    <figure class="fig"><canvas id="g-src" width="32" height="32" class="big"></canvas><figcaption>target: recovered digit<br><span class="mut">(used only in training)</span></figcaption></figure>
+    <figure class="fig"><canvas id="g-s0" width="32" height="32" class="big"></canvas><figcaption>Guesser's drawing <code>s0</code><br><span class="mut" id="g-s0-err"></span></figcaption></figure>
+    <figure class="fig"><canvas id="g-srec" width="32" height="32" class="big"></canvas><figcaption>after the Fixer<br><span class="mut" id="g-srec-err"></span></figcaption></figure>
+  </div>
+  <p class="small" id="g-note"></p>
+</div>
+
+<div class="box">
+  <h3>How it was trained: three goals at once</h3>
+  <div class="formula">loss = <span class="lt1">picture loss</span> + 2 × <span class="lt2">spectrum loss</span> + 5 × <span class="lt3">brightness loss</span></div>
+  <div class="goals">
+    <div><b class="lt1">Picture loss.</b> The guess should look like the recovered digit. Because the twin is invisible (section 2), the loss compares the guess with the digit <i>and</i> with its 180° turn and keeps the <b>smaller</b> error. The guess is not punished for drawing the digit upside down.</div>
+    <div><b class="lt2">Spectrum loss.</b> Converting the guess back into a spectrum should reproduce the input. The physics is written directly into the loss.</div>
+    <div><b class="lt3">Brightness loss.</b> The predicted M should match the true M (an error term of |ΔM| + 2·ΔM²).</div>
+  </div>
+  <p class="small mut">Where do "recovered digits" come from? The project's slow retrieval (<code>p1.phase</code>: 12 brightness trials × 8 random starts × 900 iterations)
+  was run once on every training spectrum. A digit was trusted only if its spectrum matched the input with an error of at most 0.02. B2 learns to do the same job much faster.</p>
+</div>
+
+<!-- ============================================================ 4 -->
+<h2 id="s-fix"><span class="num">4</span>Stage 2 · The Fixer (HIO) <span class="tagw s2">0 weights</span></h2>
+<p class="lede">Fienup's <b>hybrid input-output</b> algorithm (1982). It switches between "picture space" and "spectrum space" and enforces what is known in each space.
+It contains no learned weights, only a fixed rule that is repeated many times.</p>
+
+<div class="box">
+  <div class="loopwrap">
+    <svg id="loop" viewBox="0 0 420 300" role="img" aria-label="The HIO loop"></svg>
+    <div class="loopsteps" id="loopsteps">
+      <div data-k="0"><b>1 · To spectrum.</b> Fourier-transform the current picture.</div>
+      <div data-k="1"><b>2 · Fix the spectrum.</b> Keep the picture's phase and replace its magnitudes with the measured ones (<span class="mono">e<sup>M·x</sup>−1</span>).</div>
+      <div data-k="2"><b>3 · Back to a picture.</b> Inverse-transform. The new picture has exactly the right spectrum, but it may break picture rules.</div>
+      <div data-k="3"><b>4 · Fix the picture.</b> Ink must be <b>positive</b> and <b>inside the 22×22 box</b>. Pixels that follow both rules are kept. Pixels that break one are <b>pushed back</b> (HIO: old − 0.9 × new); in the final clean-up rounds (ER) they are set to 0.</div>
+    </div>
+  </div>
+  <p class="small mut">Why push back instead of setting to 0? Setting to 0 (plain "error reduction") gets stuck quickly. Pushing back lets the picture escape dead ends.
+  That is the "hybrid" in the name. The last 20–40 iterations use plain ER to clean up.</p>
+</div>
+
+<div class="box" id="live">
+  <h3>Watch it work on the current example</h3>
+  <p class="small mut">This runs the real rule, ported to JavaScript, in your browser. Start from the Guesser's drawing, as B2 does, or from random noise, as the old slow method did.</p>
+  <div class="ctlrow">
+    <div class="seg" id="lv-start"><button data-v="guess" aria-pressed="true">start: Guesser's drawing</button><button data-v="noise" aria-pressed="false">start: random noise</button></div>
+    <button class="primary" id="lv-play">▶ Play</button><button id="lv-step">+10 steps</button><button id="lv-reset">Reset</button>
+    <label class="ctl small">speed <input type="range" id="lv-speed" min="1" max="20" value="4"></label>
+  </div>
+  <div class="row center lvrow">
+    <figure class="fig"><canvas id="lv-g" width="32" height="32" class="big2"></canvas><figcaption>current picture<br><b id="lv-it">iteration 0</b></figcaption></figure>
+    <figure class="fig"><canvas id="lv-sx" width="32" height="32" class="big2"></canvas><figcaption>its spectrum</figcaption></figure>
+    <figure class="fig"><canvas id="lv-x" width="32" height="32" class="big2"></canvas><figcaption>measured spectrum<br>(the input)</figcaption></figure>
+  </div>
+  <svg id="lv-chart" viewBox="0 0 700 180" role="img" aria-label="Fit error by iteration"></svg>
+  <p class="small" id="lv-note"></p>
+</div>
+
+<div class="box">
+  <h3>The real schedule: a small tournament</h3>
+  <p class="small mut">One run can land in a poor solution, and the Guesser's M can be slightly off. B2 therefore runs several attempts and keeps the one whose spectrum fits best.
+  All attempts run in parallel on the GPU. Below, the JavaScript port replays the schedule for the current example.</p>
+  <div id="tour"></div>
+  <p class="small" id="tour-note"></p>
+</div>
+
+<!-- ============================================================ 5 -->
+<h2 id="s-read"><span class="num">5</span>Stage 3 · The Reader <span class="tagw s3" id="r-w"></span></h2>
+<p class="lede">The Reader has two "eyes" and a final dense layer. The <b>picture eye</b> reads the rebuilt digit, and the <b>spectrum eye</b> reads the original spectrum.
+The fit score from stage 2 controls how much each eye's features count.</p>
+<div class="box">
+  <svg id="r-svg" viewBox="0 0 720 300" role="img" aria-label="Reader architecture"></svg>
+  <p class="small mut" id="r-svg-note">Hover a block for details.</p>
+</div>
+
+<div class="box">
+  <h3>The picture eye reads both orientations</h3>
+  <p class="small mut">The Fixer may return the digit upside down (section 2). The same CNN, with the same 57,306 weights, reads the drawing and its 180° turn.
+  The Reader then keeps the <b>average</b> of the two feature vectors (what both views agree on) and their <b>absolute difference</b> (how asymmetric the digit is).
+  Swapping the two views changes neither, so the answer cannot depend on which way up the Fixer drew the digit.</p>
+  <div class="row center">
+    <figure class="fig"><canvas id="r-up" width="32" height="32" class="big"></canvas><figcaption>view A: as rebuilt</figcaption></figure>
+    <div class="eq">+</div>
+    <figure class="fig"><canvas id="r-dn" width="32" height="32" class="big"></canvas><figcaption>view B: turned 180°</figcaption></figure>
+    <div class="eq">→</div>
+    <div class="fig"><div class="pillbox">mean(A, B)<br>|A − B|</div><figcaption>2 × 1,280 numbers</figcaption></div>
+  </div>
+  <p class="small" id="r-flip-note"></p>
+</div>
+
+<div class="box">
+  <h3>The fit score turns two dials</h3>
+  <p class="small mut">Each eye's features are multiplied by a "gate", a number between 0 and 1 learned from the fit score (6 weights in total).
+  The curves are the learned gates; the grey histogram shows how often each fit score occurs in validation; the dot marks the current example.</p>
+  <svg id="r-gates" viewBox="0 0 700 230" role="img" aria-label="Gate values against fit score"></svg>
+  <p class="small" id="r-gate-note"></p>
+</div>
+
+<div class="box">
+  <h3>The answer for the current example</h3>
+  <div class="row">
+    <div class="grow"><div class="small mut" style="margin-bottom:4px">B2</div><div class="bars" id="r-bars-b2"></div></div>
+    <div class="grow"><div class="small mut" style="margin-bottom:4px">submitted CNN (width 32)</div><div class="bars" id="r-bars-cnn"></div></div>
+  </div>
+</div>
+
+<div class="box">
+  <h3>Where the 159,309 weights are</h3>
+  <div class="budget" id="budget"></div>
+  <div class="legend" id="budget-legend"></div>
+  <details class="more"><summary>Every layer with weights</summary><div id="layer-tables"></div></details>
+</div>
+
+<!-- ============================================================ 6 -->
+<h2 id="s-train"><span class="num">6</span>How B2 was trained</h2>
+<p class="lede">The model is not trained end to end. The Guesser is trained first and frozen, the Fixer has nothing to train, and the Reader is trained last on the Fixer's output.</p>
+<div class="box">
+  <svg id="t-svg" viewBox="0 0 720 200" role="img" aria-label="Training timeline"></svg>
+</div>
+
+<div class="box">
+  <h3>The Reader learns from two teachers</h3>
+  <p class="small mut">During training only, two large CNNs (<span id="t-teach"></span>) look at the <b>recovered digit</b> itself, which is extra information the model will not have at test time.
+  This is called <b>learning using privileged information</b> (LUPI, Vapnik 2009) and works like <b>knowledge distillation</b> (Hinton 2015).
+  The teachers reach <b id="t-teach-acc"></b> on non-junk validation images. The Reader's training target mixes <b>55% of the true label</b> (smoothed by 3%) with <b>45% of the teachers' opinion</b>.
+  The teachers' opinion also says which wrong classes are close ("this 9 looks a bit like a 6"), which is more informative than a plain one-hot label.</p>
+  <div class="row tgt">
+    <div class="grow"><div class="small mut">true label (smoothed)</div><div class="bars mini" id="t-b-y"></div></div>
+    <div class="grow"><div class="small mut">teachers' opinion</div><div class="bars mini" id="t-b-q"></div></div>
+    <div class="grow"><div class="small mut"><b>training target</b> = 0.55 · left + 0.45 · middle</div><div class="bars mini" id="t-b-t"></div></div>
+  </div>
+  <p class="small mut">The teachers are <b>not</b> part of the saved model and are not counted in its 159,309 weights. They were trained on the training part only.</p>
+</div>
+
+<div class="box">
+  <h3>What one training batch for the Reader contains</h3>
+  <div class="mixbar" id="mixbar"></div>
+  <ul class="small tight">
+    <li><b>75% fresh redraws.</b> A trusted recovered digit is slightly rotated (≤12°), slanted, resized, stretched and bent, as in our source-domain augmentation.
+      The clean redrawn digit is used directly as the drawing, with its exact spectrum and a fake good fit score of 0.002–0.006.</li>
+    <li><b>25% real Fixer output</b> with its real spectrum and real fit score, so the Reader also sees imperfect rebuilds.</li>
+    <li>Half of all drawings are turned 180° at random. Junk images and very thin strokes are removed.</li>
+  </ul>
+  <table class="kv small">
+    <tr><th class="l"></th><th class="l">Guesser</th><th class="l">Reader</th></tr>
+    <tr><td class="l">epochs</td><td class="l">100</td><td class="l">100</td></tr>
+    <tr><td class="l">optimizer</td><td class="l" colspan="2">AdamW, batch 128; learning rate rises for 5 epochs, then cosine decay to 0; weight averaging (EMA 0.995)</td></tr>
+    <tr><td class="l">peak learning rate</td><td class="l">0.002</td><td class="l">0.001</td></tr>
+    <tr><td class="l">weight decay</td><td class="l">0.0001</td><td class="l">0.0002</td></tr>
+    <tr><td class="l">training images</td><td class="l">trusted recovered digits</td><td class="l">non-junk, non-thin</td></tr>
+    <tr><td class="l">GPU time (both)</td><td class="l" colspan="2" id="t-time"></td></tr>
+  </table>
+</div>
+
+<!-- ============================================================ 7 -->
+<h2 id="s-results"><span class="num">7</span>Results</h2>
+<p class="lede">Validation part only (4,500 images, about 10% junk). Comparisons use the same split, the same 100-epoch budget and the same three seeds as the submitted CNN.</p>
+<div class="box">
+  <h3>Three seeds, B2 against the submitted CNN</h3>
+  <div class="seg" id="seed-seg" style="margin-bottom:6px"><button data-v="all" aria-pressed="true">all images</button><button data-v="nj" aria-pressed="false">non-junk images</button></div>
+  <svg id="seeds" viewBox="0 0 700 170" role="img" aria-label="Accuracy by seed"></svg>
+  <p class="small" id="seeds-note"></p>
+</div>
+<div class="row">
+  <div class="box grow">
+    <h3>Head to head, seed 19</h3>
+    <div id="h2h"></div>
+  </div>
+  <div class="box grow">
+    <h3>Accuracy by digit (non-junk)</h3>
+    <svg id="perclass" viewBox="0 0 330 220" role="img" aria-label="Per-class accuracy"></svg>
+  </div>
+</div>
+<div class="box">
+  <h3>B2 wins when the rebuild fits, and loses when it does not</h3>
+  <p class="small mut">Non-junk validation images grouped by the Fixer's fit score. Bar labels show the number of images in each group.</p>
+  <svg id="buckets" viewBox="0 0 700 220" role="img" aria-label="Accuracy by fit score"></svg>
+  <p class="small" id="buckets-note"></p>
+</div>
+<div class="box">
+  <h3>Stress test: changed handwriting and noise</h3>
+  <p class="small mut">Non-junk validation digits were changed on purpose, turned back into spectra and classified again (seed 19, <span id="sh-n"></span> images).
+  "Geometry ×1" means the same strength as the training augmentation; ×2 means twice as strong.</p>
+  <svg id="shift" viewBox="0 0 700 240" role="img" aria-label="Robustness"></svg>
+  <p class="small" id="shift-note"></p>
+</div>
+<div class="box">
+  <h3>Cost</h3>
+  <table class="kv small" id="cost"></table>
+</div>
+
+<!-- ============================================================ 8 -->
+<h2 id="s-weak"><span class="num">8</span>Weak spots (be ready for these)</h2>
+<div class="box" id="weak"></div>
+
+<!-- ============================================================ 9 -->
+<h2 id="s-qa"><span class="num">9</span>Questions a teacher may ask</h2>
+<p class="lede">Each answer starts with one sentence you can say out loud, followed by the number behind it.</p>
+<div class="qatools">
+  <input type="search" id="qa-q" placeholder="Search the questions…" aria-label="Search the questions">
+  <button id="qa-all">Open all</button>
+  <button id="qa-quiz">Ask me one</button>
+</div>
+<div id="qa-list"></div>
+
+<!-- ============================================================ 10 -->
+<h2 id="s-words"><span class="num">10</span>Words used on this page</h2>
+<div class="box"><dl class="gloss" id="gloss"></dl></div>
+
+<footer>
+  Model: <span class="mono">runs/research/fair100_b2_nhio_153k_100ep_s19/model.keras</span> in the research worktree; code: <code>scripts/research/neuro_physics_hio.py</code>,
+  <code>eval_100ep_fair.py</code>, <code>phase4b_fast_init.py</code>. Seed results: <code>results/research_100ep_fair.jsonl</code>; stress test: <code>results/research_100ep_shift_robustness_final.json</code>.
+  The submitted CNN for comparison: <code>exports/s4043097_project1_model.keras</code>. The JavaScript Fixer is checked against TensorFlow by <code>node src/test_hio.js</code>.
+  Built <span id="f-date"></span>.
+</footer>
+</main>
+<div class="tip" id="tip"></div>
+
+<script>
+/*__DATA__*/
+</script>
+<script>
+/*__HIO__*/
+</script>
+<script>
+/*__APP__*/
+</script>
+</body>
+</html>
