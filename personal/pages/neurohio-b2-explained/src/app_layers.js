@@ -226,6 +226,88 @@
     </tbody></table></div>
     <p class="small mut">Dots: where the outputs sit on the original spectrum. Orange square: the patch one middle output sees (outputs at the edges see less, part of their window is zero padding). After pair 3 one value sees 29×29 of the 32×32 spectrum, almost all of it.</p>`;
 
+  // ---- the "190 -> 24" picture in the brightness head: one neuron at a time, real trained weights
+  const swish = z => z / (1 + Math.exp(-z));
+  const f3 = v => (v >= 0 ? "+" : "−") + Math.abs(v).toFixed(3);
+  let fcTimer = null;
+  const fcHtml = () => `<div class="sd fc" id="fc">
+    <h4>From 190 numbers to 24, one neuron at a time</h4>
+    <p class="small">Each of the 24 neurons gives <b>every one</b> of the 190 inputs its own weight, multiplies, adds it all up with a bias, and bends the total with swish.
+    That gives one number. Do this 24 times with 24 different sets of weights and you get the 24 numbers.
+    Click a neuron (the circles at the bottom), or press play to watch all 24 being computed. These are the real trained weights and the real inputs for the current example.</p>
+    <div class="sd-bar"><button class="fc-prev" aria-label="previous neuron">←</button><b class="fc-k"></b><button class="fc-next" aria-label="next neuron">→</button><span class="sp"></span><button class="fc-play"></button></div>
+    <svg class="fc-net" viewBox="0 0 640 318" role="img" aria-label="The 190 inputs, one neuron's 190 weights, their products, and lines flowing into that neuron"></svg>
+    <div class="fc-row"><div class="fc-eq small"></div><svg class="fc-sw" viewBox="0 0 190 120" role="img" aria-label="The swish curve with this neuron's value marked"></svg></div>
+    <p class="small fc-next-step"></p>
+    <p class="small mut"><b>Who decides what each neuron computes?</b> Nobody by hand. Before training all 4,560 weights were random.
+    For every batch of training images, the model predicted M, compared it with the true M, and nudged every weight a tiny step in the direction that shrinks the error (backpropagation + AdamW).
+    After 100 epochs, each neuron's weights are whatever made M̂ accurate. Only the <i>number</i> of neurons, 24, was chosen by a person.</p></div>`;
+  function fcInit() {
+    const root = $("#fc");
+    if (!root) return;
+    clearInterval(fcTimer);
+    const K = DATA.L.w.dense.k, B = DATA.L.w.dense.b, V = DATA.L.w.m_delta.k, C = DATA.L.w.m_delta.b[0];
+    const x = DATA.L.acts["init/concatenate_2"][S.k].v;
+    const z = B.map((b, j) => x.reduce((s, xi, i) => s + xi * K[i][j], b)), h = z.map(swish);
+    const net = $(".fc-net", root), eq = $(".fc-eq", root), sw = $(".fc-sw", root), nxt = $(".fc-next-step", root), playB = $(".fc-play", root);
+    const infl = h.map((v, j) => Math.abs(v * V[j][0]));
+    let k = infl.indexOf(Math.max(...infl)), playing = false, filled = 24;  // start on the neuron that moves M̂ most
+    const X = i => 20 + i * 3.1 + (i >= 30 ? 8 : 0) + 1.2, NX = j => 20 + (j + .5) * (597 / 24);
+    const strip = (v, base, label, unit) => {
+      const m = Math.max(...v.map(Math.abs), 1e-9);
+      return `<text x="20" y="${base - 26}" class="sd-t">${label} <tspan class="fc-mut">· largest ${m.toFixed(unit)}</tspan></text><line x1="18" x2="622" y1="${base}" y2="${base}" class="fc-base"/>` +
+        v.map((a, i) => { const hh = Math.abs(a) / m * 20; return `<rect x="${(X(i) - 1.2).toFixed(1)}" y="${(a >= 0 ? base - hh : base).toFixed(1)}" width="2.4" height="${Math.max(hh, .3).toFixed(1)}" class="${a >= 0 ? "fc-p" : "fc-n"}"/>`; }).join("");
+    };
+    function draw() {
+      const w = K.map(r => r[k]), p = x.map((xi, i) => xi * w[i]), pm = Math.max(...p.map(Math.abs), 1e-9);
+      let s = strip(x, 40, "x: the 190 inputs (same for every neuron)", 2) + strip(w, 104, `w: neuron ${k + 1}'s own 190 weights`, 2) + strip(p, 168, "w × x: what each input adds to neuron " + (k + 1), 3);
+      s += `<text x="${X(14.5)}" y="${62}" class="fc-g">30 map averages</text><text x="${X(109.5)}" y="${62}" class="fc-g">160 squeezed numbers</text>`;
+      p.forEach((a, i) => { const o = Math.abs(a) / pm; if (o > .03) s += `<line x1="${X(i).toFixed(1)}" y1="190" x2="${NX(k).toFixed(1)}" y2="270" class="${a >= 0 ? "fc-lp" : "fc-ln"}" style="stroke-opacity:${(.08 + .7 * o).toFixed(2)}"/>`; });
+      const hm = Math.max(...h.map(Math.abs), 1e-9);
+      h.forEach((v, j) => {
+        const on = j < filled, op = on ? (.15 + .85 * Math.abs(v) / hm).toFixed(2) : 0;
+        s += `<circle cx="${NX(j).toFixed(1)}" cy="280" r="9" data-j="${j}" class="fc-nu ${v >= 0 ? "fc-p" : "fc-n"}${j === k ? " sel" : ""}" style="fill-opacity:${op}"><title>neuron ${j + 1}: ${on ? v.toFixed(3) : "not computed yet"}</title></circle>`;
+        s += `<text x="${NX(j).toFixed(1)}" y="306" class="fc-lab">${j + 1}</text>`;
+      });
+      s += `<text x="20" y="316" class="fc-mut" style="font-size:10px">24 neurons (colour = their output after swish). Faint lines = small contributions; lines under 3% of the largest are hidden.</text>`;
+      net.innerHTML = s;
+      const pos = p.filter(a => a > 0).reduce((a, b) => a + b, 0), neg = p.filter(a => a < 0).reduce((a, b) => a + b, 0);
+      eq.innerHTML = `<b>Neuron ${k + 1}, step by step</b>
+        <table class="fc-t"><tr><td>orange bars of w × x, added up</td><td class="mono">${f3(pos)}</td></tr>
+        <tr><td>blue bars of w × x, added up</td><td class="mono">${f3(neg)}</td></tr>
+        <tr><td>+ its own bias</td><td class="mono">${f3(B[k])}</td></tr>
+        <tr><td>= total z</td><td class="mono">${f3(z[k])}</td></tr>
+        <tr><td>swish(z) = z · sigmoid(z)</td><td class="mono"><b>${f3(h[k])}</b></td></tr></table>
+        <span class="mut">That last number is output ${k + 1} of 24. It has 190 weights + 1 bias = 191 numbers of its own; × 24 neurons = 4,584.</span>`;
+      const R = Math.max(4, Math.ceil(Math.abs(z[k]) + 1)), sx = v => 14 + (v + R) / (2 * R) * 170, yTop = swish(R), sy = v => 100 - (v + .4) / (yTop + .4) * 92;
+      let d = ""; for (let i = 0; i <= 80; i++) { const v = -R + 2 * R * i / 80; d += (i ? "L" : "M") + sx(v).toFixed(1) + " " + sy(swish(v)).toFixed(1); }
+      sw.innerHTML = `<line x1="${sx(-R)}" x2="${sx(R)}" y1="${sy(0)}" y2="${sy(0)}" class="fc-base"/><line x1="${sx(0)}" x2="${sx(0)}" y1="${sy(yTop)}" y2="${sy(-.4)}" class="fc-base"/>
+        <path d="${d}" class="fc-curve"/><line x1="${sx(z[k])}" x2="${sx(z[k])}" y1="${sy(0)}" y2="${sy(h[k])}" class="fc-dash"/><circle cx="${sx(z[k])}" cy="${sy(h[k])}" r="4" class="fc-dot"/>
+        <text x="${sx(R) - 2}" y="${sy(0) + 12}" class="fc-lab" style="text-anchor:end">z</text><text x="${sx(0) + 4}" y="${sy(yTop) + 8}" class="fc-lab" style="text-anchor:start">swish(z)</text>
+        <text x="${sx(-R) + 2}" y="116" class="fc-lab" style="text-anchor:start">${-R}</text><text x="${sx(R) - 2}" y="116" class="fc-lab" style="text-anchor:end">${R}</text>`;
+      const delta = h.reduce((s, v, j) => s + v * V[j][0], C);
+      nxt.innerHTML = `<b>And then 24 → 1:</b> the next layer (m_delta) is one more neuron of the same kind, without swish: 24 weights × these 24 outputs + 1 bias = ${f3(delta)}.
+        The fixed last step adds 4.6, so M̂ = 4.6 ${f3(delta).replace(/^([+−])/, "$1 ")} = <b>${(4.6 + delta).toFixed(3)}</b> (true M for this example: ${e().m_true.toFixed(3)}).`;
+      $(".fc-k", root).textContent = `neuron ${k + 1} of 24`;
+      playB.textContent = playing ? "❚❚ pause" : "▶ play all 24";
+    }
+    const go = j => { k = (j + 24) % 24; draw(); };
+    const stop = () => { playing = false; clearInterval(fcTimer); filled = 24; };
+    $(".fc-prev", root).onclick = () => { stop(); go(k - 1); };
+    $(".fc-next", root).onclick = () => { stop(); go(k + 1); };
+    net.onclick = ev => { const c = ev.target.closest("[data-j]"); if (c) { stop(); go(+c.dataset.j); } };
+    playB.onclick = () => {
+      if (playing) { stop(); draw(); return; }
+      playing = true; k = 0; filled = 1; draw();
+      fcTimer = setInterval(() => {
+        if (!root.isConnected) { clearInterval(fcTimer); return; }
+        if (k >= 23) { stop(); draw(); return; }
+        k++; filled = k + 1; draw();
+      }, reduced ? 1600 : 1100);
+    };
+    draw();
+  }
+
   // ---- the blocks
   const BLK = {
     // Guesser
@@ -248,6 +330,7 @@
       layers: ["conv2d_4", "batch_normalization_4", "activation_11", "conv2d_5", "batch_normalization_5", "activation_12", "conv2d_6", "flatten"],
       acts: () => mapsHtml("init/activation_12", "after conv pair 3 (4×4×30)") + mapsHtml("init/conv2d_6", "after the 1×1 squeeze (4×4×10 = 160 numbers)") },
     g_mh: { io: "4×4×30 + 160 → 1", side: "g", title: "Brightness head (predicts M̂)", what: "Predicts the one number the 0…1 squeeze erased: the log range M. It reads the 30 map averages plus the 160 squeezed numbers, passes them through a small dense layer of 24, and outputs one number. The last Rescaling adds 4.6, so the dense layer only has to learn the difference from a typical value.",
+      custom: fcHtml, after: fcInit,
       layers: ["global_average_pooling2d", "concatenate_2", "dense", "m_delta", "log_range"],
       acts: () => mapsHtml("init/global_average_pooling2d", "the 30 map averages") + mapsHtml("init/dense", "the 24 hidden numbers (after swish)") + vecHtml([e().m_hat], `M̂ for this example (true M ${e().m_true.toFixed(3)})`) },
     g_dh: { io: "160 + spectrum → 22×22", side: "g", title: "Drawing head (the first sketch)", what: "Turns numbers into a picture. It takes the 160 squeezed numbers and a 2×2-averaged copy of the spectrum's upper half (rows 0–15 of the 32, averaged in 2×2 blocks to 8×16 = 128 numbers; rows 17–31 are a 180° copy of rows 1–15, so they add nothing. The crop also leaves out the centre row 16, but the 160 squeezed numbers still see it), compresses them to 32 numbers, then a dense layer with 484 outputs paints a 22×22 sketch, one output per pixel.",

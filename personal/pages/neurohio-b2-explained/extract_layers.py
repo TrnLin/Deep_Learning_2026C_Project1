@@ -20,7 +20,7 @@ HERE = Path(__file__).resolve().parent
 RUN = "runs/research/fair100_b2_nhio_153k_100ep_s19"
 TAPS = {
     "init": ["activation_7", "activation_8", "activation_10", "activation_12", "conv2d_6", "average_pooling2d", "activation_13",
-             "global_average_pooling2d", "dense", "log_range", "reshape_7", "conv2d_8", "activation_15"],
+             "global_average_pooling2d", "concatenate_2", "dense", "log_range", "reshape_7", "conv2d_8", "activation_15"],
     "enc": ["dense_4", "max_pooling2d", "dense_6", "max_pooling2d_1", "dense_8", "max_pooling2d_2"],
     "spec": ["max_pooling2d_3", "max_pooling2d_4", "max_pooling2d_5"],
 }
@@ -89,7 +89,20 @@ def main():
     for n, a in zip(TAPS["spec"], m.predict_on_batch([srec, x, err])):
         acts["spec/" + n] = pack(np.asarray(a))
 
-    out = {"init": layer_info(init), "enc": layer_info(enc), "cls": layer_info(cls), "acts": acts}
+    # real weights of the brightness head, for the "190 -> 24" picture
+    W = {}
+    for n in ("dense", "m_delta"):
+        k, b = init.get_layer(n).get_weights()
+        W[n] = {"k": np.round(k, 5).tolist(), "b": np.round(b, 5).tolist()}
+    sw = lambda z: z / (1 + np.exp(-z))
+    xin = np.array([a["v"] for a in acts["init/concatenate_2"]])
+    h = sw(xin @ np.array(W["dense"]["k"]) + np.array(W["dense"]["b"]))
+    print("dense recomputed from weights matches tap:", np.allclose(h, [a["v"] for a in acts["init/dense"]], atol=2e-3))
+    mh = h @ np.array(W["m_delta"]["k"])[:, 0] + W["m_delta"]["b"][0]
+    print("log_range layer:", init.get_layer("log_range").get_config())
+    print("m_delta + offset vs log_range tap:", np.round(mh[:4], 4), [round(a["v"][0], 4) for a in acts["init/log_range"]][:4])
+
+    out = {"init": layer_info(init), "enc": layer_info(enc), "cls": layer_info(cls), "acts": acts, "w": W}
     path = HERE / "src_data/layers_detail.json"
     path.write_text(json.dumps(out, separators=(",", ":")))
     print("wrote", path, path.stat().st_size // 1024, "KB")

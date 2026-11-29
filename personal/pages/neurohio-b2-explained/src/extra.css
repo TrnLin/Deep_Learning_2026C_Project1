@@ -204,3 +204,22 @@ svg .wire.dash { stroke-dasharray: 3 3; opacity: .7; }
 .rp-patch { fill: var(--s2); fill-opacity: .28; stroke: var(--s2); stroke-width: 1; }
 .rp-dot { fill: #86b6ef; }
 .lx .scroll { overflow-x: auto; }
+/* "190 -> 24" picture in the brightness head */
+.fc-net { display: block; width: 100%; max-width: 640px; height: auto; margin: 8px 0 4px; }
+.fc-p { fill: var(--k-relu); } .fc-n { fill: var(--s1); }
+.fc-lp { stroke: var(--k-relu); stroke-width: .8; } .fc-ln { stroke: var(--s1); stroke-width: .8; }
+.fc-base { stroke: var(--line); stroke-width: 1; }
+.fc-mut { fill: var(--fg2); font-weight: 400; }
+.fc-g { font-size: 10px; fill: var(--fg2); text-anchor: middle; }
+.fc-lab { font-size: 9.5px; fill: var(--fg2); text-anchor: middle; }
+.fc-nu { stroke: var(--fg2); stroke-width: 1; cursor: pointer; }
+.fc-nu.sel { stroke: var(--s2); stroke-width: 3; }
+.fc-row { display: flex; flex-wrap: wrap; gap: 8px 18px; align-items: flex-start; }
+.fc-eq { flex: 1 1 280px; }
+.fc-t { border-collapse: collapse; margin: 4px 0 6px; }
+.fc-t td { padding: 2px 10px 2px 0; } .fc-t td.mono { font-family: var(--mono); white-space: nowrap; }
+.fc-sw { flex: 0 0 190px; width: 190px; height: 120px; }
+.fc-curve { fill: none; stroke: var(--fg); stroke-width: 1.6; }
+.fc-dash { stroke: var(--s2); stroke-dasharray: 3 2; }
+.fc-dot { fill: var(--s2); }
+.fc-k { font-size: 12.5px; min-width: 100px; text-align: center; }
