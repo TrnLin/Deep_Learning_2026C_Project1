@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Textbook Chapter 8 Convnets</title>
+<style>
+:root { --bg:#fff; --fg:#1d1d1f; --muted:#5f6368; --line:#dadce0; --head:#f4f5f7; --hi:#eef4ff; }
+@media (prefers-color-scheme: dark) { :root { --bg:#16181c; --fg:#e8eaed; --muted:#9aa0a6; --line:#3c4043; --head:#202328; --hi:#1d2533; } }
+body { background:var(--bg); color:var(--fg); font:16px/1.55 system-ui, sans-serif; margin:0 auto; max-width:920px; padding:24px 16px; }
+h1 { font-size:1.6rem; margin:0 0 4px; } h2 { font-size:1.15rem; margin-top:2rem; }
+.muted { color:var(--muted); } .wrap { overflow-x:auto; }
+table { border-collapse:collapse; width:100%; font-variant-numeric:tabular-nums; font-size:.92rem; }
+th, td { border-bottom:1px solid var(--line); padding:6px 8px; text-align:right; }
+th:first-child, td:first-child { text-align:left; } th { background:var(--head); } tr.inc td { background:var(--hi); }
+code { font-size:.9em; }
+</style></head><body>
+<h1>Chapter 8 textbook convnets on the raw spectrum</h1>
+<p class="muted">Validation only: 4,500 images of split ce1ae4ceb3b1. Holdout images were not used for training, selection or scoring.</p>
+
+<h2>What was tried</h2>
+<p>Two image classifiers taken as they are from Chapter 8 of <i>Deep Learning with Python</i> (3rd edition), fed the
+raw 32×32 spectrum. Both classifiers predict directly from the spectrum. Reconstructed digits are used only for training augmentation. The original MNIST input was 28×28, and the original cats-and-dogs model had a single binary output.</p>
+<ul>
+<li><b>Book MNIST convnet</b> (371,977 parameters): 3x3 valid convs 64, 128, 256 (ReLU), max pool after the first two, global average, softmax.</li>
+<li><b>Book dogs/cats convnet (10-160)</b> (154,849 parameters): five 3x3 same convs 10, 20, 40, 80, 160 (ReLU), max pool between them, global average, softmax. The book uses
+32–512 filters with "valid" padding on 180×180 photos; here the padding is "same" so four pools still leave a 2×2 map,
+and the filters start at 10 so the size is close to the submitted model (157,609 trainable).</li>
+</ul>
+<p>Other changes: one input channel, 9 outputs, and no 1/255 rescaling because the spectra are already between 0 and 1.
+Training matched the current model: the same 18,785 cleaned training images, the same
+source-domain augmentation, label smoothing 0.05, AdamW, batch 128,
+exactly 100 epochs of cosine decay, final weights and no early stopping. Seed 19 was the planned
+run. Seeds 20 and 21 were added because time allowed and are shown separately as extra seeds.</p>
+
+<h2>Result (seed 19)</h2>
+<p>The better textbook model, Book dogs/cats convnet (10-160), is <b>-2.71 percentage points</b> against
+the current model on all validation images (95% interval -3.34 to -2.08): <b>worse than</b>
+the current model. Over the seeds that were run, the MNIST convnet averaged 82.30% and the dogs/cats
+convnet 84.93%, against 87.30% for the current model on the same seeds.</p>
+<div class="wrap"><table>
+<tr><th>Model</th><th>Correct, all</th><th>Non-junk</th><th>Δ pp vs current [95%]</th><th>f right (non-junk)</th><th>k right (non-junk)</th><th>f→k / k→f</th><th>Parameters</th></tr>
+<tr><td>Book MNIST convnet</td><td>3,709 (82.42%)</td><td>90.75%</td><td>-5.04 <span class=muted>[-5.85, -4.23]</span></td><td>372/448</td><td>383/453</td><td>56 / 33</td><td>371,977</td></tr><tr><td>Book dogs/cats convnet (10-160)</td><td>3,814 (84.76%)</td><td>93.25%</td><td>-2.71 <span class=muted>[-3.34, -2.08]</span></td><td>379/448</td><td>399/453</td><td>50 / 26</td><td>154,849</td></tr><tr class=inc><td>Current submitted model (cnn_base w32)</td><td>3,936 (87.47%)</td><td>95.93%</td><td>—</td><td>404/448</td><td>416/453</td><td>31 / 24</td><td>158,249 <span class=muted>(157,609 trainable)</span></td></tr>
+</table></div>
+<p class="muted">Δ is a paired image-by-image comparison with the current model's seed-19 run. f and k are the two
+letters the models confuse most; counts are on the validation images not flagged as junk.</p>
+
+<h2>Every seed</h2>
+<div class="wrap"><table>
+<tr><th>Model</th><th>Seed</th><th>Accuracy</th><th>Current, same seed</th><th>Δ pp</th><th>f / k right</th><th>Current f / k right</th><th>Training (min)</th></tr>
+<tr><td>Book MNIST convnet</td><td>19</td><td>82.42%</td><td>87.47%</td><td>-5.04</td><td>372 / 383</td><td>404 / 416</td><td>2.5</td></tr><tr><td>Book MNIST convnet</td><td>20 <span class=muted>(extra)</span></td><td>82.91%</td><td>87.36%</td><td>-4.44</td><td>371 / 392</td><td>407 / 422</td><td>2.5</td></tr><tr><td>Book MNIST convnet</td><td>21 <span class=muted>(extra)</span></td><td>81.56%</td><td>87.07%</td><td>-5.51</td><td>355 / 380</td><td>402 / 413</td><td>2.6</td></tr><tr><td><b>Book MNIST convnet mean</b></td><td>19, 20, 21</td><td><b>82.30%</b></td><td><b>87.30%</b></td><td><b>-5.00</b></td><td></td><td></td><td></td></tr><tr><td>Book dogs/cats convnet (10-160)</td><td>19</td><td>84.76%</td><td>87.47%</td><td>-2.71</td><td>379 / 399</td><td>404 / 416</td><td>2.9</td></tr><tr><td>Book dogs/cats convnet (10-160)</td><td>20 <span class=muted>(extra)</span></td><td>84.64%</td><td>87.36%</td><td>-2.71</td><td>372 / 395</td><td>407 / 422</td><td>2.9</td></tr><tr><td>Book dogs/cats convnet (10-160)</td><td>21 <span class=muted>(extra)</span></td><td>85.40%</td><td>87.07%</td><td>-1.67</td><td>380 / 402</td><td>402 / 413</td><td>2.9</td></tr><tr><td><b>Book dogs/cats convnet (10-160) mean</b></td><td>19, 20, 21</td><td><b>84.93%</b></td><td><b>87.30%</b></td><td><b>-2.36</b></td><td></td><td></td><td></td></tr>
+</table></div>
+
+<h2>Speed on the GPU</h2>
+<p>Warm timings in one process on GPU 0 (NVIDIA RTX A6000): Cell 2's prediction function over the same
+4,500 raw validation spectra in batches of 128, the three models interleaved, 60 rounds of two
+calls per model after ten warm-ups (TensorFlow 2.21.0, Keras 3.15.1). The current model is the actual
+submitted file. Cold start and CPU time were not measured here.</p>
+<div class="wrap"><table>
+<tr><th>Model</th><th>Cell 2, 4,500 images (ms, median)</th><th>Middle half (ms)</th><th>One batch of 128 (ms, median)</th></tr>
+<tr><td>Book MNIST convnet</td><td>42.6</td><td>42.4–43.0</td><td>1.20</td></tr><tr><td>Book dogs/cats convnet (10-160)</td><td>39.9</td><td>39.5–40.5</td><td>1.12</td></tr><tr><td>Current submitted model</td><td>49.4</td><td>49.1–50.1</td><td>1.40</td></tr>
+</table></div>
+
+<h2>Saved file check</h2>
+<p>Each run's saved model was reloaded in a fresh process with Keras only and run through Cell 2's prediction function.
+2 of 6 reloaded files changed some labels against the logged ones on at least one device (numbers in brackets); the number correct stayed the same in every case. The logged numbers come from the training process (deterministic GPU ops, the runner's batches); the reload is Cell 2's predict_fn with batches of 128 and default ops.</p>
+<div class="wrap"><table>
+<tr><th>Model</th><th>Seed</th><th>Logged correct</th><th>Reloaded on GPU (labels changed)</th><th>Reloaded on CPU (labels changed)</th></tr>
+<tr><td>Book dogs/cats convnet (10-160)</td><td>19</td><td>3,814</td><td>3,814 (3)</td><td>3,814 (0)</td></tr><tr><td>Book MNIST convnet</td><td>19</td><td>3,709</td><td>3,709 (0)</td><td>3,709 (0)</td></tr><tr><td>Book dogs/cats convnet (10-160)</td><td>20</td><td>3,809</td><td>3,809 (0)</td><td>3,809 (0)</td></tr><tr><td>Book MNIST convnet</td><td>20</td><td>3,731</td><td>3,731 (1)</td><td>3,731 (0)</td></tr><tr><td>Book dogs/cats convnet (10-160)</td><td>21</td><td>3,843</td><td>3,843 (0)</td><td>3,843 (0)</td></tr><tr><td>Book MNIST convnet</td><td>21</td><td>3,670</td><td>3,670 (0)</td><td>3,670 (0)</td></tr>
+</table></div>
+
+<h2>Reproduce</h2>
+<p><code>PYTHONPATH=src python3 scripts/run_textbook_ch8.py check | run | reload | timing | summary | report</code>
+(the venv's Python). Models: <code>src/p1/models/textbook.py</code>. Numbers: <code>results/textbook-ch8-validation.json</code>;
+runs are logged in <code>results/runs.jsonl</code> with tag <code>textbook:ch8</code>. The submission file was not changed.</p>
+</body></html>

@@ -1,0 +1,121 @@
+{
+ "protocol": "Short-HIO (200 instead of 800 HIO iterations) source predictor, width-32 seed 19. GPU only, inference only.\n\n    PYTHONPATH=src .venv/bin/python scripts/benchmark_short_hio_source.py [--gpu 0] [--no-alt] [--report-only]\n\nEverything else in retrieval is frozen: 12 scale trials (coarse 3.8..5.2 step 0.2 + 2 refinements x 2),\n8 restarts, 100 ER iterations, beta 0.9, box 22, seeds 0/1/2, chunk 512. No tuning, no training, no holdout.\n\n1. Original split ce1ae4ceb3b1, 4,500 validation spectra, exports/source_w32_min.keras (folded, 157,289 params).\n   predict_fn = make_early_exit_predict_fn(model, 512, 1024, compact_third=True, hio_iterations=200).\n   One untimed warm-up call on all 4,500 (compiles every retrieval and CNN shape, including the packed\n   third-view shape), then ONE timed raw-to-label call inside p1.locks.timing_exclusive().\n   Labels are compared with the saved full three-view 800-HIO labels (runs/multiview/val-pred-w32-19.npy) and\n   with the truth: changed labels, wins/losses, exact McNemar (two-sided binomial on the discordant pairs).\n2. Alternate development split (runs/alternate_split, val = 4,500 rows of the original training part,\n   random_state 73), its own width-32 seed-19 source model (runs/alternate_split/source_w32/model.keras).\n   The same 200-HIO predictor; compared with that model's saved full three-view 800-HIO labels\n   (runs/alternate_split/new-val-predictions.npz, pred_w32) and the truth. One call, timed, but it is the\n   first call on that model and pending-shape, so the time may include compilation (reported as such).\nWrites results/short-hio-source.json and results/short-hio-inference.html (the HTML also shows\nresults/short-hio-cascade.json when it exists; --report-only re-renders the HTML from the JSON files).\n",
+ "hio_iterations": 200,
+ "fixed": {
+  "box": 22,
+  "restarts": 8,
+  "n_hio": 800,
+  "n_er": 100,
+  "beta": 0.9,
+  "coarse": [
+   3.8,
+   5.2,
+   0.2
+  ],
+  "refine": [
+   0.1,
+   0.05
+  ]
+ },
+ "gpu_index": 0,
+ "env": {
+  "python": "3.12.15",
+  "tensorflow": "2.21.0",
+  "keras": "3.15.1",
+  "numpy": "2.5.4",
+  "sklearn": "1.9.1",
+  "gpu": "NVIDIA RTX A6000",
+  "gpus_visible": 1,
+  "cpu": "AMD Ryzen Threadripper 3970X 32-Core Processor",
+  "cpu_count": 64,
+  "cuda_visible_devices": "0"
+ },
+ "source_sha256_16": {
+  "p1/multiview_predict.py": "941ba128429d214c",
+  "p1/phase.py": "13eaeae84c39b934"
+ },
+ "finished": "2026-11-28 13:34",
+ "prior_800_hio_full_s": 147.35755402222276,
+ "prior_800_hio_pending": 652,
+ "prior_source": "results/packed-third-view.json",
+ "original": {
+  "model": "exports/source_w32_min.keras",
+  "params": {
+   "params_trainable": 157289,
+   "params_non_trainable": 0,
+   "params_total": 157289
+  },
+  "split": "ce1ae4ceb3b1",
+  "reference": "runs/multiview/val-pred-w32-19.npy (full three-view, 800 HIO)",
+  "warmup": {
+   "seconds": 57.115871735848486,
+   "timing_exclusive": false,
+   "gpu_before": [
+    "0, 0, 275, 61, 1800",
+    "1, 0, 287, 62, 1800"
+   ],
+   "time": "2026-11-28T13:31:23"
+  },
+  "timed": {
+   "seconds": 51.00112697808072,
+   "timing_exclusive": true,
+   "gpu_before": [
+    "0, 50, 3945, 83, 1785",
+    "1, 20, 3897, 84, 1830"
+   ],
+   "time": "2026-11-28T13:32:20"
+  },
+  "warmup_labels_equal": true,
+  "pending": 655,
+  "pending_warmup": 655,
+  "vs_saved": {
+   "n": 4500,
+   "ref_correct": 3975,
+   "ref_acc": 0.8833333333333333,
+   "new_correct": 3972,
+   "new_acc": 0.8826666666666667,
+   "changed": 26,
+   "changed_both_wrong": 19,
+   "wins": 2,
+   "losses": 5,
+   "net": -3,
+   "mcnemar_p": 0.453125
+  }
+ },
+ "alternate": {
+  "model": "runs/alternate_split/source_w32/model.keras",
+  "params": {
+   "params_trainable": 157609,
+   "params_non_trainable": 2688,
+   "params_total": 160297
+  },
+  "rows_digest": "81695f0ba7d9ef60",
+  "reference": "runs/alternate_split/new-val-predictions.npz pred_w32 (full three-view, 800 HIO)",
+  "call": {
+   "seconds": 55.7407318293117,
+   "timing_exclusive": true,
+   "gpu_before": [
+    "0, 0, 3945, 84, 1860",
+    "1, 69, 3897, 68, 1800"
+   ],
+   "time": "2026-11-28T13:33:26"
+  },
+  "call_note": "first call on this model; may include compilation",
+  "pending": 682,
+  "vs_saved": {
+   "n": 4500,
+   "ref_correct": 3956,
+   "ref_acc": 0.8791111111111111,
+   "new_correct": 3949,
+   "new_acc": 0.8775555555555555,
+   "changed": 29,
+   "changed_both_wrong": 16,
+   "wins": 3,
+   "losses": 10,
+   "net": -7,
+   "mcnemar_p": 0.09228515625
+  }
+ },
+ "caveat": "Validation only, one trained seed (19) per split; label parity and observed accuracy, not a generalization estimate. No holdout.",
+ "timed_minus_prior_s": -96.35642704414204
+}

@@ -158,6 +158,22 @@
   #runResults .res .num { font-variant-numeric: tabular-nums; color: var(--ink2); text-align: right; white-space: nowrap; }
   #runResults .res .acc { font-weight: 600; color: var(--ink); }
   #runResults .none, #runResults .more { color: var(--muted); font-size: 12px; padding: 8px 10px; }
+  /* ---- standalone experiments ---- */
+  #saTable td.title { white-space: normal; min-width: 240px; max-width: 420px; text-align: left; line-height: 1.35; }
+  #saTable td.acc { position: relative; font-weight: 600; }
+  #saTable td .bar { position: absolute; left: 0; top: 3px; bottom: 3px; border-radius: 3px; opacity: 0.18; pointer-events: none; }
+  #saTable tr.exp td { font-weight: 600; background: var(--chip); cursor: pointer; text-align: left; }
+  #saTable tr.exp td .sub { font-weight: 400; }
+  #saTable tr.open td { background: var(--hover); }
+  #saTable tr.more td { white-space: normal; text-align: left; cursor: default; background: var(--hover); }
+  #saTable tr.more:hover { background: none; }
+  .kind { display: inline-block; border-radius: 4px; padding: 0 6px; font-size: 11px; font-weight: 600; color: #fff; white-space: nowrap; }
+  .sa-links a { margin-right: 10px; overflow-wrap: anywhere; }
+  .sa-links button { font: inherit; font-size: 12px; background: var(--chip); color: var(--ink); border: 0; border-radius: 999px; padding: 1px 9px; margin: 0 4px 4px 0; cursor: pointer; }
+  .sa-holdout td, #saCatalog tr.more td { text-align: left; white-space: normal; }
+  .sa-holdout { border: 1px dashed var(--axis); border-radius: 8px; padding: 10px 14px; margin-top: 12px; }
+  #saCatalog td.desc { white-space: normal; min-width: 220px; text-align: left; }
+  #saCatalog tbody tr { cursor: pointer; }
   .theme-btn { float: right; font: inherit; font-size: 12px; background: var(--chip); color: var(--ink); border: 0; border-radius: 999px; padding: 4px 12px; cursor: pointer; }
 </style>
 </head>
@@ -168,15 +184,21 @@
   <p class="sub" id="subtitle"></p>
   <div class="runsearch">
     <input type="search" id="runSearch" autocomplete="off" spellcheck="false" aria-label="Search runs" aria-controls="runResults"
-           placeholder="Search every run: model, settings, seed, tag, run id…  (press / to focus, Enter to open)">
+           placeholder="Search original-split scores by model, accuracy, seed, or run ID…  (press / to focus, Enter to open)">
     <div id="runResults" role="listbox" hidden></div>
   </div>
 
+  <section class="card" id="proposal" hidden style="border-inline-start:5px solid var(--s1)">
+    <h2>Proposed submission · <span id="proposalName"></span></h2>
+    <p id="proposalMetrics"></p>
+    <div class="controls"><button type="button" id="pickProposal">Open proposed run</button>
+      <a id="proposalFile">Model file (.keras)</a></div>
+  </section>
   <div class="tiles" id="kpis"></div>
 
   <section class="card">
     <h2>Accuracy vs cost</h2>
-    <p class="hint">Each dot is one run. Click a dot to open its detail sheet. Drag a box to zoom in (a flat drag zooms one axis), double-click to zoom out. Click a family in the legend to hide it, shift-click to show only that family. The ranked criteria are hidden-test accuracy and efficiency (trainable parameters, inference time).</p>
+    <p class="hint">Dots include logged runs and standalone model scores on the original validation split. Seed averages and ensembles are labeled in their details. Click a dot to open its detail sheet. Drag a box to zoom in (a flat drag zooms one axis), double-click to zoom out. Click a family in the legend to hide it, shift-click to show only that family. The ranked criteria are hidden-test accuracy and efficiency (trainable parameters, inference time).</p>
     <div class="controls">
       <label>y <select id="scY"></select></label>
       <label>x <select id="scX"></select></label>
@@ -195,7 +217,7 @@
   </section>
 
   <section class="card">
-    <h2>All runs</h2>
+    <h2>Main run log</h2>
     <div class="controls">
       <input type="search" id="filter" placeholder="Filter by model, args, tag, note, run id…" aria-label="Filter runs">
       <label><input type="checkbox" id="grouped" checked> group by model</label>
@@ -206,6 +228,10 @@
     <div class="quick" id="quick" role="group" aria-label="Quick views"></div>
     <p class="hint">Grouped: model ▸ configuration (mean ± sd over its seeds) ▸ runs. Click a group row to open or close it, a run row to open its detail sheet. Model rows show the best configuration's mean accuracy and the range of costs. Tick up to 8 runs to compare them; each tick takes its line's colour. Runs without curves (classical models) show as a dashed line at their final validation accuracy.</p>
     <div class="tablewrap"><table id="table"></table></div>
+    <details style="margin-top:1em"><summary id="archiveTitle">Earlier 60-epoch runs</summary>
+      <p class="hint">These runs used the earlier training budget. The current comparison uses 100 epochs. The <a href="../../../results/runs.jsonl">raw log</a> also retains the 200-epoch pilot previously hidden from this page.</p>
+      <div class="tablewrap"><table class="plain"><thead><tr><th>Run ID</th><th>Settings</th><th>Seed</th><th>Epochs run</th><th>Validation accuracy</th></tr></thead><tbody id="archiveRows"></tbody></table></div>
+    </details>
   </section>
 
   <section class="card">
@@ -223,6 +249,29 @@
     <div class="legend" id="cmpLegend"></div>
     <div id="compare"></div>
     <div class="tablewrap" id="cmpTable" style="margin-top:12px"></div>
+  </section>
+
+  <section class="card" id="standalone">
+    <h2>Standalone experiments <span class="sub" style="font-weight:400">(recorded outside results/runs.jsonl)</span></h2>
+    <p class="hint" id="saIntro">Models trained by their own scripts, downstream ensembles and cascades, re-evaluations, calibration, compression, inference benchmarks and audits, read straight from the project's results files. Runs already in the tables above never get a training row here: a row that re-uses them links to them under “logged runs”. Accuracy is on the validation part of the split shown; compare rows only within the same split (alternate split and cross-validation folds use different validation images). The hold-out test score is listed apart and never ranked.</p>
+    <div class="tiles" id="saTiles"></div>
+    <div class="controls">
+      <input type="search" id="saFilter" placeholder="Search standalone rows: model, experiment, seed, file, note, run id…" aria-label="Search standalone experiments">
+      <label>split <select id="saSplit"><option value="">all</option></select></label>
+      <label>level <select id="saLevel"><option value="">seed + aggregate</option><option value="seed">single seed / model</option><option value="aggregate">aggregate over seeds</option></select></label>
+      <label><input type="checkbox" id="saGrouped" checked> group by experiment</label>
+      <span class="hint" id="saCount" style="margin:0"></span>
+    </div>
+    <div class="quick" id="saKinds" role="group" aria-label="Row kinds"></div>
+    <p class="hint">Click a row for its details, artifacts and source file. Click a column header to sort; sorting ranks rows within each split (original, then alternate, then CV folds), and rows without the value go last. Δ is in percentage points against the reference named in the details.</p>
+    <div class="tablewrap"><table id="saTable"></table></div>
+    <div id="saHoldout"></div>
+    <details id="saCatalogBox" style="margin-top:14px">
+      <summary id="saCatalogTitle">Results catalog</summary>
+      <p class="hint">Every file in results/ besides runs.jsonl, with its role, the run ids it mentions (● already logged, ○ not in results/runs.jsonl), the rows it produced above, and an automatic scan of every accuracy-like record inside it. Click a row to see the scan.</p>
+      <div class="controls"><input type="search" id="saCatFilter" placeholder="Filter files…" aria-label="Filter results files"></div>
+      <div class="tablewrap"><table id="saCatalog" class="plain"></table></div>
+    </details>
   </section>
 </main>
 <div id="sheetBackdrop" hidden></div>
@@ -293,6 +342,7 @@ function augmentText(aug) {
   return [plain.length ? "aug " + plain.join(", ") : "", source.length ? "source aug " + source.join(", ") : ""].filter(Boolean);
 }
 function argsText(r) {
+  if (r.entry) return "";
   if (r.specialist_label) return r.specialist_label;
   const a = Object.entries(r.model_args || {}).map(([k, v]) => `${k}=${Array.isArray(v) ? v.join("/") : v}`);
   if (r.junk_threshold !== 0.5) a.push(`junk=${r.junk_threshold}`);
@@ -307,9 +357,9 @@ function argsText(r) {
   return a.join(", ");
 }
 
-const FAMILY_ORDER = ["plain CNN", "separable CNN", "dilated CNN", "residual CNN", "mini-Xception CNN", "own CNN", "pretrained", "MLP", "classical"];
+const FAMILY_ORDER = ["plain CNN", "separable CNN", "dilated CNN", "residual CNN", "mini-Xception CNN", "own CNN", "pretrained", "MLP", "classical", "standalone model", "ensemble / cascade"];
 const FAMILY_VAR = { "plain CNN": "--s1", "separable CNN": "--s7", "dilated CNN": "--s4", "residual CNN": "--s5", "mini-Xception CNN": "--s6",
-                     "own CNN": "--s8", "pretrained": "--s2", "MLP": "--s3", "classical": "--neutral" };
+                     "own CNN": "--s8", "pretrained": "--s2", "MLP": "--s3", "classical": "--neutral", "standalone model": "--s7", "ensemble / cascade": "--s4" };
 const famColor = f => cssVar(FAMILY_VAR[f] || "--neutral");
 
 function linScale(d0, d1, r0, r1) { const f = v => r0 + (v - d0) / ((d1 - d0) || 1) * (r1 - r0); f.d = [d0, d1]; return f; }
@@ -373,13 +423,34 @@ function refLine(g, x0, x1, yv, label, color) {
 
 // ---------- state ----------
 const runs = (DATA && DATA.runs) || [];
+// Model scores that used the same original validation images as the logged runs.
+const outcomes = (DATA.standalone?.entries || []).filter(e =>
+  e.split === "original" && ["training", "ensemble", "evaluation", "compression", "calibration"].includes(e.kind)
+  && Number.isFinite(e.acc_all) && (e.n == null || e.n === 4500));
+const extraScores = outcomes.map(e => ({
+  run_id: e.id, entry: e, model: e.title, family: e.kind === "ensemble" ? "ensemble / cascade" : "standalone model",
+  val: {acc_all: e.acc_all, acc_nonjunk: e.acc_nonjunk, ceiling: runs[0]?.val.ceiling},
+  params_trainable: e.params_trainable, train_seconds: e.train_seconds, seed: e.seed ?? (e.seeds || []).join("/"),
+  group_label: e.experiment, notes: [e.model, e.kind, e.source, e.note].filter(Boolean).join(" ")
+}));
+const overviewScores = [...runs, ...extraScores];
+const scoreLabel = r => r.entry ? r.model : `${r.model} ${argsText(r)} · seed ${r.seed}`;
 const byId = Object.fromEntries(runs.map(r => [r.run_id, r]));
+const proposed = byId[DATA.proposal?.run_id];
+if (proposed) {
+  $("#proposal").hidden = false;
+  $("#proposalName").textContent = `Spectrum CNN · width ${proposed.model_args.width} · seed ${proposed.seed}`;
+  const gpu = proposed.timing_gpu;
+  $("#proposalMetrics").textContent = `${pct(proposed.val.acc_all, 2)} validation (${int(Math.round(proposed.n_val * proposed.val.acc_all))}/${int(proposed.n_val)}) · ${pct(proposed.val.acc_nonjunk, 2)} on non-junk images · ${int(proposed.params_trainable)} trainable / ${int(proposed.params_total)} total parameters · ${gpu.total_ms_median.toFixed(1)} ms on GPU for ${int(gpu.n_images)} images (batch ${gpu.batch_size}).`;
+  $("#pickProposal").addEventListener("click", () => openRun(proposed.run_id));
+  $("#proposalFile").href = "../../../exports/" + encodeURIComponent(DATA.proposal.file);
+}
 const best = runs.filter(r => get(r, "val.acc_all") != null).sort((a, b) => b.val.acc_all - a.val.acc_all)[0];
 // Line charts are checked on adjacent pairs, where the reference palette's 8 slots pass every gate in both
 // modes; slots 4-8 sit below 3:1 on light in part, so the legend and the hover tooltip carry identity too.
 const MAX_COMPARE = 8;
 const state = {
-  selected: best ? best.run_id : null,
+  selected: proposed?.run_id ?? best?.run_id ?? null,
   compare: [],  // [{id, slot}] slot 1..MAX_COMPARE, stable per run (colour follows the run)
   sort: { key: "acc_all", dir: -1 },
   quick: "top5",  // quick view of the run table (QUICK below)
@@ -395,8 +466,8 @@ runs.filter(r => r.history).sort((a, b) => b.val.acc_all - a.val.acc_all).slice(
   .forEach((r, i) => state.compare.push({ id: r.run_id, slot: i + 1 }));
 
 const METRICS = {
-  acc_all: { label: "Val accuracy, all images", get: r => get(r, "val.acc_all"), fmt: v => pct(v) },
-  acc_nonjunk: { label: "Val accuracy, non-junk images", get: r => get(r, "val.acc_nonjunk"), fmt: v => pct(v) },
+  acc_all: { label: "Val accuracy, all images", get: r => get(r, "val.acc_all"), fmt: v => pct(v, 2) },
+  acc_nonjunk: { label: "Val accuracy, non-junk images", get: r => get(r, "val.acc_nonjunk"), fmt: v => pct(v, 2) },
   params: { label: "Trainable parameters (classical: stored values)", get: r => r.params_trainable ?? r.stored_values, fmt: compact, log: true },
   macs: { label: "MACs per image", get: r => r.macs, fmt: compact, log: true },
   cpu: { label: "CPU ms, 4,500 images", get: r => get(r, "timing_cpu.total_ms_median"), fmt: ms, log: true },
@@ -411,6 +482,16 @@ for (const [k, m] of Object.entries(METRICS)) {
 }
 $("#scY").value = "acc_all"; $("#scX").value = "params";
 
+// Superseded protocol runs stay out of rankings but can still be looked up here.
+const archived = DATA.superseded_runs || [];
+$("#archiveTitle").textContent = `Earlier 60-epoch runs (${archived.length})`;
+for (const entry of archived) {
+  const row = H("tr", {}, $("#archiveRows"));
+  for (const value of [entry.run_id, entry.settings, entry.seed, entry.epochs, pct(entry.accuracy, 2)]) {
+    H("td", {}, row, value);
+  }
+}
+
 // ---------- header ----------
 function renderHeader() {
   const splits = [...new Set(runs.map(r => r.split))];
@@ -420,11 +501,16 @@ function renderHeader() {
   const k = $("#kpis"); k.replaceChildren();
   const tile = (label, value, note) => { const t = H("div", { class: "tile" }, k); H("div", { class: "label" }, t, label); H("div", { class: "value" }, t, value); if (note) H("div", { class: "note" }, t, note); };
   if (!runs.length) return;
-  const bestNJ = runs.filter(r => get(r, "val.acc_nonjunk") != null).sort((a, b) => b.val.acc_nonjunk - a.val.acc_nonjunk)[0];
+  const top = overviewScores.reduce((a,b) => b.val.acc_all > a.val.acc_all ? b : a, best);
+  const bestNJ = overviewScores.filter(r => get(r, "val.acc_nonjunk") != null).sort((a, b) => b.val.acc_nonjunk - a.val.acc_nonjunk)[0];
   const small = runs.filter(r => r.params_trainable && r.val && r.val.acc_all > DATA.baseline.acc_all).sort((a, b) => a.params_trainable - b.params_trainable)[0];
-  tile("Runs", String(runs.length), `${new Set(runs.map(r => r.group)).size} configurations`);
-  tile("Best val accuracy (all)", pct(best.val.acc_all), `${best.model} ${argsText(best)} · seed ${best.seed}`);
-  tile("Best val accuracy (non-junk)", pct(bestNJ.val.acc_nonjunk), `${bestNJ.model} ${argsText(bestNJ)} · seed ${bestNJ.seed}`);
+  tile("Main log records", String(runs.length), `${new Set(runs.map(r => r.group)).size} configurations`);
+  tile("Best validation accuracy · all images", pct(top.val.acc_all, 2), scoreLabel(top));
+  const sourceMeans = extraScores.filter(r => r.entry.source === "source-deployment-validation.json"
+    && r.entry.level === "aggregate" && r.entry.kind === "evaluation" && r.entry.seeds?.length === 3);
+  sourceMeans.sort((a,b) => b.val.acc_all - a.val.acc_all);
+  if (sourceMeans.length) tile("Best three-view source CNN · three-seed mean", pct(sourceMeans[0].val.acc_all, 2), sourceMeans[0].entry.model);
+  tile("Best val accuracy (non-junk)", pct(bestNJ.val.acc_nonjunk, 2), scoreLabel(bestNJ));
   tile("Ceiling (junk share)", pct(best.val.ceiling), `${pct(best.val.junk_share)} of validation is junk with random labels`);
   tile("Baseline to beat", pct(DATA.baseline.acc_all), `${DATA.baseline.label}; ${pct(DATA.baseline.acc_nonjunk)} non-junk`);
   if (small) tile("Smallest above baseline", compact(small.params_trainable) + " params", `${small.model} ${argsText(small)} · ${pct(small.val.acc_all)}`);
@@ -445,7 +531,7 @@ function scatterDomain(pts, xm, ym, isAll) {
 function renderScatter() {
   const box = $("#scatter"); box.replaceChildren();
   const ym = METRICS[$("#scY").value], xm = METRICS[$("#scX").value], isAll = $("#scY").value === "acc_all";
-  const valid = runs.filter(r => ym.get(r) != null && xm.get(r) > 0);
+  const valid = overviewScores.filter(r => ym.get(r) != null && xm.get(r) > 0);
   const pts = valid.filter(r => !state.scHidden.has(r.family));
   const lg = $("#scLegend"); lg.replaceChildren();
   const fams = FAMILY_ORDER.filter(f => valid.some(r => r.family === f));
@@ -459,8 +545,8 @@ function renderScatter() {
       renderScatter();
     });
   }
-  const missing = runs.length - valid.length;
-  if (missing) H("span", {}, lg, `${missing} run(s) without this x value not shown`);
+  const missing = overviewScores.length - valid.length;
+  if (missing) H("span", {}, lg, `${missing} records without both selected measurements omitted`);
   $("#scReset").disabled = !state.scZoom;
   if (!pts.length) { H("div", { class: "empty" }, box, valid.length ? "Every family is hidden; click one in the legend." : "No runs with these values."); return; }
 
@@ -497,6 +583,7 @@ function renderScatter() {
     const cx = x(xm.get(r)), cy = y(ym.get(r)), sel = r.run_id === state.selected;
     const g = S("g", { tabindex: 0, role: "button", "aria-label": `${r.model} seed ${r.seed}` }, plot);
     S("circle", { cx, cy, r: sel ? 6.5 : 5, fill: famColor(r.family), stroke: sel ? cssVar("--sel") : cssVar("--surface"), "stroke-width": 2 }, g);
+    if (r === proposed) S("circle", {cx, cy, r:10, fill:"none", stroke:cssVar("--ink"), "stroke-width":2, "stroke-dasharray":"3 2"}, g);
     g.addEventListener("focus", () => { const b = g.getBoundingClientRect(); showTip({ clientX: b.right, clientY: b.top }, tipRows([r])); });
     g.addEventListener("blur", hideTip);
     g.addEventListener("keydown", e => { if (e.key === "Enter") openRun(r.run_id); });
@@ -515,7 +602,7 @@ function renderScatter() {
   }
   function tipRows(list) {
     const rows = [{ label: `${list.length > 1 ? list.length + " runs here · " : ""}${xm.label}: ${xm.fmt(xm.get(list[0]))}` }];
-    for (const r of list.slice(0, 8)) rows.push({ value: ym.fmt(ym.get(r)), label: `${r.model} ${argsText(r)} · seed ${r.seed}${state.scFront.has(r.run_id) ? " · on Pareto front" : ""}`, color: famColor(r.family), dot: true });
+    for (const r of list.slice(0, 8)) rows.push({ value: ym.fmt(ym.get(r)), label: `${scoreLabel(r)}${state.scFront.has(r.run_id) ? " · on Pareto front" : ""}`, color: famColor(r.family), dot: true });
     if (list.length > 8) rows.push({ label: `+ ${list.length - 8} more: zoom in to separate them` });
     if (list.length === 1) rows.push({ label: "click to open" });
     return rows;
@@ -575,7 +662,7 @@ function renderScatter() {
 }
 function zoomAboveBaseline() {
   const ym = METRICS[$("#scY").value], xm = METRICS[$("#scX").value], isAll = $("#scY").value === "acc_all";
-  const pts = runs.filter(r => ym.get(r) != null && xm.get(r) > 0 && !state.scHidden.has(r.family));
+  const pts = overviewScores.filter(r => ym.get(r) != null && xm.get(r) > 0 && !state.scHidden.has(r.family));
   const base = isAll ? DATA.baseline.acc_all : DATA.baseline.acc_nonjunk, above = pts.filter(r => ym.get(r) >= base);
   if (!above.length) return;
   const ys = above.map(ym.get), xs = above.map(xm.get), top = Math.max(...ys, isAll ? Math.max(...pts.map(r => r.val.ceiling)) : 0);
@@ -640,7 +727,7 @@ const COLS = [
   { key: "params", label: "Params", get: METRICS.params.get, fmt: (v, r) => int(v) + (r.params_trainable == null && r.stored_values != null ? "†" : "") },
   { key: "cpu", label: "CPU ms", get: METRICS.cpu.get, fmt: ms },
   { key: "seed", label: "Seed", get: r => r.seed, fmt: v => v },
-  { key: "started", label: "Started", left: true, get: r => r.started, fmt: (v, r) => shortId(r.run_id).slice(0, 11) },
+  { key: "started", label: "Started", left: true, get: r => r.started, fmt: (v, r) => r.entry ? r.entry.kind : shortId(r.run_id).slice(0, 11) },
   { key: "gpu", label: "GPU ms", get: METRICS.gpu.get, fmt: ms },
   { key: "macs", label: "MACs", get: METRICS.macs.get, fmt: compact },
   { key: "ep", label: "Best / epochs", get: r => r.best_epoch, fmt: (v, r) => v == null ? "—" : `${v} / ${r.epochs_run}` },
@@ -757,6 +844,7 @@ function runRow(tb, r, level) {
       const dot = H("span", { class: "fam" }, td); dot.style.background = famColor(r.family);
       const full = level === 1 ? r.model + (argsText(r) ? " (" + argsText(r) + ")" : "") : level === 3 ? `seed ${r.seed}` : `${configText(r)} · seed ${r.seed}`;
       td.append(shortLabel(full));
+      if (r === proposed) H("span", {class:"chip"}, td, "Proposed submission");
       td.title = (level === 3 ? configText(r) + " · seed " + r.seed : full) + (r.notes ? "\n" + r.notes : "");
     } else if (col.key === "tags") {
       for (const tg of r.tags || []) H("span", { class: "tag" }, td, tg);
@@ -985,6 +1073,20 @@ function showSheet() {
 }
 function renderSheet() { if (state.sheetMode === "compare") renderCompareSheet(); else renderDetail(); }
 function openRun(id) {
+  if (saById[id]) {
+    if (sheetIsOpen()) closeSheet();
+    hideTip();
+    const e = saById[id];
+    saState.kinds.clear();
+    saState.split = $("#saSplit").value = "";
+    saState.level = $("#saLevel").value = "";
+    saState.q = $("#saFilter").value = e.id;
+    saState.open.add(id);
+    saState.closedExp.delete(e.experiment);
+    renderSaKinds(); renderSaTable();
+    $("#standalone").scrollIntoView();
+    return;
+  }
   if (!byId[id]) return;
   state.sheetMode = "run";
   showSheet();
@@ -1593,14 +1695,14 @@ document.addEventListener("keydown", e => {
 // Every word must appear somewhere in the run's text (model, settings in full and short form, seed, tags, notes,
 // run id). Matches are listed best accuracy first; Enter or a click opens the run's detail sheet.
 const SEARCH_MAX = 40;
-const searchText = new Map(runs.map(r => [r.run_id, [r.run_id, r.model, argsText(r), shortLabel(argsText(r)), r.group_label,
+const searchText = new Map(overviewScores.map(r => [r.run_id, [r.run_id, r === proposed ? "proposed recommended submission" : "", r.model, pct(r.val?.acc_all, 2), argsText(r), shortLabel(argsText(r)), r.group_label,
   shortLabel(r.group_label), `seed ${r.seed}`, `seed=${r.seed}`, r.family, (r.tags || []).join(" "), r.notes || "", r.checkout || ""]
   .join(" ").toLowerCase()]));
 let searchHits = [], searchActive = 0;
 function runSearch(q) {
   const words = q.toLowerCase().split(/\s+/).filter(Boolean);
   if (!words.length) return [];
-  return runs.filter(r => { const t = searchText.get(r.run_id); return words.every(w => t.includes(w)); })
+  return overviewScores.filter(r => { const t = searchText.get(r.run_id); return words.every(w => t.includes(w)); })
     .sort((a, b) => (get(b, "val.acc_all") ?? -1) - (get(a, "val.acc_all") ?? -1));
 }
 function renderSearch() {
@@ -1615,10 +1717,10 @@ function renderSearch() {
     const row = H("div", { class: "res" + (i === searchActive ? " active" : ""), role: "option", "aria-selected": String(i === searchActive),
                            title: `${r.model} ${argsText(r)} · seed ${r.seed}\n${r.run_id}` }, box);
     const dot = H("span", { class: "fam" }, row); dot.style.cssText = `width:8px;height:8px;border-radius:50%;background:${famColor(r.family)}`;
-    H("span", { class: "name" }, row, `${r.model}${argsText(r) ? " · " + shortLabel(argsText(r)) : ""} · seed ${r.seed}`);
+    H("span", { class: "name" }, row, r.entry ? scoreLabel(r) : `${r.model}${argsText(r) ? " · " + shortLabel(argsText(r)) : ""} · seed ${r.seed}`);
     H("span", { class: "num acc" }, row, get(r, "val.acc_all") == null ? "—" : pct(r.val.acc_all, 2));
     H("span", { class: "num" }, row, METRICS.params.get(r) == null ? "—" : compact(METRICS.params.get(r)) + " params");
-    H("span", { class: "num" }, row, shortId(r.run_id).slice(0, 11));
+    H("span", { class: "num" }, row, r.entry ? r.entry.kind : shortId(r.run_id).slice(0, 11));
     row.addEventListener("mousedown", e => { e.preventDefault(); pickSearch(i); });
   });
   if (searchHits.length > SEARCH_MAX) H("div", { class: "more" }, box, `${searchHits.length - SEARCH_MAX} more; add a word to narrow it down.`);
@@ -1662,9 +1764,253 @@ function openFromHash() {
   }
   return false;
 }
+// ---------- standalone experiments (outside runs.jsonl; built by standalone.py) ----------
+const SA = (DATA && DATA.standalone) || { entries: [], catalog: [], splits: {} };
+const SA_KINDS = {
+  training: { label: "trained model", color: "--s1" }, ensemble: { label: "ensemble / cascade", color: "--s2" },
+  evaluation: { label: "evaluation", color: "--s3" }, calibration: { label: "calibration", color: "--s4" },
+  compression: { label: "compression", color: "--s5" }, benchmark: { label: "benchmark", color: "--s7" },
+  audit: { label: "audit", color: "--neutral" }, holdout: { label: "hold-out test", color: "--s8" },
+};
+const SA_SPLITS = { original: "original", alternate: "alternate", "cv-fold": "CV fold", test: "hold-out test" };
+const saRows = SA.entries.filter(e => e.kind !== "holdout");  // the hold-out score is never ranked
+const saById = Object.fromEntries(SA.entries.map(e => [e.id, e]));
+const saState = { kinds: new Set(), split: "", level: "", q: "", grouped: true, sort: null, open: new Set(), closedExp: new Set() };
+const saSeeds = e => e.seed != null ? String(e.seed) : e.seeds ? e.seeds.join(", ") : "";
+const saSplit = e => (SA_SPLITS[e.split] || e.split) + (e.split === "cv-fold" && e.fold != null ? " " + e.fold : "");
+const saParams = e => e.params_trainable ?? e.params_total;
+const signed = (v, d = 2) => v == null ? "—" : (v > 0 ? "+" : v < 0 ? "−" : "") + Math.abs(v).toFixed(d);
+const saText = new Map(SA.entries.map(e => [e.id, [e.id, e.title, e.experiment, e.model, e.kind, (SA_KINDS[e.kind] || {}).label, e.level,
+  saSplit(e), e.split_fp, saSeeds(e) && `seed ${saSeeds(e)}`, e.source, e.note, e.ref, e.run_id, (e.logged_runs || []).join(" "),
+  (e.artifacts || []).map(a => a.path).join(" "), e.protocol].filter(Boolean).join(" ").toLowerCase()]));
+const SA_COLS = [
+  { k: "kind", label: "Kind", left: true, get: e => e.kind },
+  { k: "title", label: "Row", left: true, get: e => e.title },
+  { k: "split", label: "Split", get: e => saSplit(e) },
+  { k: "seed", label: "Seed(s)", get: e => e.seed ?? (e.seeds ? e.seeds[0] : null), fmt: (v, e) => saSeeds(e) || "—" },
+  { k: "level", label: "Level", get: e => e.level, fmt: v => v === "aggregate" ? "aggregate" : "single" },
+  { k: "epochs", label: "Epochs", get: e => e.epochs, fmt: v => v == null ? "—" : String(v) },
+  { k: "acc_all", label: "Val acc (all)", get: e => e.acc_all, fmt: v => pct(v, 2), bar: true },
+  { k: "acc_nonjunk", label: "Non-junk", get: e => e.acc_nonjunk, fmt: v => pct(v, 2), bar: true },
+  { k: "delta_pp", label: "Δ pp", get: e => e.delta_pp, fmt: v => signed(v) },
+  { k: "params", label: "Params", get: saParams, fmt: v => v == null ? "—" : compact(v) },
+  { k: "timing_s", label: "Time", get: e => e.timing_s, fmt: (v, e) => v != null ? (v < 1 ? (v * 1000).toFixed(0) + " ms" : v.toFixed(1) + " s") : e.timing ? "…" : "—" },
+  { k: "source", label: "Source file", left: true, get: e => e.source, fmt: v => v.replace(/(-validation)?\.jsonl?$/, "") },
+];
+function saKindChip(parent, kind) {
+  const k = SA_KINDS[kind] || { label: kind, color: "--neutral" };
+  const s = H("span", { class: "kind" }, parent, k.label); s.style.background = `var(${k.color})`; return s;
+}
+function saFiltered() {
+  const words = saState.q.toLowerCase().split(/\s+/).filter(Boolean);
+  let rs = saRows.filter(e => (!saState.kinds.size || saState.kinds.has(e.kind)) && (!saState.split || e.split === saState.split)
+    && (!saState.level || e.level === saState.level) && words.every(w => saText.get(e.id).includes(w)));
+  if (saState.sort) {
+    const c = SA_COLS.find(c => c.k === saState.sort.col), dir = saState.sort.dir;
+    // Numbers measured on different validation images are never ranked together: rows stay within their split.
+    const splitRank = e => e.split === "original" ? 0 : e.split === "alternate" ? 1 : e.split === "cv-fold" ? 2 + (e.fold == null ? 0 : 1 + e.fold) : 99;
+    rs = rs.slice().sort((a, b) => {
+      if (c.k !== "split" && splitRank(a) !== splitRank(b)) return splitRank(a) - splitRank(b);
+      const va = c.get(a), vb = c.get(b);
+      if (va == null && vb == null) return 0; if (va == null) return 1; if (vb == null) return -1;
+      return (typeof va === "string" ? va.localeCompare(vb) : va - vb) * dir;
+    });
+  }
+  return rs;
+}
+function renderSaTiles() {
+  const k = $("#saTiles"); k.replaceChildren();
+  const tile = (label, value, note) => { const t = H("div", { class: "tile" }, k); H("div", { class: "label" }, t, label); H("div", { class: "value" }, t, value); if (note) H("div", { class: "note" }, t, note); };
+  const n = kind => SA.entries.filter(e => e.kind === kind);
+  const trained = n("training").filter(e => e.level === "seed");
+  tile("Trained models", String(trained.length), `single models (+${n("training").length - trained.length} seed/fold means): ${trained.filter(e => e.split === "alternate").length} on the alternate split, ${trained.filter(e => e.split === "cv-fold").length} CV-fold models`);
+  tile("Ensembles / cascades", String(n("ensemble").length), "downstream of trained models");
+  tile("Evaluations", String(n("evaluation").length + n("calibration").length + n("compression").length), "incl. calibration and compression");
+  tile("Benchmarks / audits", `${n("benchmark").length} / ${n("audit").length}`, "timing, parity, robustness");
+  const best = trained.filter(e => e.split === "original" && e.acc_all != null).sort((a, b) => b.acc_all - a.acc_all)[0];
+  if (best) tile("Best trained model, original split", pct(best.acc_all, 2), `${best.title} · validation`);
+  tile("Results files", String(SA.catalog.length), `${SA.catalog.filter(c => c.entries.length).length} with rows above`);
+}
+function saDetail(tb, e, ncol) {
+  const td = H("td", { colspan: ncol }, H("tr", { class: "more" }, tb));
+  const pairs = [
+    ["experiment", e.experiment], ["model", e.model], ["kind", `${(SA_KINDS[e.kind] || {}).label || e.kind} · ${e.level === "aggregate" ? "aggregate over seeds / members" : "single seed / model"}`],
+    ["split", `${saSplit(e)}${e.split_fp ? " · " + e.split_fp : ""}`], ["seed(s)", saSeeds(e)], ["epochs", e.epochs],
+    ["training images", e.n_train != null ? int(e.n_train) : null], ["validation images", e.n != null ? int(e.n) : null],
+    ["correct", e.correct != null ? int(e.correct) : null],
+    ["accuracy (all)", e.acc_all != null ? pct(e.acc_all, 2) + (e.acc_sd != null ? ` ± ${(100 * e.acc_sd).toFixed(2)} sd` : "") : null],
+    ["accuracy (non-junk)", e.acc_nonjunk != null ? pct(e.acc_nonjunk, 2) : null],
+    ["Δ vs reference", e.delta_pp != null ? `${signed(e.delta_pp)} pp vs ${e.ref || "reference"}` : null],
+    ["95% interval", e.ci95_pp ? `${signed(e.ci95_pp[0])} … ${signed(e.ci95_pp[1])} pp` : e.ci95 ? `${pct(e.ci95[0], 2)} … ${pct(e.ci95[1], 2)}` : null],
+    ["McNemar p", e.p != null ? (e.p < 1e-4 ? e.p.toExponential(1) : e.p.toFixed(4)) : null],
+    ["parameters", e.params_trainable != null || e.params_total != null ? [e.params_trainable == null ? null : int(e.params_trainable) + " trainable", e.params_total == null ? null : int(e.params_total) + " total"].filter(Boolean).join(" · ") : null],
+    ["training time", e.train_seconds != null ? `${e.train_seconds.toFixed(0)} s` : null],
+    ["final training accuracy", e.final_train_acc != null ? pct(e.final_train_acc, 2) : null],
+    ["timing", e.timing || (e.timing_s != null ? `${e.timing_s.toFixed(2)} s` : null)],
+    ["run id", e.run_id], ["protocol", e.protocol], ["note", e.note],
+  ].filter(([, v]) => v != null && v !== "");
+  kv(td, pairs);
+  const links = H("div", { class: "sa-links", style: "margin-top:8px" }, td);
+  if (e.logged_runs && e.logged_runs.length) {
+    H("span", { class: "hint" }, links, "logged runs: ");
+    for (const id of e.logged_runs) {
+      const btn = H("button", { type: "button", title: byId[id] ? "Open this run's detail sheet" : "Not shown in the tables above" }, links, shortId(id) + (byId[id] ? "" : " (not on page)"));
+      if (byId[id]) btn.addEventListener("click", ev => { ev.stopPropagation(); openRun(id); }); else btn.disabled = true;
+    }
+    H("br", {}, links);
+  }
+  H("span", { class: "hint" }, links, "files: ");
+  const cat = SA.catalog.find(c => c.file === e.source);
+  H("a", { href: cat ? cat.href : SA.page_to_root + "results/" + e.source, target: "_blank", rel: "noopener" }, links, "results/" + e.source);
+  if (cat && cat.report) H("a", { href: cat.report, target: "_blank", rel: "noopener" }, links, "report");
+  for (const a of e.artifacts || []) H("a", { href: a.href, target: "_blank", rel: "noopener", title: a.path }, links, a.path);
+}
+function renderSaTable() {
+  const tbl = $("#saTable"); tbl.replaceChildren();
+  const rs = saFiltered();
+  $("#saCount").textContent = `${rs.length} of ${saRows.length} rows`;
+  const thead = H("thead", {}, tbl), hr = H("tr", {}, thead);
+  for (const c of SA_COLS) {
+    const th = H("th", { class: c.left ? "left" : "" }, hr, c.label);
+    if (saState.sort && saState.sort.col === c.k) H("span", { class: "arrow" }, th, saState.sort.dir > 0 ? " ▲" : " ▼");
+    th.addEventListener("click", () => {
+      const s = saState.sort;
+      saState.sort = !s || s.col !== c.k ? { col: c.k, dir: c.bar || c.k === "delta_pp" ? -1 : 1 } : s.dir === (c.bar || c.k === "delta_pp" ? -1 : 1) ? { col: c.k, dir: -s.dir } : null;
+      renderSaTable();
+    });
+  }
+  const tb = H("tbody", {}, tbl);
+  if (!rs.length) { H("td", { colspan: SA_COLS.length, class: "empty" }, H("tr", {}, tb), saRows.length ? "No row matches." : "No standalone results found."); return; }
+  const range = {};
+  for (const c of SA_COLS.filter(c => c.bar)) {
+    const vs = rs.map(c.get).filter(v => v != null);
+    range[c.k] = vs.length ? [Math.min(...vs), Math.max(...vs)] : null;
+  }
+  const row = e => {
+    const tr = H("tr", { class: saState.open.has(e.id) ? "open" : "" }, tb);
+    for (const c of SA_COLS) {
+      const v = c.get(e), td = H("td", { class: (c.left ? "left " : "") + (c.k === "title" ? "title" : c.bar ? "acc" : "") }, tr);
+      if (c.k === "kind") saKindChip(td, e.kind);
+      else if (c.k === "title") { td.textContent = e.title; if (e.model && !saState.grouped) H("div", { class: "sub" }, td, e.experiment); }
+      else td.textContent = c.fmt ? c.fmt(v, e) : v ?? "—";
+      if (c.k === "source") td.title = "results/" + v;
+      if (c.bar && v != null && range[c.k]) {
+        const [lo, hi] = range[c.k], bar = H("span", { class: "bar" }, td);
+        bar.style.cssText = `width:${hi > lo ? 8 + 92 * (v - lo) / (hi - lo) : 100}%;background:var(${(SA_KINDS[e.kind] || {}).color || "--s1"})`;
+      }
+      if (c.k === "timing_s" && e.timing) td.title = e.timing;
+      if (c.k === "params" && v != null) td.title = [e.params_trainable == null ? null : int(e.params_trainable) + " trainable", e.params_total == null ? null : int(e.params_total) + " total"].filter(Boolean).join(" · ");
+    }
+    tr.addEventListener("click", () => { saState.open.has(e.id) ? saState.open.delete(e.id) : saState.open.add(e.id); renderSaTable(); });
+    if (saState.open.has(e.id)) saDetail(tb, e, SA_COLS.length);
+  };
+  if (!saState.grouped || saState.sort) { rs.forEach(row); return; }
+  const groups = new Map();
+  for (const e of rs) { if (!groups.has(e.experiment)) groups.set(e.experiment, []); groups.get(e.experiment).push(e); }
+  for (const [exp, es] of groups) {
+    const closed = saState.closedExp.has(exp);
+    const td = H("td", { colspan: SA_COLS.length }, H("tr", { class: "exp" }, tb));
+    H("span", { class: "caret" }, td, closed ? "▸" : "▾");
+    td.append(exp + " ");
+    H("span", { class: "sub" }, td, `· ${es.length} row${es.length > 1 ? "s" : ""} · ${[...new Set(es.map(e => (SA_KINDS[e.kind] || {}).label))].join(", ")} · ${es[0].source}`);
+    td.parentElement.addEventListener("click", () => { closed ? saState.closedExp.delete(exp) : saState.closedExp.add(exp); renderSaTable(); });
+    if (!closed) es.forEach(row);
+  }
+}
+function renderSaHoldout() {
+  const box = $("#saHoldout"); box.replaceChildren();
+  for (const e of SA.entries.filter(e => e.kind === "holdout")) {
+    const d = H("div", { class: "sa-holdout" }, box);
+    const h = H("div", { class: "detail-head" }, d);
+    saKindChip(h, "holdout"); H("strong", {}, h, e.title);
+    H("span", {}, h, `${pct(e.acc_all, 2)} (${int(e.correct)} / ${int(e.n)})${e.ci95 ? ` · 95% Wilson ${pct(e.ci95[0], 1)} … ${pct(e.ci95[1], 1)}` : ""}${e.acc_nonjunk != null ? ` · non-junk ${pct(e.acc_nonjunk, 2)}` : ""}`);
+    H("p", { class: "hint", style: "margin:4px 0 0" }, d, "Kept out of the table and every sort: a hold-out score is reported once, not used to rank or choose models. " + (e.note || ""));
+    const tb = H("tbody", {}, H("table", { class: "plain" }, H("div", {}, d)));
+    saDetail(tb, e, 1);
+  }
+}
+function renderSaCatalog() {
+  const words = $("#saCatFilter").value.toLowerCase().split(/\s+/).filter(Boolean);
+  const cs = SA.catalog.filter(c => words.every(w => [c.file, c.role, c.description, c.run_ids.map(r => r.id).join(" ")].join(" ").toLowerCase().includes(w)));
+  $("#saCatalogTitle").textContent = `Results catalog (${SA.catalog.length} files)`;
+  const tbl = $("#saCatalog"); tbl.replaceChildren();
+  const hr = H("tr", {}, H("thead", {}, tbl));
+  for (const [t, left] of [["File", 1], ["Role", 1], ["What it holds", 1], ["Size", 0], ["Modified", 0], ["In git", 0], ["Run ids", 0], ["Rows above", 0], ["Scanned records", 0]]) H("th", { class: left ? "left" : "" }, hr, t);
+  const tb = H("tbody", {}, tbl);
+  for (const c of cs) {
+    const tr = H("tr", {}, tb);
+    H("a", { href: c.href, target: "_blank", rel: "noopener" }, H("td", { class: "left" }, tr), c.file).addEventListener("click", ev => ev.stopPropagation());
+    const kindTd = H("td", { class: "left" }, tr);
+    if (SA_KINDS[c.role]) saKindChip(kindTd, c.role); else H("span", { class: "tag" }, kindTd, c.role);
+    const desc = H("td", { class: "desc" }, tr, c.description);
+    if (c.report) { desc.append(" "); H("a", { href: c.report, target: "_blank", rel: "noopener" }, desc, "report").addEventListener("click", ev => ev.stopPropagation()); }
+    H("td", {}, tr, c.bytes >= 1e6 ? (c.bytes / 1e6).toFixed(1) + " MB" : (c.bytes / 1e3).toFixed(1) + " kB");
+    H("td", {}, tr, c.modified.slice(0, 16).replace("T", " "));
+    H("td", {}, tr, c.tracked == null ? "?" : c.tracked ? "yes" : "no");
+    const logged = c.run_ids.filter(r => r.logged).length;
+    H("td", { title: c.run_ids.map(r => (r.logged ? "● " : "○ ") + r.id).join("\n") }, tr, c.run_ids.length ? `●${logged} ○${c.run_ids.length - logged}` : "—");
+    const rowsTd = H("td", {}, tr);
+    if (c.entries.length) {
+      const b = H("button", { type: "button", class: "tag", style: "cursor:pointer;border:0", title: "Show these rows in the table" }, rowsTd, String(c.entries.length));
+      b.addEventListener("click", ev => {
+        ev.stopPropagation(); saState.q = c.file; $("#saFilter").value = c.file; saState.kinds.clear(); saState.split = ""; saState.level = "";
+        $("#saSplit").value = ""; $("#saLevel").value = ""; renderSaKinds(); renderSaTable(); $("#saTable").scrollIntoView({ block: "start", behavior: "smooth" });
+      });
+    } else rowsTd.textContent = "—";
+    H("td", {}, tr, c.metrics.length ? String(c.metrics.length) : "—");
+    tr.addEventListener("click", () => {
+      const next = tr.nextElementSibling;
+      if (next && next.classList.contains("more")) { next.remove(); return; }
+      const mtd = H("td", { colspan: 9 }); const mtr = H("tr", { class: "more" }); mtr.append(mtd); tr.after(mtr);
+      if (c.run_ids.length) H("p", { class: "hint" }, mtd, "Run ids: " + c.run_ids.map(r => (r.logged ? "● " : "○ ") + r.id).join(" · "));
+      if (!c.metrics.length) { H("p", { class: "hint" }, mtd, "No accuracy-like records found by the automatic scan."); return; }
+      const t = H("table", { class: "plain" }, H("div", { class: "tablewrap" }, mtd));
+      const h = H("tr", {}, H("thead", {}, t));
+      for (const x of ["Path in file", "Acc (all)", "Non-junk", "Correct", "Params"]) H("th", { class: x === "Path in file" ? "left" : "" }, h, x);
+      const b = H("tbody", {}, t);
+      for (const m of c.metrics) {
+        const r = H("tr", {}, b);
+        H("td", { class: "left" }, r, m.path);
+        H("td", {}, r, m.acc_all != null ? pct(m.acc_all, 2) : "—");
+        H("td", {}, r, m.acc_nonjunk != null && m.acc_nonjunk <= 1 ? pct(m.acc_nonjunk, 2) : "—");
+        H("td", {}, r, m.correct != null ? int(m.correct) : "—");
+        H("td", {}, r, m.params != null ? compact(m.params) : "—");
+      }
+    });
+  }
+}
+function renderSaKinds() {
+  const box = $("#saKinds"); box.replaceChildren();
+  const all = H("button", { type: "button", class: saState.kinds.size ? "" : "on" }, box, `all (${saRows.length})`);
+  all.addEventListener("click", () => { saState.kinds.clear(); renderSaKinds(); renderSaTable(); });
+  for (const [k, v] of Object.entries(SA_KINDS)) {
+    const n = saRows.filter(e => e.kind === k).length; if (!n) continue;
+    const b = H("button", { type: "button", class: saState.kinds.has(k) ? "on" : "", title: "Click to show only this kind, shift-click to add it" }, box);
+    H("span", { class: "swatch" }, b).style.background = `var(${v.color})`;
+    b.append(`${v.label} (${n})`);
+    b.addEventListener("click", ev => {
+      if (ev.shiftKey) saState.kinds.has(k) ? saState.kinds.delete(k) : saState.kinds.add(k);
+      else if (saState.kinds.size === 1 && saState.kinds.has(k)) saState.kinds.clear();
+      else { saState.kinds.clear(); saState.kinds.add(k); }
+      renderSaKinds(); renderSaTable();
+    });
+  }
+}
+function renderStandalone() {
+  if (!SA.entries.length && !SA.catalog.length) { $("#standalone").hidden = true; return; }
+  for (const s of [...new Set(saRows.map(e => e.split))]) H("option", { value: s }, $("#saSplit"), SA_SPLITS[s] || s);
+  renderSaTiles(); renderSaKinds(); renderSaTable(); renderSaHoldout(); renderSaCatalog();
+  if (SA.errors && SA.errors.length) H("p", { class: "hint bad" }, $("#standalone"), "Extractor problems: " + SA.errors.join("; "));
+}
+$("#saFilter").addEventListener("input", e => { saState.q = e.target.value; renderSaTable(); });
+$("#saSplit").addEventListener("change", e => { saState.split = e.target.value; renderSaTable(); });
+$("#saLevel").addEventListener("change", e => { saState.level = e.target.value; renderSaTable(); });
+$("#saGrouped").addEventListener("change", e => { saState.grouped = e.target.checked; renderSaTable(); });
+$("#saCatFilter").addEventListener("input", renderSaCatalog);
+
 addEventListener("hashchange", () => { if (!openFromHash() && !location.hash) closeSheet(); });
 if (!DATA) document.querySelector("main").append("No data embedded: run compute.py and build_html.py.");
-else { renderAll(); openFromHash(); }
+else { renderAll(); renderStandalone(); openFromHash(); }
 </script>
 </body>
 </html>

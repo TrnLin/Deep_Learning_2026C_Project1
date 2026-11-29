@@ -1,0 +1,104 @@
+{
+  "device": "NVIDIA RTX A6000",
+  "tensorflow": "2.21.0",
+  "train_seed": 19,
+  "margin": 0.5,
+  "reconstruction_seed": 0,
+  "max_routed": 900,
+  "frozen_retrieval_settings": {
+    "box": 22,
+    "restarts": 8,
+    "n_hio": 800,
+    "n_er": 100,
+    "beta": 0.9,
+    "coarse": [
+      3.8,
+      5.2,
+      0.2
+    ],
+    "refine": [
+      0.1,
+      0.05
+    ]
+  },
+  "candidate_n_hio": 200,
+  "timing": "Raw validation spectra to NumPy labels in one call, using an exclusive timing lock. One warm-up per setting per split, followed by two timed runs in reverse order. Excludes model loading.",
+  "splits": {
+    "original": {
+      "n": 4500,
+      "routed": 757,
+      "params_total": 314578,
+      "source": "exports/source_w32_min.keras",
+      "spectrum": "exports/s4043097_project1_model_fused.keras",
+      "correct": {
+        "800": 3968,
+        "200": 3967
+      },
+      "accuracy": {
+        "800": 0.8817777777777778,
+        "200": 0.8815555555555555
+      },
+      "first_seconds": {
+        "800": 18.477961387950927,
+        "200": 4.414736229926348
+      },
+      "warm_seconds": {
+        "800": [
+          11.654590141959488,
+          11.663668748922646
+        ],
+        "200": [
+          4.069143940228969,
+          4.081902265083045
+        ]
+      },
+      "warm_median_seconds": {
+        "800": 11.659129445441067,
+        "200": 4.075523102656007
+      },
+      "warm_speedup": 2.8607688269127576,
+      "changed_labels": 21,
+      "wins": 4,
+      "losses": 5,
+      "mcnemar_exact_p": 1.0
+    },
+    "alternate": {
+      "n": 4500,
+      "routed": 757,
+      "params_total": 318546,
+      "source": "runs/alternate_split/source_w32/model.keras",
+      "spectrum": "runs/alternate_split/incumbent/20261128-085934_cnn_base_7abc102c/model.keras",
+      "correct": {
+        "800": 3939,
+        "200": 3935
+      },
+      "accuracy": {
+        "800": 0.8753333333333333,
+        "200": 0.8744444444444445
+      },
+      "first_seconds": {
+        "800": 17.065022436901927,
+        "200": 4.22002294100821
+      },
+      "warm_seconds": {
+        "800": [
+          11.754604018293321,
+          11.66944068018347
+        ],
+        "200": [
+          4.080554719083011,
+          4.085899097844958
+        ]
+      },
+      "warm_median_seconds": {
+        "800": 11.712022349238396,
+        "200": 4.083226908463985
+      },
+      "warm_speedup": 2.8683251290691034,
+      "changed_labels": 15,
+      "wins": 1,
+      "losses": 5,
+      "mcnemar_exact_p": 0.21875
+    }
+  }
+}

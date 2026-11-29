@@ -1,0 +1,176 @@
+{
+ "protocol": "Packed (compact) vs padded third-view reconstruction for the early-exit path. GPU only, inference only.\n\n    PYTHONPATH=src .venv/bin/python scripts/benchmark_packed_third_view.py [--gpu 0] [--pairs 2]\n\nModel: exports/source_w32_min.keras (folded width-32 seed-19 source CNN, 157,289 params).\nData: the 4,500 original validation spectra of split ce1ae4ceb3b1. No training, no holdout.\n\nProtocol:\n1. pending = rows the early-exit rule sends to view 2, derived from the CACHED views 0 and 1\n   (runs/multiview/val-views-seeds-0-1-2.npz), with the same rule as make_early_exit_predict_fn.\n2. Isolated third-view stage: p1.multiview_predict._third_view_for_pending(X, pending, 512, compact=...)\n   for compact=False (padded to the original FFT batch shapes) and compact=True (packed, no padding).\n   One untimed warm-up call each (compiles the shapes), then `--pairs` paired timings in A B / B A order.\n   Each output is compared pixel by pixel with the cached third view on the pending rows, and the final\n   labels (cached views 0+1 plus the new view 2 on pending rows) with the saved labels on all 4,500 rows.\n3. One warm full raw-to-label pass of make_early_exit_predict_fn(model, compact_third=True). The\n   retrieval shapes it needs (512, 404 for views 0/1 and the packed pending shapes) were compiled in step 2\n   and a warm-up call; the pending count of the raw pass is recorded by wrapping the helper.\nEvery timed call runs inside p1.locks.timing_exclusive(). Writes results/packed-third-view.json.\n",
+ "model": "exports/source_w32_min.keras",
+ "params": {
+  "params_trainable": 157289,
+  "params_non_trainable": 0,
+  "params_total": 157289
+ },
+ "split": "ce1ae4ceb3b1",
+ "n_val": 4500,
+ "env": {
+  "python": "3.12.15",
+  "tensorflow": "2.21.0",
+  "keras": "3.15.1",
+  "numpy": "2.5.4",
+  "sklearn": "1.9.1",
+  "gpu": "NVIDIA RTX A6000",
+  "gpus_visible": 1,
+  "cpu": "AMD Ryzen Threadripper 3970X 32-Core Processor",
+  "cpu_count": 64,
+  "cuda_visible_devices": "0"
+ },
+ "source_sha256_16": {
+  "p1/multiview_predict.py": "f1f3f131523e6dac",
+  "p1/phase.py": "8cd95c0ff22b3442"
+ },
+ "gpu_index": 0,
+ "n_pending_cached": 652,
+ "padded_rows_retrieved": 1428,
+ "cached_3view_disagree_vs_saved": 0,
+ "isolated_third_view": {
+  "padded": {
+   "warmup": {
+    "seconds": 23.373117154929787,
+    "gpu_before": [
+     "0, 66, 3879, 73, 1815",
+     "1, 94, 2135, 82, 1860"
+    ],
+    "time": "2026-11-28T12:39:58"
+   },
+   "timings": [
+    {
+     "seconds": 21.853502524085343,
+     "gpu_before": [
+      "0, 59, 3889, 79, 1830",
+      "1, 0, 2135, 79, 1800"
+     ],
+     "time": "2026-11-28T12:41:14",
+     "pair": 0
+    },
+    {
+     "seconds": 21.849991352763027,
+     "gpu_before": [
+      "0, 52, 3889, 86, 1755",
+      "1, 0, 0, 65, 210"
+     ],
+     "time": "2026-11-28T12:41:56",
+     "pair": 1
+    }
+   ],
+   "checks": [
+    {
+     "pending_rows_bitwise_equal": 652,
+     "pending_pixels_unequal": 0,
+     "pending_max_abs_diff": 0.0,
+     "label_disagree_vs_saved_4500": 0,
+     "label_disagree_vs_cached_3view_4500": 0
+    },
+    {
+     "pending_rows_bitwise_equal": 652,
+     "pending_pixels_unequal": 0,
+     "pending_max_abs_diff": 0.0,
+     "label_disagree_vs_saved_4500": 0,
+     "label_disagree_vs_cached_3view_4500": 0
+    },
+    {
+     "pending_rows_bitwise_equal": 652,
+     "pending_pixels_unequal": 0,
+     "pending_max_abs_diff": 0.0,
+     "label_disagree_vs_saved_4500": 0,
+     "label_disagree_vs_cached_3view_4500": 0
+    }
+   ],
+   "median_s": 21.851746938424185
+  },
+  "compact": {
+   "warmup": {
+    "seconds": 10.240612802095711,
+    "gpu_before": [
+     "0, 20, 3887, 82, 1860",
+     "1, 0, 2135, 73, 1800"
+    ],
+    "time": "2026-11-28T12:40:31"
+   },
+   "timings": [
+    {
+     "seconds": 10.031032334081829,
+     "gpu_before": [
+      "0, 63, 3889, 82, 1860",
+      "1, 0, 0, 70, 210"
+     ],
+     "time": "2026-11-28T12:41:24",
+     "pair": 0
+    },
+    {
+     "seconds": 10.02951807109639,
+     "gpu_before": [
+      "0, 29, 3889, 84, 1785",
+      "1, 0, 0, 67, 210"
+     ],
+     "time": "2026-11-28T12:41:34",
+     "pair": 1
+    }
+   ],
+   "checks": [
+    {
+     "pending_rows_bitwise_equal": 652,
+     "pending_pixels_unequal": 0,
+     "pending_max_abs_diff": 0.0,
+     "label_disagree_vs_saved_4500": 0,
+     "label_disagree_vs_cached_3view_4500": 0
+    },
+    {
+     "pending_rows_bitwise_equal": 652,
+     "pending_pixels_unequal": 0,
+     "pending_max_abs_diff": 0.0,
+     "label_disagree_vs_saved_4500": 0,
+     "label_disagree_vs_cached_3view_4500": 0
+    },
+    {
+     "pending_rows_bitwise_equal": 652,
+     "pending_pixels_unequal": 0,
+     "pending_max_abs_diff": 0.0,
+     "label_disagree_vs_saved_4500": 0,
+     "label_disagree_vs_cached_3view_4500": 0
+    }
+   ],
+   "median_s": 10.03027520258911
+  }
+ },
+ "isolated_padded_over_compact": 2.178579001778895,
+ "full_compact_pass": {
+  "seconds": 147.35755402222276,
+  "gpu_before": [
+   "0, 57, 3889, 85, 1860",
+   "1, 0, 0, 61, 210"
+  ],
+  "time": "2026-11-28T12:44:37",
+  "pending_seen": [
+   {
+    "n_pending": 652,
+    "compact": true,
+    "parallel_scales": false,
+    "same_as_cached_pending": true
+   }
+  ],
+  "label_disagree_vs_saved_4500": 0,
+  "correct": 3975
+ },
+ "prior_sessions_w32": {
+  "padded_early_exit_warm_median_s": 159.18072391394526,
+  "padded_early_exit_warm_s": [
+   159.14135131798685,
+   159.22009650990367
+  ],
+  "full_three_view_warm_median_s": 205.98399661527947,
+  "full_three_view_warm_s": [
+   205.96117837075144,
+   206.0068148598075
+  ],
+  "source": "results/source-inference-benchmark.json",
+  "measured": "2026-11-28 09:30-10:40, other processes (separate sessions), GPU 0"
+ },
+ "full_compact_vs_prior_padded_s": -11.8231698917225,
+ "full_compact_vs_prior_full_s": -58.62644259305671
+}

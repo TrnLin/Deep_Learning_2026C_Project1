@@ -1,0 +1,104 @@
+{
+  "split": "ce1ae4ceb3b1",
+  "n": 4500,
+  "n_clean": 4031,
+  "device": "NVIDIA RTX A6000",
+  "families": {
+    "16": {
+      "params_trainable": 44089,
+      "params_non_trainable": 0,
+      "params_total": 44089,
+      "vs_same_seed_incumbent": {
+        "correct": [
+          3945,
+          3976,
+          3968
+        ],
+        "nonjunk_correct": [
+          3896,
+          3905,
+          3905
+        ],
+        "base_correct": [
+          3936,
+          3930,
+          3916
+        ],
+        "difference_pp": 0.7925925925925926,
+        "paired_fixed_seed_ci95_pp": [
+          0.362962962962963,
+          1.2222222222222223
+        ],
+        "fixed": [
+          82,
+          110,
+          110
+        ],
+        "lost": [
+          73,
+          64,
+          58
+        ]
+      },
+      "changed_vs_original": [
+        0,
+        0,
+        0
+      ]
+    },
+    "32": {
+      "params_trainable": 157289,
+      "params_non_trainable": 0,
+      "params_total": 157289,
+      "vs_same_seed_incumbent": {
+        "correct": [
+          3975,
+          3979,
+          3975
+        ],
+        "nonjunk_correct": [
+          3919,
+          3919,
+          3912
+        ],
+        "base_correct": [
+          3936,
+          3930,
+          3916
+        ],
+        "difference_pp": 1.0888888888888888,
+        "paired_fixed_seed_ci95_pp": [
+          0.674074074074074,
+          1.5037037037037038
+        ],
+        "fixed": [
+          93,
+          98,
+          109
+        ],
+        "lost": [
+          54,
+          49,
+          50
+        ]
+      },
+      "changed_vs_original": [
+        0,
+        0,
+        0
+      ]
+    }
+  },
+  "fixed_pair": {
+    "params_trainable": 88178,
+    "params_non_trainable": 0,
+    "params_total": 88178,
+    "correct": 3960,
+    "clean_correct": 3904
+  },
+  "export_sha256": {
+    "source_w16_min.keras": "50bd934bacfeb00abe627c116b6bd114f4de8cb1e8fdffc9f89a97b40f807989",
+    "source_w32_min.keras": "f9db958fa490aafc41c089f39a6b3cd14564a51f6cf7e92927d4018472dddfde",
+    "source_w16_pair_min.keras": "b9fcd23ea4c1313a5c782b230a0526a0071814cb6bf728ef6c71e0fdea4753b8"
+  }
+}

@@ -1,0 +1,732 @@
+{
+ "reload_cell2_batch128": {
+  "20261128-171243_textbook_dogs_cats_dbec68f1": {
+   "model": "textbook_dogs_cats",
+   "seed": 19,
+   "file": "runs/20261128-171243_textbook_dogs_cats_dbec68f1/model.keras",
+   "sha256": "ded7e865cd3d82a5b105dcd71c3bdc98b036872613ad8b6c58b2271ad9e36064",
+   "size_mb": 1.918,
+   "logged_val_correct": 3814,
+   "runner_reload_ok": true,
+   "gpu": {
+    "device": "gpu",
+    "val_correct_reloaded": 3814,
+    "n_disagree_reloaded_vs_logged": 3,
+    "empty_input_shape": [
+     0
+    ],
+    "params_total": 154849,
+    "layer_types": [
+     "Conv2D",
+     "Dense",
+     "GlobalAveragePooling2D",
+     "InputLayer",
+     "MaxPooling2D",
+     "Reshape"
+    ]
+   },
+   "cpu": {
+    "device": "cpu",
+    "val_correct_reloaded": 3814,
+    "n_disagree_reloaded_vs_logged": 0,
+    "empty_input_shape": [
+     0
+    ],
+    "params_total": 154849,
+    "layer_types": [
+     "Conv2D",
+     "Dense",
+     "GlobalAveragePooling2D",
+     "InputLayer",
+     "MaxPooling2D",
+     "Reshape"
+    ]
+   }
+  },
+  "20261128-171243_textbook_mnist_26bb12d4": {
+   "model": "textbook_mnist",
+   "seed": 19,
+   "file": "runs/20261128-171243_textbook_mnist_26bb12d4/model.keras",
+   "sha256": "475dbd9e569acd6fe9ab34b5a8aeddb661da9bbadf3122088d87ab0599d748a9",
+   "size_mb": 4.507,
+   "logged_val_correct": 3709,
+   "runner_reload_ok": true,
+   "gpu": {
+    "device": "gpu",
+    "val_correct_reloaded": 3709,
+    "n_disagree_reloaded_vs_logged": 0,
+    "empty_input_shape": [
+     0
+    ],
+    "params_total": 371977,
+    "layer_types": [
+     "Conv2D",
+     "Dense",
+     "GlobalAveragePooling2D",
+     "InputLayer",
+     "MaxPooling2D",
+     "Reshape"
+    ]
+   },
+   "cpu": {
+    "device": "cpu",
+    "val_correct_reloaded": 3709,
+    "n_disagree_reloaded_vs_logged": 0,
+    "empty_input_shape": [
+     0
+    ],
+    "params_total": 371977,
+    "layer_types": [
+     "Conv2D",
+     "Dense",
+     "GlobalAveragePooling2D",
+     "InputLayer",
+     "MaxPooling2D",
+     "Reshape"
+    ]
+   }
+  },
+  "20261128-171551_textbook_dogs_cats_ee46d531": {
+   "model": "textbook_dogs_cats",
+   "seed": 20,
+   "file": "runs/20261128-171551_textbook_dogs_cats_ee46d531/model.keras",
+   "sha256": "31243ea38437116383eed05d3c8eefc9746b68678ea46a68c23b2c4b5fd80608",
+   "size_mb": 1.918,
+   "logged_val_correct": 3809,
+   "runner_reload_ok": true,
+   "gpu": {
+    "device": "gpu",
+    "val_correct_reloaded": 3809,
+    "n_disagree_reloaded_vs_logged": 0,
+    "empty_input_shape": [
+     0
+    ],
+    "params_total": 154849,
+    "layer_types": [
+     "Conv2D",
+     "Dense",
+     "GlobalAveragePooling2D",
+     "InputLayer",
+     "MaxPooling2D",
+     "Reshape"
+    ]
+   },
+   "cpu": {
+    "device": "cpu",
+    "val_correct_reloaded": 3809,
+    "n_disagree_reloaded_vs_logged": 0,
+    "empty_input_shape": [
+     0
+    ],
+    "params_total": 154849,
+    "layer_types": [
+     "Conv2D",
+     "Dense",
+     "GlobalAveragePooling2D",
+     "InputLayer",
+     "MaxPooling2D",
+     "Reshape"
+    ]
+   }
+  },
+  "20261128-171531_textbook_mnist_a23b8373": {
+   "model": "textbook_mnist",
+   "seed": 20,
+   "file": "runs/20261128-171531_textbook_mnist_a23b8373/model.keras",
+   "sha256": "e461361d10d3fec8d3f23bcd96d240115f0ad123c44318b37102135eb634a352",
+   "size_mb": 4.507,
+   "logged_val_correct": 3731,
+   "runner_reload_ok": true,
+   "gpu": {
+    "device": "gpu",
+    "val_correct_reloaded": 3731,
+    "n_disagree_reloaded_vs_logged": 1,
+    "empty_input_shape": [
+     0
+    ],
+    "params_total": 371977,
+    "layer_types": [
+     "Conv2D",
+     "Dense",
+     "GlobalAveragePooling2D",
+     "InputLayer",
+     "MaxPooling2D",
+     "Reshape"
+    ]
+   },
+   "cpu": {
+    "device": "cpu",
+    "val_correct_reloaded": 3731,
+    "n_disagree_reloaded_vs_logged": 0,
+    "empty_input_shape": [
+     0
+    ],
+    "params_total": 371977,
+    "layer_types": [
+     "Conv2D",
+     "Dense",
+     "GlobalAveragePooling2D",
+     "InputLayer",
+     "MaxPooling2D",
+     "Reshape"
+    ]
+   }
+  },
+  "20261128-171850_textbook_dogs_cats_2a879085": {
+   "model": "textbook_dogs_cats",
+   "seed": 21,
+   "file": "runs/20261128-171850_textbook_dogs_cats_2a879085/model.keras",
+   "sha256": "2c8934442f5174d748cbe8889d30d0eb89924d593d42ee4147f5ea9e9c1bb41d",
+   "size_mb": 1.918,
+   "logged_val_correct": 3843,
+   "runner_reload_ok": true,
+   "gpu": {
+    "device": "gpu",
+    "val_correct_reloaded": 3843,
+    "n_disagree_reloaded_vs_logged": 0,
+    "empty_input_shape": [
+     0
+    ],
+    "params_total": 154849,
+    "layer_types": [
+     "Conv2D",
+     "Dense",
+     "GlobalAveragePooling2D",
+     "InputLayer",
+     "MaxPooling2D",
+     "Reshape"
+    ]
+   },
+   "cpu": {
+    "device": "cpu",
+    "val_correct_reloaded": 3843,
+    "n_disagree_reloaded_vs_logged": 0,
+    "empty_input_shape": [
+     0
+    ],
+    "params_total": 154849,
+    "layer_types": [
+     "Conv2D",
+     "Dense",
+     "GlobalAveragePooling2D",
+     "InputLayer",
+     "MaxPooling2D",
+     "Reshape"
+    ]
+   }
+  },
+  "20261128-171814_textbook_mnist_3bb3cf80": {
+   "model": "textbook_mnist",
+   "seed": 21,
+   "file": "runs/20261128-171814_textbook_mnist_3bb3cf80/model.keras",
+   "sha256": "11a5176bfd8f13ae56f8655431ff8f6a201d43dd151ec3e2bfa6813424e3f5c3",
+   "size_mb": 4.507,
+   "logged_val_correct": 3670,
+   "runner_reload_ok": true,
+   "gpu": {
+    "device": "gpu",
+    "val_correct_reloaded": 3670,
+    "n_disagree_reloaded_vs_logged": 0,
+    "empty_input_shape": [
+     0
+    ],
+    "params_total": 371977,
+    "layer_types": [
+     "Conv2D",
+     "Dense",
+     "GlobalAveragePooling2D",
+     "InputLayer",
+     "MaxPooling2D",
+     "Reshape"
+    ]
+   },
+   "cpu": {
+    "device": "cpu",
+    "val_correct_reloaded": 3670,
+    "n_disagree_reloaded_vs_logged": 0,
+    "empty_input_shape": [
+     0
+    ],
+    "params_total": 371977,
+    "layer_types": [
+     "Conv2D",
+     "Dense",
+     "GlobalAveragePooling2D",
+     "InputLayer",
+     "MaxPooling2D",
+     "Reshape"
+    ]
+   }
+  }
+ },
+ "reload_note": "logged predictions come from the training process (GPU, deterministic ops, the runner's batches); the reload is Cell 2's predict_fn (batches of 128) in a fresh process with Keras only, default op settings",
+ "timing_gpu": {
+  "timing": {
+   "cell2_predict_fn_4500": {
+    "textbook_mnist": {
+     "median_ms": 42.63140284456313,
+     "p25_ms": 42.43838705588132,
+     "p75_ms": 42.99613321200013,
+     "min_ms": 37.7004137262702,
+     "n": 120
+    },
+    "textbook_dogs_cats": {
+     "median_ms": 39.885204285383224,
+     "p25_ms": 39.529491565190256,
+     "p75_ms": 40.470907697454095,
+     "min_ms": 33.982731867581606,
+     "n": 120
+    },
+    "incumbent_submitted": {
+     "median_ms": 49.40252797678113,
+     "p25_ms": 49.12755265831947,
+     "p75_ms": 50.05552060902119,
+     "min_ms": 39.38192967325449,
+     "n": 120
+    }
+   },
+   "one_batch_128": {
+    "textbook_mnist": {
+     "median_ms": 1.2029253412038088,
+     "p25_ms": 1.1819583596661687,
+     "p75_ms": 1.2233876623213291,
+     "min_ms": 1.158225815743208,
+     "n": 120
+    },
+    "textbook_dogs_cats": {
+     "median_ms": 1.1188718490302563,
+     "p25_ms": 1.1005403939634562,
+     "p75_ms": 1.1452120961621404,
+     "min_ms": 1.0622390545904636,
+     "n": 120
+    },
+    "incumbent_submitted": {
+     "median_ms": 1.39627605676651,
+     "p25_ms": 1.3698071707040071,
+     "p75_ms": 1.4287601225078106,
+     "min_ms": 1.339802984148264,
+     "n": 120
+    }
+   }
+  },
+  "gpu": "NVIDIA RTX A6000",
+  "tensorflow": "2.21.0",
+  "keras": "3.15.1",
+  "files": {
+   "textbook_mnist": "runs/20261128-171243_textbook_mnist_26bb12d4/model.keras",
+   "textbook_dogs_cats": "runs/20261128-171243_textbook_dogs_cats_dbec68f1/model.keras",
+   "incumbent_submitted": "exports/s4043097_project1_model.keras"
+  },
+  "protocol": {
+   "device": "GPU 0 (one process, CUDA_VISIBLE_DEVICES=0)",
+   "images": "4,500 raw validation spectra",
+   "warmup_calls_per_model_and_workload": 10,
+   "rounds": 60,
+   "order": "each round A B C C B A, leading model rotated every round",
+   "cell2_predict_fn_4500": "Cell 2's predict_fn as submitted: predict_on_batch over 128-image batches, argmax, letters",
+   "one_batch_128": "one predict_on_batch of 128 images plus argmax"
+  }
+ },
+ "experiment": "Chapter 8 textbook convnets (Deep Learning with Python, 3rd ed.) on the raw spectrum: the intro MNIST convnet and the from-scratch dogs/cats structure (listing 8.7) at 10/20/40/80/160 filters",
+ "source": [
+  "https://github.com/fchollet/deep-learning-with-python-notebooks/blob/master/chapter08_image-classification.ipynb",
+  "https://deeplearningwithpython.io/chapters/chapter08_image-classification/"
+ ],
+ "adaptations": [
+  "input (32, 32) reshaped to one channel",
+  "9 softmax outputs",
+  "no Rescaling (inputs already in [0, 1])",
+  "dogs/cats: 'same' padding and filters 10/20/40/80/160 so the 32x32 map survives four pools and the size is close to the submitted model"
+ ],
+ "primary_seed": 19,
+ "extra_seeds": [
+  20,
+  21
+ ],
+ "protocol": {
+  "epochs": 100,
+  "schedule": "cosine",
+  "batch_size": 128,
+  "learning_rate": 0.001,
+  "weight_decay": 0.0001,
+  "label_smoothing": 0.05,
+  "augment": {
+   "src_rotate": 12,
+   "src_shear": 0.2,
+   "src_scale": 0.08,
+   "src_aspect": 0.08,
+   "src_elastic": 1.0
+  },
+  "junk_threshold": 0.5,
+  "split": "ce1ae4ceb3b1",
+  "split_seed": 19,
+  "n_train": 18785,
+  "n_val": 4500,
+  "optimizer": "AdamW",
+  "weights": "final (no early stopping)"
+ },
+ "models": {
+  "textbook_mnist": {
+   "label": "Book MNIST convnet",
+   "params": 371977,
+   "what": "3x3 valid convs 64, 128, 256 (ReLU), max pool after the first two, global average, softmax",
+   "params_trainable": 371977,
+   "params_total": 371977,
+   "macs": 17699328,
+   "seeds_run": [
+    19,
+    20,
+    21
+   ],
+   "per_seed": {
+    "19": {
+     "run_id": "20261128-171243_textbook_mnist_26bb12d4",
+     "extra_seed": false,
+     "acc_all": 0.8242222222222222,
+     "acc_nonjunk": 0.9074671297444803,
+     "correct": 3709,
+     "correct_nonjunk": 3658,
+     "fk_nonjunk": {
+      "f_correct": 372,
+      "f_total": 448,
+      "k_correct": 383,
+      "k_total": 453,
+      "f_as_k": 56,
+      "k_as_f": 33
+     },
+     "paired_all_vs_incumbent": {
+      "n": 4500,
+      "new_only_correct": 65,
+      "old_only_correct": 292,
+      "diff_pp": -5.044444444444444,
+      "ci95_pp": [
+       -5.854096546304644,
+       -4.234792342584245
+      ]
+     },
+     "paired_nonjunk_vs_incumbent": {
+      "n": 4031,
+      "new_only_correct": 29,
+      "old_only_correct": 238,
+      "diff_pp": -5.18481766311089,
+      "ci95_pp": [
+       -5.963037135348936,
+       -4.406598190872844
+      ]
+     },
+     "epochs_run": 100,
+     "train_seconds": 150.507678556256,
+     "macs": 17699328,
+     "reload_ok_in_runner": true,
+     "final_train_loss": 0.6537428498268127,
+     "final_train_accuracy": 0.8751131296157837,
+     "final_val_loss": 0.7996229529380798
+    },
+    "20": {
+     "run_id": "20261128-171531_textbook_mnist_a23b8373",
+     "extra_seed": true,
+     "acc_all": 0.8291111111111111,
+     "acc_nonjunk": 0.9131729099479038,
+     "correct": 3731,
+     "correct_nonjunk": 3681,
+     "fk_nonjunk": {
+      "f_correct": 371,
+      "f_total": 448,
+      "k_correct": 392,
+      "k_total": 453,
+      "f_as_k": 53,
+      "k_as_f": 27
+     },
+     "paired_all_vs_incumbent": {
+      "n": 4500,
+      "new_only_correct": 66,
+      "old_only_correct": 266,
+      "diff_pp": -4.444444444444445,
+      "ci95_pp": [
+       -5.227368259997541,
+       -3.661520628891348
+      ]
+     },
+     "paired_nonjunk_vs_incumbent": {
+      "n": 4031,
+      "new_only_correct": 29,
+      "old_only_correct": 219,
+      "diff_pp": -4.713470602828082,
+      "ci95_pp": [
+       -5.465236404659524,
+       -3.9617048009966407
+      ]
+     },
+     "epochs_run": 100,
+     "train_seconds": 152.84551532706246,
+     "macs": 17699328,
+     "reload_ok_in_runner": true,
+     "final_train_loss": 0.6495925784111023,
+     "final_train_accuracy": 0.8780941963195801,
+     "final_val_loss": 0.8209643363952637
+    },
+    "21": {
+     "run_id": "20261128-171814_textbook_mnist_3bb3cf80",
+     "extra_seed": true,
+     "acc_all": 0.8155555555555556,
+     "acc_nonjunk": 0.8960555693376333,
+     "correct": 3670,
+     "correct_nonjunk": 3612,
+     "fk_nonjunk": {
+      "f_correct": 355,
+      "f_total": 448,
+      "k_correct": 380,
+      "k_total": 453,
+      "f_as_k": 59,
+      "k_as_f": 33
+     },
+     "paired_all_vs_incumbent": {
+      "n": 4500,
+      "new_only_correct": 65,
+      "old_only_correct": 313,
+      "diff_pp": -5.511111111111111,
+      "ci95_pp": [
+       -6.342477536119364,
+       -4.679744686102858
+      ]
+     },
+     "paired_nonjunk_vs_incumbent": {
+      "n": 4031,
+      "new_only_correct": 32,
+      "old_only_correct": 275,
+      "diff_pp": -6.028280823616969,
+      "ci95_pp": [
+       -6.859653546356559,
+       -5.196908100877378
+      ]
+     },
+     "epochs_run": 100,
+     "train_seconds": 153.1303911958821,
+     "macs": 17699328,
+     "reload_ok_in_runner": true,
+     "final_train_loss": 0.6814929842948914,
+     "final_train_accuracy": 0.8652116060256958,
+     "final_val_loss": 0.8297150135040283
+    }
+   },
+   "mean_acc_all": 0.822962962962963,
+   "mean_acc_nonjunk": 0.9055652030100058,
+   "incumbent_mean_acc_all_same_seeds": 0.8729629629629629
+  },
+  "textbook_dogs_cats": {
+   "label": "Book dogs/cats convnet (10-160)",
+   "params": 154849,
+   "what": "five 3x3 same convs 10, 20, 40, 80, 160 (ReLU), max pool between them, global average, softmax",
+   "params_trainable": 154849,
+   "params_total": 154849,
+   "macs": 1936800,
+   "seeds_run": [
+    19,
+    20,
+    21
+   ],
+   "per_seed": {
+    "19": {
+     "run_id": "20261128-171243_textbook_dogs_cats_dbec68f1",
+     "extra_seed": false,
+     "acc_all": 0.8475555555555555,
+     "acc_nonjunk": 0.9325229471595138,
+     "correct": 3814,
+     "correct_nonjunk": 3759,
+     "fk_nonjunk": {
+      "f_correct": 379,
+      "f_total": 448,
+      "k_correct": 399,
+      "k_total": 453,
+      "f_as_k": 50,
+      "k_as_f": 26
+     },
+     "paired_all_vs_incumbent": {
+      "n": 4500,
+      "new_only_correct": 46,
+      "old_only_correct": 168,
+      "diff_pp": -2.711111111111111,
+      "ci95_pp": [
+       -3.343330831698928,
+       -2.078891390523294
+      ]
+     },
+     "paired_nonjunk_vs_incumbent": {
+      "n": 4031,
+      "new_only_correct": 24,
+      "old_only_correct": 132,
+      "diff_pp": -2.6792359216075416,
+      "ci95_pp": [
+       -3.2808804639381175,
+       -2.0775913792769654
+      ]
+     },
+     "epochs_run": 100,
+     "train_seconds": 175.74872138304636,
+     "macs": 1936800,
+     "reload_ok_in_runner": true,
+     "final_train_loss": 0.5246423482894897,
+     "final_train_accuracy": 0.9093425869941711,
+     "final_val_loss": 0.6667788028717041
+    },
+    "20": {
+     "run_id": "20261128-171551_textbook_dogs_cats_ee46d531",
+     "extra_seed": true,
+     "acc_all": 0.8464444444444444,
+     "acc_nonjunk": 0.9280575539568345,
+     "correct": 3809,
+     "correct_nonjunk": 3741,
+     "fk_nonjunk": {
+      "f_correct": 372,
+      "f_total": 448,
+      "k_correct": 395,
+      "k_total": 453,
+      "f_as_k": 46,
+      "k_as_f": 33
+     },
+     "paired_all_vs_incumbent": {
+      "n": 4500,
+      "new_only_correct": 64,
+      "old_only_correct": 186,
+      "diff_pp": -2.711111111111111,
+      "ci95_pp": [
+       -3.395214090355646,
+       -2.0270081318665762
+      ]
+     },
+     "paired_nonjunk_vs_incumbent": {
+      "n": 4031,
+      "new_only_correct": 26,
+      "old_only_correct": 156,
+      "diff_pp": -3.225006201935004,
+      "ci95_pp": [
+       -3.873369318601344,
+       -2.5766430852686635
+      ]
+     },
+     "epochs_run": 100,
+     "train_seconds": 171.2307692170143,
+     "macs": 1936800,
+     "reload_ok_in_runner": true,
+     "final_train_loss": 0.5330824255943298,
+     "final_train_accuracy": 0.9046047329902649,
+     "final_val_loss": 0.6776567101478577
+    },
+    "21": {
+     "run_id": "20261128-171850_textbook_dogs_cats_2a879085",
+     "extra_seed": true,
+     "acc_all": 0.854,
+     "acc_nonjunk": 0.9364921855618953,
+     "correct": 3843,
+     "correct_nonjunk": 3775,
+     "fk_nonjunk": {
+      "f_correct": 380,
+      "f_total": 448,
+      "k_correct": 402,
+      "k_total": 453,
+      "f_as_k": 46,
+      "k_as_f": 21
+     },
+     "paired_all_vs_incumbent": {
+      "n": 4500,
+      "new_only_correct": 74,
+      "old_only_correct": 149,
+      "diff_pp": -1.6666666666666667,
+      "ci95_pp": [
+       -2.3152643182043877,
+       -1.0180690151289455
+      ]
+     },
+     "paired_nonjunk_vs_incumbent": {
+      "n": 4031,
+      "new_only_correct": 34,
+      "old_only_correct": 114,
+      "diff_pp": -1.9846192011907717,
+      "ci95_pp": [
+       -2.572964193896842,
+       -1.396274208484701
+      ]
+     },
+     "epochs_run": 100,
+     "train_seconds": 173.05308907665312,
+     "macs": 1936800,
+     "reload_ok_in_runner": true,
+     "final_train_loss": 0.518412172794342,
+     "final_train_accuracy": 0.9090231657028198,
+     "final_val_loss": 0.6665549278259277
+    }
+   },
+   "mean_acc_all": 0.8493333333333334,
+   "mean_acc_nonjunk": 0.9323575622260812,
+   "incumbent_mean_acc_all_same_seeds": 0.8729629629629629
+  }
+ },
+ "incumbent": {
+  "model": "cnn_base w32 (submitted, BN + flatten head)",
+  "file": "exports/s4043097_project1_model.keras",
+  "per_seed": {
+   "19": {
+    "run_id": "20261120-172448_cnn_base_7abc102c",
+    "acc_all": 0.8746666666666667,
+    "acc_nonjunk": 0.9593153063755891,
+    "correct": 3936,
+    "correct_nonjunk": 3867,
+    "fk_nonjunk": {
+     "f_correct": 404,
+     "f_total": 448,
+     "k_correct": 416,
+     "k_total": 453,
+     "f_as_k": 31,
+     "k_as_f": 24
+    },
+    "params_trainable": 157609,
+    "params_total": 158249,
+    "train_seconds": 245.4990609709639
+   },
+   "20": {
+    "run_id": "20261120-172956_cnn_base_7921e7e5",
+    "acc_all": 0.8735555555555555,
+    "acc_nonjunk": 0.9603076159761845,
+    "correct": 3931,
+    "correct_nonjunk": 3871,
+    "fk_nonjunk": {
+     "f_correct": 407,
+     "f_total": 448,
+     "k_correct": 422,
+     "k_total": 453,
+     "f_as_k": 30,
+     "k_as_f": 22
+    },
+    "params_trainable": 157609,
+    "params_total": 158249,
+    "train_seconds": 247.5270419360604
+   },
+   "21": {
+    "run_id": "20261120-172956_cnn_base_3b2c2f83",
+    "acc_all": 0.8706666666666667,
+    "acc_nonjunk": 0.956338377573803,
+    "correct": 3918,
+    "correct_nonjunk": 3855,
+    "fk_nonjunk": {
+     "f_correct": 402,
+     "f_total": 448,
+     "k_correct": 413,
+     "k_total": 453,
+     "f_as_k": 34,
+     "k_as_f": 28
+    },
+    "params_trainable": 157609,
+    "params_total": 158249,
+    "train_seconds": 247.02918042894453
+   }
+  }
+ },
+ "held_out_test": {
+  "scored": false,
+  "split_test_references_in_experiment_code": {
+   "scripts/run_textbook_ch8.py": 0,
+   "src/p1/models/textbook.py": 0
+  },
+  "note": "training used the junk-cleaned training part via p1.runner; every accuracy here is on the 4,500 validation images. Holdout images were excluded from training, selection and evaluation."
+ }
+}

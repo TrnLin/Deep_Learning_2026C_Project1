@@ -1,0 +1,42 @@
+{
+  "split": "ce1ae4ceb3b1",
+  "margin": 0.25,
+  "n": 4500,
+  "n_clean": 4031,
+  "rows": [
+    {
+      "seed": 19,
+      "incumbent_run": "20261120-172448_cnn_base_7abc102c",
+      "routed": 587,
+      "incumbent_correct": 3936,
+      "correct": 3954,
+      "clean_correct": 3894,
+      "fixed": 44,
+      "lost": 26,
+      "seconds": 12.806695967912674
+    },
+    {
+      "seed": 20,
+      "incumbent_run": "20261120-172956_cnn_base_7921e7e5",
+      "routed": 597,
+      "incumbent_correct": 3930,
+      "correct": 3950,
+      "clean_correct": 3887,
+      "fixed": 44,
+      "lost": 24,
+      "seconds": 11.72841911111027
+    },
+    {
+      "seed": 21,
+      "incumbent_run": "20261120-172956_cnn_base_3b2c2f83",
+      "routed": 583,
+      "incumbent_correct": 3916,
+      "correct": 3951,
+      "clean_correct": 3888,
+      "fixed": 53,
+      "lost": 18,
+      "seconds": 11.462434481829405
+    }
+  ],
+  "timing": "Single end-to-end call on validation per model. Spectrum model warmed, includes subset-specific reconstruction and source CNN tracing."
+}

@@ -28,6 +28,16 @@ PHASE_PARAMS = {"box": 22, "restarts": 8, "n_hio": 800, "n_er": 100, "beta": 0.9
 MAX_ROUND_TRIP = 0.02
 
 
+def retrieval_settings(hio_iterations=None):
+    """Copy the frozen phase settings, optionally shortening the inference solver."""
+    settings = PHASE_PARAMS.copy()
+    if hio_iterations is not None:
+        if isinstance(hio_iterations, bool) or not isinstance(hio_iterations, (int, np.integer)) or hio_iterations < 1:
+            raise ValueError("hio_iterations must be a positive integer")
+        settings["n_hio"] = int(hio_iterations)
+    return settings
+
+
 def spectrum(sources):
     """Forward model: sources (B, 32, 32), non-negative -> spectra exactly as the dataset stores them."""
     import tensorflow as tf
@@ -67,10 +77,14 @@ def _iterate():
 _ITERATE = None
 
 
-def retrieve(x, log_range, box=22, restarts=8, n_hio=800, n_er=100, beta=0.9, seed=0):
+def retrieve(x, log_range, box=22, restarts=8, n_hio=800, n_er=100, beta=0.9, seed=0, shared_starts=False):
     """One retrieval of x (B, 32, 32) for the given log range per image (B,).
 
     Each image starts from `restarts` random images; the one whose magnitudes fit best is kept.
+    shared_starts=False (default, what every cached source and trained model used): one random tensor for the
+    whole batch, so an image's starts depend on its position in the batch. shared_starts=True: one
+    [restarts, 32, 32] tensor from `seed`, the same for every image, so the result for an image does not
+    depend on batch size, chunking or order.
     Returns (sources (B, 32, 32) non-negative, round-trip RMS error (B,)).
     """
     import tensorflow as tf
@@ -87,7 +101,11 @@ def retrieve(x, log_range, box=22, restarts=8, n_hio=800, n_er=100, beta=0.9, se
     log_range = tf.cast(log_range, tf.float32)
     magnitude = tf.signal.ifftshift(tf.math.expm1(log_range[:, None, None] * x), axes=(1, 2))
     magnitude = tf.repeat(magnitude, restarts, axis=0)
-    start = tf.random.stateless_uniform([n * restarts, SIZE, SIZE], [seed, 1]) * tf.cast(support, tf.float32)
+    if shared_starts:
+        start = tf.tile(tf.random.stateless_uniform([restarts, SIZE, SIZE], [seed, 1]), [n, 1, 1])
+    else:
+        start = tf.random.stateless_uniform([n * restarts, SIZE, SIZE], [seed, 1])
+    start = start * tf.cast(support, tf.float32)
     g = _ITERATE(start, magnitude, support, n_hio, n_er, beta)
     misfit = tf.norm(tf.abs(tf.signal.fft2d(tf.cast(g, tf.complex64))) - magnitude, axis=(1, 2))
     best = tf.argmin(tf.reshape(misfit, [n, restarts]), axis=1)
@@ -95,11 +113,14 @@ def retrieve(x, log_range, box=22, restarts=8, n_hio=800, n_er=100, beta=0.9, se
     return g, round_trip_error(g, x)
 
 
-def retrieve_sources(X, chunk=4096, seed=0, coarse=(3.8, 5.2, 0.2), refine=(0.1, 0.05), verbose=False, **kwargs):
+def retrieve_sources(X, chunk=4096, seed=0, coarse=(3.8, 5.2, 0.2), refine=(0.1, 0.05), verbose=False,
+                     parallel_scales=False, **kwargs):
     """Sources for all of X (N, 32, 32), searching the log range per image.
 
     Coarse grid over every image, then for each refinement step d the two neighbours M ± d of each image's
-    best value. Returns (sources (N, 32, 32) float32, log range (N,), round-trip RMS error (N,)).
+    best value. With shared starts and parallel_scales, chunks of at most 16 images evaluate each
+    stage's candidate scales together, keeping the original scale order for ties. Returns
+    (sources (N, 32, 32) float32, log range (N,), round-trip RMS error (N,)).
     """
     X = np.asarray(X, dtype=np.float32)
     sources = np.zeros_like(X)
@@ -107,20 +128,39 @@ def retrieve_sources(X, chunk=4096, seed=0, coarse=(3.8, 5.2, 0.2), refine=(0.1,
     best_error = np.full(len(X), np.inf, np.float32)
 
     def attempt(rows, log_range):
-        g, error = retrieve(X[rows], log_range, seed=seed, **kwargs)
+        # A 2D range array packs independent scale trials into the GPU batch.
+        trial_rows = np.tile(rows, len(log_range)) if log_range.ndim == 2 else rows
+        g, error = retrieve(X[trial_rows], log_range.ravel(), seed=seed, **kwargs)
         g, error = g.numpy(), error.numpy()
+        if log_range.ndim == 2:
+            errors = error.reshape(log_range.shape)
+            winner = np.argmin(np.where(np.isnan(errors), np.inf, errors), axis=0)
+            select = winner * len(rows) + np.arange(len(rows))
+            g, error, log_range = g[select], error[select], log_range.ravel()[select]
         better = error < best_error[rows]
         hit = rows[better]
         sources[hit], best_error[hit], best_range[hit] = g[better], error[better], log_range[better]
 
     for start in range(0, len(X), chunk):
         rows = np.arange(start, min(start + chunk, len(X)))
-        for value in np.arange(coarse[0], coarse[1] + 1e-6, coarse[2]):
-            attempt(rows, np.full(len(rows), value, np.float32))
+        # Shared starts give every repeated spectrum the same initial states.
+        # Only pack small batches; a full batch already fills the GPU.
+        scales = np.arange(coarse[0], coarse[1] + 1e-6, coarse[2])
+        pack = (parallel_scales and kwargs.get("shared_starts", False)
+                and len(rows) <= 16 and len(rows) * len(scales) <= 128)
+        if pack and len(scales):
+            attempt(rows, np.broadcast_to(scales.astype(np.float32)[:, None], (len(scales), len(rows))))
+        else:
+            for value in scales:
+                attempt(rows, np.full(len(rows), value, np.float32))
         for step in refine:
             centre_range = best_range[rows].copy()
-            for sign in (-1.0, 1.0):
-                attempt(rows, centre_range + sign * step)
+            candidates = (centre_range - step, centre_range + step)
+            if pack:
+                attempt(rows, np.stack(candidates))
+            else:
+                for candidate in candidates:
+                    attempt(rows, candidate)
         if verbose:
             print(f"retrieved {rows[-1] + 1} / {len(X)}: median round-trip error "
                   f"{np.median(best_error[:rows[-1] + 1]):.4f}", flush=True)

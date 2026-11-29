@@ -1,0 +1,460 @@
+{
+ "purpose": "Parameter-efficient inference packaging of the trained width-16/32 source classifiers. No training.",
+ "split": "ce1ae4ceb3b1",
+ "n_val": 4500,
+ "data": {
+  "ordinary_sources": "cache/sources_val_ce1ae4ceb3b1_22_8_800_100_0.9_(3.8,5.2,0.2)_(0.1,0.05).npz",
+  "three_views": "runs/multiview/val-views-seeds-0-1-2.npz",
+  "note": "cached sources only, no new retrieval; validation part only, test never read"
+ },
+ "changes": [
+  "180-degree turn: keras.ops flip + roll(1) per axis instead of two frozen 32x32 permutation Dense layers (2,048 stored values removed)",
+  "Conv2D+BatchNorm+ReLU folded into Conv2D(bias, relu) via scripts/benchmark_fused_inference.py fold(), one folded trunk per model shared by both orientations",
+  "Dropout dropped (identity at inference)",
+  "standardising LayerNormalization (no weights) and softmax Dense weights reused"
+ ],
+ "near_tie_threshold": 0.001,
+ "per_seed": {
+  "w16": {
+   "19": {
+    "status": "checked",
+    "file": "runs/source_cnn_w16/seed-19.keras",
+    "sha256": "a2231fc9545ec431661269944f07d45041b483d6616dbdf4a76733b080a93223",
+    "params_original": {
+     "total": 46617,
+     "trainable": 44249,
+     "non_trainable": 2368
+    },
+    "params_min": {
+     "total": 44089,
+     "trainable": 44089,
+     "non_trainable": 0
+    },
+    "ordinary_sources": {
+     "label_disagreements": 0,
+     "disagreement_details": [],
+     "correct_original": 3940,
+     "correct_min": 3940,
+     "acc_original": 0.8755555555555555,
+     "acc_min": 0.8755555555555555,
+     "max_abs_prob_diff": 5.960464477539062e-07,
+     "min_top2_margin_original": 0.00010475516319274902,
+     "n_near_ties_original": 3
+    },
+    "three_views_averaged": {
+     "label_disagreements": 0,
+     "disagreement_details": [],
+     "correct_original": 3945,
+     "correct_min": 3945,
+     "acc_original": 0.8766666666666667,
+     "acc_min": 0.8766666666666667,
+     "max_abs_prob_diff": 3.5762786865234375e-07,
+     "min_top2_margin_original": 0.0001535862684249878,
+     "n_near_ties_original": 7
+    }
+   },
+   "20": {
+    "status": "checked",
+    "file": "runs/source_cnn_w16/seed-20.keras",
+    "sha256": "39796a6fb0649880d5ddaf25047908d711c6f808e5ed653965e695d600aa08e2",
+    "params_original": {
+     "total": 46617,
+     "trainable": 44249,
+     "non_trainable": 2368
+    },
+    "params_min": {
+     "total": 44089,
+     "trainable": 44089,
+     "non_trainable": 0
+    },
+    "ordinary_sources": {
+     "label_disagreements": 0,
+     "disagreement_details": [],
+     "correct_original": 3964,
+     "correct_min": 3964,
+     "acc_original": 0.8808888888888889,
+     "acc_min": 0.8808888888888889,
+     "max_abs_prob_diff": 6.556510925292969e-07,
+     "min_top2_margin_original": 8.746981620788574e-06,
+     "n_near_ties_original": 14
+    },
+    "three_views_averaged": {
+     "label_disagreements": 0,
+     "disagreement_details": [],
+     "correct_original": 3976,
+     "correct_min": 3976,
+     "acc_original": 0.8835555555555555,
+     "acc_min": 0.8835555555555555,
+     "max_abs_prob_diff": 4.172325134277344e-07,
+     "min_top2_margin_original": 9.876489639282227e-05,
+     "n_near_ties_original": 10
+    }
+   },
+   "21": {
+    "status": "checked",
+    "file": "runs/source_cnn_w16/seed-21.keras",
+    "sha256": "47f9f327906488c23f80a1cb42abd462b97df885892feacb651c3d77e7bcfd40",
+    "params_original": {
+     "total": 46617,
+     "trainable": 44249,
+     "non_trainable": 2368
+    },
+    "params_min": {
+     "total": 44089,
+     "trainable": 44089,
+     "non_trainable": 0
+    },
+    "ordinary_sources": {
+     "label_disagreements": 0,
+     "disagreement_details": [],
+     "correct_original": 3964,
+     "correct_min": 3964,
+     "acc_original": 0.8808888888888889,
+     "acc_min": 0.8808888888888889,
+     "max_abs_prob_diff": 7.748603820800781e-07,
+     "min_top2_margin_original": 0.00027792155742645264,
+     "n_near_ties_original": 3
+    },
+    "three_views_averaged": {
+     "label_disagreements": 0,
+     "disagreement_details": [],
+     "correct_original": 3968,
+     "correct_min": 3968,
+     "acc_original": 0.8817777777777778,
+     "acc_min": 0.8817777777777778,
+     "max_abs_prob_diff": 5.960464477539062e-07,
+     "min_top2_margin_original": 2.041459083557129e-05,
+     "n_near_ties_original": 7
+    }
+   }
+  },
+  "w32": {
+   "19": {
+    "status": "checked",
+    "file": "runs/source_cnn/seed-19.keras",
+    "sha256": "372d06c7d5f0dcc55a9e061f06b59163e3ebf9e333ce85d0b6503fc01eac8753",
+    "params_original": {
+     "total": 160297,
+     "trainable": 157609,
+     "non_trainable": 2688
+    },
+    "params_min": {
+     "total": 157289,
+     "trainable": 157289,
+     "non_trainable": 0
+    },
+    "ordinary_sources": {
+     "label_disagreements": 0,
+     "disagreement_details": [],
+     "correct_original": 3968,
+     "correct_min": 3968,
+     "acc_original": 0.8817777777777778,
+     "acc_min": 0.8817777777777778,
+     "max_abs_prob_diff": 5.364418029785156e-07,
+     "min_top2_margin_original": 0.0003152191638946533,
+     "n_near_ties_original": 2
+    },
+    "three_views_averaged": {
+     "label_disagreements": 0,
+     "disagreement_details": [],
+     "correct_original": 3975,
+     "correct_min": 3975,
+     "acc_original": 0.8833333333333333,
+     "acc_min": 0.8833333333333333,
+     "max_abs_prob_diff": 2.980232238769531e-07,
+     "min_top2_margin_original": 0.0008622407913208008,
+     "n_near_ties_original": 1
+    }
+   },
+   "20": {
+    "status": "checked",
+    "file": "runs/source_cnn/seed-20.keras",
+    "sha256": "ab6f6ef41ae9c88c17dd20273ff9dc8112764a4cc1f2cb32fac681097f94b29a",
+    "params_original": {
+     "total": 160297,
+     "trainable": 157609,
+     "non_trainable": 2688
+    },
+    "params_min": {
+     "total": 157289,
+     "trainable": 157289,
+     "non_trainable": 0
+    },
+    "ordinary_sources": {
+     "label_disagreements": 0,
+     "disagreement_details": [],
+     "correct_original": 3975,
+     "correct_min": 3975,
+     "acc_original": 0.8833333333333333,
+     "acc_min": 0.8833333333333333,
+     "max_abs_prob_diff": 4.76837158203125e-07,
+     "min_top2_margin_original": 3.871321678161621e-05,
+     "n_near_ties_original": 10
+    },
+    "three_views_averaged": {
+     "label_disagreements": 0,
+     "disagreement_details": [],
+     "correct_original": 3979,
+     "correct_min": 3979,
+     "acc_original": 0.8842222222222222,
+     "acc_min": 0.8842222222222222,
+     "max_abs_prob_diff": 2.980232238769531e-07,
+     "min_top2_margin_original": 9.196996688842773e-05,
+     "n_near_ties_original": 6
+    }
+   },
+   "21": {
+    "status": "checked",
+    "file": "runs/source_cnn/seed-21.keras",
+    "sha256": "e7996e1665451b1f9e977c4716c04c29850cc01dbc1e57f5cc08926513741fd2",
+    "params_original": {
+     "total": 160297,
+     "trainable": 157609,
+     "non_trainable": 2688
+    },
+    "params_min": {
+     "total": 157289,
+     "trainable": 157289,
+     "non_trainable": 0
+    },
+    "ordinary_sources": {
+     "label_disagreements": 0,
+     "disagreement_details": [],
+     "correct_original": 3973,
+     "correct_min": 3973,
+     "acc_original": 0.8828888888888888,
+     "acc_min": 0.8828888888888888,
+     "max_abs_prob_diff": 6.556510925292969e-07,
+     "min_top2_margin_original": 3.4689903259277344e-05,
+     "n_near_ties_original": 4
+    },
+    "three_views_averaged": {
+     "label_disagreements": 0,
+     "disagreement_details": [],
+     "correct_original": 3975,
+     "correct_min": 3975,
+     "acc_original": 0.8833333333333333,
+     "acc_min": 0.8833333333333333,
+     "max_abs_prob_diff": 3.5762786865234375e-07,
+     "min_top2_margin_original": 0.0001919865608215332,
+     "n_near_ties_original": 3
+    }
+   }
+  }
+ },
+ "exports": {
+  "source_w16_min.keras": {
+   "file": "exports/source_w16_min.keras",
+   "sha256": "50bd934bacfeb00abe627c116b6bd114f4de8cb1e8fdffc9f89a97b40f807989",
+   "size_kb": 233.8,
+   "members": [
+    "w16 seed 19"
+   ],
+   "reference": "source_cnn_w16",
+   "reference_file": "runs/source_cnn_w16/seed-19.keras",
+   "params": {
+    "total": 44089,
+    "trainable": 44089,
+    "non_trainable": 0
+   },
+   "params_reference": {
+    "total": 46617,
+    "trainable": 44249,
+    "non_trainable": 2368
+   },
+   "safe_mode_reload": true,
+   "reload_bitwise_equal_to_in_memory_first512": true,
+   "layer_types": [
+    "Average",
+    "Conv2D",
+    "Dense",
+    "Flatten",
+    "Functional",
+    "InputLayer",
+    "LayerNormalization",
+    "MaxPooling2D",
+    "Reshape"
+   ],
+   "optimizer_in_file": false,
+   "ordinary_sources": {
+    "label_disagreements": 0,
+    "disagreement_details": [],
+    "correct_original": 3940,
+    "correct_min": 3940,
+    "acc_original": 0.8755555555555555,
+    "acc_min": 0.8755555555555555,
+    "max_abs_prob_diff": 5.960464477539062e-07,
+    "min_top2_margin_original": 0.00010475516319274902,
+    "n_near_ties_original": 3
+   },
+   "three_views_averaged": {
+    "label_disagreements": 0,
+    "disagreement_details": [],
+    "correct_original": 3945,
+    "correct_min": 3945,
+    "acc_original": 0.8766666666666667,
+    "acc_min": 0.8766666666666667,
+    "max_abs_prob_diff": 3.5762786865234375e-07,
+    "min_top2_margin_original": 0.0001535862684249878,
+    "n_near_ties_original": 7
+   }
+  },
+  "source_w16_pair_min.keras": {
+   "file": "exports/source_w16_pair_min.keras",
+   "sha256": "b9fcd23ea4c1313a5c782b230a0526a0071814cb6bf728ef6c71e0fdea4753b8",
+   "size_kb": 456.4,
+   "members": [
+    "w16 seed 19",
+    "w16 seed 20"
+   ],
+   "reference": "source_w16_seed19_20",
+   "reference_file": "exports/source_w16_seed19_20.keras",
+   "params": {
+    "total": 88178,
+    "trainable": 88178,
+    "non_trainable": 0
+   },
+   "params_reference": {
+    "total": 93234,
+    "trainable": 88498,
+    "non_trainable": 4736
+   },
+   "safe_mode_reload": true,
+   "reload_bitwise_equal_to_in_memory_first512": true,
+   "layer_types": [
+    "Average",
+    "Conv2D",
+    "Dense",
+    "Flatten",
+    "Functional",
+    "InputLayer",
+    "LayerNormalization",
+    "MaxPooling2D",
+    "Reshape"
+   ],
+   "optimizer_in_file": false,
+   "ordinary_sources": {
+    "label_disagreements": 0,
+    "disagreement_details": [],
+    "correct_original": 3950,
+    "correct_min": 3950,
+    "acc_original": 0.8777777777777778,
+    "acc_min": 0.8777777777777778,
+    "max_abs_prob_diff": 4.76837158203125e-07,
+    "min_top2_margin_original": 7.770955562591553e-05,
+    "n_near_ties_original": 8
+   },
+   "three_views_averaged": {
+    "label_disagreements": 0,
+    "disagreement_details": [],
+    "correct_original": 3960,
+    "correct_min": 3960,
+    "acc_original": 0.88,
+    "acc_min": 0.88,
+    "max_abs_prob_diff": 2.980232238769531e-07,
+    "min_top2_margin_original": 6.410479545593262e-05,
+    "n_near_ties_original": 16
+   }
+  },
+  "source_w32_min.keras": {
+   "file": "exports/source_w32_min.keras",
+   "sha256": "f9db958fa490aafc41c089f39a6b3cd14564a51f6cf7e92927d4018472dddfde",
+   "size_kb": 686.6,
+   "members": [
+    "w32 seed 19"
+   ],
+   "reference": "source_cnn_w32",
+   "reference_file": "runs/source_cnn/seed-19.keras",
+   "params": {
+    "total": 157289,
+    "trainable": 157289,
+    "non_trainable": 0
+   },
+   "params_reference": {
+    "total": 160297,
+    "trainable": 157609,
+    "non_trainable": 2688
+   },
+   "safe_mode_reload": true,
+   "reload_bitwise_equal_to_in_memory_first512": true,
+   "layer_types": [
+    "Average",
+    "Conv2D",
+    "Dense",
+    "Flatten",
+    "Functional",
+    "InputLayer",
+    "LayerNormalization",
+    "MaxPooling2D",
+    "Reshape"
+   ],
+   "optimizer_in_file": false,
+   "ordinary_sources": {
+    "label_disagreements": 0,
+    "disagreement_details": [],
+    "correct_original": 3968,
+    "correct_min": 3968,
+    "acc_original": 0.8817777777777778,
+    "acc_min": 0.8817777777777778,
+    "max_abs_prob_diff": 5.364418029785156e-07,
+    "min_top2_margin_original": 0.0003152191638946533,
+    "n_near_ties_original": 2
+   },
+   "three_views_averaged": {
+    "label_disagreements": 0,
+    "disagreement_details": [],
+    "correct_original": 3975,
+    "correct_min": 3975,
+    "acc_original": 0.8833333333333333,
+    "acc_min": 0.8833333333333333,
+    "max_abs_prob_diff": 2.980232238769531e-07,
+    "min_top2_margin_original": 0.0008622407913208008,
+    "n_near_ties_original": 1
+   }
+  }
+ },
+ "incumbent": {
+  "file": "exports/s4043097_project1_model.keras",
+  "params": {
+   "total": 158249,
+   "trainable": 157609,
+   "non_trainable": 640
+  },
+  "correct": 3936,
+  "acc": 0.8746666666666667
+ },
+ "w32_min_vs_incumbent": {
+  "params_total_min": 157289,
+  "params_total_incumbent": 158249,
+  "below_incumbent_total": true,
+  "acc_ordinary_min": 0.8817777777777778,
+  "acc_three_views_min": 0.8833333333333333,
+  "acc_incumbent": 0.8746666666666667,
+  "higher_accuracy_ordinary": true,
+  "higher_accuracy_three_views": true,
+  "note": "the source model's accuracy excludes phase-retrieval cost, which adds no parameters"
+ },
+ "originals_intact": {
+  "files": [
+   "exports/s4043097_project1_model.keras",
+   "exports/source_cnn_lowrank_r32_seed19.keras",
+   "exports/source_cnn_w32_seed19.keras",
+   "exports/source_w16_seed19_20.keras",
+   "runs/source_cnn/seed-19.keras",
+   "runs/source_cnn/seed-20.keras",
+   "runs/source_cnn/seed-21.keras",
+   "runs/source_cnn_w16/seed-19.keras",
+   "runs/source_cnn_w16/seed-20.keras",
+   "runs/source_cnn_w16/seed-21.keras"
+  ],
+  "unchanged": true
+ },
+ "environment": {
+  "python": "3.12.15",
+  "keras": "3.15.1",
+  "tensorflow": "2.21.0",
+  "device": "CPU",
+  "intra_op_threads": 4,
+  "inter_op_threads": 1
+ }
+}

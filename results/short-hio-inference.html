@@ -1,0 +1,48 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1"><title>Short HIO inference</title>
+<style>
+:root{--bg:#fff;--fg:#1d1d1f;--mut:#666;--line:#ddd;--acc:#0b63c5;--card:#f6f7f9}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#16181c;--fg:#e8e8ea;--mut:#9aa0a6;--line:#33363c;--acc:#6aa9ff;--card:#1f2228}}
+:root[data-theme="dark"]{--bg:#16181c;--fg:#e8e8ea;--mut:#9aa0a6;--line:#33363c;--acc:#6aa9ff;--card:#1f2228}
+body{background:var(--bg);color:var(--fg);font:15px/1.5 system-ui,sans-serif;margin:0 auto;max-width:980px;padding:16px}
+table{border-collapse:collapse;width:100%;font-size:13px}th,td{border-bottom:1px solid var(--line);padding:5px 6px;text-align:right}
+th:first-child{text-align:left}.wrap{overflow-x:auto}.note{background:var(--card);padding:10px 14px;border-radius:8px}
+pre{background:var(--card);padding:10px;overflow-x:auto;font-size:12px}code{font-size:13px}.mut{color:var(--mut)}
+</style></head><body>
+<h1>Short-HIO source inference (200 vs 800 HIO)</h1>
+<p class="mut">2026-11-28 13:34 · GPU 0 (NVIDIA RTX A6000) ·
+script <code>scripts/benchmark_short_hio_source.py</code> · data <a href="short-hio-source.json">short-hio-source.json</a>,
+<a href="short-hio-cascade.json">short-hio-cascade.json</a>, prior reference <a href="packed-third-view.json">packed-third-view.json</a></p>
+<div class="note"><strong>Read this first.</strong> Two different questions are answered here.
+<em>Label parity</em> is how many labels changed against the 800-HIO baseline of the same model (saved full
+three-view labels for the standalone predictor; paired 800-HIO runs for the cascade).
+<em>Observed accuracy</em> is agreement with the truth on validation images. Both are for <strong>one trained seed
+(19)</strong> per split, on validation splits from the same 25,500-image development pool (the original validation
+split was used during model selection; the alternate split reuses 4,500 images from the original training set with
+models retrained from scratch). They are not an estimate of generalization: there is no independent test, and the
+holdout was not touched.</div>
+<h2>Setup</h2><ul>
+<li>Only the HIO iteration count changed: 200 instead of 800. Fixed in retrieval:
+12 scale trials, 8 restarts, 100 ER iterations, beta 0.9,
+box 22. No tuning, no training, no holdout.</li>
+<li>Standalone predictor: width-32 source CNN (157,289 folded params on original); early-exit three-view predictor (seeds 0/1/2),
+packed third view (<code>compact_third=True</code>), chunk 512.</li></ul>
+<h2>Standalone time (original split, 4,500 spectra, raw to label)</h2><ul>
+<li>Timing scope: one raw-spectra-to-labels call inside <code>timing_exclusive()</code>, excluding model loading and lock wait.</li>
+<li>Warm timed call: <strong>51.00 s</strong> vs <strong>147.36 s</strong> for the 800-HIO early-exit
+packed-third-view predictor (<code>compact_third=True</code>, <a href="packed-third-view.json">packed-third-view.json</a>,
+earlier session, same GPU 0; 0/4,500 label differences vs saved full three-view):
+speedup <strong>2.89×</strong> (800-HIO s / 200-HIO s).
+One warm timing each in separate sessions, so treat small differences as noise.</li>
+<li>Pending rows sent to the third view: 655 (800-HIO run: 652).</li>
+<li>Untimed warm-up call: 57.12 s; its labels equal the timed call's.</li>
+<li>Alternate-split call: 55.74 s (first call on that model, unfolded 160,297 params, so it may include compilation of its packed third-view shape for 682 pending rows; not a warm timing and not paired with an 800-HIO time).</li></ul>
+<h2>Standalone predictor: labels vs saved 800-HIO full three-view labels and vs truth</h2>
+<p class="mut">Wins = short-HIO right where 800-HIO was wrong; losses = the reverse. Exact two-sided McNemar on those pairs.
+On the original split, 800-HIO early-exit with <code>compact_third=True</code> matched the saved full three-view labels on all 4,500 rows;
+on the alternate split, comparison is directly against the saved 800-HIO full three-view labels.</p>
+<div class="wrap"><table><tr><th>Comparison</th><th>n</th><th>800-HIO correct</th><th>200-HIO correct</th>
+<th>labels changed</th><th>wins</th><th>losses</th><th>net</th><th>McNemar p</th></tr><tr><th>Original split, seed-19 w32 (validation)</th><td>4,500</td><td>3,975 (88.33%)</td><td>3,972 (88.27%)</td><td>26</td><td>2</td><td>5</td><td>-3</td><td>0.453</td></tr><tr><th>Alternate split, its seed-19 w32 (validation)</th><td>4,500</td><td>3,956 (87.91%)</td><td>3,949 (87.76%)</td><td>29</td><td>3</td><td>10</td><td>-7</td><td>0.0923</td></tr></table></div>
+<p>Changed labels that were wrong both before and after: original 19, alternate 16.</p>
+<h2>Cascade: 800 vs 200 HIO (NVIDIA RTX A6000, separate run)</h2><p class="mut">From <a href="short-hio-cascade.json">short-hio-cascade.json</a> (separate process, <code>scripts/benchmark_short_hio_cascade.py</code>; GPU index not recorded in JSON). Two-stage spectrum CNN + width-32 source CNN cascade (margin 0.5; cap 900; single-view seed 0; total params original 314,578, alternate 318,546), routing only low-margin spectra to single-view retrieval—not comparable in wall-clock time to the standalone three-view predictor above. Timing scope: raw validation spectra to NumPy labels in one call, excluding model loading and lock wait; paired in-session (1 warm-up per setting per split, then 2 timed calls in reverse order). First (cold/warm-up) calls, 800 vs 200 HIO: original 18.48 s vs 4.41 s, alternate 17.07 s vs 4.22 s. Changed/wins/losses compare the 200-HIO cascade with the paired 800-HIO cascade; speedup = 800 warm median s / 200 warm median s. Same caveat: one trained seed (19) per split, validation splits from the development pool.</p><div class="wrap"><table><tr><th>Split</th><th>n</th><th>800 correct</th><th>200 correct</th><th>changed</th><th>wins</th><th>losses</th><th>net</th><th>McNemar p</th><th>routed</th><th>800 warm s</th><th>200 warm s</th><th>speedup</th></tr><tr><th>Original split</th><td>4,500</td><td>3,968 (88.18%)</td><td>3,967 (88.16%)</td><td>21</td><td>4</td><td>5</td><td>-1</td><td>1</td><td>757</td><td>11.66</td><td>4.08</td><td>2.86×</td></tr><tr><th>Alternate split</th><td>4,500</td><td>3,939 (87.53%)</td><td>3,935 (87.44%)</td><td>15</td><td>1</td><td>5</td><td>-4</td><td>0.219</td><td>757</td><td>11.71</td><td>4.08</td><td>2.87×</td></tr></table></div><p>Changed labels that were wrong both before and after: original 12, alternate 9.</p>
+</body></html>
