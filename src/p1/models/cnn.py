@@ -8,7 +8,8 @@ from . import register
 
 
 @register("cnn_base")
-def cnn_base(width=16, convs_per_stage=(2, 2, 1), head="flatten", dropout=0.3):
+def cnn_base(width=16, convs_per_stage=(2, 2, 1), head="flatten", dropout=0.3, activation="relu",
+             stage_filters=None, kernel_size=3):
     """Reference CNN (experiment plan C1): three conv stages of width, 2*width, 4*width filters.
 
     Each block is Conv2D 3x3 (no bias) -> BatchNormalization -> ReLU; each stage ends with MaxPooling2D(2),
@@ -24,10 +25,29 @@ def cnn_base(width=16, convs_per_stage=(2, 2, 1), head="flatten", dropout=0.3):
       orientation, so where a feature sits is information. The "gap" head (C3) averages position away.
     * Parameters at the defaults: 44,249 trainable (convolutions 34,704, BatchNorm gamma/beta 320,
       dense 9,225) plus 320 non-trainable BatchNorm statistics; with the "gap" head 35,609 trainable.
+    * `activation` swaps the ReLU after each BatchNormalization for another built-in Keras activation, e.g.
+      "selu" (Klambauer et al. 2017); everything else, BatchNormalization included, stays the same, so the
+      run isolates the activation function. It adds no parameters.
+    * `stage_filters` sets the filters of each stage directly, e.g. (32, 64, 64), instead of width, 2*width,
+      4*width. At width 32 the single last convolution (64 -> 128) holds 73,728 of the 157,609 parameters.
+    * `kernel_size` (default 3) sets every convolution's kernel, for the kernel-size ablation. 5x5 multiplies
+      the convolution weights by 25/9 (34,704 -> 96,400 at width 16; 105,945 trainable in all) and widens the
+      receptive field after the last convolution from 24x24 to 44x44 pixels (the whole image); MACs per image
+      rise from 7.23 M to 20.1 M.
+    * Only non-default `activation`, `stage_filters` and `kernel_size` add a suffix to the model name
+      ("_<activation>", "_f<filters>", "_k<n>"), so the default model is unchanged.
     """
     inputs = keras.Input((32, 32))
     x = layers.Reshape((32, 32, 1))(inputs)
-    return _finish(inputs, x, width, convs_per_stage, head, dropout, f"cnn_base_w{width}_{head}")
+    name = f"cnn_base_w{width}_{head}" + ("" if activation == "relu" else f"_{activation}")
+    if stage_filters is not None:
+        if len(stage_filters) != len(convs_per_stage):
+            raise ValueError(f"stage_filters needs one entry per stage, got {stage_filters!r}")
+        name += "_f" + "-".join(map(str, stage_filters))
+    if kernel_size != 3:
+        name += f"_k{kernel_size}"
+    return _finish(inputs, x, width, convs_per_stage, head, dropout, name, activation=activation,
+                   stage_filters=stage_filters, kernel_size=kernel_size)
 
 
 def ring_weights():
@@ -127,14 +147,21 @@ def cnn_dilated(width=16, head="flatten", dropout=0.3, dilations=((1, 1), (1, 2)
     return _head(inputs, x, head, dropout, f"cnn_dilated_w{width}_{head}")
 
 
-def _conv_block(x, filters, conv=layers.Conv2D, dilation_rate=1, strides=1, relu=True):
-    """Conv 3x3 'same', no bias -> BatchNormalization -> ReLU (the ReLU left out with relu=False)."""
+def _conv_block(x, filters, conv=layers.Conv2D, dilation_rate=1, strides=1, relu=True, activation="relu",
+                kernel_size=3):
+    """Conv 3x3 'same', no bias -> BatchNormalization -> ReLU (the ReLU left out with relu=False).
+
+    `activation` names another built-in Keras activation to use in place of the ReLU; `kernel_size` sets a
+    kernel other than 3x3.
+    """
     kwargs = {"dilation_rate": dilation_rate} if dilation_rate != 1 else {}
     if strides != 1:
         kwargs["strides"] = strides
-    x = conv(filters, 3, padding="same", use_bias=False, **kwargs)(x)
+    x = conv(filters, kernel_size, padding="same", use_bias=False, **kwargs)(x)
     x = layers.BatchNormalization()(x)
-    return layers.ReLU()(x) if relu else x
+    if not relu:
+        return x
+    return layers.ReLU()(x) if activation == "relu" else layers.Activation(activation)(x)
 
 
 def _head(inputs, x, head, dropout, name):
@@ -145,25 +172,61 @@ def _head(inputs, x, head, dropout, name):
     return keras.Model(inputs, outputs, name=name)
 
 
-def _finish(inputs, x, width, convs_per_stage, head, dropout, name, separable=False):
+def _finish(inputs, x, width, convs_per_stage, head, dropout, name, separable=False, activation="relu",
+            stage_filters=None, kernel_size=3):
     """Conv stages (Conv2D 3x3 no bias -> BatchNorm -> ReLU, then MaxPooling2D(2) per stage) and the head.
 
     separable=True makes every convolution after the first a SeparableConv2D (see cnn_sep).
     """
     if head not in ("flatten", "gap"):
         raise ValueError(f"head must be 'flatten' or 'gap', got {head!r}")
-    x = _stages(x, width, convs_per_stage, separable)
+    x = _stages(x, width, convs_per_stage, separable, activation, stage_filters, kernel_size)
     return _head(inputs, x, head, dropout, name)
 
 
-def _stages(x, width, convs_per_stage, separable=False):
+def _stages(x, width, convs_per_stage, separable=False, activation="relu", stage_filters=None, kernel_size=3):
     first = True
     for stage, n_convs in enumerate(convs_per_stage):
         for _ in range(n_convs):
-            x = _conv_block(x, width * 2**stage, conv=layers.SeparableConv2D if separable and not first else layers.Conv2D)
+            x = _conv_block(x, stage_filters[stage] if stage_filters else width * 2**stage, activation=activation,
+                            conv=layers.SeparableConv2D if separable and not first else layers.Conv2D,
+                            kernel_size=kernel_size)
             first = False
         x = layers.MaxPooling2D(2)(x)
     return x
+
+
+@register("cnn_snn")
+def cnn_snn(width=32, convs_per_stage=(2, 2, 1), dropout=0.1, input_mean=0.0, input_variance=1.0):
+    """cnn_base rebuilt as a self-normalising network (Klambauer et al. 2017): SELU without BatchNormalization.
+
+    The stages, filters, pooling and Flatten head are those of cnn_base. What changes is everything the paper
+    asks for, so that SELU itself keeps the activations near zero mean and unit variance:
+    * no BatchNormalization; the convolutions get a bias instead (BatchNorm's beta did that job);
+    * weights start from LeCun normal (variance 1 / fan-in), the fixed point the SELU constants assume;
+    * the inputs are standardised once, by a Normalization layer holding one mean and one variance for all
+      pixels (`input_mean`, `input_variance`: pass the training images' values). One pair for the whole
+      image, because a convolution applies the same weights at every position;
+    * AlphaDropout replaces Dropout: it sets units to SELU's negative limit and rescales, which keeps the
+      mean and variance that plain Dropout would shift. The paper suggests rates of 0.05 to 0.10.
+
+    Not covered by the paper's proof, which is for dense layers: max pooling raises the mean, and "same"
+    padding lowers the variance at the borders.
+
+    Parameters at width 32: 157,289 trainable (convolutions 138,528 + 320 biases, dense 18,441) and no
+    non-trainable ones, against 157,609 + 640 for cnn_base; the multiply-accumulates are the same.
+    """
+    inputs = keras.Input((32, 32))
+    x = layers.Reshape((32, 32, 1))(inputs)
+    x = layers.Normalization(axis=None, mean=input_mean, variance=input_variance)(x)
+    for stage, n_convs in enumerate(convs_per_stage):
+        for _ in range(n_convs):
+            x = layers.Conv2D(width * 2**stage, 3, padding="same", activation="selu",
+                              kernel_initializer="lecun_normal")(x)
+        x = layers.MaxPooling2D(2)(x)
+    x = layers.AlphaDropout(dropout)(layers.Flatten()(x))
+    outputs = layers.Dense(9, activation="softmax", kernel_initializer="lecun_normal")(x)
+    return keras.Model(inputs, outputs, name=f"cnn_snn_w{width}")
 
 
 @register("cnn_center")
