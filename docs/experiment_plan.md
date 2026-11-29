@@ -179,6 +179,11 @@ head for 20 epochs, then every layer except BatchNorm for 80 more (`ExperimentCo
     the only seed with a 224 px baseline. ImageNet features leave less over-fitting for augmentation to fix.
   - `cnn_base` width 32 + rotation (157,609 parameters, ~4 min training) ties 224 px ResNet50 + rotation (23.5 M,
     ~90 min): the new final-model candidate.
+- 2026-11-20, more regularisation on top of the candidate (`notebooks/04_refinements.ipynb` §6.7), width 32, ε = 0.05,
+  3 seeds, paired with rotate ±10°: ±15° 86.47%, −0.04 [−0.81, +0.74]; dropout 0.5 (was 0.3) 86.19%, −0.32
+  [−0.49, −0.15]; AdamW weight decay 1e-2 (was 1e-4) 86.35%, −0.16 [−0.62, +0.30]; 5e-2 86.24%, −0.27 [−0.64, +0.09].
+  Clean training accuracy stays ~100% and the non-junk gap 4.9–5.1 points; only the lowest validation loss improves
+  (0.693 → 0.672–0.683). The candidate keeps dropout 0.3, weight decay 1e-4 and ±10°.
 - 2026-11-20, **what the images are, and source-domain augmentation** (`p1.phase`, `p1.augment` `src_*`; not yet in a
   notebook or an ADR). `cnn_base` width 32, label smoothing 0.05, 100-epoch protocol.
   - Phase retrieval (hybrid input-output with a 22 × 22 support box and non-negativity, 8 random starts; Fienup, 1982)
@@ -245,3 +250,10 @@ head for 20 epochs, then every layer except BatchNorm for 80 more (`ExperimentCo
   workload in a separate benchmark. The follow-up compared shorter and selective reconstruction,
   the textbook architectures and direct changes to the spectrum CNN, and checked split overlap and
   validation reuse. [Results and report index](report_journey.md#58-follow-up-experiments-on-the-frozen-submission)
+- 2026-11-29. Recovered into main 58 logged runs that only existed on unmerged branches or in uncommitted
+  worktree logs (`results/runs.jsonl`, rows unchanged): `ablation:regularise` 12 (2026-11-20 entry above),
+  `ablation:kernel` 6, `ablation:width` 6, and on the source-domain recipe `ablation:activation` 12,
+  `ablation:leave-one-out` 12, `ablation:size` 8 and `ablation:budget` 2. `cnn_base` gained `activation`,
+  `stage_filters` and `kernel_size`, and `cnn_snn` was added, so each run's model builds again with its logged
+  parameter count. Only the regularisation runs have a notebook section (04 §6.7). The three `ablation:size`
+  width-24 runs repeat the `ablation:width` width-24 configurations (same seeds, same results).
