@@ -73,7 +73,9 @@ def main():
     srec = np.stack([dec(e["srec"]) for e in page["examples"]])
     err = np.array([[e["rt_err"]] for e in page["examples"]], np.float32)
 
-    full = keras.models.load_model(f"{RUN}/model.keras", compile=False)
+    # model_clean.keras: the same trained weights without the Reader's reshape round trip (reshape_12);
+    # made by scripts/research/clean_b2_reshape.py, predictions unchanged
+    full = keras.models.load_model(f"{RUN}/model_clean.keras", compile=False)
     init = [l for l in full.layers if l.name.startswith("init")][0]
     cls = [l for l in full.layers if l.name.startswith("cls")][0]
     enc = cls.get_layer("digit_encoder")

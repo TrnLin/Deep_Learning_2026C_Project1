@@ -26,6 +26,7 @@
       }
       case "Activation": return [`Activation: ${actName[c.activation] || c.activation}.`, "0"];
       case "Dense":
+        if (!r.tr && r.nt && /rot180/.test(r.name)) return [`Fixed reversal matrix (frozen, not learned): 32×32 with 1s on the anti-diagonal, so each row of 32 numbers comes out back to front.`, `0<br><span class="mut">${fmt(r.nt)} frozen</span>`];
         if (!r.tr && r.nt) return [`Fixed matrix (frozen, not learned): ${cin}×${c.units} cosine or sine values of the Fourier transform.`, `0<br><span class="mut">${fmt(r.nt)} frozen</span>`];
         return [`Fully connected: each of the ${c.units} outputs is a weighted sum of all ${fmt(cin)} inputs` + act + ".",
           `${fmt(cin)}·${c.units}${c.use_bias ? ` + ${c.units}` : ""} = ${fmt(r.tr)}`];
@@ -347,10 +348,10 @@
       acts: () => pic("lx-g-s0", "s0") + pic("lx-g-src", "recovered digit, for comparison"), after: () => { drawPic($("#lx-g-s0"), e().s0); drawPic($("#lx-g-src"), e().src); } },
 
     // Reader
-    r_in: { side: "r", title: "Input: the rebuilt digit", what: "The Fixer's output: the best-fitting picture, centred. It may be upside down, which does not matter (see the next blocks).", layers: [],
+    r_in: { side: "r", title: "Input: the rebuilt digit", what: "The Fixer's output: the best-fitting picture, centred. It may be upside down, which does not matter (see the next blocks). A Reshape adds the channel axis (32×32 → 32×32×1: the same numbers, one per pixel) so the picture eye's convolutions can read it.", layers: ["reshape_11"],
       acts: () => pic("lx-r-in", "the current example"), after: () => drawPic($("#lx-r-in"), e().srec) },
-    r_turn: { io: "32×32 → 32×32", side: "r", title: "Turned 180° (fixed)", what: "Reverses rows and columns. It is built from two frozen 32×32 Dense layers holding a reversal matrix, with transposes in between, so it is an ordinary Keras layer stack with no learned weights.",
-      layers: ["reshape_11", "reshape_12", "cls_rot180_c", "permute_13", "cls_rot180_r", "permute_12", "reshape_13"],
+    r_turn: { io: "32×32 → 32×32×1", side: "r", title: "Turned 180° (fixed)", what: "Turns the Fixer's 32×32 picture half a turn. A Dense layer works along the last axis, so the first frozen reversal matrix flips every row left↔right; a transpose turns columns into rows; the second matrix flips them; a transpose and a Reshape (adding the channel axis) finish. Left↔right then top↔bottom is exactly a 180° turn. Only built-in Keras layers, no learned weights.",
+      layers: ["cls_rot180_c", "permute_13", "cls_rot180_r", "permute_12", "reshape_13"],
       acts: () => pic("lx-r-a", "as rebuilt") + pic("lx-r-b", "turned"), after: () => { drawPic($("#lx-r-a"), e().srec); drawPic($("#lx-r-b"), HIO.flip180(e().srec)); } },
     r_enc: { io: "32×32 → 1,280", side: "r", title: "Picture eye (one CNN used twice)", what: "A classic digit CNN in three stages: two 3×3 convolutions (20 filters), then one squeeze-and-excitation (SE) step, then 2×2 max pooling; the same with 40 filters; then one convolution with 80 filters. It ends with 4×4×80 = 1,280 numbers per view.",
       why: "SE step: the stage's maps are averaged to one number each, two tiny dense layers turn those averages into a 0…1 importance per map, and every map is multiplied by its importance. The network can turn up the maps that matter for this particular digit. The same weights read both views, so they are counted once.",
@@ -390,7 +391,7 @@
     const w = sumTr(side, names), inShape = names.length && LI[side][names[0]] ? LI[side][names[0]].in_shape.map(shp).join(" + ") : "", outShape = names.length && LI[side][names[names.length - 1]] ? shp(LI[side][names[names.length - 1]].shape) : "";
     const i = ORDER[side].indexOf(k), prev = ORDER[side][i - 1], next = ORDER[side][i + 1];
     el.innerHTML = `<div class="lx-head"><b>${b.title}</b><span class="sp"></span><button data-go="${prev || ""}" ${prev ? "" : "disabled"} aria-label="previous block">←</button><button data-go="${next || ""}" ${next ? "" : "disabled"} aria-label="next block">→</button><button data-go="" aria-label="close">✕</button></div>
-      ${names.length ? `<div class="lx-chips"><span class="chip">${fmt(w)} weights</span><span class="chip">${b.io || inShape + " → " + outShape}</span><span class="chip">${names.length} Keras layers</span></div>` : ""}
+      ${names.length ? `<div class="lx-chips"><span class="chip">${fmt(w)} weights</span><span class="chip">${b.io || inShape + " → " + outShape}</span><span class="chip">${names.length} Keras layer${names.length > 1 ? "s" : ""}</span></div>` : ""}
       <p>${b.what}</p>${b.why ? `<p class="small mut">${b.why}</p>` : ""}${b.custom ? b.custom() : ""}
       ${names.length ? `<h4>Layer by layer</h4>${layerTable(side, names)}` : ""}
       ${b.acts ? `<h4>What it produces for the current example (${clsName(e().label)})</h4><div class="lx-acts">${b.acts()}</div>` : ""}`;
