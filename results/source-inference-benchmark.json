@@ -1,0 +1,506 @@
+{
+ "protocol": "Timing of the folded seed-19 source classifiers, end to end from raw spectra to letters. Inference only.\n\nRun from the project root, one stage at a time, never two stages at once (CPU work disturbs GPU timing):\n\n    PYTHONPATH=src .venv/bin/python scripts/benchmark_source_inference.py gpu   [--gpu 0] [--warm-rounds 2]\n    PYTHONPATH=src .venv/bin/python scripts/benchmark_source_inference.py early [--gpu 0]\n    PYTHONPATH=src .venv/bin/python scripts/benchmark_source_inference.py cpu   [--threads 16] [--sizes 64 512]\n    PYTHONPATH=src .venv/bin/python scripts/benchmark_source_inference.py summary\n\nModels: exports/source_w16_min.keras (44,089 params) and exports/source_w32_min.keras (157,289 params).\nData: the 4,500 validation spectra of split ce1ae4ceb3b1 (the test part is never read). No training.\n\nProtocol (fixed before any timing was seen):\n* End to end = p1.multiview_predict.make_multiview_predict_fn(model) (seeds 0, 1, 2, chunk 512, classifier batch\n  1024) called on raw (N, 32, 32) spectra; the clock stops when the NumPy letter array is returned, so all GPU work\n  is finished (labels are materialized on the host). 4,500 = 8 chunks of 512 + one of 404 per view.\n* gpu stage, one process, one GPU, memory growth on: round 0 runs w16 then w32 on all 4,500 images with nothing\n  warmed (w16 pays the XLA compilation of the retrieval loop for shapes 512 and 404; w32 then reuses it). Then\n  every shape used later is warmed for both models (retrieval 512 + 404, small batches, classifier 1024, 404, 64,\n  1) and warm rounds alternate the order (w32 w16, w16 w32, ...). Small batches: 64 images and 1 image, 3\n  alternating repeats each, warm. Classifier only: the cached three views (runs/multiview/val-views-seeds-0-1-2.npz)\n  through p1.multiview_predict.views_proba, 30 interleaved repeats (A B B A), medians. The cache is shared only\n  here, never in end-to-end timings.\n* early stage: p1.multiview_predict.make_early_exit_predict_fn(model, chunk=512, batch_size=1024) if present,\n  same 4,500 raw spectra, warmed, then alternating rounds; labels compared with the baseline labels of the gpu stage.\n* cpu stage: CUDA_VISIBLE_DEVICES=\"\", fixed intra-op threads (default 16), inter-op 2; for each size the first\n  call (includes XLA CPU compilation for that shape) and warm repeats, models alternating. Every size <= 512 is one\n  retrieval chunk, so a warm n=512 run is the cost of one full chunk; the 4,500-image estimate is\n  t(512) * 4500 / 512 (linear in images at the same chunk size) and is labelled as an estimate.\n  As run on 2026-11-28: `cpu --sizes 64 512` was stopped after the 64-image calls (one call took ~4.5 min), then\n  `cpu --sizes 256 --cpu-repeats 1 --tag n256`; the 4,500 estimate is warm t(n) * 4500 / n from the largest n (256).\n* pending stage (untimed): images the early-exit rule sends to view 2, counted on the cached views 0 and 1.\n* cpu_parity stage (untimed): CPU vs GPU labels on the first 32 validation images.\nEvery timed call runs inside p1.locks.timing_exclusive(). Raw repetitions are appended to\nruns/source_inference_benchmark/measurements.jsonl as they happen; labels per run go to the same folder.\nsummary writes results/source-inference-benchmark.json.\n",
+ "models": {
+  "w16": "exports/source_w16_min.keras",
+  "w32": "exports/source_w32_min.keras"
+ },
+ "split": "ce1ae4ceb3b1",
+ "n_val": 4500,
+ "gpu": {
+  "w16": {
+   "round0": [
+    {
+     "seconds": 211.34508735965937,
+     "warmth": "process-first call"
+    }
+   ],
+   "warm_full_seconds": [
+    205.72016619192436,
+    205.90584530076012
+   ],
+   "warm_full_median_s": 205.81300574634224,
+   "disagree_vs_saved": [
+    0
+   ],
+   "correct": [
+    3945
+   ],
+   "small_n64_seconds": [
+    1.942500839009881,
+    1.9326583971269429,
+    1.9324456918984652
+   ],
+   "small_n64_median_s": 1.9326583971269429,
+   "small_n1_seconds": [
+    1.1106087090447545,
+    1.1087399078533053,
+    1.1110786288045347
+   ],
+   "small_n1_median_s": 1.1106087090447545,
+   "classifier_3view_cached_ms": [
+    60.495381243526936,
+    60.06839079782367,
+    59.63582871481776,
+    59.0704414062202,
+    59.30411722511053,
+    60.389215126633644,
+    60.661748982965946,
+    59.46266232058406,
+    59.115489944815636,
+    59.524050913751125,
+    60.57177111506462,
+    60.62649888917804,
+    60.05235202610493,
+    58.846755884587765,
+    60.215056873857975,
+    58.752177748829126,
+    58.41042334213853,
+    60.55155210196972,
+    59.82995592057705,
+    58.31134598702192,
+    60.47378201037645,
+    60.03668112680316,
+    60.06682990118861,
+    59.902844950556755,
+    59.173237066715956,
+    58.974701911211014,
+    60.134689789265394,
+    59.34084579348564,
+    59.62774017825723,
+    59.393225237727165,
+    59.53196110203862,
+    58.730748016387224,
+    60.07972080260515,
+    59.76087832823396,
+    59.14388783276081,
+    59.20467805117369,
+    59.612049255520105,
+    58.401742950081825,
+    59.7284478135407,
+    59.17801894247532,
+    58.61615017056465,
+    60.11595902964473,
+    59.774138033390045,
+    59.52585209161043,
+    59.96980285272002,
+    59.98942209407687,
+    58.09206981211901,
+    59.67696802690625,
+    59.055401012301445,
+    58.78279684111476,
+    60.84448378533125,
+    60.21000910550356,
+    59.88296493887901,
+    60.319905169308186,
+    59.60115883499384,
+    58.867034036666155,
+    58.25438676401973,
+    62.14330857619643,
+    60.18851837143302,
+    61.92360399290919
+   ],
+   "classifier_3view_cached_median_ms": 59.65639837086201,
+   "early_exit_pending_cached": 696,
+   "diagnostic_cached": {
+    "time": "2026-11-28T09:47:00",
+    "stage": "gpu",
+    "tag": "",
+    "kind": "diagnostic_cached",
+    "model": "w16",
+    "three_view_cached_disagree_vs_saved": 0,
+    "three_view_cached_correct": 3945,
+    "e2e_disagree_vs_cached_three_view": 0,
+    "single_view_seed0_correct": 3949,
+    "single_view_seed0_disagree_vs_three_view": 25,
+    "min_top2_margin_three_view": 0.00016033649444580078
+   }
+  },
+  "w32": {
+   "round0": [
+    {
+     "seconds": 209.47881275694817,
+     "warmth": "retrieval warm, classifier cold"
+    }
+   ],
+   "warm_full_seconds": [
+    205.96117837075144,
+    206.0068148598075
+   ],
+   "warm_full_median_s": 205.98399661527947,
+   "disagree_vs_saved": [
+    0
+   ],
+   "correct": [
+    3975
+   ],
+   "small_n64_seconds": [
+    1.9429618190042675,
+    1.9342272160574794,
+    1.9316261881031096
+   ],
+   "small_n64_median_s": 1.9342272160574794,
+   "small_n1_seconds": [
+    1.0881839310750365,
+    1.0925429440103471,
+    1.0902902781963348
+   ],
+   "small_n1_median_s": 1.0902902781963348,
+   "classifier_3view_cached_ms": [
+    106.35875025764108,
+    106.08065407723188,
+    105.16200261190534,
+    104.84408028423786,
+    106.44434718415141,
+    108.30729035660625,
+    106.12614406272769,
+    106.18409235030413,
+    107.17174177989364,
+    106.72266129404306,
+    105.09156435728073,
+    106.59882426261902,
+    106.50354623794556,
+    105.92099698260427,
+    106.80710012093186,
+    105.39936786517501,
+    104.79407012462616,
+    105.01637496054173,
+    105.59174371883273,
+    104.66790199279785,
+    106.02257633581758,
+    106.40179784968495,
+    104.63302303105593,
+    105.70834297686815,
+    105.3263689391315,
+    104.97456835582852,
+    106.03188490495086,
+    104.85432902351022,
+    105.36112915724516,
+    106.10256437212229,
+    107.21065197139978,
+    104.43497728556395,
+    103.76276075839996,
+    105.70247238501906,
+    105.93083780258894,
+    105.04248505458236,
+    105.07196513935924,
+    104.85227918252349,
+    105.38177797570825,
+    105.3369496949017,
+    104.36351876705885,
+    104.4722474180162,
+    105.36498902365565,
+    105.64799280837178,
+    105.60765536502004,
+    105.53451580926776,
+    105.05453404039145,
+    105.63072375953197,
+    104.52669579535723,
+    104.61485432460904,
+    106.38876864686608,
+    105.52533529698849,
+    105.4094466380775,
+    106.33635800331831,
+    105.53354537114501,
+    104.30458094924688,
+    105.11173401027918,
+    104.45342678576708,
+    105.95976701006293,
+    106.05201590806246
+   ],
+   "classifier_3view_cached_median_ms": 105.52944033406675,
+   "early_exit_pending_cached": 652,
+   "diagnostic_cached": {
+    "time": "2026-11-28T09:47:01",
+    "stage": "gpu",
+    "tag": "",
+    "kind": "diagnostic_cached",
+    "model": "w32",
+    "three_view_cached_disagree_vs_saved": 0,
+    "three_view_cached_correct": 3975,
+    "e2e_disagree_vs_cached_three_view": 0,
+    "single_view_seed0_correct": 3971,
+    "single_view_seed0_disagree_vs_three_view": 35,
+    "min_top2_margin_three_view": 0.000849992036819458
+   }
+  }
+ },
+ "cpu": {
+  "w16": {
+   "sizes": {
+    "n64_t16": {
+     "n": 64,
+     "threads": 16,
+     "first_call_s": 266.0253702211194,
+     "warm_s": [
+      284.81819723313674,
+      271.8734441869892
+     ],
+     "warm_median_s": 278.345820710063,
+     "per_image_ms": 4349.153448594734,
+     "estimate_4500_s": 19571.190518676303,
+     "estimate_note": "ESTIMATE, not measured: warm t(64) x 4500/64, linear in images; a real 4,500-image call uses retrieval chunks of 512 (8 x 512 + 404)"
+    },
+    "n256_t16": {
+     "n": 256,
+     "threads": 16,
+     "first_call_s": 1104.5683799320832,
+     "warm_s": [
+      1106.0204144301824
+     ],
+     "warm_median_s": 1106.0204144301824,
+     "per_image_ms": 4320.3922438679,
+     "estimate_4500_s": 19441.76509740555,
+     "estimate_note": "ESTIMATE, not measured: warm t(256) x 4500/256, linear in images; a real 4,500-image call uses retrieval chunks of 512 (8 x 512 + 404)"
+    }
+   },
+   "parity": {
+    "time": "2026-11-28T11:52:13",
+    "stage": "cpu_parity",
+    "tag": "",
+    "kind": "cpu_parity",
+    "model": "w16",
+    "n": 32,
+    "label_disagreements_vs_gpu": 0,
+    "note": "labels only; CPU and GPU probabilities and sources were not compared bitwise"
+   },
+   "primary_estimate_4500_s": 19441.76509740555,
+   "primary_estimate_from_n": 256
+  },
+  "w32": {
+   "sizes": {
+    "n64_t16": {
+     "n": 64,
+     "threads": 16,
+     "first_call_s": 277.1464482038282,
+     "warm_s": [
+      271.90571324294433,
+      253.3726327395998
+     ],
+     "warm_median_s": 262.63917299127206,
+     "per_image_ms": 4103.737077988626,
+     "estimate_4500_s": 18466.816850948817,
+     "estimate_note": "ESTIMATE, not measured: warm t(64) x 4500/64, linear in images; a real 4,500-image call uses retrieval chunks of 512 (8 x 512 + 404)"
+    },
+    "n256_t16": {
+     "n": 256,
+     "threads": 16,
+     "first_call_s": 960.928655538708,
+     "warm_s": [
+      1119.0517116650008
+     ],
+     "warm_median_s": 1119.0517116650008,
+     "per_image_ms": 4371.295748691409,
+     "estimate_4500_s": 19670.83086911134,
+     "estimate_note": "ESTIMATE, not measured: warm t(256) x 4500/256, linear in images; a real 4,500-image call uses retrieval chunks of 512 (8 x 512 + 404)"
+    }
+   },
+   "parity": {
+    "time": "2026-11-28T11:54:31",
+    "stage": "cpu_parity",
+    "tag": "",
+    "kind": "cpu_parity",
+    "model": "w32",
+    "n": 32,
+    "label_disagreements_vs_gpu": 1,
+    "note": "labels only; CPU and GPU probabilities and sources were not compared bitwise"
+   },
+   "primary_estimate_4500_s": 19670.83086911134,
+   "primary_estimate_from_n": 256
+  }
+ },
+ "early": {
+  "w16": {
+   "round0": [
+    {
+     "seconds": 164.54572632024065,
+     "warmth": "process-first call"
+    }
+   ],
+   "warm_full_seconds": [
+    159.0465333731845,
+    159.0802731816657
+   ],
+   "warm_full_median_s": 159.0634032774251,
+   "disagree_vs_baseline": [
+    0
+   ],
+   "correct": [
+    3945
+   ],
+   "speedup_vs_baseline_warm_median": 1.2939054584880243
+  },
+  "w32": {
+   "round0": [
+    {
+     "seconds": 162.65898671513423,
+     "warmth": "retrieval warm, classifier cold"
+    }
+   ],
+   "warm_full_seconds": [
+    159.14135131798685,
+    159.22009650990367
+   ],
+   "warm_full_median_s": 159.18072391394526,
+   "disagree_vs_baseline": [
+    0
+   ],
+   "correct": [
+    3975
+   ],
+   "speedup_vs_baseline_warm_median": 1.2940260073615228
+  }
+ },
+ "environments": {
+  "gpu": {
+   "python": "3.12.15",
+   "tensorflow": "2.21.0",
+   "keras": "3.15.1",
+   "numpy": "2.5.4",
+   "sklearn": "1.9.1",
+   "gpu": "NVIDIA RTX A6000",
+   "gpus_visible": 1,
+   "cpu": "AMD Ryzen Threadripper 3970X 32-Core Processor",
+   "cpu_count": 64,
+   "cuda_visible_devices": "0",
+   "threads_intra": null,
+   "params": {
+    "w16": {
+     "params_trainable": 44089,
+     "params_non_trainable": 0,
+     "params_total": 44089
+    },
+    "w32": {
+     "params_trainable": 157289,
+     "params_non_trainable": 0,
+     "params_total": 157289
+    }
+   }
+  },
+  "cpu": {
+   "python": "3.12.15",
+   "tensorflow": "2.21.0",
+   "keras": "3.15.1",
+   "numpy": "2.5.4",
+   "sklearn": "1.9.1",
+   "gpu": null,
+   "gpus_visible": 0,
+   "cpu": "AMD Ryzen Threadripper 3970X 32-Core Processor",
+   "cpu_count": 64,
+   "cuda_visible_devices": "",
+   "threads_intra": 16,
+   "params": {
+    "w16": {
+     "params_trainable": 44089,
+     "params_non_trainable": 0,
+     "params_total": 44089
+    },
+    "w32": {
+     "params_trainable": 157289,
+     "params_non_trainable": 0,
+     "params_total": 157289
+    }
+   }
+  },
+  "early": {
+   "python": "3.12.15",
+   "tensorflow": "2.21.0",
+   "keras": "3.15.1",
+   "numpy": "2.5.4",
+   "sklearn": "1.9.1",
+   "gpu": "NVIDIA RTX A6000",
+   "gpus_visible": 1,
+   "cpu": "AMD Ryzen Threadripper 3970X 32-Core Processor",
+   "cpu_count": 64,
+   "cuda_visible_devices": "0",
+   "threads_intra": null,
+   "params": {
+    "w16": {
+     "params_trainable": 44089,
+     "params_non_trainable": 0,
+     "params_total": 44089
+    },
+    "w32": {
+     "params_trainable": 157289,
+     "params_non_trainable": 0,
+     "params_total": 157289
+    }
+   }
+  },
+  "pending": {
+   "python": "3.12.15",
+   "tensorflow": "2.21.0",
+   "keras": "3.15.1",
+   "numpy": "2.5.4",
+   "sklearn": "1.9.1",
+   "gpu": "NVIDIA RTX A6000",
+   "gpus_visible": 1,
+   "cpu": "AMD Ryzen Threadripper 3970X 32-Core Processor",
+   "cpu_count": 64,
+   "cuda_visible_devices": "0",
+   "threads_intra": null,
+   "params": {
+    "w16": {
+     "params_trainable": 44089,
+     "params_non_trainable": 0,
+     "params_total": 44089
+    },
+    "w32": {
+     "params_trainable": 157289,
+     "params_non_trainable": 0,
+     "params_total": 157289
+    }
+   }
+  },
+  "cpu_parity": {
+   "python": "3.12.15",
+   "tensorflow": "2.21.0",
+   "keras": "3.15.1",
+   "numpy": "2.5.4",
+   "sklearn": "1.9.1",
+   "gpu": null,
+   "gpus_visible": 0,
+   "cpu": "AMD Ryzen Threadripper 3970X 32-Core Processor",
+   "cpu_count": 64,
+   "cuda_visible_devices": "",
+   "threads_intra": 16,
+   "params": {
+    "w16": {
+     "params_trainable": 44089,
+     "params_non_trainable": 0,
+     "params_total": 44089
+    },
+    "w32": {
+     "params_trainable": 157289,
+     "params_non_trainable": 0,
+     "params_total": 157289
+    }
+   }
+  }
+ },
+ "gpu_processes_seen_before_timed_calls": {
+  "GPU-f60254c8-cef5-9e88-53a0-39bd15867345, 508791, 266 MiB": [
+   "e2e_full w16"
+  ],
+  "GPU-f60254c8-cef5-9e88-53a0-39bd15867345, 508791, 2142 MiB; GPU-a75bb03a-90a4-ae5f-df60-e77b3cd9836a, 510443, 266 MiB; GPU-a75bb03a-90a4-ae5f-df60-e77b3cd9836a, 511834, 266 MiB": [
+   "e2e_full w32"
+  ],
+  "GPU-f60254c8-cef5-9e88-53a0-39bd15867345, 508791, 4192 MiB": [
+   "classifier_3view_cached w16",
+   "classifier_3view_cached w32",
+   "e2e_full w16",
+   "e2e_full w32",
+   "e2e_small w16",
+   "e2e_small w32"
+  ],
+  "GPU-f60254c8-cef5-9e88-53a0-39bd15867345, 589638, 266 MiB": [
+   "early_full w16"
+  ],
+  "GPU-f60254c8-cef5-9e88-53a0-39bd15867345, 589638, 2142 MiB": [
+   "early_full w32"
+  ],
+  "GPU-f60254c8-cef5-9e88-53a0-39bd15867345, 589638, 4192 MiB": [
+   "early_full w16",
+   "early_full w32"
+  ]
+ }
+}

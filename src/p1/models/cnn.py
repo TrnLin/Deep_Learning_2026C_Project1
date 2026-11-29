@@ -178,3 +178,72 @@ def cnn_center(width=32, dropout=0.3):
     features = layers.Dropout(dropout)(features)
     outputs = layers.Dense(9, activation="softmax")(features)
     return keras.Model(inputs, outputs, name=f"cnn_center_w{width}")
+
+
+# Median log range M = log1p(sum of source) of the training spectra, from phase retrieval (p1.phase; 1st-99th
+# percentile 3.7-5.25). One fixed value for every image, so the model stays a plain function of the input.
+AUTOCORR_LOG_RANGE = 4.6
+
+
+def centred_dft_matrices(size=32):
+    """cos and sin of 2*pi*(k - c)(n - c)/size with c = size // 2: the DFT between centred (fftshift) grids."""
+    k = np.arange(size) - size // 2
+    angle = 2 * np.pi * np.outer(k, k) / size
+    return np.cos(angle).astype(np.float32), np.sin(angle).astype(np.float32)
+
+
+def autocorrelation_view(inputs, log_range=AUTOCORR_LOG_RANGE, name="autocorr"):
+    """(N, 32, 32) spectra -> (N, 32, 32) approximate circular autocorrelation of the source, centred.
+
+    The dataset stores x = minmax(log1p|F|) of a source s (p1.phase), so |F| is about expm1(M x), with the
+    log range M fixed to the training median. The autocorrelation of s is the inverse DFT of |F|^2
+    (Wiener-Khinchin); |F|^2 is point-symmetric, so it is real: A = C P C - S P S, with C and S the centred
+    cosine and sine matrices. Each product with a 32x32 matrix is a frozen bias-free Dense layer on the last
+    axis, with Permute transposing in between: Dense_C(Permute(Dense_C(P))) = C P^T C = (C P C)^T, so a final
+    Permute turns the difference into A. Unlike the spectrum, A lives in the source's own space: a peak at
+    lag d means stroke pixels d apart, so local convolutions see stroke geometry. Built-in layers only.
+    The result is standardised per image (zero mean, unit variance over the 32x32 grid).
+    """
+    cos, sin = centred_dft_matrices()
+    power = layers.Rescaling(log_range, name=f"{name}_log_range")(inputs)
+    power = layers.Activation("exponential", name=f"{name}_exp")(power)
+    power = layers.Rescaling(1.0, offset=-1.0, name=f"{name}_expm1")(power)  # |F|
+    power = layers.Multiply(name=f"{name}_power")([power, power])  # |F|^2
+
+    def frozen(matrix, label):
+        return layers.Dense(32, use_bias=False, trainable=False, name=f"{name}_{label}",
+                            kernel_initializer=keras.initializers.Constant(matrix))
+
+    halves = []
+    for matrix, label in ((cos, "cos"), (sin, "sin")):
+        half = frozen(matrix, f"{label}_1")(power)
+        half = layers.Permute((2, 1), name=f"{name}_{label}_transpose")(half)
+        halves.append(frozen(matrix, f"{label}_2")(half))
+    lags = layers.Subtract(name=f"{name}_real")(halves)
+    lags = layers.Permute((2, 1), name=f"{name}_lags")(lags)
+    return layers.LayerNormalization(axis=(1, 2), center=False, scale=False, epsilon=1e-6,
+                                     name=f"{name}_standardise")(lags)
+
+
+@register("cnn_dual_ac")
+def cnn_dual_ac(width=32, ac_width=16, dropout=0.3, log_range=AUTOCORR_LOG_RANGE):
+    """Two views of the same spectrum, each through its own cnn_base stages, fused before the classifier.
+
+    View 1 is cnn_base(width) on the spectrum itself (the incumbent). View 2 runs the same conv stages
+    (ac_width, 2*ac_width, 4*ac_width filters) on the approximate autocorrelation of the source digit
+    (autocorrelation_view), which a fixed linear map computes from the spectrum. Both keep the 4x4 position
+    grid (Flatten, no global pooling): in the spectrum a position is a frequency and orientation, in the
+    autocorrelation it is a displacement between stroke pixels, so where a feature sits carries information
+    in both. The two flattened grids are concatenated, then dropout and one softmax layer.
+
+    Parameters at the defaults: 201,849 trainable (cnn_base w32 has 157,609) and 5,056 non-trainable: the four
+    frozen 32x32 DFT matrices (4,096) and the BatchNorm statistics (960).
+    """
+    inputs = keras.Input((32, 32))
+    spectrum = layers.Reshape((32, 32, 1))(inputs)
+    lags = layers.Reshape((32, 32, 1))(autocorrelation_view(inputs, log_range))
+    features = [layers.Flatten()(_stages(spectrum, width, (2, 2, 1))),
+                layers.Flatten()(_stages(lags, ac_width, (2, 2, 1)))]
+    x = layers.Dropout(dropout)(layers.Concatenate()(features))
+    outputs = layers.Dense(9, activation="softmax")(x)
+    return keras.Model(inputs, outputs, name=f"cnn_dual_ac_w{width}_a{ac_width}")

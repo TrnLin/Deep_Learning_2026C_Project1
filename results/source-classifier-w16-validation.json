@@ -1,0 +1,84 @@
+{
+  "per_seed": {
+    "19": {
+      "correct": 3940,
+      "acc_all": 0.8755555555555555,
+      "acc_nonjunk": 0.9655172413793104,
+      "acc_junk": 0.1023454157782516,
+      "acc_trusted": 0.8755002223210315,
+      "epochs": 100,
+      "train_seconds": 489.52046516304836,
+      "n_train": 18785,
+      "final_train_acc": 0.9643864631652832,
+      "final_val_acc_curve": 0.8755555748939514
+    },
+    "20": {
+      "correct": 3964,
+      "acc_all": 0.8808888888888889,
+      "acc_nonjunk": 0.9667576283800545,
+      "acc_junk": 0.14285714285714285,
+      "acc_trusted": 0.8812805691418408,
+      "epochs": 100,
+      "train_seconds": 315.94054993614554,
+      "n_train": 18785,
+      "final_train_acc": 0.9672611355781555,
+      "final_val_acc_curve": 0.8808888792991638
+    },
+    "21": {
+      "correct": 3964,
+      "acc_all": 0.8808888888888889,
+      "acc_nonjunk": 0.9679980153807988,
+      "acc_junk": 0.13219616204690832,
+      "acc_trusted": 0.8808359270787016,
+      "epochs": 100,
+      "train_seconds": 536.6528057199903,
+      "n_train": 18785,
+      "final_train_acc": 0.9682725667953491,
+      "final_val_acc_curve": 0.8808888792991638
+    }
+  },
+  "summary_over_seeds": {
+    "acc_all_mean": 0.8791111111111111,
+    "acc_all_sd": 0.00307920143567805,
+    "acc_nonjunk_mean": 0.9667576283800546,
+    "acc_nonjunk_sd": 0.001240387000744192,
+    "acc_junk_mean": 0.12579957356076757,
+    "acc_junk_sd": 0.020999696805535404,
+    "acc_trusted_mean": 0.8792055728471914,
+    "acc_trusted_sd": 0.003216619892427871
+  },
+  "context_three_seed_average": {
+    "correct": 3958,
+    "acc_all": 0.8795555555555555,
+    "acc_nonjunk": 0.9670057057802034,
+    "acc_junk": 0.1279317697228145,
+    "acc_trusted": 0.8795020008892841
+  },
+  "export": {
+    "file": "exports/source_cnn_w16_seed19.keras",
+    "sha256": "667424bacca767c3f6963f788735aa09f805e3a88697689b3478ad89a1041fbb",
+    "size_kb": 300.4,
+    "optimizer_in_file": false,
+    "params_trainable": 44249,
+    "params_non_trainable": 2368,
+    "params_total": 46617,
+    "params_trunk_trainable": 35024,
+    "note": "non-trainable = BatchNorm moving statistics + the two frozen 32x32 180-degree permutation matrices",
+    "max_abs_prob_diff_export_vs_run": 0.0,
+    "raw_spectrum_path": {
+      "fn": "p1.source_predict.make_spectrum_predict_fn(exported)",
+      "acc_all": 0.8755555555555555,
+      "label_disagreements_vs_cached_sources": 0,
+      "dtype": "<U1",
+      "shape": [
+        4500
+      ]
+    }
+  },
+  "model": "source_cnn width 16 (p1.models.cnn._stages, shared trunk on the source and its 180-degree turn)",
+  "protocol": "100-epoch cosine, AdamW 1e-3, wd 1e-4, label smoothing 0.05, batch 128, final weights, junk-cleaned train split, source redraw augmentation; no early stopping; test part never read",
+  "split": "ce1ae4ceb3b1",
+  "n_val": 4500,
+  "n_val_nonjunk": 4031,
+  "n_val_untrusted_sources": 2
+}

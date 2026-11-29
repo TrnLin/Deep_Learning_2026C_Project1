@@ -1,0 +1,28 @@
+{
+  "model": "exports/source_w16_seed19_20.keras",
+  "seeds": [
+    19,
+    20
+  ],
+  "epochs_per_member": 100,
+  "preprocessing": "Fresh phase retrieval from raw validation spectra, once per image for both members.",
+  "split": "ce1ae4ceb3b1",
+  "n": 4500,
+  "correct": 3950,
+  "acc_all": 0.8777777777777778,
+  "n_nonjunk": 4031,
+  "acc_nonjunk": 0.9672537831803523,
+  "params_trainable": 88498,
+  "params_non_trainable": 4736,
+  "params_total": 93234,
+  "reference": "submitted seed-19 spectrum CNN",
+  "reference_correct": 3936,
+  "fixed": 83,
+  "lost": 69,
+  "delta_points": 0.31111111111110645,
+  "paired_bootstrap_ci95_points": [
+    -0.2222222222222222,
+    0.8444444444444444
+  ],
+  "mcnemar_p": 0.2916544513344335
+}

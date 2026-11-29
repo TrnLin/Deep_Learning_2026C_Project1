@@ -1,0 +1,443 @@
+{
+  "per_seed": {
+    "19": {
+      "params_original": {
+        "total_stored": 160297,
+        "trainable": 157609,
+        "non_trainable": 2688
+      },
+      "params_compressed": {
+        "total_stored": 92137,
+        "trainable": 89833,
+        "non_trainable": 2304
+      },
+      "keras_file_bytes": 481294,
+      "blocks": {
+        "block3": {
+          "shape": [
+            3,
+            3,
+            64,
+            64
+          ],
+          "rank": 32,
+          "calibration_rows": 1048576,
+          "retained_output_variance_train_calib": 0.9494709369843768,
+          "params_before": 37120,
+          "params_after": 20544,
+          "full_rank_max_abs_err": 5.245208740234375e-06
+        },
+        "block4": {
+          "shape": [
+            3,
+            3,
+            64,
+            128
+          ],
+          "rank": 32,
+          "calibration_rows": 262144,
+          "retained_output_variance_train_calib": 0.8691331262453604,
+          "params_before": 74240,
+          "params_after": 22656,
+          "full_rank_max_abs_err": 5.245208740234375e-06
+        }
+      },
+      "calibration_seconds_cpu": 5.661808386910707,
+      "reload_max_abs_prob_diff": 0.0,
+      "rot180_max_abs_prob_diff": 4.172325134277344e-07,
+      "spectrum_vs_logged_label_disagreements": 0,
+      "source_uncompressed": {
+        "correct": 3968,
+        "acc_all": 0.8817777777777778,
+        "acc_nonjunk": 0.9697345571818408,
+        "acc_junk": 0.1257995735607676,
+        "acc_trusted": 0.8821698532681191
+      },
+      "source_lowrank": {
+        "correct": 3942,
+        "acc_all": 0.876,
+        "acc_nonjunk": 0.9640287769784173,
+        "acc_junk": 0.11940298507462686,
+        "acc_trusted": 0.87638950644731
+      },
+      "spectrum_incumbent": {
+        "correct": 3936,
+        "acc_all": 0.8746666666666667,
+        "acc_nonjunk": 0.9593153063755891,
+        "acc_junk": 0.14712153518123666,
+        "acc_trusted": 0.8746109381947532
+      },
+      "lowrank_vs_uncompressed": {
+        "fixed": 37,
+        "lost": 63,
+        "net": -26,
+        "diff_points": -0.5777777777777777,
+        "mcnemar_p": 0.012032975725363477,
+        "label_agreement": 0.9335555555555556,
+        "nonjunk_fixed": 14,
+        "nonjunk_lost": 37
+      },
+      "lowrank_vs_spectrum": {
+        "fixed": 90,
+        "lost": 84,
+        "net": 6,
+        "diff_points": 0.13333333333333333,
+        "mcnemar_p": 0.7047680231195156,
+        "label_agreement": 0.9088888888888889,
+        "nonjunk_fixed": 65,
+        "nonjunk_lost": 46
+      },
+      "uncompressed_vs_spectrum": {
+        "fixed": 90,
+        "lost": 58,
+        "net": 32,
+        "diff_points": 0.7111111111111111,
+        "mcnemar_p": 0.010582643402853354,
+        "label_agreement": 0.9173333333333333,
+        "nonjunk_fixed": 67,
+        "nonjunk_lost": 25
+      },
+      "mean_kl_uncompressed_to_lowrank": 0.10633643716573715,
+      "context_equal_weight_ensemble_with_spectrum": {
+        "uncompressed": {
+          "correct": 3979,
+          "acc_all": 0.8842222222222222,
+          "acc_nonjunk": 0.9717191763830315,
+          "acc_junk": 0.13219616204690832,
+          "acc_trusted": 0.8841707425522455
+        },
+        "lowrank": {
+          "correct": 3955,
+          "acc_all": 0.8788888888888889,
+          "acc_nonjunk": 0.966013396179608,
+          "acc_junk": 0.1300639658848614,
+          "acc_trusted": 0.8788350377945754
+        },
+        "lowrank_vs_uncompressed": {
+          "fixed": 14,
+          "lost": 38,
+          "net": -24,
+          "diff_points": -0.5333333333333333,
+          "mcnemar_p": 0.001195120320007348,
+          "label_agreement": 0.9606666666666667,
+          "nonjunk_fixed": 0,
+          "nonjunk_lost": 23
+        }
+      }
+    },
+    "20": {
+      "params_original": {
+        "total_stored": 160297,
+        "trainable": 157609,
+        "non_trainable": 2688
+      },
+      "params_compressed": {
+        "total_stored": 92137,
+        "trainable": 89833,
+        "non_trainable": 2304
+      },
+      "keras_file_bytes": 481294,
+      "blocks": {
+        "block3": {
+          "shape": [
+            3,
+            3,
+            64,
+            64
+          ],
+          "rank": 32,
+          "calibration_rows": 1048576,
+          "retained_output_variance_train_calib": 0.9352736943912784,
+          "params_before": 37120,
+          "params_after": 20544,
+          "full_rank_max_abs_err": 4.76837158203125e-06
+        },
+        "block4": {
+          "shape": [
+            3,
+            3,
+            64,
+            128
+          ],
+          "rank": 32,
+          "calibration_rows": 262144,
+          "retained_output_variance_train_calib": 0.8774857115900299,
+          "params_before": 74240,
+          "params_after": 22656,
+          "full_rank_max_abs_err": 5.7220458984375e-06
+        }
+      },
+      "calibration_seconds_cpu": 3.9217369477264583,
+      "reload_max_abs_prob_diff": 0.0,
+      "rot180_max_abs_prob_diff": 3.5762786865234375e-07,
+      "spectrum_vs_logged_label_disagreements": 2,
+      "source_uncompressed": {
+        "correct": 3975,
+        "acc_all": 0.8833333333333333,
+        "acc_nonjunk": 0.9707268667824361,
+        "acc_junk": 0.13219616204690832,
+        "acc_trusted": 0.8837261004891063
+      },
+      "source_lowrank": {
+        "correct": 3945,
+        "acc_all": 0.8766666666666667,
+        "acc_nonjunk": 0.9647730091788638,
+        "acc_junk": 0.11940298507462686,
+        "acc_trusted": 0.876834148510449
+      },
+      "spectrum_incumbent": {
+        "correct": 3930,
+        "acc_all": 0.8733333333333333,
+        "acc_nonjunk": 0.9603076159761845,
+        "acc_junk": 0.1257995735607676,
+        "acc_trusted": 0.8732770120053357
+      },
+      "lowrank_vs_uncompressed": {
+        "fixed": 46,
+        "lost": 76,
+        "net": -30,
+        "diff_points": -0.6666666666666666,
+        "mcnemar_p": 0.008381134037666804,
+        "label_agreement": 0.9102222222222223,
+        "nonjunk_fixed": 10,
+        "nonjunk_lost": 34
+      },
+      "lowrank_vs_spectrum": {
+        "fixed": 106,
+        "lost": 91,
+        "net": 15,
+        "diff_points": 0.3333333333333333,
+        "mcnemar_p": 0.31854430805152245,
+        "label_agreement": 0.8806666666666667,
+        "nonjunk_fixed": 65,
+        "nonjunk_lost": 47
+      },
+      "uncompressed_vs_spectrum": {
+        "fixed": 99,
+        "lost": 54,
+        "net": 45,
+        "diff_points": 1.0,
+        "mcnemar_p": 0.0003429793228425238,
+        "label_agreement": 0.9144444444444444,
+        "nonjunk_fixed": 70,
+        "nonjunk_lost": 28
+      },
+      "mean_kl_uncompressed_to_lowrank": 0.09429536759853363,
+      "context_equal_weight_ensemble_with_spectrum": {
+        "uncompressed": {
+          "correct": 3973,
+          "acc_all": 0.8828888888888888,
+          "acc_nonjunk": 0.9689903249813941,
+          "acc_junk": 0.14285714285714285,
+          "acc_trusted": 0.882836816362828
+        },
+        "lowrank": {
+          "correct": 3956,
+          "acc_all": 0.8791111111111111,
+          "acc_nonjunk": 0.9652691639791615,
+          "acc_junk": 0.13859275053304904,
+          "acc_trusted": 0.879057358826145
+        },
+        "lowrank_vs_uncompressed": {
+          "fixed": 23,
+          "lost": 40,
+          "net": -17,
+          "diff_points": -0.37777777777777777,
+          "mcnemar_p": 0.04295654552438921,
+          "label_agreement": 0.9606666666666667,
+          "nonjunk_fixed": 5,
+          "nonjunk_lost": 20
+        }
+      }
+    },
+    "21": {
+      "params_original": {
+        "total_stored": 160297,
+        "trainable": 157609,
+        "non_trainable": 2688
+      },
+      "params_compressed": {
+        "total_stored": 92137,
+        "trainable": 89833,
+        "non_trainable": 2304
+      },
+      "keras_file_bytes": 481294,
+      "blocks": {
+        "block3": {
+          "shape": [
+            3,
+            3,
+            64,
+            64
+          ],
+          "rank": 32,
+          "calibration_rows": 1048576,
+          "retained_output_variance_train_calib": 0.9341875230489458,
+          "params_before": 37120,
+          "params_after": 20544,
+          "full_rank_max_abs_err": 5.245208740234375e-06
+        },
+        "block4": {
+          "shape": [
+            3,
+            3,
+            64,
+            128
+          ],
+          "rank": 32,
+          "calibration_rows": 262144,
+          "retained_output_variance_train_calib": 0.8745919931652774,
+          "params_before": 74240,
+          "params_after": 22656,
+          "full_rank_max_abs_err": 6.198883056640625e-06
+        }
+      },
+      "calibration_seconds_cpu": 4.099593224003911,
+      "reload_max_abs_prob_diff": 0.0,
+      "rot180_max_abs_prob_diff": 4.172325134277344e-07,
+      "spectrum_vs_logged_label_disagreements": 1,
+      "source_uncompressed": {
+        "correct": 3973,
+        "acc_all": 0.8828888888888888,
+        "acc_nonjunk": 0.9697345571818408,
+        "acc_junk": 0.13646055437100213,
+        "acc_trusted": 0.882836816362828
+      },
+      "source_lowrank": {
+        "correct": 3938,
+        "acc_all": 0.8751111111111111,
+        "acc_nonjunk": 0.962788389977673,
+        "acc_junk": 0.12153518123667377,
+        "acc_trusted": 0.875277901289462
+      },
+      "spectrum_incumbent": {
+        "correct": 3917,
+        "acc_all": 0.8704444444444445,
+        "acc_nonjunk": 0.9560903001736542,
+        "acc_junk": 0.13432835820895522,
+        "acc_trusted": 0.870386838594931
+      },
+      "lowrank_vs_uncompressed": {
+        "fixed": 33,
+        "lost": 68,
+        "net": -35,
+        "diff_points": -0.7777777777777778,
+        "mcnemar_p": 0.0006412485021695937,
+        "label_agreement": 0.94,
+        "nonjunk_fixed": 14,
+        "nonjunk_lost": 42
+      },
+      "lowrank_vs_spectrum": {
+        "fixed": 101,
+        "lost": 80,
+        "net": 21,
+        "diff_points": 0.4666666666666667,
+        "mcnemar_p": 0.13690506134280567,
+        "label_agreement": 0.9073333333333333,
+        "nonjunk_fixed": 73,
+        "nonjunk_lost": 46
+      },
+      "uncompressed_vs_spectrum": {
+        "fixed": 108,
+        "lost": 52,
+        "net": 56,
+        "diff_points": 1.2444444444444445,
+        "mcnemar_p": 1.1307691767152769e-05,
+        "label_agreement": 0.9235555555555556,
+        "nonjunk_fixed": 85,
+        "nonjunk_lost": 30
+      },
+      "mean_kl_uncompressed_to_lowrank": 0.11131863296031952,
+      "context_equal_weight_ensemble_with_spectrum": {
+        "uncompressed": {
+          "correct": 3970,
+          "acc_all": 0.8822222222222222,
+          "acc_nonjunk": 0.9697345571818408,
+          "acc_junk": 0.1300639658848614,
+          "acc_trusted": 0.8821698532681191
+        },
+        "lowrank": {
+          "correct": 3961,
+          "acc_all": 0.8802222222222222,
+          "acc_nonjunk": 0.9662614735797569,
+          "acc_junk": 0.14072494669509594,
+          "acc_trusted": 0.8801689639839929
+        },
+        "lowrank_vs_uncompressed": {
+          "fixed": 19,
+          "lost": 28,
+          "net": -9,
+          "diff_points": -0.2,
+          "mcnemar_p": 0.24296021728332562,
+          "label_agreement": 0.9706666666666667,
+          "nonjunk_fixed": 6,
+          "nonjunk_lost": 20
+        }
+      }
+    }
+  },
+  "summary_over_seeds": {
+    "source_uncompressed": {
+      "acc_all_mean": 0.8826666666666666,
+      "acc_all_sd": 0.000801233616769759,
+      "acc_nonjunk_mean": 0.970065327048706
+    },
+    "source_lowrank": {
+      "acc_all_mean": 0.8759259259259259,
+      "acc_all_sd": 0.0007804187965076543,
+      "acc_nonjunk_mean": 0.9638633920449847
+    },
+    "spectrum_incumbent": {
+      "acc_all_mean": 0.8728148148148148,
+      "acc_all_sd": 0.0021583410791605135,
+      "acc_nonjunk_mean": 0.9585710741751425
+    },
+    "lowrank_vs_uncompressed": {
+      "diff_points_per_seed": [
+        -0.5777777777777777,
+        -0.6666666666666666,
+        -0.7777777777777778
+      ],
+      "diff_points_mean": -0.674074074074074
+    },
+    "lowrank_vs_spectrum": {
+      "diff_points_per_seed": [
+        0.13333333333333333,
+        0.3333333333333333,
+        0.4666666666666667
+      ],
+      "diff_points_mean": 0.3111111111111111
+    },
+    "uncompressed_vs_spectrum": {
+      "diff_points_per_seed": [
+        0.7111111111111111,
+        1.0,
+        1.2444444444444445
+      ],
+      "diff_points_mean": 0.9851851851851853
+    }
+  },
+  "command": "PYTHONPATH=src .venv/bin/python3 scripts/compress_source_cnn_lowrank.py 19 20 21",
+  "method": "BN folded into conv; output PCA (centred, mean/bias folded into the 1x1 bias) of the two largest 3x3 convs (64->64, 64->128) at rank 32: 3x3 conv to 32 channels + 1x1 expansion; no gradient step",
+  "rank": 32,
+  "calibration": {
+    "n_sources": 2048,
+    "rng_seed": 0,
+    "part": "train",
+    "filter": "junk score <= 0.5",
+    "augmented": false,
+    "orientations": "both (as the shared trunk sees them)",
+    "train_index_sha256_12": "c7c857f61860"
+  },
+  "validation": "4,500 validation spectra -> cached reconstructed sources; test part never read",
+  "device": "CPU only, 8 intra-op / 2 inter-op threads",
+  "caveat": "reference trained 100 epochs; compressed model = that model + one train-only calibration pass (forward passes + eigendecomposition, no gradient training)",
+  "split": "ce1ae4ceb3b1",
+  "n_val": 4500,
+  "members": {
+    "19": "20261120-172448_cnn_base_7abc102c",
+    "20": "20261120-172956_cnn_base_7921e7e5",
+    "21": "20261120-172956_cnn_base_3b2c2f83"
+  },
+  "export_seed19": "exports/source_cnn_lowrank_r32_seed19.keras"
+}

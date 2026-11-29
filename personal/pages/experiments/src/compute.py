@@ -20,7 +20,7 @@ from pathlib import Path
 import numpy as np
 
 HERE = Path(__file__).resolve().parent
-MAIN = HERE.parents[3]  # .../Deep_Learning_2026C_Project1
+PAGE_ROOT = HERE.parents[3]  # checkout containing this page
 OUT = HERE.parent / "cache" / "data.json"
 
 # Reference from the EDA (notebooks/01_eda.ipynb §9.2, its own 80/20 split; re-run on our split as R3).
@@ -56,9 +56,9 @@ def family(model):
 
 
 def checkouts():
-    roots = [MAIN]
+    roots = [PAGE_ROOT]
     try:
-        out = subprocess.run(["git", "-C", str(MAIN), "worktree", "list", "--porcelain"], capture_output=True,
+        out = subprocess.run(["git", "-C", str(PAGE_ROOT), "worktree", "list", "--porcelain"], capture_output=True,
                              text=True, check=True).stdout
         roots += [Path(line.split(" ", 1)[1]) for line in out.splitlines() if line.startswith("worktree ")]
     except (OSError, subprocess.CalledProcessError):
@@ -121,6 +121,13 @@ def group_label(row):
 
 def main():
     roots = checkouts()
+    try:
+        common_dir = subprocess.check_output(
+            ["git", "-C", str(PAGE_ROOT), "rev-parse", "--path-format=absolute", "--git-common-dir"],
+            text=True, stderr=subprocess.DEVNULL)
+        primary = Path(common_dir.strip()).parent
+    except (OSError, subprocess.CalledProcessError):
+        primary = PAGE_ROOT
     rows, where = {}, {}
     for root in roots:
         path = root / "results" / "runs.jsonl"
@@ -146,6 +153,11 @@ def main():
     # Leave out the superseded 60-epoch cosine runs (ADR-fixed-budget-100-epochs); they stay in runs.jsonl
     # for the 60-vs-100 comparisons in notebooks 02 §13 and 03 §4.
     dropped = [k for k, r in rows.items() if r.get("schedule") == "cosine" and r.get("epochs") == 60]
+    archive = {}
+    for rid in dropped:
+        r = rows[rid]
+        archive[rid] = {"run_id": rid, "model": r["model"], "settings": group_label(r),
+                        "seed": r["seed"], "epochs": r["epochs_run"], "accuracy": r["val"]["acc_all"]}
     # Runs the user asked not to see (still in runs.jsonl): the single 200-epoch source-augmentation pilot.
     dropped += [k for k in HIDDEN_RUNS if k in rows]
     for k in dropped:
@@ -196,9 +208,8 @@ def main():
         row["family"] = family(row["model"])
         row["group"] = group_key(row)
         row["group_label"] = group_label(row)
-        row["checkout"] = root.name if root != MAIN else "main"
+        row["checkout"] = root.name if root != primary else "main"
         runs.append(row)
-    runs.sort(key=lambda r: r["started"], reverse=True)
 
     val_out = {}
     for fp, info in val_info.items():
@@ -209,6 +220,35 @@ def main():
             "images": {str(i): base64.b64encode(np.round(X[info["idx"][i]] * 255).astype(np.uint8).tobytes())
                        .decode() for i in wanted},
         }
+
+    # Keep published metrics and example images when their worktree is retired.
+    # Live logs take precedence; historical plots can still use their saved predictions.
+    previous_page = HERE.parent / "experiments.html"
+    if previous_page.exists():
+        embedded = previous_page.read_text().split("const DATA = ", 1)[1]
+        previous, _ = json.JSONDecoder().raw_decode(embedded)
+        live = {r["run_id"]: r for r in runs}
+        for prior in previous["runs"]:
+            rid = prior["run_id"]
+            if rid in HIDDEN_RUNS or (prior.get("schedule") == "cosine" and prior.get("epochs") == 60):
+                continue
+            if rid not in live:
+                if not prior["run_dir"] or not Path(prior["run_dir"]).is_dir():
+                    prior.update(run_dir=None, files=[])
+                runs.append(prior)
+            else:
+                for field in ("history", "errors"):
+                    if live[rid][field] is None:
+                        live[rid][field] = prior[field]
+        for entry in previous.get("superseded_runs", []):
+            archive.setdefault(entry["run_id"], entry)
+        for fp, prior in previous["val"].items():
+            if fp in val_out:
+                assert (prior["y"], prior["junk"]) == (val_out[fp]["y"], val_out[fp]["junk"])
+                val_out[fp]["images"] = prior["images"] | val_out[fp]["images"]
+            else:
+                val_out[fp] = prior
+    runs.sort(key=lambda r: r["started"], reverse=True)
 
     # The baseline to beat: the SVM re-run on the logged split if there is one, else the EDA figure.
     svm = [r for r in runs if r["model"] == "svm_pca100"]
@@ -221,11 +261,13 @@ def main():
         "baseline": baseline,
         "checkouts": [str(r) for r in roots],
         "runs": runs,
+        "superseded_runs": sorted(archive.values(), key=lambda r: r["run_id"], reverse=True),
         "val": val_out,
     }
     OUT.parent.mkdir(exist_ok=True)
     OUT.write_text(json.dumps(data, separators=(",", ":")))
-    print(f"wrote {OUT} ({OUT.stat().st_size / 1e6:.2f} MB, {sum(len(v['images']) for v in val_out.values())} images)")
+    print(f"wrote {OUT}: {len(runs)} comparison records, {len(archive)} archived runs, "
+          f"{sum(len(v['images']) for v in val_out.values())} gallery images")
 
 
 if __name__ == "__main__":

@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Generalization Audit Addendum</title>
+<style>
+:root{--bg:#fbfaf7;--fg:#1d1d1b;--muted:#64625c;--line:#dedbd2;--card:#ffffff;--train:#3b6ea5;--val:#c2672b;--ok:#2f7d4f;--warn:#9a6a00;--bad:#b23b3b}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--bg:#171716;--fg:#ecebe6;--muted:#a3a19a;--line:#3a3935;--card:#211f1d;--train:#7fa8d6;--val:#e59a63;--ok:#6cc08c;--warn:#e0b44a;--bad:#e27a7a}}
+:root[data-theme="dark"]{--bg:#171716;--fg:#ecebe6;--muted:#a3a19a;--line:#3a3935;--card:#211f1d;--train:#7fa8d6;--val:#e59a63;--ok:#6cc08c;--warn:#e0b44a;--bad:#e27a7a}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.55 system-ui,-apple-system,"Segoe UI",sans-serif}
+main{max-width:860px;margin:0 auto;padding:28px 16px 48px}
+h1{font-size:1.5rem;margin:0 0 4px}
+h2{font-size:1.1rem;margin:30px 0 8px;border-bottom:1px solid var(--line);padding-bottom:4px}
+p,li{margin:6px 0}
+.sub{color:var(--muted);margin:0 0 18px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:12px 14px;margin:12px 0}
+table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums;font-size:.92rem}
+th,td{padding:5px 8px;border-bottom:1px solid var(--line);text-align:right}
+th:first-child,td:first-child{text-align:left}
+th{color:var(--muted);font-weight:600}
+.scroll{overflow-x:auto}
+.tag{display:inline-block;font-size:.75rem;font-weight:700;padding:1px 7px;border-radius:10px;border:1px solid currentColor;margin-right:6px}
+.ok{color:var(--ok)}.warn{color:var(--warn)}.bad{color:var(--bad)}
+code{font-size:.88em}
+a{color:var(--train)}
+svg text{fill:var(--fg);font:12px system-ui,sans-serif}
+.legend span{display:inline-flex;align-items:center;gap:5px;margin-right:14px;color:var(--muted);font-size:.85rem}
+.dot{width:10px;height:10px;border-radius:50%;display:inline-block}
+</style>
+</head>
+<body>
+<main>
+<h1>Source-model generalization audit — addendum</h1>
+<p class="sub">Leakage, reuse and train–validation gap checks for the CNNs that classify reconstructed digits (width 16 and 32). Data: <a href="source-generalization-audit.json">source-generalization-audit.json</a>, produced by <a href="../scripts/audit_source_generalization.py">scripts/audit_source_generalization.py</a> (split fingerprint <code>ce1ae4ceb3b1</code>). No test predictions were made for this addendum.</p>
+
+<div class="card">
+<b>Bottom line.</b> There is no index or exact-duplicate leakage, and the source cache lines up with the stored rows. The train–validation gap is real but modest: +1.4 pp at width 16 and +2.0 pp at width 32. Repeated model selection on this validation split can inflate the measured accuracy gain. The compact model stores 72.1% fewer parameters than the submitted file. The accuracy gain still needs confirmation on independent data.
+</div>
+
+<h2>1. Split integrity</h2>
+<ul>
+<li><span class="tag ok">pass</span>The 21,000 / 4,500 / 4,500 indices partition the dataset. No index is shared between any pair of splits.</li>
+<li><span class="tag ok">pass</span>No byte-identical spectra across any split pair, and no extra duplicates within a split.</li>
+<li><span class="tag ok">pass</span>For each validation spectrum we found the closest training spectrum by pixel RMS, comparing all 94.5M untransformed pairs. The minimum distance was <b>0.05246</b> on the 0–1 pixel scale. The median nearest distance was 0.0993. This check can miss transformed copies. The data provides no writer or source IDs to check for shared origins.</li>
+<li><span class="tag ok">pass</span>Converting each cached single-view digit back to a spectrum reproduces its recorded per-image RMS error to within &lt;1.6×10⁻⁶ (train) and &lt;1.4×10⁻⁶ (validation).</li>
+<li><span class="tag ok">pass</span>Training draws only from retained training digits. Validation provides no gradients and no early-stopping signal.</li>
+</ul>
+
+<h2>2. Where held-out data was touched</h2>
+<ul>
+<li><span class="tag warn">exposure</span><b>Design decisions used the full dataset.</b> The exploratory analysis in <a href="../notebooks/01_eda.ipynb">notebooks/01_eda.ipynb</a> (sections 6, 8.4 and 10) and <a href="../decision/ADR-junk-training-cleaning.md">decision/ADR-junk-training-cleaning.md</a> looked at all 30k images and labels when shaping the junk rule. The final PCA → KMeans → logistic detector was <i>fitted</i> on train only. For training-set scores, only the feature scaler and logistic regression were fitted out of fold. PCA, clustering and the cluster label statistics used the whole training split.</li>
+<li><span class="tag warn">exposure</span><b>Test access.</b> The training script loads the full dataset. Its junk detector computes or reads cached scores for all three splits, including test. The audit also hashed test images to check for duplicates. The candidate CNNs used retained training rows for weight updates and validation rows for evaluation. The earlier frozen incumbent is the only model in this comparison with a recorded holdout accuracy.</li>
+<li><span class="tag bad">reuse</span><b>Validation drove model selection.</b> <a href="runs.jsonl">runs.jsonl</a> records 216 runs on this split. The standalone source-CNN and three-view evaluations also reused it. All three seeds share the same 4,500 validation images. The reported intervals resample validation images for the fixed models and seeds. They omit uncertainty from searching across candidates or training on a different sample.</li>
+</ul>
+
+<h2>3. Train–validation gap</h2>
+<p>We ran each checkpoint in inference mode using one unaugmented reconstruction per image. A 0.5 detector threshold retained 18,785 training and 4,031 validation images for the accuracy comparison. Training rows used out-of-fold logistic scores. Validation rows used scores from the detector fitted on the full training split. The logged loss covers all 4,500 validation images and uses label smoothing of 0.05. Means are over seeds 19–21.</p>
+
+<div class="card">
+<div class="legend"><span><i class="dot" style="background:var(--train)"></i>train (clean)</span><span><i class="dot" style="background:var(--val)"></i>validation (clean)</span></div>
+<svg viewBox="0 0 520 130" width="100%" role="img" aria-label="Train vs validation accuracy: width 16 98.04 vs 96.68; width 32 99.02 vs 97.01">
+  <!-- axis 96..99.5 → x 90..500 ; scale 117.14 px per pp -->
+  <g stroke="var(--line)">
+    <line x1="90" y1="20" x2="90" y2="100"/><line x1="207" y1="20" x2="207" y2="100"/>
+    <line x1="324" y1="20" x2="324" y2="100"/><line x1="441" y1="20" x2="441" y2="100"/>
+  </g>
+  <text x="90" y="118" text-anchor="middle">96%</text><text x="207" y="118" text-anchor="middle">97%</text>
+  <text x="324" y="118" text-anchor="middle">98%</text><text x="441" y="118" text-anchor="middle">99%</text>
+  <text x="4" y="44">width 16</text><text x="4" y="84">width 32</text>
+  <line x1="170" y1="40" x2="329" y2="40" stroke="var(--muted)" stroke-width="2"/>
+  <circle cx="170" cy="40" r="6" fill="var(--val)"/><circle cx="329" cy="40" r="6" fill="var(--train)"/>
+  <text x="250" y="32" text-anchor="middle">+1.37 pp</text>
+  <line x1="208" y1="80" x2="444" y2="80" stroke="var(--muted)" stroke-width="2"/>
+  <circle cx="208" cy="80" r="6" fill="var(--val)"/><circle cx="444" cy="80" r="6" fill="var(--train)"/>
+  <text x="326" y="72" text-anchor="middle">+2.01 pp</text>
+</svg>
+</div>
+
+<div class="scroll"><table>
+<thead><tr><th>Family / seed</th><th>Train clean</th><th>Val clean</th><th>Gap</th><th>All-val loss, epochs 81–90</th><th>All-val loss, epochs 91–100</th></tr></thead>
+<tbody>
+<tr><td>w16 · 19</td><td>98.12%</td><td>96.55%</td><td>+1.57</td><td>.57924</td><td>.57888</td></tr>
+<tr><td>w16 · 20</td><td>98.02%</td><td>96.68%</td><td>+1.34</td><td>.58140</td><td>.57950</td></tr>
+<tr><td>w16 · 21</td><td>97.99%</td><td>96.80%</td><td>+1.19</td><td>.58320</td><td>.58306</td></tr>
+<tr><th>w16 mean</th><th>98.04%</th><th>96.68%</th><th>+1.37</th><th>.58128</th><th>.58048</th></tr>
+<tr><td>w32 · 19</td><td>98.97%</td><td>96.97%</td><td>+2.00</td><td>.57369</td><td>.57439</td></tr>
+<tr><td>w32 · 20</td><td>99.00%</td><td>97.07%</td><td>+1.93</td><td>.57435</td><td>.57283</td></tr>
+<tr><td>w32 · 21</td><td>99.08%</td><td>96.97%</td><td>+2.11</td><td>.57486</td><td>.57562</td></tr>
+<tr><th>w32 mean</th><th>99.02%</th><th>97.01%</th><th>+2.01</th><th>.57430</th><th>.57428</th></tr>
+</tbody></table></div>
+<p>Mean validation loss was stable in the last two ten-epoch windows as the cosine learning rate approached zero. Two width-32 seeds had small loss increases. Across the six runs, validation accuracy at epoch 100 finished between 0.04 and 0.38 percentage points below each run’s own peak. The clearest sign of overfitting was the wider model’s larger gap between training and validation accuracy on retained images.</p>
+
+<h2>4. Three-view gains, by detector subgroup</h2>
+<div class="scroll"><table>
+<thead><tr><th>Validation subgroup</th><th>Width 16 mean gain</th><th>Width 32 mean gain</th></tr></thead>
+<tbody>
+<tr><td>4,031 clean rows</td><td class="ok">+0.94 pp</td><td class="ok">+1.31 pp</td></tr>
+<tr><td>469 flagged rows</td><td>−0.50 pp</td><td>−0.78 pp</td></tr>
+</tbody></table></div>
+<p>Each column averages accuracy differences against the same-seed incumbent for seeds 19, 20 and 21. On the 469 flagged images, width 16 had −20, +12 and +1 net correct predictions across those seeds. Width 32 had −13, +1 and +1. Seed 19 accounts for the negative means. On the 4,031 retained images both models gained correct predictions in every seed. These subgroup results depend on the detector described in section 2.</p>
+
+<h2>5. What this means</h2>
+<ul>
+<li>The compact export stores 44,089 parameters versus 158,249 in the submitted file, a 72.1% reduction. The three reconstruction passes add GPU work with zero learned parameters.</li>
+<li>The accuracy gain comes from a validation set that was reused for selection. To confirm it, freeze the candidate, its preprocessing and the incumbent comparator, and score them once on the same independent data, for example the instructor's set if one is available.</li>
+</ul>
+
+<p class="sub" style="margin-top:28px">Evidence: <a href="source-generalization-audit.json">audit JSON</a> · <a href="../scripts/audit_source_generalization.py">audit script</a> · <a href="../notebooks/01_eda.ipynb">EDA notebook</a> · <a href="../decision/ADR-junk-training-cleaning.md">junk-cleaning ADR</a> · <a href="runs.jsonl">runs.jsonl</a></p>
+</main>
+</body>
+</html>

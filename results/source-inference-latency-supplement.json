@@ -1,0 +1,255 @@
+{
+  "dataset": "original validation images, split ce1ae4ceb3b1",
+  "weights": {
+    "16": {
+      "path": "exports/source_w16_min.keras",
+      "sha256": "50bd934bacfeb00abe627c116b6bd114f4de8cb1e8fdffc9f89a97b40f807989"
+    },
+    "32": {
+      "path": "exports/source_w32_min.keras",
+      "sha256": "f9db958fa490aafc41c089f39a6b3cd14564a51f6cf7e92927d4018472dddfde"
+    }
+  },
+  "cpu": "AMD Ryzen Threadripper 3970X, 32 physical cores; TensorFlow intra-op 8, inter-op 1 for the one-at-a-time test",
+  "single_image": {
+    "gpu": {
+      "baseline": {
+        "device": "gpu",
+        "gpu_info": {
+          "compute_capability": [
+            8,
+            6
+          ],
+          "device_name": "NVIDIA RTX A6000"
+        },
+        "split": "ce1ae4ceb3b1",
+        "row_ids": [
+          1,
+          6,
+          10
+        ],
+        "tf_intra_threads": 8,
+        "tf_inter_threads": 1,
+        "gpu_visibility": "1",
+        "workload": "from one raw spectrum to one letter, 3 views, no cache; warm; one call per input and width",
+        "seconds": {
+          "16": [
+            1.1084653595462441,
+            1.0666819959878922,
+            1.0720442910678685
+          ],
+          "32": [
+            1.0728919520042837,
+            1.0676369979046285,
+            1.0568283242173493
+          ]
+        },
+        "predicted": {
+          "16": [
+            "d",
+            "f",
+            "a"
+          ],
+          "32": [
+            "d",
+            "f",
+            "a"
+          ]
+        },
+        "median_seconds": {
+          "16": 1.0720442910678685,
+          "32": 1.0676369979046285
+        }
+      },
+      "early_exit": {
+        "device": "gpu",
+        "gpu_info": {
+          "compute_capability": [
+            8,
+            6
+          ],
+          "device_name": "NVIDIA RTX A6000"
+        },
+        "split": "ce1ae4ceb3b1",
+        "row_ids": [
+          1,
+          6,
+          10
+        ],
+        "tf_intra_threads": 8,
+        "tf_inter_threads": 1,
+        "gpu_visibility": "1",
+        "policy": "exact early exit",
+        "workload": "from one raw spectrum to one letter, 3 views, no cache; warm; one call per input and width",
+        "seconds": {
+          "16": [
+            0.7426796299405396,
+            0.7272258591838181,
+            1.0906459116376936
+          ],
+          "32": [
+            0.7147781299427152,
+            0.7242924673482776,
+            1.0954058072529733
+          ]
+        },
+        "predicted": {
+          "16": [
+            "d",
+            "f",
+            "a"
+          ],
+          "32": [
+            "d",
+            "f",
+            "a"
+          ]
+        },
+        "median_seconds": {
+          "16": 0.7426796299405396,
+          "32": 0.7242924673482776
+        }
+      }
+    },
+    "cpu": {
+      "baseline": {
+        "device": "cpu",
+        "gpu_info": null,
+        "split": "ce1ae4ceb3b1",
+        "row_ids": [
+          1,
+          6,
+          10
+        ],
+        "tf_intra_threads": 8,
+        "tf_inter_threads": 1,
+        "gpu_visibility": "-1",
+        "workload": "from one raw spectrum to one letter, 3 views, no cache; warm; one call per input and width",
+        "seconds": {
+          "16": [
+            1.8661788320168853,
+            1.8618127088993788,
+            1.8540101759135723
+          ],
+          "32": [
+            1.871322066988796,
+            1.8594265477731824,
+            1.8456708430312574
+          ]
+        },
+        "predicted": {
+          "16": [
+            "d",
+            "f",
+            "a"
+          ],
+          "32": [
+            "d",
+            "f",
+            "a"
+          ]
+        },
+        "median_seconds": {
+          "16": 1.8618127088993788,
+          "32": 1.8594265477731824
+        }
+      },
+      "early_exit": {
+        "device": "cpu",
+        "gpu_info": null,
+        "split": "ce1ae4ceb3b1",
+        "row_ids": [
+          1,
+          6,
+          10
+        ],
+        "tf_intra_threads": 8,
+        "tf_inter_threads": 1,
+        "gpu_visibility": "-1",
+        "policy": "exact early exit",
+        "workload": "from one raw spectrum to one letter, 3 views, no cache; warm; one call per input and width",
+        "seconds": {
+          "16": [
+            1.2468729550018907,
+            1.2477964758872986,
+            1.8747728639282286
+          ],
+          "32": [
+            1.2433330859057605,
+            1.2454067440703511,
+            1.8619660888798535
+          ]
+        },
+        "predicted": {
+          "16": [
+            "d",
+            "f",
+            "a"
+          ],
+          "32": [
+            "d",
+            "f",
+            "a"
+          ]
+        },
+        "median_seconds": {
+          "16": 1.2477964758872986,
+          "32": 1.2454067440703511
+        }
+      }
+    }
+  },
+  "first_fixed_view": {
+    "split": "ce1ae4ceb3b1",
+    "images": 4500,
+    "chunk": 512,
+    "view_seed": 0,
+    "seeds_trained": [
+      19
+    ],
+    "gpu": {
+      "compute_capability": [
+        8,
+        6
+      ],
+      "device_name": "NVIDIA RTX A6000"
+    },
+    "widths": {
+      "16": {
+        "classification_s": 0.026383020915091038,
+        "reconstruction_plus_classification_s": 68.67065966967493,
+        "correct": 3949,
+        "correct_three_view": 3945,
+        "changed_labels_vs_three_view": 25
+      },
+      "32": {
+        "classification_s": 0.03817260591313243,
+        "reconstruction_plus_classification_s": 68.68244925467297,
+        "correct": 3971,
+        "correct_three_view": 3975,
+        "changed_labels_vs_three_view": 35
+      }
+    },
+    "raw_reconstruction_s": 68.64427664875984,
+    "fresh_vs_cached_source_max_abs": 0.0
+  },
+  "three_view_cached_cpu_label_check": {
+    "validation_images": 4500,
+    "unchanged_labels": {
+      "16": 4500,
+      "32": 4500
+    },
+    "third_view_needed_rows": {
+      "16": 696,
+      "32": 652
+    },
+    "third_view_rows_after_batch_padding": {
+      "16": 1428,
+      "32": 1428
+    }
+  },
+  "measurement_scripts": [
+    "../runs/source_latency_one/time_one.py",
+    "../runs/source_latency_one/time_fixed_view.py"
+  ]
+}

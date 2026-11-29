@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Latency Budget Cascade</title>
+<style>
+:root{--bg:#fbfaf7;--fg:#1d1d1b;--muted:#64625c;--line:#dedbd2;--card:#ffffff;--accent:#3b6ea5;--ok:#2f7d4f;--warn:#9a6a00}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--bg:#171716;--fg:#ecebe6;--muted:#a3a19a;--line:#3a3935;--card:#211f1d;--accent:#7fa8d6;--ok:#6cc08c;--warn:#e0b44a}}
+:root[data-theme="dark"]{--bg:#171716;--fg:#ecebe6;--muted:#a3a19a;--line:#3a3935;--card:#211f1d;--accent:#7fa8d6;--ok:#6cc08c;--warn:#e0b44a}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.55 system-ui,-apple-system,"Segoe UI",sans-serif}
+main{max-width:860px;margin:0 auto;padding:28px 16px 48px}
+h1{font-size:1.5rem;margin:0 0 4px}
+h2{font-size:1.1rem;margin:30px 0 8px;border-bottom:1px solid var(--line);padding-bottom:4px}
+p,li{margin:6px 0}
+.sub{color:var(--muted);margin:0 0 18px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:12px 14px;margin:12px 0}
+.warnbox{border-left:4px solid var(--warn)}
+.okbox{border-left:4px solid var(--ok)}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums;font-size:.92rem}
+th,td{padding:5px 8px;border-bottom:1px solid var(--line);text-align:right}
+th:first-child,td:first-child{text-align:left}
+th{color:var(--muted);font-weight:600}
+tr.primary td{font-weight:650}
+code{font-size:.88em;background:var(--card);border:1px solid var(--line);border-radius:4px;padding:0 4px}
+a{color:var(--accent)}
+.muted{color:var(--muted)}
+</style>
+</head>
+<body>
+<main>
+<h1>Accuracy within a latency budget</h1>
+<p class="sub">Width-32 selective-reconstruction cascade · validation only · training seed 19 · 2026-11-28</p>
+
+<div class="card okbox">
+<p><strong>In short.</strong> The spectrum CNN predicts every image. Only the images it is unsure about go through phase retrieval, and the width-32 source CNN then rescores them. On both validation splits this adds about 0.7 points over the same-split incumbent. It routes 757 of 4,500 images and stays inside a provisional 30 s per 4,500-image GPU target.</p>
+</div>
+
+<h2>How the cascade works</h2>
+<ol>
+<li>The spectrum CNN gives class probabilities for all images.</li>
+<li>An image is <em>routed</em> when its top-two probability gap is &le; <strong>0.50</strong>.</li>
+<li>Each routed image gets <strong>one</strong> phase-retrieval reconstruction with fixed seed 0. The width-32 source CNN scores that reconstruction.</li>
+<li>For routed images the final probabilities are a <strong>50/50</strong> mean of spectrum and source probabilities. All other images keep the spectrum prediction.</li>
+</ol>
+<p>The optional <code>max_routed=900</code> setting limits reconstructions per call. If more than 900 images qualify, the cascade selects the 900 with the smallest probability gaps. The cap resets with each new call. On the original split, the capped run routed 757 images and reproduced every uncapped label. The alternate split also had only 757 qualifying images. Accuracy and runtime when the cap binds remain unmeasured. Each routed image receives the same reconstruction budget. Elapsed time depends on hardware, GPU load, batch size and startup overhead.</p>
+
+<h2>Accuracy on the two validation splits</h2>
+<div class="scroll">
+<table>
+<thead><tr><th>Model (seed 19)</th><th>Original split</th><th>Alternate split</th></tr></thead>
+<tbody>
+<tr><td>Incumbent spectrum CNN (same split)</td><td>87.47% (3,936)</td><td>86.89% (3,910)</td></tr>
+<tr class="primary"><td>Cascade, margin 0.50</td><td>88.18% (3,968)</td><td>87.53% (3,939)</td></tr>
+<tr><td>Width-32 source CNN, one ordinary reconstruction per image</td><td>88.18% (3,968)</td><td>87.78% (3,950)</td></tr>
+<tr><td>Width-32 source CNN, three fixed reconstructions per image</td><td>88.33% (3,975)</td><td>87.91% (3,956)</td></tr>
+<tr><td>Routed images</td><td>757 / 4,500 (16.8%)</td><td>757 / 4,500 (16.8%)</td></tr>
+<tr><td>Cascade vs incumbent: fixed / lost (net)</td><td>59 / 27 (+32)</td><td>55 / 26 (+29)</td></tr>
+<tr><td>Exact McNemar p</td><td>0.00073</td><td>0.0017</td></tr>
+<tr><td>Parameters stored</td><td>314,578 (folded)</td><td>318,546 (unfolded fit)</td></tr>
+</tbody>
+</table>
+</div>
+<p>On the original split, the cascade matched the one-view CNN in accuracy. The three-view CNN classified seven more images correctly, a difference of 0.16 percentage points. On the alternate split, the cascade trailed the one-view CNN by 0.24 points and the three-view CNN by 0.38 points. The cascade reconstructed about one image in six on both splits.</p>
+<p class="muted">The two parameter counts were measured differently. The original-split models are the folded exports. The alternate-split count is the two fits as trained, without folding: 158,249 for the spectrum model and 160,297 for the source model.</p>
+
+<h2>Timing against the 30 s target</h2>
+<p>The figures in <a href="budget-cascade-validation.json">budget-cascade-validation.json</a> cover one call from raw spectra to NumPy predictions on an NVIDIA RTX A6000. Each experiment ran in its own process, with a first call and one warm repeat. Lock wait and model loading are excluded.</p>
+<div class="scroll">
+<table>
+<thead><tr><th>Split</th><th>First call</th><th>Warm repeat</th></tr></thead>
+<tbody>
+<tr><td>Original</td><td>15.1 s</td><td>11.7 s</td></tr>
+<tr><td>Alternate</td><td>13.7 s</td><td>11.7 s</td></tr>
+</tbody>
+</table>
+</div>
+<p>The 30 s per 4,500 GPU target is provisional, a working number and not a stated requirement.</p>
+
+<h2>If the budget is looser (about 75 s)</h2>
+<div class="card">
+<p>The earlier one-view, all-image blend reconstructs every image. It then averages source-CNN and spectrum-CNN probabilities for all of them. Seed 19 reached <strong>88.44%</strong> (3,980) with a <strong>72.3 s</strong> cold full path. The three-seed mean was <strong>88.32%</strong>. Source: <a href="source-classifier-validation.json">source-classifier-validation.json</a>.</p>
+<p class="muted">This result is historical and not a like-for-like comparison. It used a different retrieval protocol and a different timing protocol (single cold run, cumulative times), and it was measured on the original split only.</p>
+</div>
+
+<h2>What this does and does not show</h2>
+<div class="card warnbox">
+<ul>
+<li><strong>Validation only.</strong> The test set was not used.</li>
+<li><strong>One training seed (19)</strong> for each split. There is no seed spread for the cascade.</li>
+<li>Both splits are drawn from <strong>the same development pool</strong>, so the alternate split is a robustness check and not independent data.</li>
+<li><strong>Nothing was trained</strong> for this trial. The cascade only combines existing trained models at inference time. The margin, the seed-0 reconstruction and the 50/50 weighting were set by hand.</li>
+</ul>
+</div>
+
+<h2>Files</h2>
+<ul>
+<li>Results: <a href="budget-cascade-validation.json">budget-cascade-validation.json</a> · historical blend: <a href="source-classifier-validation.json">source-classifier-validation.json</a> · split check: <a href="alternate-split-validation.json">alternate-split-validation.json</a></li>
+<li>Original split: spectrum <a href="../exports/s4043097_project1_model_fused.keras">exports/s4043097_project1_model_fused.keras</a>, source <a href="../exports/source_w32_min.keras">exports/source_w32_min.keras</a></li>
+<li>Alternate split: spectrum <a href="../runs/alternate_split/incumbent/20261128-085934_cnn_base_7abc102c/model.keras">runs/alternate_split/incumbent/…/model.keras</a>, source <a href="../runs/alternate_split/source_w32/model.keras">runs/alternate_split/source_w32/model.keras</a></li>
+<li><a href="../runs/budget_cascade/evaluate.py">GPU evaluation script</a> · <code>predict_cascade</code> in <a href="../src/p1/source_predict.py">src/p1/source_predict.py</a></li>
+</ul>
+</main>
+</body>
+</html>

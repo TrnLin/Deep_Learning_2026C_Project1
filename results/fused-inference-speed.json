@@ -1,0 +1,107 @@
+{
+ "purpose": "inference-only speed option: BatchNorm folded into Conv2D, ReLU fused, Dropout removed",
+ "source_file": "exports/s4043097_project1_model.keras",
+ "source_sha256": "8d0283d010d6bbc8e57a47bc8e003e79c2d5e3828d4b002c3b68ef22f9536be5",
+ "fused_file": "exports/s4043097_project1_model_fused.keras",
+ "fused_sha256": "65c14dc986c194a77303daf63d4f4560ef3dff03c02f551b934f9ccebda865e8",
+ "fused_size_mb": 0.674,
+ "blocks_folded": 5,
+ "layers_original": 23,
+ "layers_fused": 12,
+ "layer_types_fused": [
+  "Conv2D",
+  "Dense",
+  "Flatten",
+  "InputLayer",
+  "MaxPooling2D",
+  "Reshape"
+ ],
+ "params_original": 158249,
+ "params_fused": 157289,
+ "split": "ce1ae4ceb3b1",
+ "data": "validation part only (4,500 images); hold-out test split not used",
+ "parity": {
+  "n_val": 4500,
+  "val_correct_original": 3936,
+  "val_correct_fused": 3936,
+  "val_acc_original": 0.8746666666666667,
+  "val_acc_fused": 0.8746666666666667,
+  "n_prediction_disagreements": 0,
+  "max_abs_prob_diff": 9.5367431640625e-07,
+  "mean_abs_prob_diff": 1.5362024541332175e-08,
+  "min_top2_margin_original": 0.000548437237739563,
+  "probabilities_bitwise_equal": false
+ },
+ "timing_protocol": {
+  "device": "CPU (CUDA_VISIBLE_DEVICES='')",
+  "call": "model.predict_on_batch",
+  "rounds": 40,
+  "warmup_per_model_and_workload": 5,
+  "order": "interleaved A B B A per round, alternating which model leads"
+ },
+ "timing": {
+  "batch_1024": {
+   "original": {
+    "median_ms": 142.7987888455391,
+    "p25_ms": 136.5572044160217,
+    "p75_ms": 146.36055659502745,
+    "min_ms": 127.24177911877632,
+    "n": 80
+   },
+   "fused": {
+    "median_ms": 108.68282150477171,
+    "p25_ms": 99.9287812737748,
+    "p75_ms": 111.96205590385944,
+    "min_ms": 90.15691187232733,
+    "n": 80
+   },
+   "speedup_median": 1.3139039534345318,
+   "paired_ratio_median": 1.3249333793506257
+  },
+  "batch_128": {
+   "original": {
+    "median_ms": 13.563710963353515,
+    "p25_ms": 13.30130873247981,
+    "p75_ms": 14.028769102878869,
+    "min_ms": 12.649840209633112,
+    "n": 80
+   },
+   "fused": {
+    "median_ms": 9.297483367845416,
+    "p25_ms": 9.115953813306987,
+    "p75_ms": 9.584235376678407,
+    "min_ms": 8.44315579161048,
+    "n": 80
+   },
+   "speedup_median": 1.4588583196892286,
+   "paired_ratio_median": 1.4666675245745742
+  },
+  "cell2_loop_4500": {
+   "original": {
+    "median_ms": 466.62937197834253,
+    "p25_ms": 459.2726595001295,
+    "p75_ms": 472.91787806898355,
+    "min_ms": 432.25563410669565,
+    "n": 80
+   },
+   "fused": {
+    "median_ms": 320.88546524755657,
+    "p25_ms": 315.9539884654805,
+    "p75_ms": 324.07036155927926,
+    "min_ms": 306.50036595761776,
+    "n": 80
+   },
+   "speedup_median": 1.4541929208864213,
+   "paired_ratio_median": 1.4576206608148463
+  }
+ },
+ "environment": {
+  "python": "3.12.15",
+  "keras": "3.15.1",
+  "tensorflow": "2.21.0",
+  "cpu_count": 64,
+  "machine": "x86_64",
+  "intra_op_threads": "default",
+  "inter_op_threads": "default"
+ }
+}

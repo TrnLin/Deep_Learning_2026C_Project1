@@ -1,0 +1,55 @@
+{
+  "margin": 0.5,
+  "reconstruction_seeds": [
+    0
+  ],
+  "train_seed": 19,
+  "working_target_s": 30,
+  "device": "NVIDIA RTX A6000",
+  "timing": "Single call from all raw spectra to NumPy predictions. One process per experiment, first measured call then one warm repeat for each validation split. Lock wait and model loading excluded.",
+  "splits": {
+    "original": {
+      "source": "exports/source_w32_min.keras",
+      "spectrum": "exports/s4043097_project1_model_fused.keras",
+      "n": 4500,
+      "net_correct": 32,
+      "wins": 59,
+      "losses": 27,
+      "exact_p": 0.0007317100653124087,
+      "params_total": 314578,
+      "routed": 757,
+      "baseline_correct": 3936,
+      "correct": 3968,
+      "accuracy": 0.8817777777777778,
+      "seconds": [
+        15.056840986944735,
+        11.651895249728113
+      ]
+    },
+    "alternate": {
+      "source": "runs/alternate_split/source_w32/model.keras",
+      "spectrum": "runs/alternate_split/incumbent/20261128-085934_cnn_base_7abc102c/model.keras",
+      "n": 4500,
+      "net_correct": 29,
+      "wins": 55,
+      "losses": 26,
+      "exact_p": 0.001688638072721023,
+      "params_total": 318546,
+      "routed": 757,
+      "baseline_correct": 3910,
+      "correct": 3939,
+      "accuracy": 0.8753333333333333,
+      "seconds": [
+        13.748704487923533,
+        11.668517305050045
+      ]
+    }
+  },
+  "deployment_cap_check_original": {
+    "max_routed": 900,
+    "actual_routed": 757,
+    "label_mismatches_vs_uncapped_cached_view": 0,
+    "correct": 3968,
+    "full_seconds_first_retrieval_call_in_process": 13.133538912981749
+  }
+}

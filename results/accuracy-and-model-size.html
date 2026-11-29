@@ -1,0 +1,1111 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Accuracy and Model Size</title>
+<style>
+  :root {
+    color-scheme: light;
+    --page: #f9f9f7; --surface: #fcfcfb; --ink: #0b0b0b; --ink2: #52514e; --muted: #898781;
+    --grid: #e1e0d9; --axis: #c3c2b7; --border: rgba(11,11,11,0.10); --chip: #f0efec; --hover: rgba(11,11,11,0.04);
+    --s1: #2a78d6; --s2: #eb6834; --s3: #1baf7a; --s7: #6250d6; --sel: #0b0b0b;
+    --good: #006300; --bad: #d03b3b; --tint: rgba(42,120,214,0.07);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      color-scheme: dark;
+      --page: #0d0d0d; --surface: #1a1a19; --ink: #f0efec; --ink2: #c3c2b7; --muted: #898781;
+      --grid: #2c2c2a; --axis: #383835; --border: rgba(255,255,255,0.10); --chip: #2a2a28; --hover: rgba(255,255,255,0.05);
+      --s1: #3987e5; --s2: #d95926; --s3: #199e70; --s7: #9085e9; --sel: #f0efec;
+      --good: #0ca30c; --bad: #e66767; --tint: rgba(57,135,229,0.10);
+    }
+  }
+  :root[data-theme="dark"] {
+    color-scheme: dark;
+    --page: #0d0d0d; --surface: #1a1a19; --ink: #f0efec; --ink2: #c3c2b7; --muted: #898781;
+    --grid: #2c2c2a; --axis: #383835; --border: rgba(255,255,255,0.10); --chip: #2a2a28; --hover: rgba(255,255,255,0.05);
+    --s1: #3987e5; --s2: #d95926; --s3: #199e70; --s7: #9085e9; --sel: #f0efec;
+    --good: #0ca30c; --bad: #e66767; --tint: rgba(57,135,229,0.10);
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } * { transition: none !important; animation: none !important; } }
+  body { margin: 0; background: var(--page); color: var(--ink); font: 14px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  main { max-width: 1080px; margin: 0 auto; padding: 28px 16px 64px; }
+  h1 { font-size: 24px; margin: 0 0 2px; }
+  h2 { font-size: 17px; margin: 0 0 2px; }
+  h3 { font-size: 14px; margin: 0 0 6px; color: var(--ink2); font-weight: 600; }
+  p { margin: 0 0 10px; }
+  a { color: var(--s1); }
+  code { font-size: 12px; color: var(--ink2); overflow-wrap: anywhere; }
+  .sub { color: var(--ink2); margin: 0 0 14px; }
+  .hint { color: var(--muted); font-size: 13px; margin: 0 0 10px; }
+  .card { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 16px 18px; margin-bottom: 16px; min-width: 0; }
+  .tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px; margin: 12px 0; }
+  .tile { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 10px 14px; min-width: 0; }
+  .tile .label { color: var(--ink2); font-size: 12px; }
+  .tile .value { font-size: 22px; font-weight: 600; font-variant-numeric: tabular-nums; }
+  .tile .note { color: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+  .up { color: var(--good); } .down { color: var(--bad); }
+  .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  @media (max-width: 820px) { .row2 { grid-template-columns: 1fr; } }
+
+  /* section headers + sticky nav */
+  .nav { position: sticky; top: 0; z-index: 12; background: var(--page); padding: 8px 0 10px; margin: 0 0 6px; display: flex; flex-wrap: wrap; gap: 6px; }
+  .nav a { font-size: 12px; text-decoration: none; color: var(--ink); background: var(--chip); border-radius: 999px; padding: 4px 11px; }
+  .nav a.on { background: var(--ink); color: var(--page); }
+  .sec { display: flex; align-items: baseline; gap: 10px; margin: 26px 0 10px; scroll-margin-top: 52px; }
+  .sec .num { flex: none; width: 26px; height: 26px; border-radius: 50%; background: var(--ink); color: var(--page); display: inline-flex; align-items: center; justify-content: center; font-weight: 600; font-size: 13px; transform: translateY(-2px); }
+  .sec h2 { font-size: 20px; }
+  .sec .lead { color: var(--ink2); }
+
+  /* hero */
+  .hero { border: 1px solid var(--border); border-left: 4px solid var(--s1); background: var(--surface); border-radius: 10px; padding: 18px 20px; margin-bottom: 16px; }
+  .hero .kicker { font-size: 12px; color: var(--s1); font-weight: 600; letter-spacing: .02em; text-transform: uppercase; }
+  .hero h2 { font-size: 22px; margin: 2px 0 6px; }
+  .pill { display: inline-block; background: var(--chip); border-radius: 999px; padding: 1px 9px; font-size: 12px; color: var(--ink2); margin: 0 4px 4px 0; }
+  .sizebars { display: grid; grid-template-columns: max-content 1fr max-content; gap: 6px 10px; align-items: center; font-size: 12.5px; margin: 6px 0 2px; font-variant-numeric: tabular-nums; }
+  .sizebars .bar { height: 14px; border-radius: 3px; width: 0; transition: width .9s cubic-bezier(.2,.7,.2,1); }
+  .sizebars .lbl { color: var(--ink2); }
+  .callout { border-radius: 8px; background: var(--chip); padding: 10px 14px; font-size: 13px; color: var(--ink2); margin-top: 12px; }
+  .callout b { color: var(--ink); }
+  .alt { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 12px; }
+  .alt .card { flex: 1 1 260px; margin: 0; padding: 12px 14px; }
+  .alt .card b { font-variant-numeric: tabular-nums; }
+  .dl { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+  .dl a { font-size: 12px; text-decoration: none; color: var(--ink); background: var(--chip); border-radius: 6px; padding: 4px 10px; }
+  .dl a:hover { outline: 1px solid var(--axis); }
+
+  /* controls, legends, charts */
+  .quick { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 8px; }
+  .quick button { font: inherit; font-size: 12px; background: var(--chip); color: var(--ink); border: 0; border-radius: 999px; padding: 4px 11px; cursor: pointer; }
+  .quick button.on { background: var(--ink); color: var(--page); }
+  .quick button:hover:not(.on) { outline: 1px solid var(--axis); }
+  .quick .sep { width: 1px; background: var(--grid); margin: 0 4px; }
+  .legend { display: flex; flex-wrap: wrap; gap: 14px; font-size: 12px; color: var(--ink2); margin: 2px 0 6px; }
+  .legend span { display: inline-flex; align-items: center; gap: 6px; }
+  .key-dot { width: 9px; height: 9px; border-radius: 50%; display: inline-block; }
+  .key-dia { width: 8px; height: 8px; display: inline-block; transform: rotate(45deg); }
+  .key-ring { width: 11px; height: 11px; border-radius: 50%; display: inline-block; border: 2px solid var(--ink); }
+  .key-dash { width: 14px; display: inline-block; border-top: 2px dashed var(--ink2); }
+  .key-line { width: 14px; height: 2px; display: inline-block; border-radius: 1px; }
+  svg { display: block; overflow: visible; max-width: 100%; height: auto; }
+  svg text { fill: var(--muted); font-size: 11px; font-variant-numeric: tabular-nums; }
+  svg text.ink { fill: var(--ink); } svg text.ink2 { fill: var(--ink2); }
+  .pt { transition: r .15s, opacity .15s; cursor: pointer; }
+  .dim { opacity: .18; }
+  #tooltip { position: fixed; pointer-events: none; z-index: 40; background: var(--surface); color: var(--ink); border: 1px solid var(--border);
+    border-radius: 8px; padding: 7px 10px; font-size: 12px; line-height: 1.45; box-shadow: 0 4px 16px rgba(0,0,0,0.12); display: none; max-width: 300px; }
+  #tooltip .tl { color: var(--ink2); } #tooltip .tv { font-weight: 600; font-variant-numeric: tabular-nums; }
+  .scroll { overflow-x: auto; }
+
+  table { border-collapse: collapse; width: 100%; font-size: 12.5px; font-variant-numeric: tabular-nums; }
+  th, td { padding: 5px 8px; text-align: right; white-space: nowrap; border-bottom: 1px solid var(--grid); }
+  th { color: var(--ink2); font-weight: 600; }
+  th.left, td.left { text-align: left; }
+  #ptable tbody tr { cursor: pointer; }
+  .archhead { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 10px; }
+  .picker { display: inline-flex; align-items: center; gap: 8px; font-size: 12px; color: var(--ink2); }
+  .picker select { font: inherit; font-size: 13px; padding: 5px 8px; border-radius: 6px; border: 1px solid var(--axis); background: var(--surface); color: var(--ink); max-width: min(420px, 80vw); }
+  .archwhat { margin: 4px 0 0; }
+  #ltable td.note { white-space: normal; min-width: 220px; color: var(--ink2); }
+  #ltable tr.zero td { color: var(--muted); }
+  #ltable tr.fn td { font-weight: 600; }
+  #ltable tr.nested td:first-child { color: var(--ink2); }
+  #ltable tfoot td { font-weight: 600; border-top: 2px solid var(--axis); border-bottom: 0; }
+  .pinbar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin: 8px 0 0; padding: 8px 12px; border-radius: 8px; background: var(--tint); font-size: 13px; animation: fade .2s ease-out; }
+  .pinbar[hidden] { display: none; }
+  .pinbar a { font-weight: 600; }
+  .pinbar button { font: inherit; font-size: 12px; background: none; border: 0; color: var(--muted); cursor: pointer; margin-left: auto; }
+  #ptable tbody tr:hover, #ptable tbody tr.hl { background: var(--hover); }
+  #ptable tr.rec td { font-weight: 600; } #ptable tr.rec td:first-child { box-shadow: inset 3px 0 0 var(--s1); }
+  td .fam { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 6px; }
+  td .fam.ens { border-radius: 1px; transform: rotate(45deg) scale(.9); }
+  td.accbar { position: relative; }
+  td.accbar .b { position: absolute; right: 0; top: 4px; bottom: 4px; border-radius: 3px; opacity: .16; pointer-events: none; }
+  .tag { display: inline-block; background: var(--chip); border-radius: 4px; padding: 0 5px; margin-left: 6px; font-size: 11px; color: var(--ink2); font-weight: 400; }
+
+  /* architecture */
+  .flow { display: grid; grid-template-columns: 84px repeat(8, minmax(92px, 1fr)); gap: 10px 16px; align-items: stretch; margin: 6px 0 12px; min-width: 950px; padding: 3px; }
+  .flow .rowlbl { font-size: 12px; font-weight: 600; align-self: center; line-height: 1.3; }
+  .flow .rowlbl small { display: block; font-weight: 400; color: var(--muted); }
+  .step { font: inherit; text-align: left; min-width: 0; background: var(--chip); color: var(--ink); border: 1px solid transparent; border-radius: 8px; padding: 8px 10px; cursor: pointer; position: relative; transition: transform .12s, border-color .12s, background .12s; }
+  .step:not(.last)::after, .skip:not(.last)::after { content: "→"; position: absolute; right: -14px; top: 50%; transform: translateY(-50%); color: var(--muted); font-size: 13px; }
+  .skip { position: relative; display: flex; align-items: center; justify-content: center; border: 1px dashed var(--grid); border-radius: 8px; color: var(--muted); font-size: 11px; }
+  .skip::before { content: ""; position: absolute; left: -16px; right: -16px; top: 50%; border-top: 1px dashed var(--axis); z-index: 0; }
+  .skip span { position: relative; background: var(--surface); padding: 0 4px; }
+  .step.inc.learn { border-left-color: var(--s2); }
+  .step.inc.on { border-color: var(--s2); box-shadow: 0 0 0 3px color-mix(in srgb, var(--s2) 14%, transparent); }
+  .step:hover { transform: translateY(-1px); border-color: var(--axis); }
+  .step.on { background: var(--surface); border-color: var(--s1); box-shadow: 0 0 0 3px var(--tint); }
+  .step .t { font-weight: 600; font-size: 12.5px; display: block; }
+  .step .s { color: var(--muted); font-size: 11.5px; display: block; font-variant-numeric: tabular-nums; }
+  .step.learn { border-left: 3px solid var(--s1); }
+  .stepinfo { border-radius: 8px; background: var(--tint); padding: 12px 14px; min-height: 96px; }
+  .stepinfo h3 { color: var(--ink); font-size: 14px; margin: 0 0 4px; }
+  .stepinfo .meta { color: var(--ink2); font-size: 12px; font-variant-numeric: tabular-nums; margin-bottom: 6px; }
+  .stepinfo p { margin: 0 0 6px; }
+  .fade { animation: fade .22s ease-out; }
+  @keyframes fade { from { opacity: 0; transform: translateY(3px); } to { opacity: 1; transform: none; } }
+
+  /* example viewer */
+  .samples { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 12px; }
+  .samples button { font: inherit; border: 2px solid transparent; background: var(--chip); border-radius: 6px; padding: 2px; cursor: pointer; line-height: 0; position: relative; }
+  .samples button canvas { width: 40px; height: 40px; image-rendering: pixelated; border-radius: 3px; }
+  .samples button.on { border-color: var(--s1); }
+  .samples button span { position: absolute; right: 2px; bottom: 2px; font-size: 10px; line-height: 1; background: var(--surface); color: var(--ink); border-radius: 3px; padding: 1px 3px; }
+  .viewer { display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); gap: 18px; align-items: start; }
+  @media (max-width: 820px) { .viewer { grid-template-columns: 1fr; } }
+  .imgs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+  .imgs figure { margin: 0; text-align: center; }
+  .imgs canvas { width: 100%; max-width: 150px; aspect-ratio: 1; image-rendering: pixelated; border-radius: 6px; display: block; margin: 0 auto; background: #000; }
+  .imgs figcaption { font-size: 11.5px; color: var(--ink2); margin-top: 4px; }
+  .imgs .arrowrow { grid-column: 1 / -1; font-size: 12px; color: var(--muted); text-align: center; }
+  .probs { display: grid; grid-template-columns: max-content repeat(9, minmax(0, 1fr)); gap: 3px 4px; align-items: end; font-size: 11px; font-variant-numeric: tabular-nums; }
+  .probs .rl { color: var(--ink2); font-size: 12px; padding-right: 6px; align-self: center; }
+  .probs .col { height: 46px; display: flex; flex-direction: column; justify-content: flex-end; align-items: stretch; position: relative; }
+  .probs .col i { display: block; border-radius: 2px 2px 0 0; background: var(--axis); transition: height .35s cubic-bezier(.2,.7,.2,1); min-height: 1px; }
+  .probs .col.pred i { background: var(--s1); }
+  .probs .col.inc.pred i { background: var(--s2); }
+  .probs .col.true::after { content: ""; position: absolute; left: -1px; right: -1px; bottom: -3px; border-bottom: 2px solid var(--ink); }
+  .probs .lt { text-align: center; color: var(--muted); padding-top: 4px; }
+  .probs .lt.true { color: var(--ink); font-weight: 700; }
+  .verdict { font-size: 13px; margin: 10px 0 0; }
+
+  /* reasons */
+  .reasons { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  @media (max-width: 820px) { .reasons { grid-template-columns: 1fr; } }
+  .reasons .card { margin: 0; }
+  .reason-n { display: inline-flex; width: 20px; height: 20px; border-radius: 50%; background: var(--chip); color: var(--ink2); font-size: 11px; font-weight: 600; align-items: center; justify-content: center; margin-right: 6px; }
+  details { margin-top: 6px; font-size: 13px; color: var(--ink2); }
+  details > summary { cursor: pointer; padding: 4px 0; color: var(--ink); font-weight: 600; }
+  details[open] > summary { margin-bottom: 6px; }
+  details pre { background: var(--chip); padding: 10px; border-radius: 6px; overflow-x: auto; color: var(--ink); font-size: 12px; white-space: pre; }
+  details li { margin: .3em 0; }
+  dl.kv { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 4px 16px; margin: 0; font-size: 13px; }
+  dl.kv dt { color: var(--ink2); } dl.kv dd { margin: 0; min-width: 0; }
+  @media (max-width: 560px) { dl.kv { grid-template-columns: 1fr; } dl.kv dd { margin-bottom: 6px; } }
+  footer { color: var(--muted); font-size: 12px; margin-top: 24px; }
+  @media print { .nav { position: static; } .card, .hero { break-inside: avoid; } }
+</style>
+</head>
+<body>
+<main>
+  <h1>Accuracy and model size</h1>
+  <p class="sub">Project 1 experiments · 28 November 2026 · validation split <code>ce1ae4ceb3b1</code> (4,500 images). Every scored run trained for exactly 100 epochs on the same stratified 70/15/15 split. The held-out test images were not used for these candidates.</p>
+
+  <nav class="nav" id="nav">
+    <a href="#s1" data-s="s1" class="on">1 · Recommended model</a>
+    <a href="#s2" data-s="s2">2 · Benchmark</a>
+    <a href="#s3" data-s="s3">3 · Architecture</a>
+    <a href="#s4" data-s="s4">4 · Why it is better</a>
+    <a href="#s5" data-s="s5">Notes &amp; files</a>
+  </nav>
+
+  <!-- ============================== 1. RECOMMENDED ============================== -->
+  <div class="sec" id="s1"><span class="num">1</span><div><h2>Recommended model</h2></div></div>
+
+  <section class="hero">
+    <div class="kicker">Recommendation</div>
+    <h2>Source CNN, width 16, three views</h2>
+    <p>This model reconstructs the handwritten digit from the stored spectrum, then classifies the digit with a small CNN. It is <b>more accurate</b> than the submitted spectrum CNN and has <b>72.1% fewer parameters</b>.</p>
+    <span class="pill">44,089 parameters</span><span class="pill">0 extra parameters for reconstruction</span><span class="pill">100 epochs · seeds 19, 20, 21</span><span class="pill">folded export</span>
+
+    <div class="tiles">
+      <div class="tile"><div class="label">Validation accuracy, 3-seed mean</div><div class="value">88.07%</div><div class="note">submitted CNN 87.27% on the same GPU</div></div>
+      <div class="tile"><div class="label">Gain over the submitted CNN</div><div class="value up">+0.79 pp</div><div class="note">paired 95% interval +0.36 to +1.22</div></div>
+      <div class="tile"><div class="label">Total parameters</div><div class="value">44,089</div><div class="note">submitted file 158,249 · −72.1%</div></div>
+      <div class="tile"><div class="label">Non-junk images</div><div class="value">96.80%</div><div class="note">submitted CNN 95.87% (4,031 images)</div></div>
+    </div>
+
+    <h3 style="margin-top:6px">Size, drawn to scale</h3>
+    <div class="sizebars" id="sizebars"></div>
+
+    <div class="alt">
+      <div class="card"><h3>If size does not matter</h3>
+        <p style="margin:0">The <b>width-32</b> version of the same model averaged <b>88.36%</b> (+1.09 pp, interval +0.67 to +1.50) with 157,289 parameters. That is the same count as the folded submitted CNN.</p></div>
+      <div class="card"><h3>What it costs</h3>
+        <p style="margin:0">Reconstruction adds GPU compute and zero parameters. A warm three-view pass over 4,500 spectra took <b>237 s</b> on one A6000. The submitted CNN reads the spectrum directly.</p></div>
+    </div>
+    <div class="callout"><b>Read with care.</b> 88.07% is a three-seed mean. The downloadable file is the seed-19 checkpoint. It scored 87.67% (3,945 / 4,500), 9 more correct than the submitted seed-19 file. On its own, that lead is not distinguishable from the submission (interval −0.33 to +0.73 pp). These candidates still need an independent test evaluation.</div>
+    <div class="dl">
+      <a href="../exports/source_w16_min.keras">⤓ 44,089-parameter model</a>
+      <a href="../exports/source_w16_pair_min.keras">⤓ width-16 pair (88,178)</a>
+      <a href="../exports/source_w32_min.keras">⤓ width-32 model (157,289)</a>
+      <a href="#predict">How to predict →</a>
+    </div>
+  </section>
+
+  <!-- ============================== 2. BENCHMARK ============================== -->
+  <div class="sec" id="s2"><span class="num">2</span><div><h2>Benchmark</h2><div class="lead">Fifteen predictors on the same split and budget. Up means more accurate; left means smaller.</div></div></div>
+
+  <div class="card">
+    <h2>Accuracy against model size</h2>
+    <p class="hint">Hover a point or a table row to compare them. Click one to select it and see its architecture. The size axis is logarithmic.</p>
+    <div class="quick" id="metricQ"><button data-k="all" class="on">All images</button><button data-k="nj">Non-junk images</button><span class="sep"></span><button data-k="any" class="on" data-g="kind">All predictors</button><button data-k="single" data-g="kind">Single models</button><button data-k="ens" data-g="kind">Ensembles</button></div>
+    <div class="legend">
+      <span><i class="key-dot" style="background:var(--s1)"></i>Source CNN (reads the reconstructed digit)</span>
+      <span><i class="key-dot" style="background:var(--s2)"></i>Spectrum CNN</span>
+      <span><i class="key-dot" style="background:var(--s7)"></i>Spectrum + source</span>
+      <span><i class="key-dia" style="background:var(--ink2)"></i>Ensemble</span>
+      <span><i class="key-ring"></i>Recommended</span>
+      <span><i class="key-dash"></i>Submitted CNN</span>
+    </div>
+    <div id="scatter"></div>
+    <div class="pinbar" id="pinbar" hidden><span>Selected: <b id="pinName"></b></span><a href="#s3" id="pinGo">See its architecture ↓</a><button id="pinClear" aria-label="Clear selection">✕ clear</button></div>
+    <details><summary>Table view</summary>
+      <div class="scroll"><table id="ptable"></table></div>
+      <p class="hint" style="margin-top:8px">Single-model scores average seeds 19, 20 and 21. Ensemble scores come from one fixed set of members, and each ensemble counts every member’s parameters. “3 views, folded” rows use the deployment files, with normalisation folded into the convolutions.</p>
+    </details>
+  </div>
+
+  <div class="row2">
+    <div class="card">
+      <h2>Every seed, every model</h2>
+      <p class="hint">Each dot is one training seed and the tick is the mean. The dashed line is the submitted CNN’s historical mean, 87.30%.</p>
+      <div id="seeds"></div>
+    </div>
+    <div class="card">
+      <h2>Training: validation accuracy per epoch</h2>
+      <p class="hint">Mean of seeds 19 to 21, as logged during the 100 epochs. The axis is cut off at the bottom, so the first few epochs run off the chart. The final weights were kept, so nothing was selected on these curves. The source curve uses one reconstruction. The diamond marks the proposed model’s three-view score after the last epoch.</p>
+      <div class="legend"><span><i class="key-line" style="background:var(--s1)"></i>Source CNN w16, one reconstruction</span><span><i class="key-line" style="background:var(--s2)"></i>Submitted spectrum CNN w32</span><span><i class="key-dia" style="background:var(--s1)"></i>Proposed model, 3 views (final weights)</span></div>
+      <div id="curves"></div>
+    </div>
+  </div>
+
+  <!-- ============================== 3. ARCHITECTURE ============================== -->
+  <div class="sec" id="s3"><span class="num">3</span><div><h2>Architecture</h2><div class="lead">First reconstruct the digit, then classify it. Only steps with a coloured left edge learn weights.</div></div></div>
+
+  <div class="card" id="archcard">
+    <div class="archhead">
+      <div><h2>From spectrum to letter</h2><p class="hint" style="margin:0">Pick any model we trained, here or by clicking it in the benchmark chart or table.</p></div>
+      <label class="picker"><span>Model</span><select id="archSel"></select></label>
+    </div>
+    <div class="quick" id="archQuick" style="margin-top:10px"><button data-i="0">Proposed</button><button data-i="8">Submitted</button><button data-i="7">Width-32 source</button><button data-i="10">Autocorrelation</button><button data-i="5">Compact spectrum</button><button data-i="14">Biggest ensemble</button></div>
+    <p class="archwhat" id="archWhat"></p>
+    <div class="tiles" id="archTiles"></div>
+    <p class="hint">Click a step to see what it does. When a source model is selected, the submitted CNN appears underneath for comparison. It skips the reconstruction steps and reads the spectrum directly.</p>
+    <div class="scroll"><div class="flow" id="flow"></div></div>
+    <div class="stepinfo" id="stepinfo"></div>
+  </div>
+
+  <div class="card">
+    <h2>Inside the selected model</h2>
+    <p class="hint">How it was trained, and every layer as stored in the saved .keras file.</p>
+    <dl class="kv" id="archTrain"></dl>
+    <h3 style="margin-top:14px">Layer table</h3>
+    <div class="quick" id="layerQ"></div>
+    <div class="scroll"><table id="ltable"></table></div>
+    <p class="hint" id="layerNote" style="margin-top:8px"></p>
+  </div>
+
+  <div class="card">
+    <h2>Where the parameters are</h2>
+    <p class="hint">All four use the same five-convolution layout. The proposed model has half the channels, so each 3×3 convolution needs about a quarter of the weights. Reconstruction adds no parameters to any source model. Hover a block for the layer.</p>
+    <div id="params"></div>
+  </div>
+
+  <div class="card">
+    <h2>See it work on real validation images</h2>
+    <p class="hint">Pick a validation image. You see the stored spectrum, the recovered digit and its 180° turn, then each model’s class probabilities. These examples use one reconstruction and the seed-19 checkpoints of both models.</p>
+    <div class="quick" id="groupQ"></div>
+    <div class="samples" id="samples"></div>
+    <div class="viewer">
+      <div class="imgs" id="imgs">
+        <figure><canvas id="cSpec" width="32" height="32"></canvas><figcaption>Stored spectrum<br>(input)</figcaption></figure>
+        <figure><canvas id="cSrc" width="32" height="32"></canvas><figcaption>Recovered digit<br>(upright view)</figcaption></figure>
+        <figure><canvas id="cTurn" width="32" height="32"></canvas><figcaption>Turned 180°<br>(same spectrum)</figcaption></figure>
+      </div>
+      <div>
+        <div class="probs" id="probs"></div>
+        <p class="verdict" id="verdict"></p>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============================== 4. WHY BETTER ============================== -->
+  <div class="sec" id="s4"><span class="num">4</span><div><h2>Why it is better than the other models</h2><div class="lead">Five reasons, then what the other ideas gave.</div></div></div>
+
+  <div class="reasons">
+    <div class="card">
+      <h2><span class="reason-n">1</span>It classifies the digit itself</h2>
+      <p class="hint">A spectrum spreads every pen stroke across the whole 32×32 grid. In the recovered digit, a stroke is a local shape that small convolutions recognise well. Recall rose for eight of nine letters. f fell.</p>
+      <div id="letters"></div>
+      <p class="hint" style="margin-top:6px">Change in recall on the 4,031 non-junk validation images, as images per seed. Mean over three seeds, one reconstruction, width-16 source CNN against the submitted spectrum CNN.</p>
+    </div>
+    <div class="card">
+      <h2><span class="reason-n">2</span>It fixes more than it breaks</h2>
+      <p class="hint">On each seed, images the submitted CNN got wrong and the new model got right (fixed), against the reverse (broken). These counts use the three-view model and all 4,500 images.</p>
+      <div id="fixlost"></div>
+    </div>
+    <div class="card">
+      <h2><span class="reason-n">3</span>The 180° turn is built in</h2>
+      <p class="hint">A digit and its 180° turn have exactly the same spectrum, so reconstruction cannot tell which way up it is. The model sends both orientations through one shared trunk and averages the features. It gets two views for the price of one trunk, with zero extra parameters. The example viewer above shows both views.</p>
+      <div id="turnfig"></div>
+    </div>
+    <div class="card">
+      <h2><span class="reason-n">4</span>Three reconstructions beat one</h2>
+      <p class="hint">Phase retrieval starts from random noise, so each run gives a slightly different digit. Averaging three fixed runs (seeds 0, 1 and 2) smooths this out and makes the prediction repeatable. Three-seed means:</p>
+      <div id="views"></div>
+    </div>
+  </div>
+
+  <div class="card" style="margin-top:16px">
+    <h2><span class="reason-n">5</span>It has the smallest train–validation gap</h2>
+    <p class="hint">Accuracy on the 18,785 training images and the 4,031 validation images that the junk filter keeps. Every model ran in inference mode with no augmentation, and the source models used one reconstruction. A smaller gap means the model memorised less of its training set. Hover a row for each seed.</p>
+    <div class="legend"><span><i class="key-dot" style="background:var(--surface);border:2px solid var(--ink2)"></i>Validation</span><span><i class="key-dot" style="background:var(--ink2)"></i>Training</span></div>
+    <div id="gap"></div>
+  </div>
+
+  <div class="card">
+    <h2>What the other ideas gave</h2>
+    <p class="hint">Mean gain over the submitted CNN’s historical 87.30%, three seeds each, single models only. The bar length shows the gain and the number on the right shows total parameters.</p>
+    <div id="others"></div>
+    <div class="callout"><b>Why they fell short.</b> The <b>autocorrelation</b> branch (+0.19 pp) derives an approximate source autocorrelation from the spectrum. It added 49k parameters for a small gain. The <b>compact spectrum CNN</b> (−0.26 pp) shows that shrinking the spectrum model costs accuracy. The source model can shrink because a recovered digit is easier to read. <b>Low-rank compression</b> (+0.30 pp) saved weights but lost most of the source model’s gain. <b>Ensembles</b> score higher still, up to 88.42% with 955,638 parameters, but at 2 to 22 times the recommended model’s size.</div>
+  </div>
+
+  <div class="card">
+    <h2>Honest limits</h2>
+    <ul style="margin:0;padding-left:1.2rem">
+      <li><b>The ceiling is close.</b> The training-only filter flags 469 of 4,500 validation images as junk. If those labels are uniformly random and every other image is classified correctly, expected accuracy tops out around <b>90.74%</b>. The recommended model is about 2.7 points below that ceiling.</li>
+      <li><b>f got worse.</b> Non-junk recall for f fell from 90.3% to 89.1%. It is the only letter that dropped.</li>
+      <li><b>Inference is slower.</b> Each image needs three phase retrievals on the GPU. A conditional cascade (spectrum CNN plus width-32 source CNN) reconstructs only the 13.1% of spectra the spectrum CNN is unsure about. It took about 12 s per 4,500 images, but scored 87.81%.</li>
+      <li><b>Validation only.</b> The validation split was used many times. The intervals do not adjust for the number of candidates explored, and these models have not been scored on the held-out test images.</li>
+    </ul>
+  </div>
+
+  <!-- ============================== NOTES ============================== -->
+  <div class="sec" id="s5"><span class="num">i</span><div><h2>Notes, protocol and files</h2></div></div>
+
+  <div class="card">
+    <details><summary>How to read these numbers (87.30% vs 87.27%)</summary>
+      <ul>
+        <li><b>87.30% and 87.27% come from the same three incumbent spectrum-CNN checkpoints.</b> 87.30% is the historical mean of the predictions stored when they were trained (3,936, 3,931 and 3,918 of 4,500 correct). 87.27% comes from reloading those checkpoints and scoring them on the current A6000 GPU (3,936, 3,930 and 3,916). The three-image gap across 13,500 predictions comes from near-tied probabilities flipping on seeds 20 and 21. The headline gains and their intervals use the 87.27% GPU reference, so model and reference run on the same device. The chart’s dashed line, the submitted-model row and the seed chart use the historical 87.30% reference. On that reference the three-view models gain 0.77 points at width 16 and 1.07 points at width 32.</li>
+        <li><b>The headline averages cover three seeds. Each single-model export contains the seed-19 checkpoint.</b> Using three views, the exported width-16 file classifies 3,945 of 4,500 validation images correctly (87.67%) and the width-32 file 3,975 (88.33%), against 3,936 (87.47%) for the submitted seed-19 file. The folded width-16 pair combines seeds 19 and 20. With three views it classified 3,960 images correctly (88.00%) using 88,178 parameters.</li>
+        <li>The paired bootstrap resamples validation images. For three-seed means, it keeps all three seed outcomes for each image together (30,000 draws). The seed-19 interval uses only the two matched checkpoints (20,000 draws). The intervals describe these trained seeds on this repeatedly used validation split. They do not adjust for the number of candidates explored. No non-inferiority margin was specified in advance.</li>
+      </ul>
+    </details>
+    <details><summary>Evaluation protocol</summary>
+      <dl class="kv">
+        <dt>Budget</dt><dd>Exactly 100 epochs per scored run; final weights kept. Each ensemble member had its own 100-epoch budget.</dd>
+        <dt>Split</dt><dd>Split seed 19, stratified 70/15/15: 21,000 training, 4,500 validation, 4,500 held-out test images. The split stayed fixed.</dd>
+        <dt>Training data</dt><dd>The training-only junk filter retained 18,785 training images.</dd>
+        <dt>Seeds</dt><dd>Weights, shuffling and augmentation used seeds 19, 20 and 21.</dd>
+        <dt>Recipe</dt><dd>AdamW 1e-3 with cosine decay, weight decay 1e-4, label smoothing 0.05, batch 128. Each epoch redraws the recovered digits with rotation 12°, shear 0.2, scale 0.08, aspect 0.08 and elastic deformation 1.</dd>
+        <dt>Metrics</dt><dd>Primary: accuracy on all 4,500 validation images. Secondary: the 4,031 images the filter marked as non-junk.</dd>
+        <dt>Parameters</dt><dd>Trainable = learned weights and biases. Total also counts stored constants and normalisation statistics. Reconstruction is a fixed algorithm with zero learned parameters.</dd>
+        <dt>Test set</dt><dd>New candidates were compared on validation only. The original holdout score belongs to the frozen submission.</dd>
+      </dl>
+    </details>
+    <details><summary>Reconstruction, cascade and export checks</summary>
+      <p>The reconstruction uses the project’s implementation of the hybrid input–output method (<a href="https://doi.org/10.1364/AO.21.002758">Fienup, Applied Optics 1982</a>). It estimates a nonnegative digit that fits the stored magnitude, then centres it.</p>
+      <p>In the ordinary path, each image’s random starting points depend on its input position. A permutation changed 62 of 4,500 width-32 seed-19 predictions (3,968 to 3,972 correct). For the three-view path, every image gets the same set of starting points for each reconstruction seed (0, 1 and 2). Reordering 512 images and changing the chunk size from 512 to 96 reproduced every source pixel and every predicted label in that check.</p>
+      <p>A fixed 0.25 margin between the two most likely spectrum classes sent 13.1% of validation images for reconstruction. This cascade averaged 87.81% accuracy, compared with 88.32% when reconstructing every image. Both need 318,546 stored parameters.</p>
+      <p>The deployment files replace two fixed 32 × 32 permutation matrices with reverse-and-roll operations and fold normalisation into convolutions. The ordinary width-16 model drops from 46,617 stored values to 44,089, and width 32 from 160,297 to 157,289. Folding the submitted CNN reduced it from 158,249 to 157,289 with identical validation labels for seed 19. GPU verification compared the reloaded files against the original networks on all 4,500 images, with 0, 0 and 0 label disagreements for the narrow model, narrow pair and wide model.</p>
+    </details>
+    <details id="predict"><summary>Predict on new spectra</summary>
+      <p>From the project root with <code>PYTHONPATH=src</code> and the project Keras/TensorFlow environment, supply a float array of shape <code>(N, 32, 32)</code>. The wrapper performs GPU phase retrieval and returns the predicted letters.</p>
+<pre>import keras
+from p1.multiview_predict import make_multiview_predict_fn
+
+model = keras.models.load_model("exports/source_w16_min.keras", compile=False)
+predict = make_multiview_predict_fn(model)
+letters = predict(spectra)</pre>
+      <p>The width-16 pair uses the same wrapper with its own model file. For the ordinary one-reconstruction result, use <code>p1.source_predict.make_spectrum_predict_fn(model)</code>. For the compact spectrum export, use <code>p1.predict.make_predict_fn(model)</code>.</p>
+    </details>
+    <details><summary>Training and evaluation commands</summary>
+<pre>export PYTHONPATH=src
+for seed in 19 20 21
+do
+    python scripts/evaluate_source_classifier.py train 1 "$seed" 32
+    python scripts/evaluate_source_classifier.py train 1 "$seed" 16
+done
+python scripts/evaluate_source_classifier.py evaluate 1
+python scripts/evaluate_source_classifier_w16.py 1
+python scripts/package_compact_source_ensemble.py runs/source_cnn_w16 --gpu 1
+python scripts/run_dual_autocorr.py --gpus 0 --seeds 19 20 21
+python scripts/run_compact_bottleneck.py all
+python scripts/compress_source_cnn_lowrank.py 19 20 21
+python scripts/evaluate_multiview_sources.py views 1
+python scripts/evaluate_multiview_sources.py evaluate 1
+python scripts/evaluate_source_cascade.py --gpu 0
+python scripts/export_source_inference_min.py
+python scripts/evaluate_source_gpu_exports.py --gpu 0
+python scripts/summarize_accuracy_size.py</pre>
+      <p>Historical same-seed comparisons read the original three spectrum CNN checkpoints from the run IDs in <a href="hybrid_cnn_source.json">the incumbent ensemble manifest</a>.</p>
+    </details>
+    <details><summary>All files</summary>
+      <ul>
+        <li><a href="../exports/source_w16_min.keras">44,089-parameter export</a> · <a href="../exports/source_w16_pair_min.keras">88,178-parameter pair</a> · <a href="../exports/source_w32_min.keras">157,289-parameter export</a> · <a href="source-deployment-validation.json">GPU deployment verification</a> · <a href="source-export-gpu-check.json">GPU label checks for the three exported predictors</a> · <a href="source-inference-exports.json">portable export checks</a></li>
+        <li><a href="../exports/source_cnn_w16_seed19.keras">Width-16 source model, seed 19</a> · <a href="../exports/source_w16_seed19_20.keras">width-16 pair</a> · <a href="../exports/source_cnn_w32_seed19.keras">width-32 source model, seed 19</a> · <a href="../exports/source_cnn_lowrank_r32_seed19.keras">rank-32 compressed source model</a></li>
+        <li><a href="../exports/s4043097_project1_model_compact.keras">Compact raw-spectrum model</a> · <a href="../exports/s4043097_project1_model_fused.keras">folded submitted model</a> · <a href="../exports/s4043097_project1_model.keras">original submitted model</a></li>
+        <li><a href="source-classifier-w16-validation.json">Narrow source results</a> · <a href="compact-source-pair-validation.json">width-16 pair from raw spectra</a> · <a href="source-classifier-validation.json">width-32 source results</a> · <a href="source-cnn-lowrank-validation.json">compression results</a> · <a href="compact-bottleneck.json">compact spectrum results</a> · <a href="accuracy-size-paired.json">paired uncertainty estimates</a> · <a href="multiview-sources-validation.json">three-reconstruction results</a> · <a href="source-order-sensitivity.json">input-order check</a></li>
+        <li><a href="source-cascade-validation.json">Conditional reconstruction</a> · <a href="fused-inference-speed.json">folded inference benchmark</a> · <a href="runs.jsonl">training log including the dual-view runs</a></li>
+      </ul>
+    </details>
+  </div>
+
+  <footer>Built by <code>personal/pages/accuracy-and-model-size/build.py</code> from the stored predictions and result files. Headline figures match the Gemini 4 Neon-checked report of 28 November 2026.</footer>
+</main>
+<div id="tooltip"></div>
+
+<script>
+const D = {"per_class":{"letters":["a","b","c","d","e","f","g","h","k"],"n":[440,455,458,441,418,448,472,446,453],"incumbent":[0.97955,0.98315,0.96143,0.96825,0.97209,0.90253,0.96398,0.97758,0.92053],"source":[0.98712,0.98755,0.97089,0.97279,0.98884,0.89062,0.98023,0.98505,0.93893]},"fk":{"f->k":{"incumbent":31.666666666666668,"source":37.666666666666664},"k->f":{"incumbent":24.666666666666668,"source":20.0}},"curves":{"incumbent":[0.11111,0.11111,0.13763,0.50496,0.81193,0.80267,0.81319,0.80881,0.80711,0.77378,0.818,0.84096,0.83481,0.84393,0.83859,0.84637,0.85489,0.82978,0.83437,0.84785,0.84741,0.85259,0.84193,0.85207,0.8563,0.85504,0.85548,0.85867,0.85096,0.84985,0.84556,0.85067,0.85689,0.85993,0.85978,0.86044,0.85319,0.85941,0.85807,0.85393,0.85867,0.85637,0.86459,0.86385,0.85948,0.8637,0.86467,0.86415,0.86667,0.85956,0.86622,0.86444,0.86748,0.86333,0.86244,0.86556,0.86815,0.86578,0.86904,0.86948,0.86807,0.86852,0.87007,0.86867,0.87081,0.86859,0.8703,0.87044,0.8683,0.8703,0.87215,0.87111,0.87237,0.8703,0.87074,0.87185,0.87059,0.87193,0.87096,0.87141,0.87281,0.87052,0.8717,0.87185,0.87215,0.8723,0.87289,0.8723,0.87133,0.87156,0.872,0.87281,0.87304,0.87237,0.87237,0.87274,0.87289,0.87281,0.87274,0.87289],"source":[0.78474,0.83037,0.84978,0.85133,0.85607,0.86341,0.86244,0.86393,0.86007,0.86667,0.86415,0.86637,0.86741,0.86896,0.86637,0.8717,0.86896,0.86978,0.8717,0.872,0.86978,0.86941,0.87022,0.86881,0.87356,0.87289,0.87067,0.87311,0.87467,0.87207,0.87311,0.876,0.87444,0.87319,0.87378,0.87274,0.87504,0.87259,0.87748,0.87422,0.87681,0.87711,0.876,0.87733,0.87689,0.87644,0.87593,0.87659,0.87667,0.876,0.87622,0.87807,0.8783,0.87644,0.87741,0.87607,0.8763,0.87719,0.87696,0.8777,0.87778,0.87519,0.87889,0.87844,0.87689,0.87859,0.87807,0.87756,0.87719,0.87993,0.87859,0.87874,0.87807,0.87778,0.87859,0.87756,0.87867,0.87837,0.87904,0.87896,0.87963,0.87852,0.87859,0.87867,0.87874,0.87874,0.87852,0.8783,0.87852,0.87911,0.87956,0.87889,0.87896,0.87941,0.87919,0.87919,0.87904,0.87904,0.87904,0.87911]},"samples":[{"group":"fixed","index":2833,"label":"a","spectrum":"DTEZJDA+PDAuLB44U1dPM0EzT1dTOB4sLjA8PjAkGTEoFBUpLSkrFxwhEz46PVVYRTUDTlk7Bx8nPD1DLxkTLy0TJC0AKC4wEyooP1pXIUhXVlZOQjslRjFYYEcaMDUGFhsGFBIaNR0yMThLJGJwUzRMWGZkTDdWYVtSLB4mKhYgHykWOC8XLSgQOUJcU0x3dlM+WV9JUlFmcFkpRjQOMSUSIg8VICAWLidGMj1laFVrfHp1ZCprg3hOKCEzIRQqHhgfLDIYJzwpKkZXWEx1fnJlaG9zfHFufF8/VzUrORYVHDUoECQbHSwvUjBSaV99j4h7dkB9motIQzI6JzxGHCAgOjo6LCYhFyU4TzNefnp+j4mLnI5ye2BfYypDFTAbMyYdLT5OOVASVkhCYFllk5iOfTaAo5pSYUQ+HExECBoLKCAwOy9NPEA/UF4xdX56mqWksqdtf2F9dF9mKzQaJyIXPU9TWFBNSFZLTnA1gJiemXyCqp5qczFPQGdUOBUxJCk4UmJvdWNwS2lZYYFDi6+9xbZXhnCIem1pDx81MBQwJyhSXHx7jImJfICMXJyTlaVNsKJ4f0NXWG1TTw8yKRouNT5Ea3+Rl5yXnZOeeK3Q2sBbjXyRfYBpQhk7QD0vHDM3QkJRXX6TpKaqs6+9mrqkrayPinBxdoNvZj5GJSYgJCJXXGldX2KVlbCswLPe/96zwKywlZViX11pXFciJBwmJUY+Zm+DdnFwio+sraS6mr2vs6qmpJN+XVFCQjczGi89QDsZQmmAfZF8jVvA2tCteJ6TnZecl5F/a0Q+NS4wKTIPT1NtWFdDf3iisE2llZOcXIyAfImJjHt8XFIoJyQUMDUfD2lteohwhle2xb2vi0OBYVlpS3BjdW9iUjgpIjEVOFRnQE8xc2qeqoJ8mZ6YgDVwTktWSE1QWFNPPRcLJxo0K2ZfdH1hf22nsqSlmnp+dTFeUD9APE0vOzAgKDMaCERMHD5EYVKao4A2fY6Yk2VZYEJIVhJQOU4+LR0mIBswFUMqY19ge3KOnIuJj356fl4zTzglFyEmLDo6OiAVHEY8JzoyQ0iLmn1AdnuIj31faVIwUi8sHRskECg1HB4WOSs1Vz9ffG5xfHNvaGVyfnVMWFdGKik8JxgyLB8YJSoUITMhKE54g2sqZHV6fGtVaGU9MkYnLhYgIBUPIhIgMQ40RilZcGZRUklfWT5TdndMU1xCORAoLRcvOBYpHxYWKiYeLFJbYVY3TGRmWEw0U3BiJEs4MTIdNRoSFAYbLQY1MBpHYFgxRiU7Qk5WVldIIVdaPygqEzAuKAAtJBMoLxMZL0M9PCcfBztZTgM1RVhVPTo+EyEcFyspLSkVFA==","source":"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAADAgMCBAUBAAEBAAEAAQACAgEBAAACAAAAAAAAAAAAAAEAAgMJCgYIBAACAwMDAwICAgAAAQEAAAAAAAAAAAAAAAAAAXfvZbj/GQICAQECAQMBAAEBAgAAAAAAAAAAAAAAAAAFw+kVOuitLQQBAwECAQEBAQABAAAAAAAAAAAAAAAAAE7mngAAKb7dhhICAwEBAQAAAQEAAAAAAAAAAAAAAAEEp+tZAQACAUnZxz8BAAIAAAAAAgAAAAAAAAAAAAAAACzvrwEAAAACAC7L4mYSAAAAAAIBAAAAAAAAAAAAAAAAefJ/AgABAAAAAQpf0MlBAAAAAAAAAAAAAAAAAAAAAACx80wAAAAAAAAAAQAZj+lRAAAAAAAAAAAAAAAAAAAAArTECAABAAEAAQICAwIHSd9GAgEAAAAAAAAAAAAAAAAV37sCAAEAAAABAQIDAwMGXmkEBAEAAAAAAAAAAAAAAB/vhwEBAQEAAQABAQACAgIBAwAAAQAAAAAAAAAAAAAAaPFiAAAAAQEAAQEAAQECAgEBAgEAAAAAAAAAAAAAAAB57mIAAAAAAQAAAAEBAQEBAAACAgAAAAAAAAAAAAAAAWrwYwAAAAEBAQAAAAEBAQEAAAEBAAAAAAAAAAAAAAADIeyuBQEAAAABAAEBAQACAQEAAQEAAAAAAAAAAAAAAAAGtfQqAAAAAQACAgEBAQEAAAECAQAAAAAAAAAAAAAAAABX8rQSAQICAgECAgIBAwEBAAEAAAAAAAAAAAAAAAABAQCf87YXBgMAAQECAQIBAAIAAAAAAAAAAAAAAAAAAAECAhJ52eWhUA4HAwUDBAYJQT8AAQAAAAAAAAAAAAAAAQECAgEuoNny3+Cig4B/q9TcbAYDAAAAAAAAAAAAAAAAAAABAAIBFnKP2u3u8vPHeBsAAAEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA==","pa":[0.050700001418590546,0.4844000041484833,0.09929999709129333,0.13249999284744263,0.05700000002980232,0.05939999967813492,0.11349999904632568,0.0012000000569969416,0.0017999999690800905],"pb":[0.6969000101089478,0.016300000250339508,0.0925000011920929,0.012600000016391277,0.05139999836683273,0.05139999836683273,0.04540000110864639,0.023399999365210533,0.009999999776482582],"pm":[0.3109999895095825,0.14720000326633453,0.15860000252723694,0.06759999692440033,0.08959999680519104,0.09139999747276306,0.11869999766349792,0.008799999952316284,0.0071000000461936],"inc":[0.2621000111103058,0.4876999855041504,0.057999998331069946,0.006000000052154064,0.11749999970197678,0.005499999970197678,0.030700000002980232,0.025100000202655792,0.007400000002235174]},{"group":"fixed","index":1262,"label":"b","spectrum":"ABQPDyMkDigoEzEfMUdGOCs4RkcxHzETKCgOJCMPDxQaAhcPHigaKDIuIjdVWkoyNDcxNTcoHSUoFBwpFxchGwkdIgggJRUcCThDLCM8Q0NAPj09RUM8OR8kJgUgGBQMGxIcDCAiDBcjIRhJVks3KCY/T0s5OjMaEiUSLTMVFRoaDyckGSg0GzM+LSgZQFRHICcmRk8/GjUiJSgYMRwRHCEiJhQbChUTJy1ARSxUZmNRNSw1KCMqHwcqLhAlEzQzFhAnMCc3OxQoKTxDVGlnRiZGPyU2OzMnMBE0OiEaKioYFx8fGiknKzwlLjNLX1xKNjc3I0k6MEouJB8tNRkbJikoKS0gFyY1NTs/P01LV2VbJldbKTwuLkE6NC0hFggaICIsISIwCScySCVZZFlwcllELUVeWC42GEFEJD4rJSkrMDA6NjYqSQlUTQ9AfpaYi3JCLxBaXig2GxgdNQY2IyA3HjIHKC9AOFdCZE1YbFI0dIFqQCYzQU0pSEM2HEE7RkMqNTs9RmVCOzZkJoaGVXxgXHR8YDdGOCw9QxkIJg1PUjxRHEpCWz9HNmRUZJi7wKNNTmtvSkJZVD4wT0lEVEI8NUM9SUQWOidmeG6GbbPCtKiKTmhpZGt9WVtZWT9XORw/NTA3Mj5MYUhdg3m23d+9ubN1m3hxcnZdV1QpPjsNIj5GPR81QG1ec4mOocDx//HAoY6Jc15tQDUfPUY+Ijk7PilUV112cnF4m3Wzub3f3bZ5g11IYUw+MjcwNT8cQlc/WVlbWX1rZGloToqotMKzbYZueGYnOhZEST1DNTxPVERJTzA+VFlCSm9rTk2jwLuYZFRkNkc/W0JKHFE8UkYNJggZQz0sOEY3YHx0XGB8VYaGJmQ2O0JlRj07NSpDIDtBHDZDSClNQTMmQGqBdDRSbFhNZEJXOEAvKAcyHjcrIzYGNR0YGzYoXloQL0Jyi5iWfkAPTVQJSSo2NjowMCApJSs+JERBGDYuWF5FLURZcnBZZFklSDInCTAiISwiKRoIFiEtNDpBLi48KVtXJltlV0tNPz87NTUmFyAtKSgYJhsZNS0fJC5KMDpJIzc3NkpcX0szLiU8KycpGh8fFxYqKhohOjQRMCczOzYlP0YmRmdpVEM8KSgUOzcnMCcQITM0EyUQLioHHyojKDUsNVFjZlQsRUAtJxMVChsUJiIaHBEcMRgoJSI1Gj9PRiYnIEdUQBkoLT4zGzQoGSQnDxsaFRUzLRIlEhozOjlLTz8mKDdLVkkYISMXDCIgDBwSCQwUGCAFJiQfOTxDRT09PkBDQzwjLEM4CRwVJSAIIh0aGyEXFykcFCglHSg3NTE3NDJKWlU3Ii4yKBooHg8XAg==","source":"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAIQlqt/sD31EgAAAAAAAAAAAAAAAAAAAAAAAAZJnKDu+T+///+/v/+9GsAAAAAAAAAAAAAAAAAAAAAMuv+/v///v///v/+/v7+3BAAAAAAAAAAAAAAAAAAABnr//7+/v7+/v7+//7+/v//JgAAAAAAAAAAAAAAAAAAJf7+/v7+/v///v7+/v7//soDAAAAAAAAAAAAAAAAAAAj+v7+/v7+/v7+/v/+/v/+egAAAAAAAAAAAAAAAAAAAACm//7+/v7+/v7+/v/++KkjAAAAAAAAAAAAAAAAAAAAAA3+/v7+//7q/v78xpIbAAAAAAAAAAAAAAAAAAAAAAAACf7//v7/lhgmJiUAAAAAAAAAAAAAAAAAAAAAAAAAAAAJ//7+/v5iAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAn+//7+/j8AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAbL+/v7+w6bIdgkAAAAAAAAAAAAAAAAAAAAAAAAAAAAAqf7//////v7+qAAAAAAAAAAAAAAAAAAAAAAAAAAAAACN/v7+///////1AQAAAAAAAAAAAAAAAAAAAAAAAAAAAAbs/v7//v7+/v1PAAAAAAAAAAAAAAAAAAAAAAAAAAAAAOv+/v7+//7+/3kAAAAAAAAAAAAAAAAAAAAAAAAAAAAA6/7+//7+///7OQAAAAAAAAAAAAAAAAAAAAAAAAAAAADr/v/+//7+9ZwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAALL//v/+9MpyAQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAADtv+6nQqAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA==","pa":[0.00570000009611249,0.6169000267982483,0.18690000474452972,0.007899999618530273,0.04479999840259552,0.05079999938607216,0.024900000542402267,0.038100000470876694,0.024000000208616257],"pb":[0.057500001043081284,0.5914999842643738,0.06480000168085098,0.0019000000320374966,0.042100001126527786,0.023800000548362732,0.00419999985024333,0.21320000290870667,0.0010000000474974513],"pm":[0.019700000062584877,0.6570000052452087,0.11969999969005585,0.00419999985024333,0.047200001776218414,0.03779999911785126,0.011099999770522118,0.09809999912977219,0.005200000014156103],"inc":[0.011699999682605267,0.12890000641345978,0.4431999921798706,0.014600000344216824,0.10499999672174454,0.13120000064373016,0.020099999383091927,0.08569999784231186,0.05959999933838844]},{"group":"fixed","index":1735,"label":"c","spectrum":"ERYlKB4eNDM6NSQWMDoqRV9FKjowFiQ1OjM0Hh4oJRYAFQYDJxUrMh4dGjBMTjY2HVFLOS00Eic2PicrFwggKCgHES8ZICc3Ihw2P0ZWXzlFTCc9OSxFJSsQMw4bLiwmMCUOLzYMNjwvHzpEQVJvdFNKYEk2OzlDJDcgOAwlPjMZJwcINjYiEDcpJSJCO1NlVDQ+UkQ4QkI/IjUYICcYLSwLGyEcRUBAGR4TJzgvMk1gOkY9HyQqPTMqOTgbGTYUKigdGTcnIzxFJR4VKlFMViBROE9HKh0xQRQMOigsGDhCPS4eTU8/GyoqRjY4Nl45WkYvNUk7NhQsMykSPSUROjYaJSonOClRPh1SOEpcXGxKRz5gNB9CPD8YLDUfPg8JM0YpL0pDQU9KPURTP3qLgFx6hmVaPkE5QksQLTUyNykgRTw8PT4/HVE7YSBhf5KelYOMkVZaXzwhPEEhPDg6LjMpKDtSLygPUEl2bGBdP42RW3Rxc09iRkNMOBdLNwkuREIaPlFATTg3PEZ7iJl3a7S3jHxwVl80TEY4K01AMUVANUZMSTg9VCJnfkUslbHDraKsRHtpPGk4M0QzGTc8VEAlTFJFJBBpcWN0f6aWj7HMuaafUXU9Z2ZBLTc2PzxONh88Qx8sGVByRXuPq6yy4NSel59di3Y4ST1CNyFHMigUDTcKQjg7CkU1kZNwi7Ls/+yyi3CTkTVFCjs4Qgo3DTYoMkchN0I9STh2i12fl57U4LKsq497RXJQGSwfQzwfQE48PzY3LUFmZz11UZ+mucyxj5amf3RjcWkQJEVSTCVAVDw3GTNEMzhpPGl7RKyircOxlSxFfmciVD04SUxGNURFMUBNKzhGTDRfVnB8jLe0a3eZiHtGPDc4TUBRPhpCMy4JN0sXOExDRmJPc3F0W5GNP11gbHZJUA8oL1I7KCkgLjo4PCFBPCE8X1pWkYyDlZ6Sf2EgYTtRHT8+PTw8RTMpNzI1LRBLQjlBPlplhnpcgIt6P1NEPUpPQUNKLylGNgkPPh81LBg/PEIfNGA+R0psXFxKOFIdPlEpOCcqJRpCOhElPRIpMywUNjtJNS9GWjleNjg2RioqGz9PTR4uPSo4GCwoOgwUQTEdKkdPOFEgVkxRKhUeJUU8Iyc3GR0oLBQ2GRs4OSozPSokHz1GOmBNMi84JxMeGUBARRwhGwsZLRgnIBg1Ij9CQjhEUj40VGVTO0IiJSk3ECI2NggHJzAzPiUMOCA3JEM5OzZJYEpTdG9SQUQ6Hy88Ngw2Lw4lKCYsLhsOMxArJUUsOT0nTEU5X1ZGPzYcIjcnIBkvEQcAKCAIFysnPjYnEjQtOUtRHTY2TkwwGh0eMisVJwMGFQ==","source":"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAQMAAAICAAUTYmSN5+vw5OmbEAMAAAAAAAAAAAAAAAABAQEELYvEyM3s6vH1+/jz9O8LAQAAAAAAAAAAAAAAAAAAATHP8fX39vX5+f38/vT3mwwBAAAAAAAAAAAAAAAAAAAASOr3+/f59Put+Pn67eY6BgEAAAAAAAAAAAAAAAAAAAAv0fG/oKHpdeL17PexFwEAAAAAAAAAAAAAAAAAAAAAAAgtc1xOYuvY7fTwiCUHAAIAAAAAAAAAAAAAAAAAAAEBRK7x7Ors8Ovr3IwRAwAAAgEAAAAAAAAAAAAAAAAAAQK97/X27fPp8OpaCQUAAgAFBQAAAAAAAAAAAAAAAAAAAcn19vrz+/D271EHBAABAQMDAAAAAAAAAAAAAAAAAAADkbO0tIw6efLvdQoHBAUCAgEAAAAAAAAAAAAAAgAAAAENDw4QChAU8ffrVRMMCgYGAAAAAAAAAAAAAAAAAAEABgMNDQwJDBHy+fl3EA8EBwUBAAAAAAAAAAAAAAAABAAJBQ0FDQwMDvP7+nURCwQFAAAAAAAAAAAAAAAAG0IcBwkIDw0OCRAy8/vwXhAJBwUAAQAAAAAAAAAAAAC75cNlEAgRDRQMJM/8/4MUCAcGBAAAAAAAAAAAAAAAAO7x+O2SaxAODw1y9/z/WBAIBAMAAAAAAAAAAAAAAAAASeD89ffw8a5xk+z9+OA1CAEDAAEBAAAAAAAAAAAAAAAILbr0+fX89fb6+f3fSA8HBAQDAgIAAAAAAAAAAAAAAAUKQJ7V4Pf5+/37+okWCwYJBgcDBQEAAAAAAAAAAAAABwYOFBYtdHl2eHd4EAcDBAMAAwACAAAAAAAAAAAAAAAJCQoJCgcIDQsMCQwGBwQHAQACAAACAAAAAAAAAAAAAAcGCgUEAgQGAQAAAwMDAgEBAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA==","pa":[0.003700000001117587,0.0006000000284984708,0.9750000238418579,0.0034000000450760126,0.0006000000284984708,0.005400000140070915,0.002099999925121665,0.0052999998442828655,0.004000000189989805],"pb":[0.006300000008195639,0.02160000056028366,0.8100000023841858,0.011800000444054604,0.03700000047683716,0.050999999046325684,0.032099999487400055,0.0284000001847744,0.0017000000225380063],"pm":[0.005100000184029341,0.003800000064074993,0.9376000165939331,0.0066999997943639755,0.005100000184029341,0.017400000244379044,0.00860000029206276,0.012900000438094139,0.00279999990016222],"inc":[0.0017000000225380063,0.008100000210106373,0.3928999900817871,0.0031999999191612005,0.5551999807357788,0.00559999980032444,0.01119999960064888,0.018200000748038292,0.004000000189989805]},{"group":"fixed","index":354,"label":"d","spectrum":"Dx4iExMiGyI+TEgyBzNBQkFCQTMHMkhMPiIbIhMTIh4hHhIkLygLGyYYFjA5PktbZGRcSCIRHg8ZKScaGx8SEhsKGx4TGyMTHDtGQj1LWFxYTURDRD4zMC0hDxYTBh0lICUfJjg+NzE5PC0bNkNCOC8wNTMlFSQtKiIcFxgcFxIsIBIfJScyOTQlHSUuQVJbXltXUEg9MicgGBQYFgcZKRwhHhgmMTEvOD46LjRARUVDPjUoHhMIHCouKBgFFxwaNTo2LyYnNT47LDRJUlBIPjcyNUNPUEYtBiAsMjMqFCQgKCsnHx4dEwARHSs6TGFyendqU0A2IhgoJxoWGxcSGBovOzwwDiIzJxRCUEURS2NjTyI/T09HPCgHGis1OTMhEyUxMzM4OCchPEI8VW15fHx6cV5RWVhFMkFENB4mKh8lKC83NR8dP0QqMFRVPW2OmpZ+PlFqZEgVKzIuKR4UHjIjICw/UVlUWXWGhGdMhZiWglQ5V1pUSS8tRktAMjY6Ij1GQ0BANDtbamdic4GDh5ehn41gMFxYPjlER09UTTQ8Pzo6RVVgXklnjZ+hlY2fqaOFPHqKgmc9NTQlJB0SLUESND45RlRXZHqGhpKru7+2nnl3fXBQJBMsPDs+UVxXV0lHUFdPI1qAkpmanqi1xdDV0cOskoR5ZVNPUmBrbGVlbHZ7dFoXaISSnrHJ4PH7//vx4MmxnpKEaBdadHt2bFdlbGtgUk9TZXmEkqzD0dXQxbWonpqZkoBaI09XUEdJQVdcUT47PCwTJFBwfXd5nra/u6uShoZ6ZFdURjk+NBI8LRIdJCU0NT1ngop6PIWjqZ+NlaGfjWdJXmBVRTo6PyI0TVRPR0Q5PlhcMGCNn6GXh4OBc2Jnals7NEBAQ0Y9Mjo2MkBLRi0vSVRaVzlUgpaYhUxnhIZ1WVRZUT8sICMlHhQeKS4yKxVIZGpRPn6Wmo5tPVVUMCpEPx0fNTcvKBMfKiYeNERBMkVYWVFecXp8fHltVTxCPCEnODgzMzElGiEzOTUrGgcoPEdPTz8iT2NjSxFFUEIUJzMiDjA8Oy8gGBIXGxYaJygYIjZAU2p3enJhTDorHREAEx0eHycrKDUkFCozMiwgBi1GUE9DNTI3PkhQUkk0LDs+NScmLzY6HBocFwUYKC4qHAgTHig1PkNFRUA0Ljo+OC8xMSYYHiEsKRkHFhgUGCAnMj1IUFdbXltSQS4lHSU0OTInJR8SICASFxwYFxwiKi0kFSUzNTAvOEJDNhstPDkxNz44Jh8lGyUdBhMWDyEtMDM+RENETVhcWEs9QkY7HBMjGxMeGwohEhIfGxonKRkPHhEiSFxkZFtLPjkwFhgmGwsoLyQSHg==","source":"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAEBAgQGCQoMCwoICAkHBAEBAgEAAAAAAAAAAAAAAAABAAAAAAEDAwsQEgkEAwECAgEBAQAAAAAAAAAAAAAAAAAAAAEBBAQHnf/+nAcBAAAAAAAAAAAAAAAAAAAAAAAAAAAAAgQGBAbY8vLSAwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAgQFDOD692kAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAgRZ8vr4XAQAAAAAAAAAAAAAAAAAAAAAAAAAAAABAQADHMTy9PJXAQAAAAAAAAEBAAAAAAAAAAAAAAAAAAAABCHI8/X29FgCAAAAAAAAAQEAAAAAAAAAAAAAAAACAQAj7u7u8fLyVQAAAAAAAAAAAAAAAAAAAAAAAAAAAQEBASXv9fD19fZcBQIAAAAAAAAAAAAAAAAAAAAAAAAAAQIBGsrsaeL6+V4HBAIBAAAAAAAAAAAAAAAAAAAAAAAAAAAAGCwK4v7/YwsGAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAADT7e5UAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAACBtz29VoEAQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAE2/n7YAkFAgIBAQEAAAAAAAAAAAAAAAAAAAAAAAAAAAPa9/deBwQBAgIBAAAAAAAAAAAAAAAAAAAAAAAAAAABCeD591wEAwIDAQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAH3/z7YAcEAwMBAQEAAAAAAAAAAAAAAAABAAAAAAAABSTh8/J9CwkBAAAAAQEAAAAAAAAAAAAAAAAAAAAAAQ6z1Pj39PC0sQ4BAAAAAAAAAAAAAAAAAAAAAAAAAAAADeL1/f75+fbxVAEAAAEAAAAAAAAAAAAAAAAAAAABAwMFe+ns7Orp5aYDAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA==","pa":[0.10949999839067459,0.03460000082850456,0.23520000278949738,0.32019999623298645,0.012400000356137753,0.10589999705553055,0.1137000024318695,0.0421999990940094,0.026399999856948853],"pb":[0.049800001084804535,0.4489000141620636,0.018200000748038292,0.18780000507831573,0.121799997985363,0.039500001817941666,0.04170000180602074,0.03830000013113022,0.05400000140070915],"pm":[0.09730000048875809,0.164000004529953,0.08609999716281891,0.3228999972343445,0.05119999870657921,0.0851999968290329,0.09070000052452087,0.05299999937415123,0.04969999939203262],"inc":[0.06920000165700912,0.05950000137090683,0.1615000069141388,0.1574999988079071,0.025599999353289604,0.027699999511241913,0.23510000109672546,0.22269999980926514,0.041200000792741776]},{"group":"fixed","index":1134,"label":"e","spectrum":"FyMnEAAaQ0woPT0qSD8uLgMuLj9IKj09KExDGgAQJyMcJi8WQjUeGjNTTklJQjM/JikSK01SVDobR1AhLi0ZKx8fHyI/Mx87KThINBczBTwzORsOJzhNRhApIDEtLw8aJBIcHiImGSUZN0lHMjkvPkIpPR4tUkw+MTwvGzk/GxsWISgiKTMSNjUhJishMCJKYz40LEE8QC0qFysVESsWJAczJSEWESIiKhcnQVBreWxdVzYRPU4zLxcSMgU1FRgsHzAqJCg5ESE5IENFS2B+hHFOKzAxJw4yDj8XIxYGIyIkKy0tMywnOyghRCdqiIpyQWRTXTg2HyUNQUIcLSIbATAuJjVDAiM5Pz1aWnSBh3dPb1xrZFBMBQYNKywoDiIVNi8EGz0qGyhXWU1jkqCXlIwYhlllRFVEFw8lJTgyGgIiJy4qHjsgP0w3YnqEiI+app1Gi1ZeNi4gJSgyHUYwNBUzJSIRPTRnRlyEf22iucakhY9Sb0ZBPh0jORgPNDBJE0kgHyZFMXY8fnhckLK4ycygkXtyOEk6G0AGMD4iKkUMPyo1SEFNaSaFSZWJhp2orqqXlGx4S1gwKz4zRUAwPSItDT86UllSX4BBq4WywbOcslyncYRWVxEbGEUnTjA4Jz8iNiApWUR4dGaddLWox9uuiZePeHdLLzA7JxYzL0AZSx0aLD0+RmpueH9dpXXj/+N1pV1/eG5qRj49LBodSydALzMWJzswL0t3eI+Xia7bx6i1dJ1mdHhEWSkgNiI/IjgwTidFGBsRV1aEcadcspyzwbKFq0GAX1JZUjo/DS0MPTBARTM+KzBYS3hslJeqrqidhomVSYUmaU1BSDUqPxNFKiI+MAZAGzpJOHJ7kaDMybiykFx4fjx2MUUmHyBJFUkwNA8YOSMdPkFGb1KPhaTGuaJtf4RcRmc0PREiJTMiNDBGHTIoJSAuNl5Wi0adppqPiIR6YjdMPyA7HiouJzYCGjI4JSUPF0RVRGVZhhiMlJegkmNNWVcoGyo9GwQvMBUiDigsKw0GBUxQZGtcb093h4F0Wlo9PzkjAkM1Ji4kARsiLRxCQQ0lHzY4XVNkQXKKiGonRCEoOycsMy0tKx8iIwYWIxc/DjIOJzEwK05xhH5gS0VDIDkhETkoJCowBywYFTUFMhIXLzNOPRE2V11seWtQQScXKiIiERYhJTMWJBYrERUrFyotQDxBLDQ+Y0oiMCErJiE1NhIzKSIoISQbGz85Gy88MT5MUi0ePSlCPi85MkdJNxklGSYiHhwSHxoPLy0xICkQRk04Jw4bOTM8BTMXNEg4KTsfMz8iHx8cKxktLiFQRxs6VFJNKxIpJj8zQklJTlMzGh41QhYvJg==","source":"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAACAgUDBAUHBgUCBgUFBAoFBgYEBAMAAAAAAAAAAAAABQgDBgcFBQYHCAYIBwcFBwACAQYDBgAAAAAAAAAAAAABBAMEAwUEBwUAAAAlTkWEfwQBBwEDAAAAAAAAAAAAAAcGAQUEAAQAAEua0d3i6OnrVgsCAwQAAAAAAAAAAAAAAAQCAgADELLW6PL2/t/NzJkSBwQCAQAAAAAAAAAAAAAABAEDBQVp6/T5ynAzHA8LCQMHBAIBAAAAAAAAAAAAAAAAAAMAA43x5IAeAwAAAAAAAAQFAwQAAAAAAAAAAAAAAAAABQMLtO+UDwAAAAEABAEEAgEGBQAAAAAAAAAAAAABAAIEBWfr7msEAAAKDjNbYGJoNREAAAAAAAAAAAAAAAYCBAUJnPDiJVJXbMLa5efs7fPq1goAAAAAAAAAAAAAAQMBBwzG7OfO5uv2//LRs6+u0frWCwAAAAAAAAAAAAADBwIEH9fx8fT156JvIxITFA+h8qMGAAAAAAAAAAAAAAgHBgkr5fX33lUZDQoAAQAADL/qlgcAAAAAAAAAAAAABwkEDhVFaEoRAwABAAMAAABA5elsDAAAAAAAAAAAAAAJBwMAAwcFAQAAAAcEAAAAHszy2xYEAAAAAAAAAAAAAAQEBwYEBgIAAgEDAwMFCk/K8O9bBgEAAAAAAAAAAAAAAQAYBQUDBQEBAAQCCBuE6PntbQcAAAAAAAAAAAAAAAAAeNDGWAgEAAUAEDh+0O/z42cOAAAAAAAAAAAAAAAAAADe8OnoVQsKGVuj4/H2+bM1AQAAAAAAAAAAAAAAAAAAB37p+Orgwdbj7/H49MNRFQMAAAAAAAAAAAAAAAAAAAAHEzh74vv49/n725g4FAcGBQMAAAAAAAAAAAAAAAAAAAAHCQsbVH+mZUISDAIFBQYAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA==","pa":[0.010999999940395355,0.011300000362098217,0.009800000116229057,0.005799999926239252,0.8500000238418579,0.005100000184029341,0.011900000274181366,0.006099999882280827,0.08910000324249268],"pb":[0.008799999952316284,0.0017999999690800905,0.007000000216066837,0.003000000026077032,0.9384999871253967,0.002099999925121665,0.001500000013038516,0.00279999990016222,0.03449999913573265],"pm":[0.009999999776482582,0.004600000102072954,0.00839999970048666,0.00419999985024333,0.9049000144004822,0.0032999999821186066,0.00419999985024333,0.004100000020116568,0.05620000138878822],"inc":[0.03229999914765358,0.00570000009611249,0.023499999195337296,0.009600000455975533,0.3921000063419342,0.11289999634027481,0.020500000566244125,0.008500000461935997,0.39489999413490295]},{"group":"fixed","index":1278,"label":"f","spectrum":"Fx4iHxkQByIyNzIsKSEJFyAXCSEpLDI3MiIHEBkfIh4kKC0qJSkxNTc1KhkcJCgyOjs0KB0lMjgyHQsmLzAvKRUlLy4iEyIvNTg5OTcuHw8VFR8wNzUyOT04JQUYIB4VIigvMCogGxoYGiAoMjk7Ny4dFTFCRT0pHSkrIRUbISEQGSczPURIR0E1KiowNjo7Ojg2NDMwJxwrO0JAOCseFCEpMTY6PkFDQT0zJRMEDh4sNTQmDS1BSEY+MighGxgaHi4zMjEzMywdDBEaIywxLBYcPU1TTkAuLTU3My8qHgkgMzczLzIzLSckIyQuPk1YXFlNNhAqOTYpHyIbDhscCBIULEdZYmJdW1pURzUlGhIWJzItFzRJSzocNUA5JhoZPkpLREJCNjJQYGNcT0VDREdZbHZzXy8uRDoVIS4nHClJUVNORUJLWWRlWDspPVZsdW9UM1ZeUTs9ORogNzo5P0lNUFVZWVFKV2VrbnFvXS9RZWJYYWdbNzdKQR4dKy8+SlFdZmJQOEBENxYrTFlRTXKHin1WMVZTNzVDPi0fLEBJRURNSTtPY3KGmaavt7y5q495hYZ2XU1FNi8tMDU3QTI8QkIvOVhfcZWssqmVn7O2qYtnaFoyVl9PKxwjJignFyU/U1ZJOy5Af52rtMTW4eHVt3VphXU+R1ZKOTIlGBMAGytAUVdXTy1QbHel0Ov6//rr0KV3bFAtT1dXUUArGxcTGCUyOUpWRz51hWl1t9Xh4dbEtKudf0AuO0lWUz8lMicoJiMcK09fVjJaaGeLqbazn5WpsqyVcV9YOS9CQjxJQTc1MC0vNkVNXXaGhXmPq7m8t6+mmYZyY087SU1ERUpALB8tPkM1N1NWMVZ9iodyTVFZTCsWN0RAOFBiZl1RST4vKx0eQUo3N1tnYVhiZVEvXW9xbmtlV0pRWVlVUE1JPzk6NyAaOT07UV5WM1RvdWxWPSk7WGVkWUtCRU5TUT4pHCcuIRU6RC4vX3N2bFlHRENFT1xjYFAyNkJCREtKEhkaJjlANRw6S0k0Fy0yJxYSGiU1R1RaW11iYllHLBQgCBwbDhsiHyk2OSoQNk1ZXFhNPi4kIyQnLTMyLzM3Mx4JHiovMzc1LS5ATlNNPRwWLDEsIxoRDB0sMzMxMjMuIRoYGyEoMj5GSEEtDSY0NSweDgQTJTM9QUNBPjo2MSkQFB4rOEBCOyscJzAzNDY4Ojs6NjAqKjVBR0hEPTMnGSIhIRsVISspHSk9RUIxFR0uNzs5MiggGhgaGyAqMC8oFRUeIBgFJTg9OTI1NzAfFRUPHy43OTk4NS8iEyIuLyUkKS8wLyYLHTI4MiUdKDQ7OjIoJBwZKjU3NTEpJSotKA==","source":"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAQECAgABAQEAAQAAAAAAAAAAAAAAAAAAAAAAAAAAAAEBAgM8+5dBAwIBAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABB57//PY0AQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAEU+/790AkAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABAmH9//1bAQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAc6v7+uA4AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAj/8//4YAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAECf/39qgQCAQEBAAAAAAAAAAAAAAAAAAAAAAAAAAAAAQKL+/wTAQEAAQEAAAAAAAAAAAAAAAAAAAAAAAAAAAABGOX82wMBAQMCAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABV+vz8BwQEBAMCAAAAAAAAAAAAAAAAAAAAAAAAAQAAAKb6/cQYnOFdFwEAAAAAAAAAAAAAAAAAAAAAAAAAAQAo8Pr81O39/PmaAQAAAAAAAAAAAAAAAAAAAAAAAAAAAUj6+/z7/vz8+p8AAAAAAAAAAAAAAAAAAAAAAAAAAAAASfn6+vv8+/v3dgAAAAAAAAAAAAAAAAAAAAAAAAABAAFI+fv9/P79+osCAAAAAQAAAAAAAAAAAAAAAAAAAAABAaH8/fz7/vzyKQEBAAEAAAAAAAAAAAAAAAAAAAAAAAABovr7+fr63C0BAQAAAAAAAAAAAAAAAAAAAAAAAAAAAAGW+/r7+aAbAAEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAASzH+vj5CwACAQICAAAAAAAAAAAAAAAAAAAAAAAAAAAAACSs8YIZAgACAQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAIDAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA==","pa":[0.0024999999441206455,0.009399999864399433,0.006800000090152025,0.02969999983906746,0.008999999612569809,0.7782999873161316,0.010999999940395355,0.0010999999940395355,0.15230000019073486],"pb":[0.02759999968111515,0.0066999997943639755,0.01269999984651804,0.006099999882280827,0.00139999995008111,0.31949999928474426,0.01080000028014183,0.005499999970197678,0.6097000241279602],"pm":[0.009600000455975533,0.009200000204145908,0.01080000028014183,0.015599999576807022,0.00419999985024333,0.580299973487854,0.01269999984651804,0.002899999963119626,0.3546999990940094],"inc":[0.014800000004470348,0.008100000210106373,0.007000000216066837,0.01940000057220459,0.013799999840557575,0.39750000834465027,0.017000000923871994,0.003100000089034438,0.5192999839782715]},{"group":"fixed","index":4048,"label":"g","spectrum":"EiceKyUWMCkmPDImBkdLKQMpS0cGJjI8JikwFiUrHicILDIhHAYbLisWNUssX2I1FT9NNiE0ITs3EDE2GRgCFxMHGiATGxAxP1A1MhxXY0M9R1E7QUlFOx41EysfEBwpKA4SJComIDIsNis2QUJRHy5hb1sJNSRVSBMeHCEsJjEyKDUnJDYbM0BHUENNZWMlQlBcKzZWTic9RTYSHQQvLyI8TFY6JDEsLikZI1lhQU9mPy1IViQWPicrOSohNyUpCzg9U1I3MyRCRFRfLklXX2I3ZksxJkcnPDMfMzEDLC8iMS4/WkxMSEldX1pnamx8dV8vO04+GEJCHScvJzkRJhkdNS5ZVBVJRBYoLGJzX4poKDhFURhRUkcsLysjGCgjDSI1STNSQzg9LmqBb3xcjnF+YzlIGlxUECYgNRUoHi8vNyVFRx9GK1B4Yl+Ag3K4s4RhMi4rKjhSKkYSOkoxKjMTRzwfJUI8MoecgmebgqCifGs8YlpSXRsePzIWIzkLLTshWUgsPB1hIpKkhJd7nJ6hoFNBXSFVRTonJB9EMjIzPD8sOgUmP1tzWqq4qZXI0qmTcU1dFDoqHikoOyc2LicTQzEGOFMvYVh4d6amqay8uKB3c3RePzUXPjQxMysWFyAgJgwnSVNXZHCMi0nA5d2evpuIfVIwQDctITEcOiIpACMrIUg4TzZIOVJdlpfq/+qXll1SOUg2TzhIISsjABciOhwxIS03QDBSfYibvp7d5cBJi4xwZFdTSScMJiAgJxYrMzE0Phc1P150c3eguLysqaamd3hYYS9TOAYxQxMzLjYnOygpHio6FF1NcZOp0siVqbiqWnNbPyYFOiw/PC0yMkQfJCc6RVUhXUFToKGenHuXhKSSImEdPCxIWSE7Mws5IxYyPx4bXVJaYjxrfKKggptngpyHMjxCJR88RxMvKjFKOhJGKlI4KisuMmGEs7hyg4BfYnhQK0YfR0UlNw0vHigVNSAmEFRcGkg5Y35xjlx8b4FqLj04Q1IzSTUiGSMoGCMrLyxHUlEYUUU4KGiKX3NiLCgWREkVVFkuNR0iJhE5Jy8nHUJCGD5OOy9fdXxsamdaX11JSExMWj8uMQsvLAMxMx8zPCdHJjFLZjdiX1dJLl9UREIkMzdSUz04IiklNyEqOSsnPhYkVkgtP2ZPQWFZIxkpLiwxJDpWTDwyLy8EHRI2RT0nTlY2K1xQQiVjZU1DUEdAMxs2JCc1KCgxJiwhHB4TSFUkNQlbb2EuH1FCQTYrNiwyICYqJBIOEykcEB8rEzUeO0VJQTtRRz1DY1ccMjVQPzEQGxMgGgcIFwIYGTYxEDc7ITQhNk0/FTViXyxLNRYrLhsGHCEyLA==","source":"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAbeb33CxBcnNxGAMBAQAAAAAAAAAAAAABAgICAQAACKH4/fz67PH6+PnHIwUCAAAAAAAAAAAAAAECAgMDAQEP1v36/f3+//z+/flOAwEAAAAAAAAAAAAAAgIAAAABAQRqxvXvych9XPP6+EwCAAAAAAAAAAAAAAAAAAEBAQECAQQITUAIBgjL+fq/GQEAAAAAAAAAAAAAAAAAAAEBAAABAQIFBAECXPj7+ToAAAAAAAAAAAAAAAAAAAABAAABAAICAwAAAl/1+vzSHQABAgAAAAAAAAAAAAAAAAECAgIAAQAEAgATxvr6mgoAAAABAAAAAAAAAAAAAAEBAAECAQEAAgIBGbz8+tAeAQEBAAAAAAAAAAAAAAAAAQAAAQMBAgEAAwFn+v32HwABAAAAAAAAAAAAAAAAAAABAQABAQIEAgEAK9D79n8BAAEAAAAAAAAAAAAAAAAAAAEAAQEJGxoZHFPs+fzzo5+hoKChnksAAAAAAAAAAAAAAQIBOKn09vf1+/37+vj4+Pn59/TzcQAAAAAAAAAAAAACAjbr+vv7+vz9+v37+vr7/JVlBgQBAAAAAAAAAAAAAAID8Pz7/fz7/PzcdRYUExMSBQEBAAAAAAAAAAAAAAAAAATQ3axKR/n7+zUEAwABAAAAAAAAAAAAAAAAAAAAAAAAAh8mBhGd+N6HCQEAAAACAQAAAAAAAAAAAAAAAAAAAAACAwIATvf8gQgBAAABAAAAAQABAAAAAAAAAAAAAAAAAQMBAQS695k1AwEBAgIBAgEAAAAAAQAAAAAAAAAAAAABAgAAA73ZBwIBAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAECAQIEBwQAAAAAAAIAAAEAAAAAAAAAAAAAAAAAAAAAAQEAAQMDAgAAAAAAAQAAAAAAAAEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA==","pa":[0.013899999670684338,0.3772999942302704,0.00860000029206276,0.01940000057220459,0.025299999862909317,0.0044999998062849045,0.4837999939918518,0.06469999998807907,0.0024999999441206455],"pb":[0.0032999999821186066,0.2549000084400177,0.005499999970197678,0.050999999046325684,0.007000000216066837,0.020800000056624413,0.6523000001907349,0.002199999988079071,0.003000000026077032],"pm":[0.0071000000461936,0.3248000144958496,0.007199999876320362,0.032999999821186066,0.013899999670684338,0.010099999606609344,0.5884000062942505,0.012600000016391277,0.002899999963119626],"inc":[0.018200000748038292,0.430400013923645,0.06909999996423721,0.060100000351667404,0.05510000139474869,0.016699999570846558,0.2761000096797943,0.041099999099969864,0.03319999948143959]},{"group":"fixed","index":661,"label":"h","spectrum":"EQkKGBoUHSUhDwQdLzg3KBQoNzgvHQQPISUdFBoYCgk5LhIKFRQiLzU1LRofLi0dGTVDQjIVHi42NCUNDgAeNColDhkiGBUlJxsLDhsjHhMREhwjHRYaERMcCBwzMhkWIiIXFx0ZFycuKR4YGis0My8vLikgGBoSHTIzIRUeEA4gLjUyJRENJzc4KRATKDUyGSM2Ojk2NDM1NzUrKTEtHyYrLykTHCQZJjIrIjA7RUk/JBokLDY2LisvKx8dJiglJTI7OComLDNLWllHIgUZHRk0TFJILx0gMUNKRTckFxorPEQ+MD1JQS0/SDwVEyY4QjgRICgRHS0uNkBANSATGy0+R0ZDSk9GO0pQRUZYXVI6JCxATU5GOCUUMEBDOysbLTAtIzpXZWNOHBwWHkBGMy1QXlxQR0Q3Ci5HTUc8MixKUks3Jz5RU0MtMzNXcn5/eGxhWEtFVFhMQE1QQiEXNjNMUU1KSlZeUEhlbF1aa25oX2V1fHNbRkk+Jy4zNzYiOjJCVls/PmpxZ3F9eHB2dnJ8gHp4fHRaNjQ0MBkeP0UeIBo8TDZCbn6KnKORNYympI9qMkBkZD42VEcIPEU4IjUyOiogKEBbV2qWp59zlK6oeXabmXtRZWRRQEZMRj8/Gyg0OTcUUXZ8b5CssKi91d3ZzsKzlEpZbW9tXTIZLSJEQTslJ1VhW05GVUd7wOX5//nlwHtHVUZOW2FVJyU7QRsiLRkyXW1vbVlKlLPCztnd1b2osKyQb3x2URQ3OTQoNT8/RkxGQFFkZVF7mZt2eaiulHOfp5ZqV1tAKCAqOjIeIjhFPAhHVDY+ZGRAMmqPpKaMNZGjnIp+bkI2TDwaIDpFPx4ZMDQ0Nlp0fHh6gHxydnZweH1xZ3FqPj9bVkIyMyI2NzMuJz5JRltzfHVlX2hua1pdbGVIUF5WSkpNUUxKNhchQlBNQExYVEVLWGFseH9+clczMy1DU1E+JzdLUi0sMjxHTUcuCjdER1BcXlAtM0ZAHhYcHE5jZVc6Iy0wLRsrO0NAMBQlOEZOTUAsJDpSXVhGRVBKO0ZPSkNGRz4rGxMgNUBANi4tHREoIBE4QjgmExU8SD8tQUk9MD5EPCUaFyQ3RUpDMSAdL0hSTDQZHRkFIkdZWkszLCYqODsyJiUoJh0fKy8rLjY2LCQaJD9JRTswIisyJhkkHBMpLysgHy0xKSs1NzUzNDY5OjYjGTI1KBMQKTg3Jw0RJTI1LiIOEB4VITMyHRIaGCApLi8vMzQrGhgeKS4nFxkdFxciKhYZMjMcCBwTERoWHSMcEhETHiMbDgsbJyUVGCIZDiU5NB4ADg0lNDYuHhUyQkM1GR0tLh8aLTU1LyIUFQoSLg==","source":"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAQAAAgAAAQAAAAIDAgAAAAAAAAAAAAAAAAAAAAEAAAAAAAAABwMBAgAXfu09AAAAAAAAAAAAAAAAAAABAAAAAAADAUy52NIzADv29hEAAAAAAAAAAAAAAAAAAAEAAAAAAAAc3vT39dYWo/XSBAEAAAAAAAAAAAAAAAABAQAAAAAAD8b2+Pn6oFXk9XEBAAAAAAAAAAAAAAAAAAACAAEBAACH9/f29KUJ1vfyawAAAAAAAAAAAAAAAAAAAQEAAAEAAI34+vmhBDXk+NoCAAAAAAAAAAAAAAAAAAEAAQEBAAAAivX4+H8F5/f4qQEAAAAAAAAAAAAAAAAAAQEBAQAAAAFt+Pb5677598oXAAABAAAAAAAAAAAAAAACAAAAAAABAAOP8vT5+Pr7vAEBAAAAAAAAAAAAAAAAAAEAAAAAAAAAAAON8/X4+/VxAQAAAQAAAAAAAAAAAAABAQAAAgABAAABAAOI9Pn+0yAAAAAAAAAAAAAAAAAAAAABAQEAAAABAQEAADv39/m/FQAAAAAAAAAAAAAAAAAAAAABAAAAAAAAAAAANvX3+fY6BAAAAAAAAAAAAAAAAAAAAAAAAAEBAAABAAJL9/n/948DAAEAAAAAAAAAAAAAAAABAQAAAAEAAQEBAL/39fj4vgUCAgAAAAAAAAAAAAAAAAAAAAAAAgIAAQACxfj5+vm9AAAAAQAAAAAAAAAAAAAAAQAAAQAAAQICAQKT9Pn7+b8DAAAAAAAAAAAAAAAAAAAAAAAAAAABAAAAATrz8/X4vAUFAAAAAAAAAAAAAAAAAAIAAAAAAAAAAAAAFrD2+fe7AQABAAAAAAAAAAAAAAAAAAEAAAAAAQEAAgIBEW7yg1YAAwEAAAAAAAAAAAAAAAABAAEAAAAAAgMDAQAABQYGAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA==","pa":[0.012799999676644802,0.012500000186264515,0.031199999153614044,0.25049999356269836,0.006500000134110451,0.003800000064074993,0.006399999838322401,0.5781000256538391,0.0982000008225441],"pb":[0.017400000244379044,0.005400000140070915,0.005799999926239252,0.0494999997317791,0.012799999676644802,0.006000000052154064,0.008299999870359898,0.8184999823570251,0.0763000026345253],"pm":[0.015799999237060547,0.008700000122189522,0.0142000000923872,0.11800000071525574,0.009700000286102295,0.005100000184029341,0.007699999958276749,0.7289999723434448,0.0917000025510788],"inc":[0.014999999664723873,0.027699999511241913,0.005200000014156103,0.4146000146865845,0.008899999782443047,0.009100000374019146,0.005799999926239252,0.33820000290870667,0.17560000717639923]},{"group":"fixed","index":1619,"label":"k","spectrum":"NzQjISY4Rk5KLh4xSTwfISshHzxJMR4uSk5GOCYhIzQZIgseKDVET1ZPQDEhLyoYKEBNLz9GLhYyQzUeBQsNIB0zKhAySVFYW1ZJRzwgNTo8JzM/MD03QygmMR8OGxYBHjAmDjdNSkRLTkc/TkkUMTk+JhkZLyJETDoqFw0TJBgjLxoPMkg/OUcmMDwWNjAmMD9JKic3MDQ/MSotJiAoGyErGTIrREMoQD81PjMWJhg+Lj5IJSAfGysvIhkdFBYOQT0nPBk8PBw4JzhOVk5GQAkzJigiKzAkQzkeFzM6NTdOUlZeQTdIFSdAW1cwLy86QhszEC8tQy8tPT47GiQxQTM4VGdYRUkqQTNqfXpkRzddWhQ/Ly8hOC5DFDUyICc5Oz02TkpVWScxTHuRlol0YyNuZiszSSlEOyg0HBIyHispPD8WHDcoUFwxb4eWlIeHflFjNThVXyM+KyIeMzU8NUMzLyMpNjded3yFfY6FaG6Ia3B4XDdQQUxHGyIKCxorITUuGkZLWkFJkKaJXmhrZoCXXmJaSWFlDlhEIi0rOSsgIyEcKTBDZHdsl6O0rqK6mXSGP01kRVRSPjEdJzgaEycrHSAiNVMzaHdgiMDGcMPEeY1sYFtyX0gtSCoqFS48PCAAJQovTGJeR3GNnK+15OvGdZRuVFY9YFMQDg4mKCgcLzobMB4kOEl4XlY4SbPv/++zSThWXnhJOCQeMBs6LzwoKCYODhBTYD1WVG6Udcbr5LWvnI1xR15iTC8KJQAgJzwuFSoqSC1IX3JbYGyNecTDcMbAiGB3aDNTNSIgHSsgExo4Jx0xPlJURWRNP4Z0mbqirrSjl2x3ZEMwKRwhIyErOSstIkRYDmVhSVpiXpeAZmtoXommkElBWktGGi41QysaCwoiG0dMQVA3XHhwa4huaIWOfYV8d143NikjLzMpNTw1Mx4iKz4jX1U4NWNRfoeHlJaHbzFcUCg3HBY/PDsrHjISHDQoO0QpSTMrZm4jY3SJlpF7TDEnWVVKTjY9MzknIDI1FEMuOCEvLz8UWl03R2R6fWozQSpJRVhnVDhOQTEkGjs+PS0vQy0vEDMbQjovLzBXW0AnFUg3QV5WUkE3NTozFx45QyQwKyIoJjMJQEZOVk44JzgcPDwZPCc9IQ4WFB0ZIi8rGx8gJUg+Lj4YJhYzPjU/QChDRCsyGSsjGyggJi0qMT80MDcnKkk/MCYwNhY8MCZHOT9IMg8aLx4YJBMNFyo6TEQiLxkZJj45MRRJTj9HTktESk03DiYwHQEWGw4fMSYoQzc9MD8zJzw6NSA8R0lWW1hRSTIQKjMZIA0LBR41QzIWLkY/L01AKBgqLyExQE9WT0Q1KB4LIg==","source":"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABAgUFBwQIAgAABAYFAAAAAAAAAAAAAAEBAAABAAAAAwYIBCCH0fJlAgAjJQUAAAAAAAAAAAAAAgIAAAAAAAAACBJf6fT18+kJU+jxOQAAAAAAAAAAAAAAAAAAAAAAAQSK1Pf7+fb44Y/r9vtOAAAAAAAAAAAAAAAAAAEBAgEVkfP8/epMN+D3+vr67UAAAAAAAAAAAAAAAQABAwMBKtb8/f23HTa18vz9+PhtAgAAAAAAAAAAAAAAAQQEASTZ9/73lFS25Pj6/Pz7wQcDAAAAAAAAAAAAAAEFBQMHmPX++2Vl8vj6/P37+tMaBAAAAAAAAAAAAAAABgUGAoP4/frXyvj3/N3p+vv4jwgAAAAAAAAAAAAAAAACAgUDqfn7+Pb6+va6P+L8/oQSAwACAAAAAAAAAAAAAAIBBQei9fj5+/y9SAuG8/3uPQQCAAAAAAAAAAAAAAAAAQIECh+U2dqOQwcCQfb7/UAEAgAAAAAAAAAAAAAAAAAAAAMGCgkKBgQAAwO5+/6YCQABAQIAAAAAAAAAAAAAAAABAwMEAgEDAwUETPH+xw8DAwECAgIAAAAAAAAAAAAAAAADBAQFBQYGCB7b+/2BCQAAAQICAwAAAAAAAAAAAAAAAQMEBAUFBgcFSvL7zCIEAQADAgMAAAAAAAAAAAAAAAAAAgICAwMCAge5+PhJBQAAAAECAQEAAAAAAAAAAAAAAAECAgIEAQYCcvT/ZQUDAAABAwMCAAAAAAAAAAAAAAAAAgABAQMCBwC39uoiAQEAAAEDAwIAAAAAAAAAAAAAAAAAAAABAQAGAdb7igoDAgICAQICAwAAAAAAAAAAAAAAAgABAQABAQQIptEUBQEDAAAAAgABAgAAAAAAAAAAAAABAQIDAAABBQgDAAcCAAEBAAICAgIBAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA==","pa":[0.007799999788403511,0.0026000000070780516,0.0010999999940395355,0.004600000102072954,0.0010999999940395355,0.4717000126838684,0.0071000000461936,0.005200000014156103,0.4986000061035156],"pb":[0.0003000000142492354,0.000699999975040555,0.00019999999494757503,0.007000000216066837,0.00039999998989515007,0.019200000911951065,0.00039999998989515007,0.0005000000237487257,0.9711999893188477],"pm":[0.0017999999690800905,0.0017000000225380063,0.0006000000284984708,0.0071000000461936,0.0008999999845400453,0.11840000003576279,0.002099999925121665,0.0020000000949949026,0.8654999732971191],"inc":[0.004999999888241291,0.0044999998062849045,0.001500000013038516,0.010300000198185444,0.005499999970197678,0.4846000075340271,0.0031999999191612005,0.004999999888241291,0.4803999960422516]},{"group":"both","index":1369,"label":"a","spectrum":"MyUoKSAVJBgqN0hRTTctNTI1LTdNUUg3KhgkFSApKCUbJi0oFjArPFZHJS1EVlE+Qk9RUU46Rkc+JBoSMD4xKyYnFBwoLSErOjk8Kyo0J0JHR0g9S1VMHjYuKwk7PExAHRwqJSwLJDYxADJFNjEnREdGRz5EQS0uNSgbMTklSjkUJyM8LSQpOiEeHCtCTC0ePT0qJzE1LBI0SDoXOCcNDCwlS0UCIRgiPkY4Mj5FQxRESEI4CCglFSdGTEA3NzUOOy48NUAkQUFAICwvPjxPV15PMiMlLDZLSTosNDpDSyJHQhk8MzZERBROQj1jbmxfWV1XUUA2IBseO0tCIjJOKz1EMSERIUBKHUBdcmhBaoF+aFFXSDU9SlxRDzk5Fz04OT4YOhItNzQ7Wl5IfY6Ri3ZZU2FiNVZhT11JIis7FSlMOUpFFSAePVEeY4qJU2l9hH9vgI2ASnFtRDE9Lj0wLkc0TycfNyVfV2p/XWiUlYaNj4JoSIeHVWUqNUBDTkUuRDlHSzwuLWFZelWGhGqAko+Kl6yoaottR0ZQHg1IPUk/Oz9XTT5ASnZfjIp3nGuQqbOid7KTb3ZPS0RNRSwZThs4HzY4MidlcXKaWKdnu8S0w9GwiZZYfV5QKUo+SUoiEz43IjY9TWZLi4eboqbIl9m3urx5p115WjgVMSZXVh4BHiMtKTpBQE6BRK2Rtajh/+GotZGtRIFOQEE6KS0jHhMeVlcmMRU4Wnldp3m8urfZl8imopuHi0tmTT02Ijc+GyJKST5KKVBefViWibDRw7TEu2enWJpycWUnMjg2Hzg/ThksRU1ES092b5Oyd6KzqZBrnHeKjF92SkA+TVc/O0RJPUgNHlBGR22Laqisl4qPkoBqhIZVellhLS48S0c5Ry5FTkNANSplVYeHSGiCj42GlZRoXX9qV18lNx8nTzRMLjA9Lj0xRG1xSoCNgG9/hH1pU4mKYx5RPR4gFUVKOTkpFTsrIkldT2FWNWJhU1l2i5GOfUheWjs0Ny0SOhg+PTg9Fzk5D1FcSj01SFdRaH6BakFocl1AHUpAIREhMURHK04yIkJLOx4bIDZAUVddWV9sbmM9Qk4UREQ2MzwZQjsiS0M6NCw6SUs2LCUjMk9eV088Pi8sIEBBQSRANTwuLA41NzdATEYnFSUoCDhCSEQUQ0U+MjhGPiIYIQJFSyUUDA0nOBc6SDQSLDUxJyo9PR4tTEIrHB4hOikkLTwjJx05SiU5MRsoNS4tQUQ+R0ZHRCcxNkUyADE2JAssJSocJkBMPDsJKy42HkxVSz1IR0dCJzQqKzw5OishLSgcFCcbKzE+MBIaJD5HRjpOUVFPQj5RVkQtJUdWPCswFigtJg==","source":"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAEiu/fw8AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABS/7Pv7++UvAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAgzf37+/us/YwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAMr7/VUfRjT9+I4IAAAAAAAAAAAAAAAAAAAAAAAAAABQ8PvBF1DY2f37+6k7AAAAAAAAAAAAAAAAAAAAAAAAAID9/Z8Mrf39/v39/f2eAAAAAAAAAAAAAAAAAAAAAAAEjvv6J4OtuD4/PT7R+6oIAAAAAAAAAAAAAAAAAAAAACD6+6wAX34PAAAAAED7/Y0AAAAAAAAAAAAAAAAAAAAAq/v7XgAAAAAAAAAACIH9+G4AAAAAAAAAAAAAAAAAAAC++/teAAAAAAAAAAAAAP37yxMAAAAAAAAAAAAAAAAAYP39/V8AAAAAAAAAAAAAYP39WwAAAAAAAAAAAAAAAABg+/v7XgAAAAAAAAAAAABg+/u7AAAAAAAAAAAAAAAAADDc+/teAAAAAAAAAAAAAGD7+7wAAAAAAAAAAAAAAAAAAJb7++gAAAAAAAAAAAAAJNT75DsAAAAAAAAAAAAAAAAAIPv7+54nAAAAAAAAAABg+/u7AAAAAAAAAAAAAAAAAAAAgP39/4UwAAAAAAAAAJv9zRMAAAAAAAAAAAAAAAAAAAAgZvD9+9szIAAAAES+/ft+AAAAAAAAAAAAAAAAAAAAAAAAnv37+/v7gH9/7Pv96z8AAAAAAAAAAAAAAAAAAAAAAAATW+z7+/v9+/vrvIEbAAAAAAAAAAAAAAAAAAAAAAAAAAAAR6yY+vz7q0YAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA==","pa":[0.9190999865531921,0.004999999888241291,0.007799999788403511,0.0035000001080334187,0.003700000001117587,0.01510000042617321,0.003599999938160181,0.024399999529123306,0.017799999564886093],"pb":[0.9707000255584717,0.0026000000070780516,0.006200000178068876,0.0012000000569969416,0.0034000000450760126,0.0010000000474974513,0.0010000000474974513,0.008700000122189522,0.005100000184029341],"pm":[0.953499972820282,0.003599999938160181,0.007000000216066837,0.002099999925121665,0.003599999938160181,0.0038999998942017555,0.0019000000320374966,0.014700000174343586,0.009600000455975533],"inc":[0.9807000160217285,0.002899999963119626,0.0015999999595806003,0.001500000013038516,0.00559999980032444,0.0034000000450760126,0.0008999999845400453,0.002300000051036477,0.0010999999940395355]},{"group":"both","index":97,"label":"b","spectrum":"GRsWDhYbBx4tJyIpJCxPW2VbTywkKSInLR4HGxYOFhsaExISFwkLMTsrJyQrJ0UeRlBORUIrIhcbHg0EJCALGSYlGQUKFQInK0AyMxtQXU5bSyZLU0QmIR8RHyczMSUjIyEgERQIACInJTYrS1YaPFI5KUxFNBwKHSkHHhYYJycNLC4ZDS4TQjU9HiVQL1kzZmxDOERAOxspMyokOiULECEvJhwzNx4ySUZBRDROWyZ2azBJPENKKyAkNDMvKCQaMj9BNioiHRw2E0cgSlRoOoJ5OTo6HBMoHBgIER8iKjMzOD8oMjs6OyccQUszWldsk3xhclgrTzYoFS4pKykXNykGJiRHO0EtLiFNWjV9eFKGa3KFej9LVj4eJS0VJy4fHBg6PSYjIw0tPVNqaItHkphuOEdCQjE3OyUZLhgKLB8zEkI3PEAzGTNWVVVYUo6UXpiTjn9XWkQoNSk2JTchMkI0OS4sMycyR3M4ZoaZf0ersINwiHUaXE8UEisPQ0odRkcySTcWBz1ecklyoYuUnnucfHdffnBKZUIdKSwqRg80RRxJSTAFXVVoZ2uOabW62dekfpB4e2VgUikvRzwsPT0zKCo4Hh9nNnqZdpSekarJuaZvm4ZSeVw2JRxESA9VQyhGHVAWN0swe6F0p6lExODIpKCUmGRxajY2GBE4Lks3HkkeRSRFGlpojo+eq27n/+duq56PjmhaGkUkRR5JHkNLLjgRGDY2anFkmJSgpMjgxESpp3ShezBLNxZQHUYoPVUPSEQcJTZceVKGm2+mucmqkZ6Udpl6NmcfHjgqKDM0PSw8Ry8pUmBle3iQfqTX2bq1aY5rZ2hVXQUwSUkcRUYPRiosKR1CZUpwfl93fJx7npSLoXJJcl49BxY3STJHQh1KQw8rEhRPXBp1iHCDsKtHf5mGZjhzRzInMywuOTQzMiE3JTYpNShEWld/jpOYXpSOUlhVVVYzGTNAPDdCEhwfLAoYLhklOzcxQkJHOG6YkkeLaGpTPS0NIyMmPToYKR8uJxUtJR4+Vks/eoVya4ZSeH01Wk0hLi1BO0ckJgYzNxcpKykuFSg2TytYcmF8k2xXWjNLQRwnOzo7Mig/ODIzKiIfEQgYHCgTHDo6OXmCOmhUSiBHEzYcHSIqNkE/IRokKC8zNCQgK0pDPEkwa3YmW040REFGSTIeNzMcJi8NEAslOiQqMykbO0BEOENsZjNZL1AlHj01QhMuDRkuLCMnJxgWHgcpHQocNEVMKTlSPBpWSys2JSciAAgUESAhJiMlMTMnHxEfISZEU0smS1tOXVAbMzJAKycCFQoFGSUaGQsgJAQNHhsXIitCRU5QRh5FJyskJys7MQsJFxISEw==","source":"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABgQaMCwtMgwFAgIEBAgEAAAAAAABAAAAAAAAAAAAAAAQa9bz8fLyvnQwERZTa4hnKBYVCAIGAAAAAAAAAAAAAI/n6efEwOru8PSr5/Dt6bS17euXDAsAAAAAAAAAAAAAZmcqFg0JVKfr8+ru8duEGFL07+MIAwAAAAAAAAAAAAAKBwkGAgMSovD07err5cqqyvb46QoAAAAAAAAAAAAAAAYCCwIJCnXs7NGG1uz18e7q8fSXCQcAAAAAAAAAAAAABQEGAAko5u7XLQU6grOwt7SxaAkDCwAAAAAAAAAAAAAHBgUAAHPq74UMAQMCBAACAAQIAQAHAAAAAAAAAAAAAAcGBwASzOzJGAUCAgMGAAIDCgcAAgkAAAAAAAAAAAAABAAEAy7l7LoPCAUCAAAABQAEBAAEDAAAAAAAAAAAAAAGAgYAJuHsuxMFBAAAAAADAAQEAAAJAAAAAAAAAAAAAAsHBAQFve+9GQ0EAgEAAAYEBwYAAAUAAAAAAAAAAAAABgcMCQ+s9u1yFQcFAgALSD0NBwMDAwAAAAAAAAAAAAAHBgoFDmf++OEqDw8KDXv37EsNBAMDAAAAAAAAAAAAAAUDBgIGG6b3+tp9goSq9f/4dA4CBgYAAAAAAAAAAAAAAgQJCAQFDZHz9/X79vL//vQ3CgYHBgAAAAAAAAAAAAACAAIECQoGC2e57fDs8fDZhBINBgYJAAAAAAAAAAAAAAIAAAIKCgcFBgkqLWI/KSIKBgcDBQYAAAAAAAAAAAAAAgAAAQEFBAYEBAQGAgACAwADAgAAAAAAAAAAAAAAAAAAAAAAAgQDAgAEAAEAAAAAAAAAAAAAAAAAAAAAAAAAAAQGCQYFBgcBAwQEAgIAAAAAAAAAAAAAAAAAAAAAAAAAAgUJBgMEBggCAQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA==","pa":[0.0010999999940395355,0.9700000286102295,0.003100000089034438,0.0015999999595806003,0.0044999998062849045,0.00570000009611249,0.010400000028312206,0.0006000000284984708,0.003100000089034438],"pb":[0.004999999888241291,0.988099992275238,0.0026000000070780516,0.0010999999940395355,0.00139999995008111,0.0006000000284984708,0.0006000000284984708,0.0005000000237487257,9.999999747378752e-05],"pm":[0.002400000113993883,0.9854000210762024,0.00279999990016222,0.00139999995008111,0.0024999999441206455,0.0019000000320374966,0.0026000000070780516,0.0005000000237487257,0.0006000000284984708],"inc":[0.005799999926239252,0.9574000239372253,0.012199999764561653,0.003100000089034438,0.006500000134110451,0.0024999999441206455,0.0015999999595806003,0.006200000178068876,0.004600000102072954]},{"group":"both","index":3192,"label":"c","spectrum":"DhsoLi0iDhwpKCQwP09hbnJuYU8/MCQoKRwOIi0uKBsvLSUfHiElJBsLCBssNzo7RFFYV0w7KB0bGyEoKiYmLEY7GBcnHAAXFAgwTWNyeXduYldHJBg3OiwlN0NBMi1AHiorHR4oIQsWGQwTGSlIW11MHzNJRzASKDEvMDpBPi0KLjUqKDIvIRcnRVxobHJ6gH5zYUxAQ0EvCxoZCyozIi0ZKEBEOTdCRz8iNF1zfX97bU48XWdbOCEvIi0/OR8lIRkWIycjIyksKC1JYGpqam5wZ1EtJywlHhAWND85JRshIgonOENZam1iXW+AipGVlY6BbVRTXVg8CCYjGSgmFx0ZDjFMW19eYGlwcWhUMjxdcHp9e3RoV0ApJiooIBYXEAQBChwkJSIZKE1pfo6cpqmjkXNodXVkSENELw8tNChARUBLX2lteIeQj4N1dX+DfWtNPUJCRElGNxwPFxMPLD9WXWFseIGLkIt9e42anZmVmJ6ckYSCf25TWF5LIBggISU1MCZGUTwrUVdaeJKjsbm7tKikpZ6Ld3JvZFU+EhoHLEtaX2Ryh5ijrLe+u6mLkaGflpaak3tfVkspFCUpJSEpUWVnbYKNkZ2srJaCo7KunJOWimpNTzhCWFM+MyofGBQbIDg/NDdLRh1rkaOqsr/KzMOwnZOJgIGBclJETUA9Ny88SFRvgHx6mrC7zef5//nnzbuwmnp8gG9USDwvNxhATURScoGBgImTnbDDzMq/sqqjkWsdRks3ND84IBsUIR8qMz5TWEI4T01qipaTnK6yo4KWrKydkY2CbWdlUSkHJSklFClLVl97k5qWlp+hkYupu763rKOYh3JkX1pLLCEaEj5VZG9yd4uepaSotLu5saOSeFpXUSs8UUYmMDUlPyAYIEteWFNuf4KEkZyemJWZnZqNe32LkIuBeGxhXVZALA8TFw8cN0ZJREJCPU1rfYN/dXWDj5CHeG1pX0tARRAoNC0PL0RDSGR1dWhzkaOpppyOfmlNKBkiJSQcCgEEHRcWICgqJilAV2h0e316cF08MlRocXBpYF5fW0wxDhkhFyYoGSMmCDxYXVNUbYGOlZWRioBvXWJtallDOCcKIiEbJTk/NBYQHiUsJy1RZ3BuampqYEktKCwpIyMnIxYZLSUfOT8tIi8hOFtnXTxObXt/fXNdNCI/R0I3OURAKBkKIjMqCxkaCy9BQ0BMYXN+gHpybGhcRScXIS8yKCo1Lh4tPkE6MC8xKBIwR0kzH0xdW0gpGRMMGRYLISgeHSsqRkAtMkFDNyUsOjcYJEdXYm53eXJjTTAIFBcAHCcXGDsvLCYmKighGxsdKDtMV1hRRDs6NywbCAsbJCUhHh8lLQ==","source":"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAEAAwAAAgABAAEFCwQPDCETAgISAAAAAAAAAAAAAAAAAQAAAAACAAAAAAwIBgomGxEQBw4NAQAAAAAAAAAAAAABAAAAAAAAAAAAARUubZinnH5DEw4KAAAAAAAAAAAAAAABAAAAAAAAAAAGRo6OlYSBipFVKQwAAAAAAAAAAAAAAAABAAADAwAAAA8XGBMHAAAOYlopBQAAAAAAAAAAAAAAAQAAAAIGAAAHHgkAAAAQAAQnMR4GAAAAAAAAAAAAAAAAAAAABAgAAAgdBgASCR4fNCQ3DwgAAAAAAAAAAAAAAAIAAAACBAYABiUQCRUSFkB9NBIIAAAAAAAAAAAAAAAAAgEAAAMJAAAAEwAAAAoBltU3AAAAAAAAAAAAAAAAAAEDAAAABAUAAAAFBQMADi735AAAAAAAAAAAAAAAAAAAAAIAAAABBQAAAAIAAAAAZP+sMAADAAAAAAAAAAAAAAAAAAAAAAMBAAAAAAAAAABXormabQ0EAAAAAAAAAAAAAAAEAAAAAAEAAAAAAAAHARMnYJ6ESBIAAAAAAAAAAAAAAgEAAAAAAAAAAAAAAAMAGBEdTIVvPQAAAAAAAAAAAAAAAgAAAAIAAAIAAAAAAAAADxEWVWEuAAAAAAAAAAAAAAIAAAABAAAAAAAABgADCAAjJitNTyAAAAAAAAAAAAAAAgAAAAACAAAHAwoNBg8OAxhOQTpOGQAAAAAAAAAAAAADAAAAAwAAAwQJCRAMFQEAB2KIPCMAAAAAAAAAAAAAAAIAAAACAwIEAQwHDRAQCAAAjrdZCgAAAAAAAAAAAAAABQAAAAUBAQIHAg4AGAAAAA/TxRwEAAAAAAAAAAAAAAADAAACBAQDAQQAAgwKEhIhivWCBgAAAAAAAAAAAAAAAAEAAAAAAAEAAQABNF+BhHGkixoCCAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA==","pa":[0.013500000350177288,0.00019999999494757503,0.8912000060081482,0.0008999999845400453,0.01940000057220459,0.04989999905228615,0.004699999932199717,0.01940000057220459,0.0007999999797903001],"pb":[0.013500000350177288,0.01119999960064888,0.7753999829292297,0.03530000150203705,0.09539999812841415,0.00930000003427267,0.009800000116229057,0.03929999843239784,0.010900000110268593],"pm":[0.014100000262260437,0.00139999995008111,0.8716999888420105,0.005799999926239252,0.045099999755620956,0.022700000554323196,0.0071000000461936,0.028999999165534973,0.003100000089034438],"inc":[0.0019000000320374966,0.0015999999595806003,0.9851999878883362,0.0035000001080334187,0.002300000051036477,0.0020000000949949026,0.0017999999690800905,0.0007999999797903001,0.0010000000474974513]},{"group":"both","index":4488,"label":"d","spectrum":"EBQTLwk2MyAlLyUrMTYVMEcwFTYxKyUvJSAzNgkvExQfFBQNEDg+GCE3NzQpPS48GERDFTgJNBQsFiEcIiEAJR0SExQlHiEmNR0wLjAyJFNTFjVDFz4SHTMcKxsPJTEoKB8WJSgeLiAxSCdERD4vF1JOQjY7MjAxFBkrOSssKhU4CiEOGAIxEiU/PzxSUzVWLD5nXVU/CiEtKiUOIx0SNBofLjQ/LzIhUzdEKUVLOFdhPld6Y0gLLxMpQ0IyESYiGiEZQlMRSTpcXU1fXFdQKD5hbWtwHTM7NSkeND4sLigNIjQyUVhQJiQ8HFdUaVt2bmaMhGpKLAotDB0SMTMsLBkvHRBYdUdqelRgUmhGK2SAj3mNcF00Hx4lGi0sQDIsLDA6GkRpPYeVbmp1fnB8dG2QjXN/HktRSCkiPj4QFzIWETciLEZghIx6aY14blyHn5KRjHpVZ1tDN0RLSUVMJDUOGy1bbHZTeKSTh5JmbESGpX2aeCNMTUE3SFYxEjckExhRU1Zfb3OTr5iNu42EmZ6jondlaXhPNzdAHx9BIxgyGU1aQj5ZcXuSgI6/pYekubOfhzpNWVBnZl5MUScePzgmOVtZZ3SFhoqSTbHIiYOQvop4ZnNUTlxfUFJbTksoSz1BWGd/g4OHlaOZw9yy0+bGhYePPldXXFhZZFAlOSctF1RhU11kaG2HoJyywIri/+KKwLKcoIdtaGRdU2FUF0snOSVQZFlYXFdXPo+Hhcbm07Lcw5mjlYeDg39nWEE9OChLTltSUF9cTlRzZniKvpCDicixTZKKhoV0Z1lbOSYyPx4nUUxeZmdQWU06h5+zuaSHpb+OgJJ7cVk+QlpNGRMYI0EfH0A3N094aWV3oqOemYSNu42Yr5Nzb19WU1EYNSQ3EjFWSDdBTUwjeJp9pYZEbGaSh5OkeFN2bFstGw4WJExFSUtEN0NbZ1V6jJGSn4dcbniNaXqMhGBGLCI3ESwyFxA+PiIpSFFLHn9zjZBtdHxwfnVqbpWHPWlEGjowGSwyQCwtGiUeHzRdcI15j4BkK0ZoUmBUempHdVgQHS8NLCwzMRIdDC0KLEpqhIxmbnZbaVRXHDwkJlBYUTI0IhooLiw+NB4pNTszHXBrbWE+KFBXXF9NXVw6SRFTQhkhGiImETJCQykTLwtIY3pXPmFXOEtFKUQ3UyEyLz80Lh84NBIdIw4lKi0hCj9VXWc+LFY1U1I8Pz8lEjECGA4hCigVKiwrOSsZFDEwMjs2Qk5SFy8+REQnSDEgLh4oJRYfHSgxJQ8bKxwzHRI+F0M1FlNTJDIwLjAdNSYhHiUUExIfJQAhIhwhFiwUNAk4FUNEGDwuPSk0NzchGD44EA0UFA==","source":"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAQAAAAICBAYCAAIBAAABAAACAwEDAwAAAAAAAAAAAAABAAAAAgMEBgQBAAAAAQACAQIFAgIAAAAAAAAAAAAAAAAAAAADAQUIAgAAAAADAgADAwQGAAAAAAAAAAAAAAAAAAIAAAQDBA4HAAAAAwQFCiRQUEoBAAAAAAAAAAAAAAAAAQAGBQQYp0wIAwAHBApd6Pb11gYAAAAAAAAAAAAAAAABAggEBF/0YQUCBAAEeO3LeTUQAAAAAAAAAAAAAAAAAgEGCAcvxaUJBQEBAHH21B0BBAEBAQAAAAAAAAAAAAAABAcDOODlNwUBAAAI1/teBQAAAQICAAAAAAAAAAAAAAEDBQ+69XUGBQAAAH//sBIBAAAEBAIAAAAAAAAAAAAAAQEHkvihBgMAAQAAxf5XCQEAAQUDAAAAAAAAAAAAAAABAVr4xxwCBAAAAAXE6hkBAwACAQAAAAAAAAAAAAAAAAALyu1iCAIBAAAAJOvKDwEDAQIAAQMAAAAAAAAAAAAAB4/5bgQEAQUAAgQp8ZAEAgYFAAACAwAAAAAAAAAAAACV/P1dDgUDAAAIA4X0WQYHBAUAAQIAAAAAAAAAAAAAALPZ9uqyZygMCAoJz/dcYDMGAAADAQEAAAAAAAAAAAAAEBJ/5vT37MqEcz/a9oTbdQQDAQAAAwAAAAAAAAAAAAACAwgYfaPV6/P38vL7+d8iAAACAwAEAAAAAAAAAAAAAAIEBgQDAQkPXG1p3/mQFgAAAAQFBQYAAAAAAAAAAAAAAwcGBQQEAwAEBQDV8QwDAwADBAMIAgAAAAAAAAAAAAACBgYDAgACAQMDA9jwCgQAAAIAAggBAAAAAAAAAAAAAAEEBQMBAAEAAAAGwOcKAAAAAQADBQIAAAAAAAAAAAAAAgEFAgABAwAAAAMjkQUAAgIDAQUFAgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA==","pa":[0.00019999999494757503,0.0019000000320374966,0.0017999999690800905,0.9886000156402588,0.00430000014603138,0.0008999999845400453,0.0015999999595806003,0.0005000000237487257,9.999999747378752e-05],"pb":[0.002099999925121665,9.999999747378752e-05,0.00019999999494757503,0.9843000173568726,0.0031999999191612005,0.00279999990016222,0.002300000051036477,0.004800000227987766,0.0003000000142492354],"pm":[0.000699999975040555,0.00039999998989515007,0.0006000000284984708,0.9894000291824341,0.003700000001117587,0.0015999999595806003,0.0019000000320374966,0.0015999999595806003,9.999999747378752e-05],"inc":[0.0010999999940395355,0.0024999999441206455,0.0024999999441206455,0.9692000150680542,0.004000000189989805,0.002400000113993883,0.002899999963119626,0.006800000090152025,0.008700000122189522]},{"group":"both","index":3544,"label":"e","spectrum":"MjAyO0E6JiE5R0I4TFxeTTRNXlxMOEJHOSEmOkE7MjAhIC4vKR0VMi8aJyoNQF1nZ2JRKjQ9LBYkKCgpKygkIgYgMzAvLxoaFkZTR0hcYFQ2JDgvGxYlNj4xHSAkJBYEIjBBPiEFIkNHQkxLMi5SXVZENjc4Hi4pFh0UJhwXGx0/KQoaNzUUJxsbNCwmPkZBJCM1GiUqGRYuPCsvIBciOSsKMTYkGCdCPTE8SUIhN0orQVpEJD8aNCojMRgsERsdMRICIzYsAB8SCwMbJTdHW1syZ3BTPVU9HCYmPBQoJjI+FTo8MxwzNAgvOjsvNSpMXldtcUEvK2VjOxo/TyIwPSkXLjMhJQYmQkccOmB3fpCciUOOj2xhJWljOihBRQ01Px8bNDkjPjQrPVheS0IvcZKVdkiHhWNcJFNGNz4lHy88LyEkJh0xTWZfHFeBkJGmubeShIk/b2JgLlBJRD4WLy8gBjEhMUQ4GUp4hHVdUnyMsrmgno02fXVlJ19PLgo6OxEdIUQ8I096e15jlaOhs7+zlIZ0gXptc2JGP1s/FTEkIB8jOkE+YXNZfJqag46yj6DDqzlth4FIZE8gPE0fKzIYLiMJSVpMWXWKiIaqvtXYsam7kG6GfUBrbCoxQTMsMR9DLDxWV0WBhUt/q62KvMatlI6NjoRrTFZjSTEyKRMPIDI7P1Y/QXR2cJyXQr3w//C9QpeccHZ0QT9WPzsyIDETKTIxSWNWTGuEjo2OlK3GvIqtq39LhYFFV1Y8LEMfMiwzQTEqbGtAfYZukLupsdjVvqqGiIp1WUxaSQkjLhgkKx9NPCBPZEiBh205q8Ogj7KOg5qafFlzYT5BOiMfIDsxFT9bP0Zic216gXSGlLO/s6GjlWNee3pPIzxEIR0RLzoKLk9fJ2V1fTaNnqC5sox8Ul11hHhKGThEMSExBiA8LxY+RElQLmBibz+JhJK3uaaRkIFXHF9mTTEdJiQhLz8vHyU+N0ZTJFxjhYdIdpWScS9CS15YPSs0PiM5NBsfKTUNRUEoOmNpJWFsj45DiZyQfndgOhxHQiYGJSEzLhc+PTAiTz8aO2NlKy9BcW1XXkwqNS87Oi8INDMcMzw6FTEyJigUPCYmHD1VPVNwZzJbW0c3JRsDCxIfACw2IwISKx0bESwYMSMqNBo/JERaQStKNyFCSTwxPUInGCQ2MQo/OSIXIC8rPC4WGSolGjUjJEFGPiYsNBsbJxQ1NxoKKSIdGxccJhQdFikuHjg3NkRWXVIuMktMQkdDIgUhPkEwBgQWJCQgHTE+NiUWGy84JDZUYFxIR1NGFhoaLy8wMyAhIiQoKykoKCQWLD00KlFiZ2ddQA0qJxovMhUdKS8uIA==","source":"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABnipp6v386emo2QrAgEAAAAAAAAAAAAAAAAAAAEBARiu+/r7+fz++fn5+PS3KwEAAAAAAAAAAAAAAAAAAAAHmPr6/fnt4bHj4ub3/fm1AQAAAAAAAAAAAAAAAAAAAlf3+LNEOhgFAwUGBjRCh54LAQAAAAAAAAAAAAAAAAABbfz3SRAAAAAAAAAAAgEFBgIAAQAAAAAAAAAAAAAAAANj///33bRhDAEAAAAAAAABAQABAAAAAAAAAAAAAAAAAAuN4vz6+fTZOAAAAQEAAQAAAgIAAAAAAAAAAAAAAAAAAAMVTHGg9vbkOAAAAQAAAAEBAQAAAAAAAAAAAAAAAQACAQECAwUcsPjbIgAAAAAAAAAAAAAAAAAAAAAAAAABAQEBAQEBAwIOsfRtAAEBAQABAQEAAAAAAAAAAAAAAgICAAMDAwQCBQUw+t8TAQICAQEBAgAAAAAAAAAAAAABAgIDAgICAwUFBQ3P9DYBAQIBAAAAAAAAAAAAAAAAAAAAAQICAwIFBAYGFvz3OQIDAwMBAAAAAAAAAAAAAAAAAAEAAQIDBAIFBAc0/fc7BAIDAgIBAQAAAAAAAAAAAAABAA1nAgEBAgIDB6b78TEBAgIBAQAAAAAAAAAAAAAAAAEBGvFTAQICAgVZ+/eSAwMBAwICAQAAAAAAAAAAAAAAAAAKudtGCwUYcu3/8iQFAwMCAwICAAAAAAAAAAAAAAAAAANC9vrm4Ob5/f2QBQUEBQQDAwEBAAAAAAAAAAAAAAABAgZj8/78+/z2XQgAAAEBAQIBAAEAAAAAAAAAAAAAAQEAAAI5pPH5rEUGAQAAAAABAAAAAQAAAAAAAAAAAAABAAEBAAAFCwwMBgQCAwIBAAABAAEBAAAAAAAAAAAAAAEAAQABAgMEBAUEBAUBAgEBAQEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA==","pa":[0.035999998450279236,0.004100000020116568,0.007799999788403511,0.003700000001117587,0.9160000085830688,0.007300000172108412,0.008500000461935997,0.012400000356137753,0.00419999985024333],"pb":[0.0013000000035390258,0.0035000001080334187,0.0026000000070780516,0.001500000013038516,0.974399983882904,0.00139999995008111,0.002099999925121665,0.002300000051036477,0.010999999940395355],"pm":[0.007000000216066837,0.0038999998942017555,0.004600000102072954,0.002400000113993883,0.9623000025749207,0.0031999999191612005,0.00430000014603138,0.005400000140070915,0.006899999920278788],"inc":[0.004100000020116568,0.00430000014603138,0.002099999925121665,0.006000000052154064,0.9627000093460083,0.005799999926239252,0.005799999926239252,0.006300000008195639,0.002899999963119626]},{"group":"both","index":1456,"label":"f","spectrum":"FAwLFA0oJyRAQi8ZNz44KhwqOD43GS9CQCQnKA0UCwwRBhkfKR4SHx4tMisbFx8iIiMjKTlHOSQ5GDAwJC8iEhMVAgYbKzs8IR8zMzxDNyQxPzciMEI0Hj4rEygiCiQVGR4XLCkeFQwaMiwRMzQWHSQwP01CMEI1DBETNjozPCUNEh4eIjQxIz5HOCIuPkY/IiAzOSsiQEApIC83NzAyISUuHiErKhwtQzYtTVVKMD1KSkEkQ04yKD8uABcaLjQsOisTKQEvMi0yIygwKCU5PSgkS048PBw8TEA3QzEyMiAiMkEsNDkoMikpPEAqHD9OTjw0REJAMjkbLR83Lzw/B0dNNklSMCUWMEJUWENARjRYdXRaX2dHIxU9OS4oMz4jPzdQYUU6QDlIOFZRHiARHUhqbFkaQy9ARSAzECkYKR4gLEw+P1MYUEBKUzNLVXCAe2l5i39iZUAnIkAaNTZEQQYnFz9bTVZYUkxOeHlucn2JiGZhcT1QQEc7IgZHSUQ9KA8MQE1KVlFRY42DG2lpcpChmXaMimFJKysZBktSS0YrPTQ3QUZNPUKIiGyaeIagj1SSgHCKY2NKQCgVNkQ5PAwoK1RUU1AfUnJjpqSzzci+mJKpkpp7LhpNKCUvSTotNiMeUU9QTUcdL4Smr9HGuOjdg6GOnoZePjowLkFXTUU3OzhQQzxMUUJPaYmhvlTp/+lUvqGJaU9CUUw8Q1A4OzZFTVdBLjA6Pl6Gno6hg93ouMbRr6aELx1HTVBPUR4jDC06SS8lKE0aLnuakqmSmL7IzbOkpmNyUh9QU1RUKygrPDlENhUoQEpjY4pwgJJUj6CGeJpsiIhCPU1GQTc0PShGS1JLBhkrK0lhiox2maGQcmlpG4ONY1FRVkpNQAwPBj1ESUcGIjtHQFA9cWFmiIl9cm55eE5MUlhWTVs/FycgQUQ2NRpAIidAZWJ/i3lpe4BwVUszU0pAUBhTPz5MLD8eKRgpEDMgRUAvQxpZbGpIHREgHlFWOEg5QDpFYVA3RyM+MyguOT0VI0dnX1p0dVg0RkBDWFRCMBYlMFJJNk0iBz88LzcfLRs5MkBCRDQ8Tk4/HCpAPCkpMig5NCxBMjogMjIxQzdATDwcPDxOSyQoPTklKDAoIzItMi8BKRMrJSw0LhoXAC4/KDJOQyRBSko9MEpVTS02Qy0cKishHi4NITIwNzcvIClAQCIrOTMgIj9GPi4iOEc+IzE0Ih4eEhklPDM6NhMRDDVCMEJNPzAkHRY0MxEsMhoMFR4pLBceExUkCiIoEys+HjRCMCI3PzEkN0M8MzMfITw7KxsGAhUREiIvJDAwGDkkOUc5KSMjIiIfFxsrMi0eHxIeKR8ZBg==","source":"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAACBgkJBQIBAAAAAgICAwkFBgEBAQACAAAAAAAAAAAAAAQGCAcFBQUFBAsLEw0SEAoKAQEEAwQAAAAAAAAAAAAAAwEAAQQBAwAMeLfUzed+Uk8GAgAAAQAAAAAAAAAAAAABAgAEBQIHDav39vPz8/Dt5KctBQACAAAAAAAAAAAAAAMCAQUFBAlj8O3v5ubk3eHi5NxJAAEAAAAAAAAAAAAAAwIDBQMFQvDu7vDq65FccMjp7eQaBgAAAAAAAAAAAAAFBAIEACrS7vLs8fHtkwUCHODx6WcJAAAAAAAAAAAAAAUCAQEBSuzx8sfk9fHlIgUJSOzr3DkAAAAAAAAAAAAAAgABAAed8fHz3N738eMkAwMH2+rqdwAAAAAAAAAAAAACAAIDCsP4+///+vr12QYFAgra7+51AAAAAAAAAAAAAAIBBAQNuPr7/Prz8+h7BgABDtfw63QAAAAAAAAAAAAAAQABBAo2zOvu7+fYlQcJAgQW1vXtdQAAAAAAAAAAAAABAAICBQMMO6TZjzkFBQgABFHp8+pwAAAAAAAAAAAAAAICAQMBAAAAAAAAAgECBAAGo+Xq0SsAAAAAAAAAAAAAAAABAAAAAAQGBQQEBQIAABzH5uqUAwAAAAAAAAAAAAAAAAAAAwYGCAgIBQEEBQkOu/X1rRgLAAAAAAAAAAAAAAAAAAAAAgIDAwQCAQIABjP17+1bBAUAAAAAAAAAAAAAAAAAAAAAAQABAwAAAQAYsPLv1TMHBgAAAAAAAAAAAAAAAAAAAAABAwUFAQEBCHns8sokBQICAAAAAAAAAAAAAAAAAAAAAAABAwMDBQcOv/LuXwYAAwAAAAAAAAAAAAAAAAAAAAEAAAEEAwEAARTf6OlIAAAAAAAAAAAAAAAAAAAAAAAAAAICBAgHCAUKCjOV0DYDAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA==","pa":[0.014600000344216824,0.0013000000035390258,0.0017000000225380063,0.002899999963119626,0.0010000000474974513,0.9700999855995178,0.0024999999441206455,0.0012000000569969416,0.004600000102072954],"pb":[0.00019999999494757503,0.0013000000035390258,0.004000000189989805,0.0006000000284984708,0.0015999999595806003,0.9884999990463257,0.00139999995008111,0.0003000000142492354,0.002199999988079071],"pm":[0.001500000013038516,0.0013000000035390258,0.0027000000700354576,0.0013000000035390258,0.0013000000035390258,0.9861999750137329,0.0019000000320374966,0.0006000000284984708,0.0031999999191612005],"inc":[0.0015999999595806003,0.0017000000225380063,0.001500000013038516,0.001500000013038516,0.0013000000035390258,0.9864000082015991,0.00279999990016222,0.001500000013038516,0.0017000000225380063]},{"group":"lost","index":1092,"label":"b","spectrum":"JB8NECkyND1IRzQeKC4uJAAkLi4oHjRHSD00MikQDR8VERkiIRIMJC0uKCAtMi9DUUsyKjYvGCI2PTksGBghHhcOJj1BMhYRLUdRSzxDTUEDP0s1Iz42ECMeDiIeDgkPFhQkHi05LRIsLBcqLiYpKTY+MBI0QUE0Iy0sFQgbKiwLKjIeMUAxFj9HREZFNCpJUUtWYVpCMSYmMyIbMScQGR4HJiwgLjwwFD9OUFBOQzVBUldSS0dJTUYrHSQNIjEuETRLRBg8QihNYF1LNzUrFExiaGppWi4/UkwuES0qJysuNSozPjAMISpSa3BkUFFZVkxOWFVDQUtFKi46LAYZGzIVJDo0Iy8rQl1jVEVKOCI2HUZiZVEgOEc7DDA+MAAuMTUrFyklGzVGV2VpXUAjKSEiKCUpHSJJVEk+Rj88RT47Ri04QxVKTzRreFlNfH5qanZxVAQ/LTBSUk1RQDhMQTY+RUIuDi5CTE9OQA1ggIuJf3ZuZ1gqKjESPUMzJyQsGytFRSMhO1VaM1x8jqOup5qmq5hkZ2ctQ0oiKzs3IRMdKyQXHxwOFzJHWW2BlKa0uraolH5jNzIgKzsvLjguDi84FjVHJ0ZTJniKYZHA0NHPzMGfQ3p6UihKSDgkLSsUNEVLRD9CQUlccoSPnrC/yczGt6ecjHptXkk6LDZBPC4vUF1KOVxLS3xzeKmuitP1//XTiq6peHN8S0tcOUpdUDQuPEE2LDpJXm16jJynt8bMyb+wno+EclxJQUI/REtFLxQrLSQ4SEooUnp6Q5/BzM/R0MCRYYp4JlNGJ0c1FjgdDi44Li87KyAyN2N+lKi2urSmlIFtWUcyFw4cHxckKxsTITc7KyJKQy1nZ2SYq6aap66jjnxcM1pVOyEjRUUrNiwkJzNDPRIxKipYZ252f4mLgGANQE5PTEIuDi5CRT47QUw4QFFNUlIwLT8EVHF2amp+fE1ZeGs0T0oVQzgtRjE+RTw/Rj5JVEkiHSklKCIhKSNAXWllV0Y1GyUpFys1Mi4AMD4wDDtHOCBRZWJGHTYiOEpFVGNdQisvIzQ6JBUuGxkGLDouKkVLQUNVWE5MVllRUGRwa1IqIQwwPjMqNRErJyotES5MUj8uWmlqaGJMFCs1N0tdYE0oQjwYREs0Hi4xIg0kHStGTUlHS1JXUkE1Q05QUE4/FDA8LiAsJgcLGRAnMRsiMyYmMUJaYVZLUUkqNEVGREc/FjFAMR4yKhYsKhsIFSwtIzRBQTQSMD42KSkmLioXLCwSLTktHiQUFw8JDh4iDh4jEDY+IzVLPwNBTUM8S1FHLREWMkE9Jg4VHiEYGCw5PTYiGC82KjJLUUMvMi0gKC4tJAwSISIZEQ==","source":"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAQEBAQMEBQgHBgYHCAMGAgADAAAAAAAAAAAAAAAAAAAAAQAAAAEKDhEUDgsGAwQFAQIAAAAAAAAAAAAAAAAAAAAAAAAABJ/9//qeaCQNBQIAAQEAAAAAAAAAAAAAAAAAAAEAAAQm+vr7+/z+0HgOBgEAAQAAAAAAAAAAAAAAAAAAAAAAIcTz8/Tz+Pn5+HYMAQEAAAAAAAAAAAAAAAAAAAAAAAEJeOvv7e3y8/L074IGAgAAAAAAAAAAAAAAAAAAAAABAQICV1dZfuXr8fj49AwDAAAAAAAAAAAAAAAAAAAAAAABAwAAAAAAADnV9vXyRQIAAAAAAAAAAAAAAAEAAAECAAAAAQAAAAAAADvb8O6aBAEAAAAAAAAAAAAAAAAAAQIBAAACBAIBAQMEBHvu8ZYDAgAAAAAAAAAAAAAAAAEBAgIDAQACAQEBAgEGfvHxbAIAAAAAAAAAAAAAAAAAAgICAgECAgICAwICAQmC8O0BAAAAAAAAAAAAAAAAAAEBAAEBAQMCBQEBAgMFLvPz6wMAAAAAAAAAAAAAAAAAAQEAAAABAQACAgUFBgub9fTXBwAAAAAAAAAAAAAAAAABAAADAgEAAAICAwQNP9nz8mEHAAAAAAAAAAAAAAAAAAEAAgIDAgEBAwQKEpTq8/T14mEAAAAAAAAAAAAAAAAAAAABAAAAAwIFDV6n2/v2+PTtBAICAAAAAAAAAAAAAAAAAAAAAAEBBDN++fj0+Pf36qsCAAAAAAAAAAAAAAAAAAABAAAAAAEL1/z59/P07NdJEQIAAAAAAAAAAAAAAAAAAAAAAAAAAlf29vn18umONgEAAAAAAAAAAAAAAAAAAAAAAAAAAAADlO/x7tqsGgYAAQAAAAAAAAAAAAAAAAAAAQAAAAAAAAM55uecPwACAwABAAABAQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA==","pa":[0.0746999979019165,0.09889999777078629,0.013799999840557575,0.0066999997943639755,0.009100000374019146,0.06800000369548798,0.19910000264644623,0.5159000158309937,0.013799999840557575],"pb":[0.0027000000700354576,0.5684000253677368,0.023800000548362732,0.008799999952316284,0.025100000202655792,0.015799999237060547,0.3483000099658966,0.006399999838322401,0.000699999975040555],"pm":[0.021700000390410423,0.3653999865055084,0.027899999171495438,0.011900000274181366,0.02329999953508377,0.05050000175833702,0.4059000015258789,0.08839999884366989,0.004900000058114529],"inc":[0.016699999570846558,0.49729999899864197,0.04320000112056732,0.005799999926239252,0.1023000031709671,0.09520000219345093,0.21770000457763672,0.006099999882280827,0.015699999406933784]},{"group":"lost","index":2798,"label":"c","spectrum":"LQ8kFiIxISYwISYnPlddU0lTXVc+JyYhMCYhMSIWJA8mFCMdDRsiJzUvOS46ODtFTE1XWVhjXjk0PSYWMSoiCR8aLBEgEyU2TWFuXEBNV2ZxbF9SP0JdWUpFP0ImOC8VJw8jIhIpNitCPFZdY1dDSVhkZ04uNBYKQU4eS0s/MCkpLgAgHBExOldQOSobMVFYTGB7f29iRldmQS5DRDYYMxokCxMcEi85WWZ7d2FeaH6Kh2w/XHp3O3JwU1xiQSs9Gh0jDxYgPidHaXtygoN1doeRhGVlV0tEGE9ZQlpIGS8HEyUgKjwmFjI7MDhbDmpqY4qaiU2Bfl9IX0YcKy4nEBkNIzAoQy0uUmd/gn13I4GQe3KIf3d1iXRdYDMrJSIyMCkmNxg1JktQWpOVlqCisbSyo4BaUEdqcUpQRiE+JDMpPTE7IDo4Lj86cFKGjXV3VKCmg6CRZ3xiJTwgR0Y4Eyo2M0dCNFtWOltQemF9cl1OjamGiqCAdYBaXFo7TiY1RjhKRVMlXmJQdk6Zn6Kdxc7ClThOQ3ZrTGgjXjU+Rj5KMlZQQE44S0xuT4iKoa/Cs8C1nImQfVxnN1g8Tj49T04+P1w3YFxbdCZlNSNiWXt9t4+jpm6bUXdhUWcsWz1RTU9DV1BdcVqISoR7f7WUu9Wgj5eRXXpdXXQ1clhOVU5FSFI8XFFoVmNPaX1lto7j/+OOtmV9aU9jVmhRXDxSSE1OVU5YcjV0XV16XZGXj6DVu5S1f3uESohacV1QV0NPTlE9WyxnUWF3UZtupqOPt317WWIjNWUmdFtcYDdcPz5KTz0+TjxYN2dcfZCJnLXAs8KvoYqIT25MSzhOQFBWMkY+Rj41XiNoTGt2Q044lcLOxZ2in5lOdlBiXiVTRUo4KjUmTjtaXFqAdYCgioapjU5dcn1helBbOlZbNEJHMzYpEzhGRyA8JWJ8Z5Ggg6agVHd1jYZScDo/Ljg6IDsxPTAzJD4hRlBKcWpHUFqAo7K0saKglpWTWlBLJjUYNyYpGTIiJSszYF10iXV3f4hye5CBI3d9gn9nUi4tQygwIw0HECcuKxxGX0hffoFNiZqKY2pqDls4MDsyFiY8KiAlExovGUhaQllPGERLV2VlhJGHdnWDgnJ7aUcnPiAWDyMdGj0rQWJcU3ByO3d6XD9sh4p+aF5hd3tmWTkvEhwTCyQpMxg2REMuQWZXRmJvf3tgTFhRMRsqOVBXOjERHCAALicpMD9LSx5OQQoWNC5OZ2RYSUNXY11WPEIrNikSIiMPHxUvOCZCP0VKWV1CP1JfbHFmV01AXG5hTTYlEyARLBomCSIqMRYmPTQ5XmNYWVdNTEU7ODouOS81JyIbDR0jFA==","source":"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAECBgMJCAQAAgoKBwIDBAUDBQMCAAAAAAAAAAAAAAAAAgACAAAEBECe8Mx1jGsqBQIEBQQAAAAAAAAAAAAAAAAAAAEADGLF8+u4STCVx+WSDAoHBgIAAAAAAAAAAAAAAAAAABak+t+vJgEAAAIMTeV/CQAAAgAAAAAAAAAAAAACAAEEh+7BKgAAAAAAAAAAQcocAQMEAAAAAAAAAAAAAAAAAgml5zkIAgAAAAAAAAMCsiUAAAAAAAAAAAAAAAAAAAADC0LgmQQAAAABAAABAADJIgQAAAAAAAAAAAAAAAAGAAQGBFjjrBgAAAAAAAIBA9shBwABAAAAAAAAAAAAAAIAAAAAAzvYvi0AAAACBApKngoDAAQAAAAAAAAAAAAAAAAAAAAAACKr6ZpsHxsgJZNsCwgBAwAAAAAAAAAAAAADBAMCAAAACSLg+vTv7ff58uSsm1QDAAAAAAAAAAAAAAACCAkJDCmK9dWvbWiy2PT2+Pfz4ycAAAAAAAAAAAAABwgKCRtz6+2OGQcNCgwUGjdtbGpDCQAAAAAAAAAAAAAKBwk71eatLAoFAwACBQgIAAAAAQMAAAAAAAAAAAAAAAkMD83hNwUHAwMECAcECAwEAAADAwAAAAAAAAAAAAAACQ9F55gLCAMIBgcIBggMDQsFAwYBAAAAAAAAAAAAAAAFCRzb1xMFBQoGCgwJCAoLCAEABAMAAAAAAAAAAAAAAAcKCF7tpSAHCQ4RDQ8MCQwKBgUHBgEAAAAAAAAAAAAABQgED3rryDUODQoMDw0NEA8JBwgFBAAAAAAAAAAAAAAEBQECAjSx9MOZeHl3WnVzSwMBBgUFAAAAAAAAAAAAAAAAAAAAAAZSo+3+/vz/+NR0DwoHBgIAAAAAAAAAAAAAAAAAAAAABQkHBggLExURDRENCAQCAgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA==","pa":[0.01360000018030405,0.5932000279426575,0.18799999356269836,0.007600000128149986,0.013000000268220901,0.0012000000569969416,0.011099999770522118,0.1679999977350235,0.00430000014603138],"pb":[0.006899999920278788,0.0778999999165535,0.06319999694824219,0.009999999776482582,0.026200000196695328,0.004600000102072954,0.01979999989271164,0.7791000008583069,0.012299999594688416],"pm":[0.012900000438094139,0.28769999742507935,0.14589999616146088,0.011699999682605267,0.024800000712275505,0.003100000089034438,0.019899999722838402,0.48429998755455017,0.009700000286102295],"inc":[0.009399999864399433,0.06750000268220901,0.6978999972343445,0.006099999882280827,0.007300000172108412,0.008500000461935997,0.015799999237060547,0.18320000171661377,0.00430000014603138]},{"group":"lost","index":869,"label":"e","spectrum":"Fw8HGSANChYvKEEyIlFePwE/XlEiMkEoLxYKDSAZBw8nIAgXJCkwGgYALFFZOB41YlspMEpFQCAkDh8jHR4ZEicdCCIaChgwMjJBLg82W1kwLD08STVPPAkcKCQvGQYiJA4gKSEtPSsIEww4UU4rLUM3VkVGSiQAIRQdMBgwMhAiHiYfFi82Ox8dNDc0Iw8MPjgxQi4HGzUwKkw+Ng0iKSQkOjMvS0goFhkiHhoMQEkeMSM5NwE/SkkqQUETNDILHxMMAgkCJyolJRkyFiASMhNEVCtAMzRIMCEbJDIFGi0pCwskHy0yJw8XKEZdW1EfWlAnRStFOCYtPyYtFEBECw4gKSMuNQ8dNyo9RyBKc3hZK0hsUURcOTBRVS9ILUM1QBQ5MkBINU42HhtWc3ZoLWOAekJuWTdOMENDNTlKGkg6LBkzMTAZCiU+aWliFGeEiGVwgmEeNCUAMCw5Ozc8I0EgHklAIiYsNTxHcZCanIBMh4xZcn9ZNj1KSSInGCZDVz8jNUY4NEteV3x9aE99nqWUdpWDcIphSFBFJScrMDUvTiAyPVIaYVU0dIuRq6+XepmxnJKCdoNKSjQxFTw1LDlOXRFASzotLHt9epttXna6vKexkoqHaWwZTicpNyZKZkVtXElFUWxYnqmnz9HK4taQur2XcJ5zX15AVDhbMllzW2BtQl43fFeaqYzB1rno/+i51sGMqZpXfDdeQm1gW2ZZMls4VEBeX3OecJe9upDW4srRz6epnlhsUUVJXG1FOUomNyknThlsaYeKkrGnvLp2Xm2ben17LC06S0ARXU4vLDU8FTE0SkqDdoKSnLGZepevq5GLdDRVYRpSPTIgTlc1MCsnJUVQSGGKcIOVdpSlnn1PaH18V15LNDhGNSM/QUMmGCciSUo9Nll/clmMh0yAnJqQcUc8NSwmIkBJHiA6Izw3OzksMAAlNB5hgnBliIRnFGJpaT4lChkwMTMZLEBIGko5NUNDME43WW5CeoBjLWh2c1YbHjZONUhAMjkUDjVDLUgvVVEwOVxEUWxIK1l4c0ogRz0qNx0PNS4jKSApC0RAFC0mPy0mOEUrRSdQWh9RW11GKBcPJzItHyQLCx8tGgUyJBshMEg0M0ArVEQTMhIgFjIZJSUqJwIJAgwTJAsyNBNBQSpJSj8BNzkjMR5JQAwaHiIZFihISy8zOiQiKSINNj5MKjA1GwcuQjE4PgwPIzQ3NB0fOzYvFh8mHiQQMjAYMB0UIQAkSkZFVjdDLStOUTgMEwgrPS0hKSAOJyIGGS8kKBwJPE81STw9LDBZWzYPLkEyMjAYChoiCB0nEhkeHSMfDiQgQEVKMClbYjUeOFlRLAAGGjApJBcIIA==","source":"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABAAQGAwcDBAMEAAsLFQkHBgMFBQAAAAAAAAAAAAAJAwICDAoABwMAAQAAEyAlLRAJAgAJAAAAAAAAAAAAADcEBAgJAAgDAAEAAA484/f1yg0DAAkAAAAAAAAAAAAAAAEFCQwJAAYAAAAIEKjs/uvRJQgGEQAAAAAAAAAAAAARAAsKCgURAQMAAA506//JnlYOFAIIAAAAAAAAAAAAAAAEBggODQEAAAACDbP15y4GCQgKCA4AAAAAAAAAAAAABwALBgQEAAEIAAAOsvDyKgkDAAcAAgAAAAAAAAAAAAADAAUBDwIGBgAADAq87fo3CQEAAQADAAAAAAAAAAAAAAQADQwIEQEBAwMJGbrz9TcQAwIKAAcAAAAAAAAAAAAACQAGKBsECQcBBBA81u7xOg8CAwAACwAAAAAAAAAAAAACCQhoZxAIAQABC1vm7/I5BgAABQAJAAAAAAAAAAAAAAEAORcPAAYADQIdp+3x8ikEAAADAAYAAAAAAAAAAAAAAA7BiBgAAAUKCgyY6fayFQAABQMAAAAAAAAAAAAAAAAIDN3nUwUABA0ACDHT+qsOAgAABAAAAAAAAAAAAAAAAAEU3u+JFwADBgAAL8rq4CIAAAAAAAAAAAAAAAAAAAAAARLW9dwZEwAMAgdH3/HGHQIABAADAAAAAAAAAAAAAAAEDtng7UsQEAAIBlPo7ZwGAAsFAAMAAAAAAAAAAAAAAAAKpejuzkgKDgQUhOHqiQsABQEAAAIAAAAAAAAAAAAAAAEivPPVn0cPFoba578dAAAHAAAAAAAAAAAAAAAAAAABABRYvufX3OLo2unKWQUAAAEEAgAAAAAAAAAAAAAAAAAACgpZtubi6OLqyWcIAAAAAwUDAwAAAAAAAAAAAAAAAAAPCQMXnsbS0KcwBAAAAQAEAwIEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA==","pa":[0.22050000727176666,0.020999999716877937,0.17589999735355377,0.008299999870359898,0.3928999900817871,0.018699999898672104,0.06669999659061432,0.06960000097751617,0.026399999856948853],"pb":[0.6101999878883362,0.003100000089034438,0.014399999752640724,0.03020000085234642,0.28850001096725464,0.028599999845027924,0.011099999770522118,0.005100000184029341,0.00860000029206276],"pm":[0.4255000054836273,0.009399999864399433,0.05849999934434891,0.018400000408291817,0.390500009059906,0.026799999177455902,0.031599998474121094,0.021800000220537186,0.017500000074505806],"inc":[0.28940001130104065,0.03959999978542328,0.11860000342130661,0.08720000088214874,0.2912999987602234,0.02329999953508377,0.02070000022649765,0.07729999721050262,0.05249999836087227]},{"group":"lost","index":1411,"label":"f","spectrum":"ARoZABoLFQsbGTQsIQctQ0hDLQchLDQZGwsVCxoAGRoRFBURDSscDy86NEAoISA+V1E7NSUfLy8qKR4UIxAEFx0KKRITDyUjLElNMCEgS2FPNEBEFCArJBkQMDInJAwCIRkfJRkPIyUpO0tJPkQ9V19WUEdBISkrNz0hOSwbFg0HFxwdMTssOUBRVUxRW1ZGURpOSztCHDsfKUAoIhIWGwcpGjk4S0BNVFRURy0XOgNXZD9DRThGNTg0Bz8tFBISIyMoMUE2TFFOSk1RW09Gbm9TRRdTOkhFKz5CDjUeIw0eLBEsKSlGSUBTUjwoP1Nqe3pXKjU0Bz4rGSExCy0hJCQiFDElOjVBMzo4I0UTUGpxa1pHJS4xJwAkKxQrFjIdJAQ9GDowLks1PStNPGR+dEtNbGEwPUEPRgcsNRo5ITAPNzFBLhk5OUxGJXBmUHKCUG5SY09VPkI7Py0TTi07Mz42MUUmKTEVTT1ZcY2Zj5ymd3VlZxxkE0swEitIREYjRDhDBzY3GS0qT3RxoKSuhpWyeYxqZktOSDpFOCVHNUIWTCI+IhYoTjlaZHmXm8rVy5+UVItSejFCPEA3TClCPkIhC0I2PjMzB2tCiW+juL3N0nqXZ1t1QV8oQDciHEgGODw3KQ1JSENWN016Pqxo2te+qZGIfGRMPh5eOkktEzMRLT0lQzUsRlFRfF14hm/k/+RvhnhdfFFRRiw1QyU9LTgzEy1JOl4ePkxkfIiRqb7X2misPnpNN1ZDSEkNKTc8QgZIHCI3QChfQXVbZ5d60s29uKNviUJrBzMzPjZCCyEWPkIpTDdAPEIxelKLVJSfy9XKm5d5ZFo5TigWIj4iTERCNUclOEU6SE5LZmqMebKVhq6koHF0TyotGTc2B0M4PiNGREgrEjBLE2QcZ2V1d6acj5mNcVk9TRUxKSZFMTYPMzstThMtPztCPlVPY1JuUIJyUGZwJUZMOTkZLkExNyQwITkaNSwHRg9BPTBhbE1LdH5kPE0rPTVLLjA6GD0EJB0yFisUKyQAJzEuJUdaa3FqUBNFIzg6M0E1OiUxFCIeJCEtCzEhGSs+BzQ1Kld6e2pTPyg8UlNASUYpKSwRLCMNIx41DkI+K0VIOlMXRVNvbkZPW1FNSk5RTDZBMSgjBxISFC0/BzQ4NUY4RUM/ZFcDOhctR1RUVE1ASzg5GikHGxYSIihAKR87HEI7S04aUUZWW1FMVVFAOSw7MR0cFyENFhssOSE9NyspIUFHUFZfVz1EPklLOyklIw8ZJR8ZHQIMJCcyMBAZJCsgFERANE9hSyAhME1JLCMlDxMSKQoRFwQQIxQeKSovLx8lNTtRVz4gIShANDovDxwrDREVFA==","source":"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAEBwcFBQMDAAIDAwUEAgEAAAAAAgUDAAAAAAAAAAAAAAMFBgUEAQAAAQIDBwMBAAAAAQICAgQAAAAAAAAAAAAAAQECAwIAAQEDAwQFAwMAAAEGCAgNAgAAAAAAAAAAAAAAAAAAAAAAAgECAwUDBAQKHoKDgnwMAAAAAAAAAAAAAAAAAAADBQIBAAEAAQcRd/Xw9Pj59+kAAAAAAAAAAAAAAgABAAIEAAABAwUNYdP28vP09fv46wAAAAAAAAAAAAAEBAMBAAAAAAYvkun3+/349fL2+PbqAAAAAAAAAAAAAAMFBQAAAAAFhOr4+fr79uSTWpWXmIoAAAAAAAAAAAAABQUDAAEDCVzj+Pj58a1GHQUEAQACAAAAAAAAAAAAAAAEBAIAAg2J9/f39td/DwYIBwYDAwIAAAAAAAAAAAAAAAIBAQAIjPX3+PKxHgMCAwMCAAABAQAAAAAAAAAAAAAAAQABBTDy+fbxiyUFAgECAQECAAIDAgAAAAAAAAAAAAACAQZm3vf37okNBAICAQAAAAAAAAAAAAAAAAAAAAAAAAEFFNj39ddIDAUCAgABAgABAQAAAAAAAAAAAAAAAAAAAQyH9fnYbgEDAQEAAAICBAQDBAEAAAAAAAAAAAAAAAADEP747TgCAgACAQMICQkJBQQDAgAAAAAAAAAAAAAAAAMN9vPqPBAbN5alpKippVctBgQEAAAAAAAAAAAAAAAAAwyn8/P2scz/+PPz9vn7/OpCBQUCAQAAAAAAAAAAAAAFBzTs9Pb7/Pz89/X2+Pz671sEAwABAAAAAAAAAAAAAAIFCZji9/v8///8+ff7/PjwWwMCAgAAAAAAAAAAAAAAAAMCAzfi9Pj4+/v59fb3+O5YAAABAAAAAAAAAAAAAAABAAAABDFxm4bZ7Ojl4+PgjyQAAAEBAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA==","pa":[0.00559999980032444,0.10899999737739563,0.02290000021457672,0.00989999994635582,0.020600000396370888,0.14010000228881836,0.6894999742507935,0.0010000000474974513,0.0013000000035390258],"pb":[0.5480999946594238,0.03020000085234642,0.026100000366568565,0.021299999207258224,0.06750000268220901,0.13179999589920044,0.06930000334978104,0.06729999929666519,0.03830000013113022],"pm":[0.09920000284910202,0.10270000249147415,0.043800000101327896,0.026000000536441803,0.06669999659061432,0.24310000240802765,0.39100000262260437,0.01489999983459711,0.012500000186264515],"inc":[0.046799998730421066,0.17890000343322754,0.027699999511241913,0.009800000116229057,0.04100000113248825,0.4471000134944916,0.211899995803833,0.0031999999191612005,0.03359999880194664]}],"gap":{"w16":[{"seed":19,"train":0.9812084109661965,"val":0.9655172413793104,"gap":1.56911695868861},{"seed":20,"train":0.9801969656640936,"val":0.9667576283800545,"gap":1.3439337284039121},{"seed":21,"train":0.9799307958477509,"val":0.9679980153807988,"gap":1.193278046695212}],"w32":[{"seed":19,"train":0.9897258450891668,"val":0.9697345571818408,"gap":1.9991287907326072},{"seed":20,"train":0.9899920149055097,"val":0.9707268667824361,"gap":1.926514812307356},{"seed":21,"train":0.9908437583178068,"val":0.9697345571818408,"gap":2.110920113596604}],"inc":[{"seed":19,"train":0.9828054298642533,"val":0.9593153063755891,"gap":2.3490123488664194},{"seed":20,"train":0.9815810487090764,"val":0.9603076159761845,"gap":2.127343273289184},{"seed":21,"train":0.9830183657173277,"val":0.9560903001736542,"gap":2.692806554367355}]},"arch":{"w16_3v":{"file":"exports/source_w16_min.keras","total":44089,"trainable":44089,"rows":[[0,"source","InputLayer","32\u00d732",0,0,""],[0,"standardise","LayerNormalization","32\u00d732",0,0,"per-image zero mean, unit variance"],[0,"m0_trunk_folded","Functional","1024",34864,34864,""],[1,"spectrum","InputLayer","32\u00d732",0,0,""],[1,"reshape","Reshape","32\u00d732\u00d71",0,0,""],[1,"conv2d_bn_relu","Conv2D","32\u00d732\u00d716",160,160,"3\u00d73, 16 filters, BatchNorm folded in, ReLU"],[1,"conv2d_1_bn_relu","Conv2D","32\u00d732\u00d716",2320,2320,"3\u00d73, 16 filters, BatchNorm folded in, ReLU"],[1,"max_pooling2d","MaxPooling2D","16\u00d716\u00d716",0,0,"2\u00d72 max"],[1,"conv2d_2_bn_relu","Conv2D","16\u00d716\u00d732",4640,4640,"3\u00d73, 32 filters, BatchNorm folded in, ReLU"],[1,"conv2d_3_bn_relu","Conv2D","16\u00d716\u00d732",9248,9248,"3\u00d73, 32 filters, BatchNorm folded in, ReLU"],[1,"max_pooling2d_1","MaxPooling2D","8\u00d78\u00d732",0,0,"2\u00d72 max"],[1,"conv2d_4_bn_relu","Conv2D","8\u00d78\u00d764",18496,18496,"3\u00d73, 64 filters, BatchNorm folded in, ReLU"],[1,"max_pooling2d_2","MaxPooling2D","4\u00d74\u00d764",0,0,"2\u00d72 max"],[1,"flatten","Flatten","1024",0,0,""],[0,"m0_orientations","Average","1024",0,0,"mean of its inputs"],[0,"m0_softmax","Dense","9",9225,9225,"9 units, softmax"]]},"w16":{"file":"runs/source_cnn_w16/seed-19.keras","total":46617,"trainable":44249,"rows":[[0,"source","InputLayer","32\u00d732",0,0,""],[0,"standardise","LayerNormalization","32\u00d732",0,0,"per-image zero mean, unit variance"],[0,"turn_cols","Dense","32\u00d732",1024,0,"frozen 32\u00d732 matrix (not trained)"],[0,"turn_t1","Permute","32\u00d732",0,0,""],[0,"turn_rows","Dense","32\u00d732",1024,0,"frozen 32\u00d732 matrix (not trained)"],[0,"turn_t2","Permute","32\u00d732",0,0,""],[0,"shared_trunk","Functional","1024",35344,35024,""],[1,"input_layer","InputLayer","32\u00d732",0,0,""],[1,"reshape","Reshape","32\u00d732\u00d71",0,0,""],[1,"conv2d","Conv2D","32\u00d732\u00d716",144,144,"3\u00d73, 16 filters, no bias"],[1,"batch_normalization","BatchNormalization","32\u00d732\u00d716",64,32,"\u03b3, \u03b2 learned; mean, variance stored"],[1,"re_lu","ReLU","32\u00d732\u00d716",0,0,""],[1,"conv2d_1","Conv2D","32\u00d732\u00d716",2304,2304,"3\u00d73, 16 filters, no bias"],[1,"batch_normalization_1","BatchNormalization","32\u00d732\u00d716",64,32,"\u03b3, \u03b2 learned; mean, variance stored"],[1,"re_lu_1","ReLU","32\u00d732\u00d716",0,0,""],[1,"max_pooling2d","MaxPooling2D","16\u00d716\u00d716",0,0,"2\u00d72 max"],[1,"conv2d_2","Conv2D","16\u00d716\u00d732",4608,4608,"3\u00d73, 32 filters, no bias"],[1,"batch_normalization_2","BatchNormalization","16\u00d716\u00d732",128,64,"\u03b3, \u03b2 learned; mean, variance stored"],[1,"re_lu_2","ReLU","16\u00d716\u00d732",0,0,""],[1,"conv2d_3","Conv2D","16\u00d716\u00d732",9216,9216,"3\u00d73, 32 filters, no bias"],[1,"batch_normalization_3","BatchNormalization","16\u00d716\u00d732",128,64,"\u03b3, \u03b2 learned; mean, variance stored"],[1,"re_lu_3","ReLU","16\u00d716\u00d732",0,0,""],[1,"max_pooling2d_1","MaxPooling2D","8\u00d78\u00d732",0,0,"2\u00d72 max"],[1,"conv2d_4","Conv2D","8\u00d78\u00d764",18432,18432,"3\u00d73, 64 filters, no bias"],[1,"batch_normalization_4","BatchNormalization","8\u00d78\u00d764",256,128,"\u03b3, \u03b2 learned; mean, variance stored"],[1,"re_lu_4","ReLU","8\u00d78\u00d764",0,0,""],[1,"max_pooling2d_2","MaxPooling2D","4\u00d74\u00d764",0,0,"2\u00d72 max"],[1,"flatten","Flatten","1024",0,0,""],[0,"orientations","Average","1024",0,0,"mean of its inputs"],[0,"dropout","Dropout","1024",0,0,"rate 0.3 (training only)"],[0,"dense","Dense","9",9225,9225,"9 units, softmax"]]},"pair_3v":{"file":"exports/source_w16_pair_min.keras","total":88178,"trainable":88178,"rows":[[0,"source","InputLayer","32\u00d732",0,0,""],[0,"standardise","LayerNormalization","32\u00d732",0,0,"per-image zero mean, unit variance"],[0,"m0_trunk_folded","Functional","1024",34864,34864,""],[1,"spectrum","InputLayer","32\u00d732",0,0,""],[1,"reshape","Reshape","32\u00d732\u00d71",0,0,""],[1,"conv2d_bn_relu","Conv2D","32\u00d732\u00d716",160,160,"3\u00d73, 16 filters, BatchNorm folded in, ReLU"],[1,"conv2d_1_bn_relu","Conv2D","32\u00d732\u00d716",2320,2320,"3\u00d73, 16 filters, BatchNorm folded in, ReLU"],[1,"max_pooling2d","MaxPooling2D","16\u00d716\u00d716",0,0,"2\u00d72 max"],[1,"conv2d_2_bn_relu","Conv2D","16\u00d716\u00d732",4640,4640,"3\u00d73, 32 filters, BatchNorm folded in, ReLU"],[1,"conv2d_3_bn_relu","Conv2D","16\u00d716\u00d732",9248,9248,"3\u00d73, 32 filters, BatchNorm folded in, ReLU"],[1,"max_pooling2d_1","MaxPooling2D","8\u00d78\u00d732",0,0,"2\u00d72 max"],[1,"conv2d_4_bn_relu","Conv2D","8\u00d78\u00d764",18496,18496,"3\u00d73, 64 filters, BatchNorm folded in, ReLU"],[1,"max_pooling2d_2","MaxPooling2D","4\u00d74\u00d764",0,0,"2\u00d72 max"],[1,"flatten","Flatten","1024",0,0,""],[0,"m1_trunk_folded","Functional","1024",34864,34864,""],[1,"spectrum","InputLayer","32\u00d732",0,0,""],[1,"reshape","Reshape","32\u00d732\u00d71",0,0,""],[1,"conv2d_bn_relu","Conv2D","32\u00d732\u00d716",160,160,"3\u00d73, 16 filters, BatchNorm folded in, ReLU"],[1,"conv2d_1_bn_relu","Conv2D","32\u00d732\u00d716",2320,2320,"3\u00d73, 16 filters, BatchNorm folded in, ReLU"],[1,"max_pooling2d","MaxPooling2D","16\u00d716\u00d716",0,0,"2\u00d72 max"],[1,"conv2d_2_bn_relu","Conv2D","16\u00d716\u00d732",4640,4640,"3\u00d73, 32 filters, BatchNorm folded in, ReLU"],[1,"conv2d_3_bn_relu","Conv2D","16\u00d716\u00d732",9248,9248,"3\u00d73, 32 filters, BatchNorm folded in, ReLU"],[1,"max_pooling2d_1","MaxPooling2D","8\u00d78\u00d732",0,0,"2\u00d72 max"],[1,"conv2d_4_bn_relu","Conv2D","8\u00d78\u00d764",18496,18496,"3\u00d73, 64 filters, BatchNorm folded in, ReLU"],[1,"max_pooling2d_2","MaxPooling2D","4\u00d74\u00d764",0,0,"2\u00d72 max"],[1,"flatten","Flatten","1024",0,0,""],[0,"m0_orientations","Average","1024",0,0,"mean of its inputs"],[0,"m1_orientations","Average","1024",0,0,"mean of its inputs"],[0,"m0_softmax","Dense","9",9225,9225,"9 units, softmax"],[0,"m1_softmax","Dense","9",9225,9225,"9 units, softmax"],[0,"members","Average","9",0,0,"mean of its inputs"]]},"lowrank":{"file":"exports/source_cnn_lowrank_r32_seed19.keras","total":92137,"trainable":89833,"rows":[[0,"source","InputLayer","32\u00d732",0,0,""],[0,"standardise","LayerNormalization","32\u00d732",0,0,"per-image zero mean, unit variance"],[0,"turn_cols","Dense","32\u00d732",1024,0,"frozen 32\u00d732 matrix (not trained)"],[0,"turn_t1","Permute","32\u00d732",0,0,""],[0,"turn_rows","Dense","32\u00d732",1024,0,"frozen 32\u00d732 matrix (not trained)"],[0,"turn_t2","Permute","32\u00d732",0,0,""],[0,"shared_trunk","Functional","2048",71648,71392,""],[1,"trunk_input","InputLayer","32\u00d732",0,0,""],[1,"reshape","Reshape","32\u00d732\u00d71",0,0,""],[1,"conv2d","Conv2D","32\u00d732\u00d732",288,288,"3\u00d73, 32 filters, no bias"],[1,"batch_normalization","BatchNormalization","32\u00d732\u00d732",128,64,"\u03b3, \u03b2 learned; mean, variance stored"],[1,"re_lu","ReLU","32\u00d732\u00d732",0,0,""],[1,"conv2d_1","Conv2D","32\u00d732\u00d732",9216,9216,"3\u00d73, 32 filters, no bias"],[1,"batch_normalization_1","BatchNormalization","32\u00d732\u00d732",128,64,"\u03b3, \u03b2 learned; mean, variance stored"],[1,"re_lu_1","ReLU","32\u00d732\u00d732",0,0,""],[1,"max_pooling2d","MaxPooling2D","16\u00d716\u00d732",0,0,"2\u00d72 max"],[1,"conv2d_2","Conv2D","16\u00d716\u00d764",18432,18432,"3\u00d73, 64 filters, no bias"],[1,"batch_normalization_2","BatchNormalization","16\u00d716\u00d764",256,128,"\u03b3, \u03b2 learned; mean, variance stored"],[1,"re_lu_2","ReLU","16\u00d716\u00d764",0,0,""],[1,"block3_lowrank3x3","Conv2D","16\u00d716\u00d732",18432,18432,"3\u00d73, 32 filters, no bias"],[1,"block3_expand1x1","Conv2D","16\u00d716\u00d764",2112,2112,"1\u00d71, 64 filters"],[1,"re_lu_3","ReLU","16\u00d716\u00d764",0,0,""],[1,"max_pooling2d_1","MaxPooling2D","8\u00d78\u00d764",0,0,"2\u00d72 max"],[1,"block4_lowrank3x3","Conv2D","8\u00d78\u00d732",18432,18432,"3\u00d73, 32 filters, no bias"],[1,"block4_expand1x1","Conv2D","8\u00d78\u00d7128",4224,4224,"1\u00d71, 128 filters"],[1,"re_lu_4","ReLU","8\u00d78\u00d7128",0,0,""],[1,"max_pooling2d_2","MaxPooling2D","4\u00d74\u00d7128",0,0,"2\u00d72 max"],[1,"flatten","Flatten","2048",0,0,""],[0,"orientations","Average","2048",0,0,"mean of its inputs"],[0,"dropout","Dropout","2048",0,0,"rate 0.3 (training only)"],[0,"dense","Dense","9",18441,18441,"9 units, softmax"]]},"compact":{"file":"exports/s4043097_project1_model_compact.keras","total":95657,"trainable":95081,"rows":[[0,"input_layer","InputLayer","32\u00d732",0,0,""],[0,"reshape","Reshape","32\u00d732\u00d71",0,0,""],[0,"conv2d","Conv2D","32\u00d732\u00d732",288,288,"3\u00d73, 32 filters, no bias"],[0,"batch_normalization","BatchNormalization","32\u00d732\u00d732",128,64,"\u03b3, \u03b2 learned; mean, variance stored"],[0,"re_lu","ReLU","32\u00d732\u00d732",0,0,""],[0,"conv2d_1","Conv2D","32\u00d732\u00d732",9216,9216,"3\u00d73, 32 filters, no bias"],[0,"batch_normalization_1","BatchNormalization","32\u00d732\u00d732",128,64,"\u03b3, \u03b2 learned; mean, variance stored"],[0,"re_lu_1","ReLU","32\u00d732\u00d732",0,0,""],[0,"max_pooling2d","MaxPooling2D","16\u00d716\u00d732",0,0,"2\u00d72 max"],[0,"conv2d_2","Conv2D","16\u00d716\u00d764",18432,18432,"3\u00d73, 64 filters, no bias"],[0,"batch_normalization_2","BatchNormalization","16\u00d716\u00d764",256,128,"\u03b3, \u03b2 learned; mean, variance stored"],[0,"re_lu_2","ReLU","16\u00d716\u00d764",0,0,""],[0,"conv2d_3","Conv2D","16\u00d716\u00d764",36864,36864,"3\u00d73, 64 filters, no bias"],[0,"batch_normalization_3","BatchNormalization","16\u00d716\u00d764",256,128,"\u03b3, \u03b2 learned; mean, variance stored"],[0,"re_lu_3","ReLU","16\u00d716\u00d764",0,0,""],[0,"max_pooling2d_1","MaxPooling2D","8\u00d78\u00d764",0,0,"2\u00d72 max"],[0,"bottleneck_reduce","Conv2D","8\u00d78\u00d732",2048,2048,"1\u00d71, 32 filters, no bias"],[0,"batch_normalization_4","BatchNormalization","8\u00d78\u00d732",128,64,"\u03b3, \u03b2 learned; mean, variance stored"],[0,"re_lu_4","ReLU","8\u00d78\u00d732",0,0,""],[0,"bottleneck_conv","Conv2D","8\u00d78\u00d764",18432,18432,"3\u00d73, 64 filters, no bias"],[0,"batch_normalization_5","BatchNormalization","8\u00d78\u00d764",256,128,"\u03b3, \u03b2 learned; mean, variance stored"],[0,"bottleneck_add","Add","8\u00d78\u00d764",0,0,""],[0,"re_lu_5","ReLU","8\u00d78\u00d764",0,0,""],[0,"max_pooling2d_2","MaxPooling2D","4\u00d74\u00d764",0,0,"2\u00d72 max"],[0,"flatten","Flatten","1024",0,0,""],[0,"dropout","Dropout","1024",0,0,"rate 0.3 (training only)"],[0,"dense","Dense","9",9225,9225,"9 units, softmax"]]},"w32_3v":{"file":"exports/source_w32_min.keras","total":157289,"trainable":157289,"rows":[[0,"source","InputLayer","32\u00d732",0,0,""],[0,"standardise","LayerNormalization","32\u00d732",0,0,"per-image zero mean, unit variance"],[0,"m0_trunk_folded","Functional","2048",138848,138848,""],[1,"spectrum","InputLayer","32\u00d732",0,0,""],[1,"reshape","Reshape","32\u00d732\u00d71",0,0,""],[1,"conv2d_bn_relu","Conv2D","32\u00d732\u00d732",320,320,"3\u00d73, 32 filters, BatchNorm folded in, ReLU"],[1,"conv2d_1_bn_relu","Conv2D","32\u00d732\u00d732",9248,9248,"3\u00d73, 32 filters, BatchNorm folded in, ReLU"],[1,"max_pooling2d","MaxPooling2D","16\u00d716\u00d732",0,0,"2\u00d72 max"],[1,"conv2d_2_bn_relu","Conv2D","16\u00d716\u00d764",18496,18496,"3\u00d73, 64 filters, BatchNorm folded in, ReLU"],[1,"conv2d_3_bn_relu","Conv2D","16\u00d716\u00d764",36928,36928,"3\u00d73, 64 filters, BatchNorm folded in, ReLU"],[1,"max_pooling2d_1","MaxPooling2D","8\u00d78\u00d764",0,0,"2\u00d72 max"],[1,"conv2d_4_bn_relu","Conv2D","8\u00d78\u00d7128",73856,73856,"3\u00d73, 128 filters, BatchNorm folded in, ReLU"],[1,"max_pooling2d_2","MaxPooling2D","4\u00d74\u00d7128",0,0,"2\u00d72 max"],[1,"flatten","Flatten","2048",0,0,""],[0,"m0_orientations","Average","2048",0,0,"mean of its inputs"],[0,"m0_softmax","Dense","9",18441,18441,"9 units, softmax"]]},"inc":{"file":"exports/s4043097_project1_model.keras","total":158249,"trainable":157609,"rows":[[0,"input_layer","InputLayer","32\u00d732",0,0,""],[0,"reshape","Reshape","32\u00d732\u00d71",0,0,""],[0,"conv2d","Conv2D","32\u00d732\u00d732",288,288,"3\u00d73, 32 filters, no bias"],[0,"batch_normalization","BatchNormalization","32\u00d732\u00d732",128,64,"\u03b3, \u03b2 learned; mean, variance stored"],[0,"re_lu","ReLU","32\u00d732\u00d732",0,0,""],[0,"conv2d_1","Conv2D","32\u00d732\u00d732",9216,9216,"3\u00d73, 32 filters, no bias"],[0,"batch_normalization_1","BatchNormalization","32\u00d732\u00d732",128,64,"\u03b3, \u03b2 learned; mean, variance stored"],[0,"re_lu_1","ReLU","32\u00d732\u00d732",0,0,""],[0,"max_pooling2d","MaxPooling2D","16\u00d716\u00d732",0,0,"2\u00d72 max"],[0,"conv2d_2","Conv2D","16\u00d716\u00d764",18432,18432,"3\u00d73, 64 filters, no bias"],[0,"batch_normalization_2","BatchNormalization","16\u00d716\u00d764",256,128,"\u03b3, \u03b2 learned; mean, variance stored"],[0,"re_lu_2","ReLU","16\u00d716\u00d764",0,0,""],[0,"conv2d_3","Conv2D","16\u00d716\u00d764",36864,36864,"3\u00d73, 64 filters, no bias"],[0,"batch_normalization_3","BatchNormalization","16\u00d716\u00d764",256,128,"\u03b3, \u03b2 learned; mean, variance stored"],[0,"re_lu_3","ReLU","16\u00d716\u00d764",0,0,""],[0,"max_pooling2d_1","MaxPooling2D","8\u00d78\u00d764",0,0,"2\u00d72 max"],[0,"conv2d_4","Conv2D","8\u00d78\u00d7128",73728,73728,"3\u00d73, 128 filters, no bias"],[0,"batch_normalization_4","BatchNormalization","8\u00d78\u00d7128",512,256,"\u03b3, \u03b2 learned; mean, variance stored"],[0,"re_lu_4","ReLU","8\u00d78\u00d7128",0,0,""],[0,"max_pooling2d_2","MaxPooling2D","4\u00d74\u00d7128",0,0,"2\u00d72 max"],[0,"flatten","Flatten","2048",0,0,""],[0,"dropout","Dropout","2048",0,0,"rate 0.3 (training only)"],[0,"dense","Dense","9",18441,18441,"9 units, softmax"]]},"w32":{"file":"runs/source_cnn/seed-19.keras","total":160297,"trainable":157609,"rows":[[0,"source","InputLayer","32\u00d732",0,0,""],[0,"standardise","LayerNormalization","32\u00d732",0,0,"per-image zero mean, unit variance"],[0,"turn_cols","Dense","32\u00d732",1024,0,"frozen 32\u00d732 matrix (not trained)"],[0,"turn_t1","Permute","32\u00d732",0,0,""],[0,"turn_rows","Dense","32\u00d732",1024,0,"frozen 32\u00d732 matrix (not trained)"],[0,"turn_t2","Permute","32\u00d732",0,0,""],[0,"shared_trunk","Functional","2048",139808,139168,""],[1,"input_layer","InputLayer","32\u00d732",0,0,""],[1,"reshape","Reshape","32\u00d732\u00d71",0,0,""],[1,"conv2d","Conv2D","32\u00d732\u00d732",288,288,"3\u00d73, 32 filters, no bias"],[1,"batch_normalization","BatchNormalization","32\u00d732\u00d732",128,64,"\u03b3, \u03b2 learned; mean, variance stored"],[1,"re_lu","ReLU","32\u00d732\u00d732",0,0,""],[1,"conv2d_1","Conv2D","32\u00d732\u00d732",9216,9216,"3\u00d73, 32 filters, no bias"],[1,"batch_normalization_1","BatchNormalization","32\u00d732\u00d732",128,64,"\u03b3, \u03b2 learned; mean, variance stored"],[1,"re_lu_1","ReLU","32\u00d732\u00d732",0,0,""],[1,"max_pooling2d","MaxPooling2D","16\u00d716\u00d732",0,0,"2\u00d72 max"],[1,"conv2d_2","Conv2D","16\u00d716\u00d764",18432,18432,"3\u00d73, 64 filters, no bias"],[1,"batch_normalization_2","BatchNormalization","16\u00d716\u00d764",256,128,"\u03b3, \u03b2 learned; mean, variance stored"],[1,"re_lu_2","ReLU","16\u00d716\u00d764",0,0,""],[1,"conv2d_3","Conv2D","16\u00d716\u00d764",36864,36864,"3\u00d73, 64 filters, no bias"],[1,"batch_normalization_3","BatchNormalization","16\u00d716\u00d764",256,128,"\u03b3, \u03b2 learned; mean, variance stored"],[1,"re_lu_3","ReLU","16\u00d716\u00d764",0,0,""],[1,"max_pooling2d_1","MaxPooling2D","8\u00d78\u00d764",0,0,"2\u00d72 max"],[1,"conv2d_4","Conv2D","8\u00d78\u00d7128",73728,73728,"3\u00d73, 128 filters, no bias"],[1,"batch_normalization_4","BatchNormalization","8\u00d78\u00d7128",512,256,"\u03b3, \u03b2 learned; mean, variance stored"],[1,"re_lu_4","ReLU","8\u00d78\u00d7128",0,0,""],[1,"max_pooling2d_2","MaxPooling2D","4\u00d74\u00d7128",0,0,"2\u00d72 max"],[1,"flatten","Flatten","2048",0,0,""],[0,"orientations","Average","2048",0,0,"mean of its inputs"],[0,"dropout","Dropout","2048",0,0,"rate 0.3 (training only)"],[0,"dense","Dense","9",18441,18441,"9 units, softmax"]]},"dualac":{"file":"runs/20261128-064346_cnn_dual_ac_17e85873/model.keras","total":206905,"trainable":201849,"rows":[[0,"input_layer","InputLayer","32\u00d732",0,0,""],[0,"autocorr_log_range","Rescaling","32\u00d732",0,0,"\u00d7 4.6"],[0,"autocorr_exp","Activation","32\u00d732",0,0,"exponential"],[0,"autocorr_expm1","Rescaling","32\u00d732",0,0,"\u00d7 1 + -1"],[0,"autocorr_power","Multiply","32\u00d732",0,0,""],[0,"autocorr_cos_1","Dense","32\u00d732",1024,0,"frozen 32\u00d732 matrix (not trained)"],[0,"autocorr_sin_1","Dense","32\u00d732",1024,0,"frozen 32\u00d732 matrix (not trained)"],[0,"autocorr_cos_transpose","Permute","32\u00d732",0,0,""],[0,"autocorr_sin_transpose","Permute","32\u00d732",0,0,""],[0,"autocorr_cos_2","Dense","32\u00d732",1024,0,"frozen 32\u00d732 matrix (not trained)"],[0,"autocorr_sin_2","Dense","32\u00d732",1024,0,"frozen 32\u00d732 matrix (not trained)"],[0,"autocorr_real","Subtract","32\u00d732",0,0,""],[0,"autocorr_lags","Permute","32\u00d732",0,0,""],[0,"autocorr_standardise","LayerNormalization","32\u00d732",0,0,"per-image zero mean, unit variance"],[0,"reshape","Reshape","32\u00d732\u00d71",0,0,""],[0,"reshape_1","Reshape","32\u00d732\u00d71",0,0,""],[0,"conv2d","Conv2D","32\u00d732\u00d732",288,288,"3\u00d73, 32 filters, no bias"],[0,"conv2d_5","Conv2D","32\u00d732\u00d716",144,144,"3\u00d73, 16 filters, no bias"],[0,"batch_normalization","BatchNormalization","32\u00d732\u00d732",128,64,"\u03b3, \u03b2 learned; mean, variance stored"],[0,"batch_normalization_5","BatchNormalization","32\u00d732\u00d716",64,32,"\u03b3, \u03b2 learned; mean, variance stored"],[0,"re_lu","ReLU","32\u00d732\u00d732",0,0,""],[0,"re_lu_5","ReLU","32\u00d732\u00d716",0,0,""],[0,"conv2d_1","Conv2D","32\u00d732\u00d732",9216,9216,"3\u00d73, 32 filters, no bias"],[0,"conv2d_6","Conv2D","32\u00d732\u00d716",2304,2304,"3\u00d73, 16 filters, no bias"],[0,"batch_normalization_1","BatchNormalization","32\u00d732\u00d732",128,64,"\u03b3, \u03b2 learned; mean, variance stored"],[0,"batch_normalization_6","BatchNormalization","32\u00d732\u00d716",64,32,"\u03b3, \u03b2 learned; mean, variance stored"],[0,"re_lu_1","ReLU","32\u00d732\u00d732",0,0,""],[0,"re_lu_6","ReLU","32\u00d732\u00d716",0,0,""],[0,"max_pooling2d","MaxPooling2D","16\u00d716\u00d732",0,0,"2\u00d72 max"],[0,"max_pooling2d_3","MaxPooling2D","16\u00d716\u00d716",0,0,"2\u00d72 max"],[0,"conv2d_2","Conv2D","16\u00d716\u00d764",18432,18432,"3\u00d73, 64 filters, no bias"],[0,"conv2d_7","Conv2D","16\u00d716\u00d732",4608,4608,"3\u00d73, 32 filters, no bias"],[0,"batch_normalization_2","BatchNormalization","16\u00d716\u00d764",256,128,"\u03b3, \u03b2 learned; mean, variance stored"],[0,"batch_normalization_7","BatchNormalization","16\u00d716\u00d732",128,64,"\u03b3, \u03b2 learned; mean, variance stored"],[0,"re_lu_2","ReLU","16\u00d716\u00d764",0,0,""],[0,"re_lu_7","ReLU","16\u00d716\u00d732",0,0,""],[0,"conv2d_3","Conv2D","16\u00d716\u00d764",36864,36864,"3\u00d73, 64 filters, no bias"],[0,"conv2d_8","Conv2D","16\u00d716\u00d732",9216,9216,"3\u00d73, 32 filters, no bias"],[0,"batch_normalization_3","BatchNormalization","16\u00d716\u00d764",256,128,"\u03b3, \u03b2 learned; mean, variance stored"],[0,"batch_normalization_8","BatchNormalization","16\u00d716\u00d732",128,64,"\u03b3, \u03b2 learned; mean, variance stored"],[0,"re_lu_3","ReLU","16\u00d716\u00d764",0,0,""],[0,"re_lu_8","ReLU","16\u00d716\u00d732",0,0,""],[0,"max_pooling2d_1","MaxPooling2D","8\u00d78\u00d764",0,0,"2\u00d72 max"],[0,"max_pooling2d_4","MaxPooling2D","8\u00d78\u00d732",0,0,"2\u00d72 max"],[0,"conv2d_4","Conv2D","8\u00d78\u00d7128",73728,73728,"3\u00d73, 128 filters, no bias"],[0,"conv2d_9","Conv2D","8\u00d78\u00d764",18432,18432,"3\u00d73, 64 filters, no bias"],[0,"batch_normalization_4","BatchNormalization","8\u00d78\u00d7128",512,256,"\u03b3, \u03b2 learned; mean, variance stored"],[0,"batch_normalization_9","BatchNormalization","8\u00d78\u00d764",256,128,"\u03b3, \u03b2 learned; mean, variance stored"],[0,"re_lu_4","ReLU","8\u00d78\u00d7128",0,0,""],[0,"re_lu_9","ReLU","8\u00d78\u00d764",0,0,""],[0,"max_pooling2d_2","MaxPooling2D","4\u00d74\u00d7128",0,0,"2\u00d72 max"],[0,"max_pooling2d_5","MaxPooling2D","4\u00d74\u00d764",0,0,"2\u00d72 max"],[0,"flatten","Flatten","2048",0,0,""],[0,"flatten_1","Flatten","1024",0,0,""],[0,"concatenate","Concatenate","3072",0,0,""],[0,"dropout","Dropout","3072",0,0,"rate 0.3 (training only)"],[0,"dense","Dense","9",27657,27657,"9 units, softmax"]]}},"multiview":{"incumbent_same_seed_acc_all_mean":0.8727407407407407,"incumbent_same_seed_acc_all_sd":0.002280711750865288,"incumbent_same_seed_acc_clean_mean":0.9585710741751425,"incumbent_same_seed_acc_clean_sd":0.0022049601630651358,"ordinary_retrieval_acc_all_mean":0.8791111111111111,"ordinary_retrieval_acc_all_sd":0.00307920143567805,"ordinary_retrieval_acc_clean_mean":0.9667576283800546,"ordinary_retrieval_acc_clean_sd":0.001240387000744192,"single_view_seed0_acc_all_mean":0.8811111111111111,"single_view_seed0_acc_all_sd":0.0033554819712314646,"single_view_seed0_acc_clean_mean":0.9684114777143802,"single_view_seed0_acc_clean_sd":0.0011186429553021351,"three_view_acc_all_mean":0.8806666666666666,"three_view_acc_all_sd":0.003576328208762433,"three_view_acc_clean_mean":0.9679980153807989,"three_view_acc_clean_sd":0.001289047983802194,"three_view_minus_ordinary_points_per_seed":[0.11111111111111738,0.2666666666666595,0.0888888888888828],"three_view_minus_ordinary_points_mean":0.15555555555555323},"paired":{"cnn_dual_ac":{"correct":[3928,3938,3944],"base_correct":[3936,3931,3918],"fixed":[46,55,66],"lost":[54,48,40],"difference_pp":0.1851851851851852},"cnn_bottleneck":{"correct":[3912,3922,3916],"base_correct":[3936,3931,3918],"fixed":[42,62,59],"lost":[66,71,61],"difference_pp":-0.25925925925925924},"source_w16":{"correct":[3940,3964,3964],"base_correct":[3936,3930,3916],"fixed":[81,103,106],"lost":[77,69,58],"difference_pp":0.637037037037037},"source_w32":{"correct":[3968,3976,3973],"base_correct":[3936,3930,3916],"fixed":[90,99,109],"lost":[58,53,52],"difference_pp":1.0},"mixed":{"correct":[3980,3973,3970],"base_correct":[3936,3930,3916],"fixed":[66,68,75],"lost":[22,25,21],"difference_pp":1.0444444444444443},"multi16":{"correct":[3945,3976,3968],"base_correct":[3936,3930,3916],"fixed":[82,110,110],"lost":[73,64,58],"difference_pp":0.7925925925925926},"multi32":{"correct":[3975,3979,3975],"base_correct":[3936,3930,3916],"fixed":[93,98,109],"lost":[54,49,50],"difference_pp":1.0888888888888888}}};
+const L = "abcdefghk".split("");
+const NS = "http://www.w3.org/2000/svg";
+const $ = id => document.getElementById(id);
+const tip = $("tooltip");
+const fmt = n => n.toLocaleString("en");
+const FAM = { source: "var(--s1)", spectrum: "var(--s2)", mixed: "var(--s7)" };
+const FAMNAME = { source: "Source CNN", spectrum: "Spectrum CNN", mixed: "Spectrum + source" };
+function el(tag, attrs, parent, text) {
+  const e = document.createElementNS(NS, tag);
+  for (const k in attrs) if (attrs[k] != null) e.setAttribute(k, attrs[k]);
+  if (tag === "svg") e.setAttribute("viewBox", `0 0 ${attrs.width} ${attrs.height}`);
+  if (text != null) e.textContent = text;
+  if (parent) parent.appendChild(e);
+  return e;
+}
+function showTip(ev, html) {
+  tip.innerHTML = html; tip.style.display = "block";
+  const w = tip.offsetWidth, h = tip.offsetHeight;
+  tip.style.left = Math.max(8, Math.min(ev.clientX + 14, innerWidth - w - 8)) + "px";
+  tip.style.top = (ev.clientY + 14 + h > innerHeight ? ev.clientY - h - 10 : ev.clientY + 14) + "px";
+}
+const hideTip = () => tip.style.display = "none";
+function hover(node, html, on, off) {
+  node.addEventListener("mousemove", ev => { showTip(ev, typeof html === "function" ? html() : html); on && on(); });
+  node.addEventListener("mouseleave", () => { hideTip(); off && off(); });
+}
+
+/* ---------- data from the reviewed report ---------- */
+// name, trainable, total, all %, non-junk %, family, kind, short label
+const ROWS = [
+  ["Source CNN · width 16 · 3 views, folded", 44089, 44089, 88.07, 96.80, "source", "single", "rec"],
+  ["Source CNN · width 16", 44249, 46617, 87.91, 96.68, "source", "single"],
+  ["Two width-16 CNNs · 3 views, folded", 88178, 88178, 88.00, 96.85, "source", "ens"],
+  ["Compressed source CNN (rank 32)", 89833, 92137, 87.59, 96.39, "source", "single"],
+  ["Two width-16 source CNNs", 88498, 93234, 87.78, 96.73, "source", "ens"],
+  ["Compact spectrum CNN", 95081, 95657, 87.04, 95.74, "spectrum", "single"],
+  ["Three width-16 source CNNs", 132747, 139851, 87.96, 96.70, "source", "ens"],
+  ["Source CNN · width 32 · 3 views, folded", 157289, 157289, 88.36, 97.16, "source", "single", "alt"],
+  ["Submitted spectrum CNN", 157609, 158249, 87.30, 95.87, "spectrum", "single", "inc"],
+  ["Source CNN · width 32", 157609, 160297, 88.27, 97.01, "source", "single"],
+  ["Spectrum + autocorrelation", 201849, 206905, 87.48, 96.06, "spectrum", "single"],
+  ["Spectrum + width-32 source CNN", 315218, 318546, 88.32, 97.01, "mixed", "ens"],
+  ["Three submitted spectrum CNNs", 472827, 474747, 87.56, 96.08, "spectrum", "ens"],
+  ["Three width-32 source CNNs", 472827, 480891, 88.02, 96.87, "source", "ens"],
+  ["Three spectrum + three source CNNs", 945654, 955638, 88.42, 97.10, "mixed", "ens"],
+].map(r => ({ name: r[0], train: r[1], total: r[2], all: r[3], nj: r[4], fam: r[5], kind: r[6], role: r[7] || "" }));
+// seeds 19, 20, 21 (all images) and the mean gain over the historical 87.30%
+const SEEDROWS = [
+  ["Submitted spectrum CNN", [87.47, 87.36, 87.07], 0.00, "spectrum", 158249],
+  ["Spectrum + autocorrelation", [87.29, 87.51, 87.64], 0.19, "spectrum", 206905],
+  ["Compact spectrum CNN", [86.93, 87.16, 87.02], -0.26, "spectrum", 95657],
+  ["Compressed source CNN", [87.60, 87.67, 87.51], 0.30, "source", 92137],
+  ["Source CNN · w16", [87.56, 88.09, 88.09], 0.61, "source", 46617],
+  ["Source CNN · w16 · 3 views", [87.67, 88.36, 88.18], 0.77, "source", 44089, "rec"],
+  ["Source CNN · w32", [88.18, 88.36, 88.29], 0.98, "source", 160297],
+  ["Spectrum + w32 source", [88.44, 88.29, 88.22], 1.02, "mixed", 318546],
+  ["Source CNN · w32 · 3 views", [88.33, 88.42, 88.33], 1.07, "source", 157289],
+].map(r => ({ name: r[0], seeds: r[1], gain: r[2], fam: r[3], total: r[4], role: r[5] || "" }));
+const REF = 87.30, REFNJ = 95.87;
+// Exact three-seed mean gains (from unrounded counts) where the seed table has them; otherwise the difference of the rounded scores.
+const GAIN = { 0: 0.77, 1: 0.61, 3: 0.30, 5: -0.26, 7: 1.07, 8: 0.00, 9: 0.98, 10: 0.19, 11: 1.02 };
+const gainOf = i => GAIN[i] ?? +(ROWS[i].all - REF).toFixed(2);
+const sgn = g => (g > 0 ? "+" : g < 0 ? "−" : "±") + Math.abs(g).toFixed(2);
+
+/* ---------- nav: highlight the section in view ---------- */
+(() => {
+  const links = [...document.querySelectorAll("#nav a")];
+  const io = new IntersectionObserver(es => {
+    es.forEach(e => { if (e.isIntersecting) links.forEach(a => a.classList.toggle("on", a.dataset.s === e.target.id)); });
+  }, { rootMargin: "-10% 0px -80% 0px" });
+  ["s1", "s2", "s3", "s4", "s5"].forEach(id => io.observe($(id)));
+})();
+
+/* ---------- 1. size bars (animate on first view) ---------- */
+(() => {
+  const host = $("sizebars");
+  const items = [["Recommended (w16, 3 views)", 44089, "var(--s1)"], ["Width-32 source CNN", 157289, "color-mix(in srgb, var(--s1) 45%, transparent)"], ["Submitted spectrum CNN", 158249, "var(--s2)"]];
+  const max = 158249;
+  const bars = items.map(([n, v, c]) => {
+    host.insertAdjacentHTML("beforeend", `<span class="lbl">${n}</span><div><div class="bar" style="background:${c}" data-w="${100 * v / max}"></div></div><span>${fmt(v)}</span>`);
+  });
+  const grow = () => host.querySelectorAll(".bar").forEach(b => b.style.width = b.dataset.w + "%");
+  new IntersectionObserver((es, o) => { if (es.some(e => e.isIntersecting)) { grow(); o.disconnect(); } }).observe(host);
+})();
+
+/* ---------- 2a. scatter ---------- */
+let metric = "all", kindFilter = "any", pinned = null, hot = null;
+function visible(r) { return kindFilter === "any" || r.kind === kindFilter; }
+function drawScatter() {
+  const host = $("scatter"); host.innerHTML = "";
+  const W = host.clientWidth, H = Math.max(300, Math.min(420, W * 0.5)), ml = 46, mr = 18, mt = 14, mb = 36;
+  const svg = el("svg", { width: W, height: H }, host);
+  const key = metric === "all" ? "all" : "nj", ref = metric === "all" ? REF : REFNJ;
+  const ys = ROWS.map(r => r[key]);
+  const y0 = Math.floor((Math.min(...ys) - 0.15) * 4) / 4, y1 = Math.ceil((Math.max(...ys) + 0.15) * 4) / 4;
+  const lx0 = Math.log10(30000), lx1 = Math.log10(1200000);
+  const x = v => ml + (Math.log10(v) - lx0) / (lx1 - lx0) * (W - ml - mr);
+  const y = v => mt + (y1 - v) / (y1 - y0) * (H - mt - mb);
+  for (let t = y0; t <= y1 + 1e-9; t += 0.25) {
+    el("line", { x1: ml, x2: W - mr, y1: y(t), y2: y(t), stroke: "var(--grid)" }, svg);
+    if (Math.abs(t * 2 - Math.round(t * 2)) < 1e-6) el("text", { x: ml - 6, y: y(t) + 4, "text-anchor": "end" }, svg, t.toFixed(1) + "%");
+  }
+  for (const t of [30000, 50000, 100000, 200000, 500000, 1000000]) {
+    el("line", { x1: x(t), x2: x(t), y1: mt, y2: H - mb, stroke: "var(--grid)", "stroke-dasharray": t === 100000 ? "2 3" : null }, svg);
+    el("text", { x: x(t), y: H - mb + 15, "text-anchor": "middle" }, svg, t >= 1e6 ? "1M" : t / 1000 + "k");
+  }
+  el("text", { x: W - mr, y: H - 4, "text-anchor": "end" }, svg, "total parameters (log scale) →");
+  el("line", { x1: ml, x2: W - mr, y1: y(ref), y2: y(ref), stroke: "var(--ink2)", "stroke-width": 1.5, "stroke-dasharray": "5 4" }, svg);
+  el("text", { x: W - mr, y: y(ref) - 5, "text-anchor": "end", class: "ink2" }, svg, "submitted CNN " + ref.toFixed(2) + "%");
+  const g = el("g", {}, svg);
+  ROWS.forEach((r, i) => {
+    const cx = x(r.total), cy = y(r[key]), c = FAM[r.fam], vis = visible(r);
+    const grp = el("g", { class: "pt" + (vis ? "" : " dim"), "data-i": i }, g);
+    if (r.role === "rec") {
+      const ring = el("circle", { cx, cy, r: 12, fill: "none", stroke: "var(--ink)", "stroke-width": 2 }, grp);
+      el("animate", { attributeName: "r", values: "10;15;10", dur: "2.4s", repeatCount: "indefinite" }, ring);
+      el("animate", { attributeName: "opacity", values: "1;.35;1", dur: "2.4s", repeatCount: "indefinite" }, ring);
+    }
+    if (r.kind === "ens") el("rect", { x: cx - 6, y: cy - 6, width: 12, height: 12, fill: c, transform: `rotate(45 ${cx} ${cy})`, stroke: "var(--surface)", "stroke-width": 1.5 }, grp);
+    else el("circle", { cx, cy, r: 7, fill: c, stroke: "var(--surface)", "stroke-width": 1.5 }, grp);
+    if (pinned === i || hot === i) el("circle", { cx, cy, r: 11, fill: "none", stroke: "var(--sel)", "stroke-width": 2, "stroke-dasharray": pinned === i ? null : "3 2" }, grp);
+    if (r.role === "rec" || r.role === "inc" || r.role === "alt") {
+      const lbl = { rec: "Recommended · 44k", inc: "Submitted · 158k", alt: "Width-32 source · 157k" }[r.role];
+      const above = r.role !== "inc";
+      el("text", { x: cx + (r.role === "alt" ? -12 : 12), y: cy + (above ? -12 : 18), class: "ink", "font-size": 12, "font-weight": 600, "text-anchor": r.role === "alt" ? "end" : "start" }, grp, lbl);
+    }
+    const hit = el("circle", { cx, cy, r: 14, fill: "transparent" }, grp);
+    hover(hit, () => tipRow(r, i), () => setHot(i), () => setHot(null));
+    hit.addEventListener("click", () => setPin(pinned === i ? null : i));
+    hit.addEventListener("dblclick", () => { setPin(i); selectArch(i, { scroll: true }); });
+  });
+}
+function tipRow(r, i) {
+  const dTot = r.total - 158249;
+  return `<div class="tv">${r.name}</div><div class="tl">${FAMNAME[r.fam]} · ${r.kind === "ens" ? "ensemble" : "single model"}</div>` +
+    `<div>All images <span class="tv">${r.all.toFixed(2)}%</span> <span class="${gainOf(i) >= 0 ? "up" : "down"}">(${sgn(gainOf(i))} pp)</span></div>` +
+    `<div>Non-junk <span class="tv">${r.nj.toFixed(2)}%</span></div>` +
+    `<div>Parameters <span class="tv">${fmt(r.total)}</span> <span class="tl">(${dTot <= 0 ? "" : "+"}${(100 * dTot / 158249).toFixed(0)}% vs submitted)</span></div>` +
+    `<div class="tl" style="margin-top:3px">Click to select · double-click to open its architecture</div>`;
+}
+function setHot(i) { if (hot === i) return; hot = i; drawScatter(); markRows(); }
+function setPin(i) {
+  pinned = i; drawScatter(); markRows();
+  $("pinbar").hidden = i == null;
+  if (i != null) { $("pinName").textContent = ROWS[i].name; selectArch(i); }
+}
+$("pinClear").addEventListener("click", () => setPin(null));
+function drawTable() {
+  const t = $("ptable");
+  const maxAcc = Math.max(...ROWS.map(r => r.all)), minAcc = 86.8;
+  t.innerHTML = `<thead><tr><th class="left">Predictor</th><th>Trainable</th><th>Total</th><th>All images</th><th>Non-junk</th></tr></thead><tbody>` +
+    ROWS.map((r, i) => `<tr data-i="${i}" class="${r.role === "rec" ? "rec" : ""}"><td class="left"><span class="fam ${r.kind === "ens" ? "ens" : ""}" style="background:${FAM[r.fam]}"></span>${r.name}${r.role === "rec" ? '<span class="tag">recommended</span>' : r.role === "inc" ? '<span class="tag">submitted</span>' : ""}</td>` +
+      `<td>${fmt(r.train)}</td><td>${fmt(r.total)}</td><td class="accbar"><span class="b" style="background:${FAM[r.fam]};width:${100 * (r.all - minAcc) / (maxAcc - minAcc)}%"></span>${r.all.toFixed(2)}%</td><td>${r.nj.toFixed(2)}%</td></tr>`).join("") + "</tbody>";
+  t.querySelectorAll("tbody tr").forEach(tr => {
+    const i = +tr.dataset.i;
+    tr.addEventListener("mouseenter", () => setHot(i));
+    tr.addEventListener("mouseleave", () => setHot(null));
+    tr.addEventListener("click", () => setPin(pinned === i ? null : i));
+  });
+}
+function markRows() { $("ptable").querySelectorAll("tbody tr").forEach(tr => tr.classList.toggle("hl", +tr.dataset.i === hot || +tr.dataset.i === pinned)); }
+$("metricQ").addEventListener("click", ev => {
+  const b = ev.target.closest("button"); if (!b) return;
+  const group = b.dataset.g ? "kind" : "metric";
+  $("metricQ").querySelectorAll("button").forEach(x => { if ((x.dataset.g ? "kind" : "metric") === group) x.classList.toggle("on", x === b); });
+  if (group === "kind") kindFilter = b.dataset.k; else metric = b.dataset.k;
+  drawScatter();
+});
+
+/* ---------- 2b. seeds ---------- */
+function drawSeeds() {
+  const host = $("seeds"); host.innerHTML = "";
+  const rows = SEEDROWS.slice().sort((a, b) => a.gain - b.gain);
+  const W = host.clientWidth, rh = 26, ml = Math.min(170, W * 0.42), mr = 44, mt = 6, H = mt + rows.length * rh + 24;
+  const svg = el("svg", { width: W, height: H }, host);
+  const x0 = 86.8, x1 = 88.6, x = v => ml + (v - x0) / (x1 - x0) * (W - ml - mr);
+  for (let t = 87; t <= 88.5; t += 0.5) {
+    el("line", { x1: x(t), x2: x(t), y1: mt, y2: H - 22, stroke: "var(--grid)" }, svg);
+    el("text", { x: x(t), y: H - 6, "text-anchor": "middle" }, svg, t.toFixed(1) + "%");
+  }
+  el("line", { x1: x(REF), x2: x(REF), y1: mt, y2: H - 22, stroke: "var(--ink2)", "stroke-width": 1.5, "stroke-dasharray": "5 4" }, svg);
+  rows.forEach((r, j) => {
+    const cy = mt + j * rh + rh / 2, c = FAM[r.fam];
+    const grp = el("g", {}, svg);
+    if (r.role === "rec") el("rect", { x: 0, y: cy - rh / 2 + 1, width: W, height: rh - 2, rx: 4, fill: "var(--tint)" }, grp);
+    el("text", { x: 4, y: cy + 4, class: r.role === "rec" ? "ink" : "ink2", "font-size": 12, "font-weight": r.role === "rec" ? 600 : 400 }, grp, r.name);
+    const lo = Math.min(...r.seeds), hi = Math.max(...r.seeds), mean = r.seeds.reduce((a, b) => a + b) / 3;
+    el("line", { x1: x(lo), x2: x(hi), y1: cy, y2: cy, stroke: c, "stroke-width": 2, opacity: .35 }, grp);
+    r.seeds.forEach(v => el("circle", { cx: x(v), cy, r: 4.5, fill: c, stroke: "var(--surface)", "stroke-width": 1 }, grp));
+    el("line", { x1: x(mean), x2: x(mean), y1: cy - 8, y2: cy + 8, stroke: "var(--ink)", "stroke-width": 2 }, grp);
+    el("text", { x: W - 2, y: cy + 4, "text-anchor": "end", class: r.gain > 0 ? "ink" : "ink2", "font-weight": 600 }, grp, (r.gain > 0 ? "+" : r.gain < 0 ? "−" : "±") + Math.abs(r.gain).toFixed(2));
+    const hit = el("rect", { x: 0, y: cy - rh / 2, width: W, height: rh, fill: "transparent" }, grp);
+    hover(hit, `<div class="tv">${r.name}</div><div class="tl">${fmt(r.total)} parameters</div>` +
+      r.seeds.map((v, k) => `<div>Seed ${19 + k}: <span class="tv">${v.toFixed(2)}%</span></div>`).join("") +
+      `<div>Mean gain vs 87.30%: <span class="tv">${r.gain >= 0 ? "+" : "−"}${Math.abs(r.gain).toFixed(2)} pp</span></div>`,
+      () => hit.setAttribute("fill", "var(--hover)"), () => hit.setAttribute("fill", "transparent"));
+  });
+}
+
+/* ---------- 2c. training curves ---------- */
+function drawCurves() {
+  const host = $("curves"); host.innerHTML = "";
+  const A = D.curves.source, B = D.curves.incumbent, n = A.length;
+  const W = host.clientWidth, H = 230, ml = 42, mr = 12, mt = 10, mb = 28;
+  const svg = el("svg", { width: W, height: H }, host);
+  const clip = el("clipPath", { id: "cclip" }, el("defs", {}, svg)); el("rect", { x: ml, y: mt - 4, width: W - ml - mr, height: H - mt - mb + 4 }, clip);
+  const lo = Math.floor(Math.min(...A.slice(4), ...B.slice(4)) * 100 / 2) * 2 / 100, hi = Math.ceil(Math.max(...A, ...B) * 100 + 0.5) / 100;
+  const x = e => ml + (e - 1) / (n - 1) * (W - ml - mr), y = v => mt + (hi - v) / (hi - lo) * (H - mt - mb);
+  for (let t = lo; t <= hi + 1e-9; t += 0.02) {
+    el("line", { x1: ml, x2: W - mr, y1: y(t), y2: y(t), stroke: "var(--grid)" }, svg);
+    el("text", { x: ml - 6, y: y(t) + 4, "text-anchor": "end" }, svg, Math.round(t * 100) + "%");
+  }
+  for (const e of [1, 25, 50, 75, 100]) el("text", { x: x(e), y: H - 8, "text-anchor": "middle" }, svg, e === 100 ? "epoch 100" : e);
+  const path = arr => arr.map((v, i) => (i ? "L" : "M") + x(i + 1).toFixed(1) + "," + y(v).toFixed(1)).join("");
+  const pB = el("path", { "clip-path": "url(#cclip)", d: path(B), fill: "none", stroke: "var(--s2)", "stroke-width": 2, "stroke-linejoin": "round" }, svg);
+  const pA = el("path", { "clip-path": "url(#cclip)", d: path(A), fill: "none", stroke: "var(--s1)", "stroke-width": 2, "stroke-linejoin": "round" }, svg);
+  for (const p of [pA, pB]) { // draw-in micro-animation
+    const len = p.getTotalLength(); p.style.strokeDasharray = len; p.style.strokeDashoffset = len;
+    p.getBoundingClientRect(); p.style.transition = "stroke-dashoffset 1.4s ease-out";
+    new IntersectionObserver((es, o) => { if (es.some(e => e.isIntersecting)) { p.style.strokeDashoffset = 0; o.disconnect(); } }).observe(host);
+  }
+  // The proposed model's three views exist only at prediction time: one point at the end of training.
+  const px = x(n), py = y(0.8807);
+  el("line", { x1: x(n), x2: px, y1: y(A[n - 1]), y2: py, stroke: "var(--s1)", "stroke-dasharray": "2 2" }, svg);
+  const dia = el("rect", { x: px - 6, y: py - 6, width: 12, height: 12, fill: "var(--s1)", stroke: "var(--surface)", "stroke-width": 1.5, transform: `rotate(45 ${px} ${py})` }, svg);
+  el("text", { x: px - 10, y: py - 10, "text-anchor": "end", class: "ink", "font-weight": 600 }, svg, "Proposed, 3 views: 88.07%");
+  const cross = el("line", { y1: mt, y2: H - mb, stroke: "var(--axis)", "stroke-width": 1, opacity: 0 }, svg);
+  const dA = el("circle", { r: 4, fill: "var(--s1)", opacity: 0 }, svg), dB = el("circle", { r: 4, fill: "var(--s2)", opacity: 0 }, svg);
+  const hit = el("rect", { x: ml, y: mt, width: W - ml - mr, height: H - mt - mb, fill: "transparent" }, svg);
+  hit.addEventListener("mousemove", ev => {
+    const r = svg.getBoundingClientRect();
+    const e = Math.max(1, Math.min(n, Math.round(((ev.clientX - r.left) * W / r.width - ml) / (W - ml - mr) * (n - 1) + 1)));
+    for (const [d, arr] of [[dA, A], [dB, B]]) { d.setAttribute("cx", x(e)); d.setAttribute("cy", Math.min(y(arr[e - 1]), H - mb)); d.setAttribute("opacity", 1); }
+    cross.setAttribute("x1", x(e)); cross.setAttribute("x2", x(e)); cross.setAttribute("opacity", 1);
+    showTip(ev, `<div class="tl">Epoch ${e}</div><div><span style="color:var(--s1)">●</span> Source w16 <span class="tv">${(100 * A[e - 1]).toFixed(2)}%</span></div><div><span style="color:var(--s2)">●</span> Submitted <span class="tv">${(100 * B[e - 1]).toFixed(2)}%</span></div><div class="tl">gap ${(100 * (A[e - 1] - B[e - 1])).toFixed(2)} pp</div>`);
+  });
+  hit.addEventListener("mouseleave", () => { hideTip(); [cross, dA, dB].forEach(n => n.setAttribute("opacity", 0)); });
+  svg.appendChild(dia);
+  hover(dia, `<div class="tv">Proposed model · 3 views</div><div>88.07% validation accuracy, mean of seeds 19–21</div><div class="tl">Final weights at epoch 100. Averaging three reconstructions happens only at prediction time, so there is no per-epoch curve.</div>`);
+}
+
+/* ---------- 3a. architecture of any predictor ---------- */
+const HIO = "Hybrid input–output (Fienup, 1982) searches for a nonnegative digit inside a 22 × 22 box whose spectrum matches the stored one. Each search runs 8 restarts × (800 HIO + 100 error-reduction) iterations and scans the log range from 3.8 to 5.2.";
+const TURN_WHY = "A digit and its 180° turn have exactly the same spectrum, so reconstruction cannot tell which way up it is. Both orientations go forward.";
+const ST = {
+  spec: { t: "Spectrum", s: "32×32 input", h: "Stored spectrum", m: "Input · 32 × 32 · 0 parameters",
+    p: ["Each image stores the Fourier magnitude of a handwritten digit (log scale, min–max normalised). The phase was discarded, so the digit cannot be read directly."] },
+  pr3: { t: "Phase retrieval", s: "×3 views · 0 params", h: "Recover the digit (phase retrieval, three views)", m: "Fixed algorithm · 0 learned parameters · runs on the GPU",
+    p: [HIO, "<b>Three views:</b> the search runs three times with fixed starting seeds 0, 1 and 2. Every image gets the same starting points, so predictions do not depend on batch order."] },
+  pr1: { t: "Phase retrieval", s: "1 view · 0 params", h: "Recover the digit (phase retrieval, one reconstruction)", m: "Fixed algorithm · 0 learned parameters · runs on the GPU",
+    p: [HIO, "<b>One reconstruction</b> (the ordinary path): each image’s random starting points depend on its position in the input. In the width-32 check, reordering the inputs changed 62 of 4,500 predictions."] },
+  centre: { t: "Centre + scale", s: "0 params", h: "Centre and standardise", m: "0 parameters",
+    p: ["The recovered digit is shifted so its centre of mass sits at pixel (16, 16). Each image is then scaled to zero mean and unit variance."] },
+  turnRoll: { t: "Turn 180°", s: "2 orientations · 0 params", h: "Add the 180° turn", m: "Reverse-and-roll operation · 0 parameters",
+    p: [TURN_WHY, "The deployment export turns the image with a reverse-and-roll operation, so it stores nothing for this step."] },
+  turnPerm: { t: "Turn 180°", s: "2,048 frozen values", h: "Add the 180° turn", m: "Two frozen 32 × 32 permutation matrices · 2,048 non-trainable values",
+    p: [TURN_WHY, "This training file turns the image with two frozen 32 × 32 permutation matrices: Dense layers that are never trained. The deployment exports replace them with a reverse-and-roll operation."] },
+  autocorr: { t: "Autocorrelation", s: "4,096 frozen values", h: "Approximate autocorrelation of the digit", m: "Four frozen 32 × 32 DFT matrices · 4,096 non-trainable values",
+    p: ["The spectrum is taken off its log scale with one fixed log range (4.6, the training median) and squared to give power. A fixed inverse Fourier transform then turns it into the digit’s autocorrelation (Wiener–Khinchin): a peak at offset d means stroke pixels d apart.",
+        "The result is standardised per image. Nothing in this step is learned, and it runs beside the spectrum, not instead of it."] },
+  concat: { t: "Concatenate", s: "2,048 + 1,024", h: "Join the two branches", m: "0 parameters",
+    p: ["The spectrum branch’s 4 × 4 × 128 grid (2,048 values) and the autocorrelation branch’s 4 × 4 × 64 grid (1,024 values) are flattened and joined into 3,072 features."] },
+  avg: f => ({ t: "Average", s: `${fmt(f)} features`, h: "Average the two orientations", m: "0 parameters",
+    p: [`The upright and turned feature vectors (${fmt(f)} values each) are averaged. The classifier therefore sees one orientation-free description of the digit.`] }),
+  head: (f, n) => ({ t: "Dense + softmax", s: `${fmt(n)} params`, learn: true, h: "Classifier", m: `${fmt(f)} × 9 weights + 9 biases = ${fmt(n)} parameters`,
+    p: ["Dropout 0.3 (training only), then one dense layer with softmax over the nine letters a–h and k."] }),
+};
+function trunk(w, onDigit, folded) {
+  const params = { "16f": 34864, "16u": 35344, "32f": 138848, "32u": 139808 }[w + (folded ? "f" : "u")];
+  const ch = [w, w, 2 * w, 2 * w, 4 * w];
+  return { t: onDigit ? "Shared CNN trunk" : "CNN trunk", s: `w${w} · ${fmt(params)} params`, learn: true,
+    h: `${onDigit ? "Shared convolutional trunk" : "Convolutional trunk on the spectrum"} (width ${w})`,
+    m: `${fmt(params)} parameters${folded ? " (BatchNorm folded)" : ""} · ${onDigit ? "used twice with the same weights" : "used once"}`,
+    p: [`Conv 3×3 (${ch[0]}) → Conv 3×3 (${ch[1]}) → max-pool → Conv 3×3 (${ch[2]}) → Conv 3×3 (${ch[3]}) → max-pool → Conv 3×3 (${ch[4]}) → max-pool → 4 × 4 × ${ch[4]} = ${fmt(16 * ch[4])} features.`,
+        folded ? "Each convolution was trained with BatchNorm and ReLU. The export folds the BatchNorm into the convolution’s weights and bias."
+               : "Each convolution is followed by BatchNorm (γ and β learned; mean and variance stored) and ReLU.",
+        onDigit ? "It reads the recovered digit, where a pen stroke is a local shape." : "It reads the spectrum directly, where a position is a frequency and an orientation, not a place on the digit."] };
+}
+const T_LOWRANK = { t: "Low-rank trunk", s: "w32 · 71,648 params", learn: true, h: "Shared trunk (width 32) with two low-rank convolutions", m: "71,648 parameters (71,392 trainable) · used twice with the same weights",
+  p: ["The width-32 source trunk, with its two largest convolutions changed: 3×3 64→64 and 3×3 64→128. Each became a 3×3 convolution down to 32 channels, then a 1×1 convolution back to full width (rank 32), with its BatchNorm folded in.",
+      "The factors were computed in closed form, by PCA of the folded outputs on 2,048 junk-filtered training digits. No gradient step was taken."] };
+const T_BOTTLENECK = { t: "Bottleneck trunk", s: "w32 · 86,432 params", learn: true, h: "Spectrum trunk with a residual bottleneck", m: "86,432 parameters · used once",
+  p: ["Stages 1 and 2 match the submitted CNN: Conv 3×3 (32) → Conv 3×3 (32) → max-pool → Conv 3×3 (64) → Conv 3×3 (64) → max-pool.",
+      "Stage 3 replaces the submitted CNN’s Conv 3×3 64→128 (73,728 weights) with a ResNet bottleneck (He et al., 2016). A 1×1 conv 64→32 feeds a 3×3 conv 32→64, which is added to the stage-2 features through an identity shortcut. ReLU and max-pool give 4 × 4 × 64 = 1,024 features."] };
+const T_DUAL = { t: "Two CNN trunks", s: "175,152 params", learn: true, h: "Two trunks: spectrum (width 32) and autocorrelation (width 16)", m: "139,808 + 35,344 = 175,152 parameters",
+  p: ["Spectrum branch: the submitted CNN’s trunk at width 32. Autocorrelation branch: the same five-convolution layout at width 16. Both keep their 4 × 4 position grid, and every convolution has BatchNorm and ReLU."] };
+const out = (s, total, text) => ({ t: "Letter", s, h: "Prediction", m: `Total: ${fmt(total)} parameters`, p: [text] });
+const OUT1 = total => out("one pass", total, "The most likely of the nine letters is the prediction.");
+const OUT3 = total => out("mean of 3 views", total, "The three views’ class probabilities are averaged, and the most likely letter is the prediction.");
+const OUTENS = (n, total, views) => out(`mean of ${n} members`, total, `The ${n} members’ class probabilities are averaged with equal weights${views ? ", over the three shared views" : ""}, and the most likely letter is the prediction.`);
+function times(steps, n) { // mark the learned steps of one ensemble member as repeated n times
+  return steps.map(s => s && s.learn ? { ...s, s: s.s + ` · ×${n}`, m: s.m + ` · ${n} copies, one per member` } : s);
+}
+const SRC16_3V = [ST.spec, ST.pr3, ST.centre, ST.turnRoll, trunk(16, true, true), ST.avg(1024), ST.head(1024, 9225)];
+const SRC16 = [ST.spec, ST.pr1, ST.centre, ST.turnPerm, trunk(16, true, false), ST.avg(1024), ST.head(1024, 9225)];
+const SRC32_3V = [ST.spec, ST.pr3, ST.centre, ST.turnRoll, trunk(32, true, true), ST.avg(2048), ST.head(2048, 18441)];
+const SRC32 = [ST.spec, ST.pr1, ST.centre, ST.turnPerm, trunk(32, true, false), ST.avg(2048), ST.head(2048, 18441)];
+const SPEC32 = [ST.spec, null, null, null, trunk(32, false, false), null, ST.head(2048, 18441)];
+const SPEC32F = [ST.spec, null, null, null, trunk(32, false, true), null, ST.head(2048, 18441)];
+const TR = {
+  source: "100 epochs, AdamW 1e-3 with cosine decay, weight decay 1e-4, label smoothing 0.05, batch 128, final weights kept. Trained on the 18,785 junk-filtered training digits, each recovered once by phase retrieval and cached. Every epoch each digit is redrawn: rotation up to 12°, shear 0.2, scale 0.08, aspect 0.08, elastic 1. Digits whose reconstruction does not reproduce the spectrum (round-trip error above 0.02) are not augmented.",
+  spectrum: "100 epochs, AdamW 1e-3 with cosine decay, weight decay 1e-4, label smoothing 0.05, batch 128, final weights kept. Trained on the 18,785 junk-filtered training spectra with source-domain augmentation: the digit behind each spectrum is redrawn (rotation 12°, shear 0.2, scale 0.08, aspect 0.08, elastic 1) and its spectrum recomputed.",
+  views: "Prediction-time change only, with the same trained weights. Three fixed reconstructions per image, with their probabilities averaged. Folding stores BatchNorm inside the convolutions. GPU checks found 0 label disagreements between the export and the training network on all 4,500 validation images.",
+  ens: "Each member had its own 100-epoch training run. The ensemble averages class probabilities with equal weights. Nothing was trained to combine them.",
+};
+const SPECROW = (label, steps) => ({ label, cls: "inc", steps });
+const SRCROW = (label, steps) => ({ label, cls: "rec", steps });
+const ARCH = [
+  { rows: [SRCROW("Model", [...SRC16_3V, OUT3(44089)])], compare: true,
+    what: "<b>The proposed model.</b> Phase retrieval recovers the digit three times. One small shared CNN reads each recovered digit both upright and turned 180°, and the class probabilities are averaged.",
+    train: [["Training", TR.source], ["Prediction", TR.views], ["Seeds", "19, 20 and 21. The 88.07% headline is their mean. The file holds seed 19 (87.67%)."]],
+    files: [["source_w16_min.keras", "../exports/source_w16_min.keras"], ["three-view results", "multiview-sources-validation.json"]], layers: [["w16_3v", 1, "Folded export, seed 19"]] },
+  { rows: [SRCROW("Model", [...SRC16, OUT1(46617)])], compare: true,
+    what: "The proposed model’s network in its training form, scored with one ordinary reconstruction per image. BatchNorm and the permutation matrices are still separate layers.",
+    train: [["Training", TR.source], ["Seeds", "19, 20 and 21; mean 87.91%. The file holds seed 19."]],
+    files: [["source_cnn_w16_seed19.keras", "../exports/source_cnn_w16_seed19.keras"], ["results", "source-classifier-w16-validation.json"]], layers: [["w16", 1, "Training file, seed 19"]] },
+  { rows: [SRCROW("Each member", [...times(SRC16_3V, 2), OUTENS(2, 88178, true)])], compare: true,
+    what: "Two copies of the proposed network, trained with seeds 19 and 20. They share the three reconstructed views of each image and average their probabilities. The pair was fixed before its score was measured.",
+    train: [["Training", TR.source], ["Ensemble", TR.ens], ["Prediction", TR.views]],
+    files: [["source_w16_pair_min.keras", "../exports/source_w16_pair_min.keras"], ["pair results", "compact-source-pair-validation.json"]], layers: [["pair_3v", 1, "Folded pair export"]] },
+  { rows: [SRCROW("Model", [ST.spec, ST.pr1, ST.centre, ST.turnPerm, T_LOWRANK, ST.avg(2048), ST.head(2048, 18441), OUT1(92137)])], compare: true,
+    what: "The width-32 source model compressed after training. Its two largest convolutions were replaced by rank-32 factors, which brought it under 100k parameters. It scored 87.59%, against 88.27% before compression (three-seed means).",
+    train: [["Training", "None beyond the width-32 source model’s 100 epochs. A closed-form calibration on 2,048 junk-filtered training digits computed the low-rank factors; validation images were not used."], ["Seeds", "19, 20 and 21; mean 87.59%. The file holds seed 19."]],
+    files: [["source_cnn_lowrank_r32_seed19.keras", "../exports/source_cnn_lowrank_r32_seed19.keras"], ["results", "source-cnn-lowrank-validation.json"]], layers: [["lowrank", 1, "Compressed file, seed 19"]] },
+  { rows: [SRCROW("Each member", [...times(SRC16, 2), OUTENS(2, 93234, false)])], compare: true,
+    what: "Two width-16 source CNNs (seeds 19 and 20) on the ordinary path. Each image is reconstructed once, and both members read that reconstruction.",
+    train: [["Training", TR.source], ["Ensemble", TR.ens]],
+    files: [["source_w16_seed19_20.keras", "../exports/source_w16_seed19_20.keras"]], layers: [["w16", 2, "Member layout (seed 19 shown)"]] },
+  { rows: [SPECROW("Model", [...SPEC32.slice(0, 4), T_BOTTLENECK, null, ST.head(1024, 9225), OUT1(95657)])], compare: true,
+    what: "A smaller spectrum CNN. Its first two stages match the submitted CNN, and its most expensive convolution became a residual bottleneck. It reads the spectrum directly, with no reconstruction.",
+    train: [["Training", TR.spectrum], ["Seeds", "19, 20 and 21 (runs 20261128-070742, -071422, -071910); mean 87.04%. The file holds seed 19."]],
+    files: [["s4043097_project1_model_compact.keras", "../exports/s4043097_project1_model_compact.keras"], ["results", "compact-bottleneck.json"]], layers: [["compact", 1, "Compact spectrum export, seed 19"]] },
+  { rows: [SRCROW("Each member", [...times(SRC16, 3), OUTENS(3, 139851, false)])], compare: true,
+    what: "Three width-16 source CNNs (seeds 19, 20 and 21) sharing one ordinary reconstruction per image.",
+    train: [["Training", TR.source], ["Ensemble", TR.ens]],
+    files: [["narrow source results", "source-classifier-w16-validation.json"]], layers: [["w16", 3, "Member layout (seed 19 shown)"]] },
+  { rows: [SRCROW("Model", [...SRC32_3V, OUT3(157289)])], compare: true,
+    what: "The proposed design at width 32. It is the most accurate single model here, at the same stored size as the folded submitted CNN.",
+    train: [["Training", TR.source], ["Prediction", TR.views], ["Seeds", "19, 20 and 21; mean 88.36%. The file holds seed 19 (88.33%)."]],
+    files: [["source_w32_min.keras", "../exports/source_w32_min.keras"], ["three-view results", "multiview-sources-validation.json"]], layers: [["w32_3v", 1, "Folded export, seed 19"]] },
+  { rows: [SPECROW("Model", [...SPEC32, OUT1(158249)])], compare: false,
+    what: "<b>The submitted model.</b> A five-convolution CNN that reads the stored spectrum directly.",
+    train: [["Training", TR.spectrum], ["Seeds", "19, 20 and 21; historical mean 87.30%. The submitted file is seed 19 (run 20261120-172448_cnn_base_7abc102c)."]],
+    files: [["s4043097_project1_model.keras", "../exports/s4043097_project1_model.keras"], ["folded copy", "../exports/s4043097_project1_model_fused.keras"]], layers: [["inc", 1, "Submitted file, seed 19"]] },
+  { rows: [SRCROW("Model", [...SRC32, OUT1(160297)])], compare: true,
+    what: "The width-32 source CNN in its training form, scored with one ordinary reconstruction per image.",
+    train: [["Training", TR.source], ["Seeds", "19, 20 and 21; mean 88.27%. The file holds seed 19."]],
+    files: [["source_cnn_w32_seed19.keras", "../exports/source_cnn_w32_seed19.keras"], ["results", "source-classifier-validation.json"]], layers: [["w32", 1, "Training file, seed 19"]] },
+  { rows: [SPECROW("Model", [ST.spec, ST.autocorr, null, null, T_DUAL, ST.concat, ST.head(3072, 27657), OUT1(206905)])], compare: true,
+    what: "The submitted spectrum CNN plus a second branch. The second branch reads an approximate autocorrelation of the digit, computed from the spectrum by a fixed transform. The two branches’ features are joined before the classifier.",
+    train: [["Training", TR.spectrum], ["Seeds", "19, 20 and 21 (runs 20261128-064346, -065039, -065659); mean 87.48%. The table below is seed 19."]],
+    files: [["training log", "runs.jsonl"]], layers: [["dualac", 1, "Training file, seed 19"]] },
+  { rows: [SRCROW("Source member", [...SRC32, OUTENS(2, 318546, false)]), SPECROW("Spectrum member", [...SPEC32, OUTENS(2, 318546, false)])], compare: false,
+    what: "The submitted spectrum CNN and a width-32 source CNN from the same seed, with their probabilities averaged. The score is the mean over the three same-seed pairs.",
+    train: [["Spectrum member", TR.spectrum], ["Source member", TR.source], ["Ensemble", TR.ens]],
+    files: [["results", "source-classifier-validation.json"]], layers: [["w32", 1, "Source member"], ["inc", 1, "Spectrum member"]] },
+  { rows: [SPECROW("Each member", [...times(SPEC32, 3), OUTENS(3, 474747, false)])], compare: false,
+    what: "Three copies of the submitted spectrum CNN (seeds 19, 20 and 21) with their probabilities averaged.",
+    train: [["Training", TR.spectrum], ["Ensemble", TR.ens]],
+    files: [["ensemble manifest", "hybrid_cnn_source.json"]], layers: [["inc", 3, "Member layout (seed 19 shown)"]] },
+  { rows: [SRCROW("Each member", [...times(SRC32, 3), OUTENS(3, 480891, false)])], compare: true,
+    what: "Three width-32 source CNNs (seeds 19, 20 and 21) sharing one ordinary reconstruction per image.",
+    train: [["Training", TR.source], ["Ensemble", TR.ens]],
+    files: [["results", "source-classifier-validation.json"]], layers: [["w32", 3, "Member layout (seed 19 shown)"]] },
+  { rows: [SRCROW("3 source members", [...times(SRC32, 3), OUTENS(6, 955638, false)]), SPECROW("3 spectrum members", [...times(SPEC32, 3), OUTENS(6, 955638, false)])], compare: false,
+    what: "All six width-32 networks: three spectrum CNNs and three source CNNs (seeds 19, 20 and 21), with their probabilities averaged. It has the highest score here and the most parameters.",
+    train: [["Spectrum members", TR.spectrum], ["Source members", TR.source], ["Ensemble", TR.ens]],
+    files: [["results", "source-classifier-validation.json"]], layers: [["w32", 3, "Source member layout"], ["inc", 3, "Spectrum member layout"]] },
+];
+const COMPARE_ROW = { label: "Submitted<small>for comparison</small>", cls: "inc", steps: [...SPEC32F, out("one pass", 157289, "One forward pass per image, with no reconstruction and no averaging. That makes it much faster at prediction time than the source models.")], compare: true };
+
+let archSel = 0, stepOn = { row: 0, i: 4 }, layerSel = 0;
+function archRows() {
+  const a = ARCH[archSel];
+  return a.compare ? [...a.rows, COMPARE_ROW] : a.rows;
+}
+function drawFlow() {
+  const rows = archRows();
+  const cell = (r, s, i) => {
+    const last = i === 7 ? " last" : "";
+    if (!s) return `<div class="skip${last}"><span>not used</span></div>`;
+    const on = stepOn.row === r && stepOn.i === i ? " on" : "";
+    return `<button class="step ${rows[r].cls}${s.learn ? " learn" : ""}${on}${last}" data-row="${r}" data-i="${i}"><span class="t">${s.t}</span><span class="s">${s.s}</span></button>`;
+  };
+  $("flow").innerHTML = rows.map((row, r) => `<div class="rowlbl" style="color:var(${row.cls === "inc" ? "--s2" : "--s1"})${row.compare ? ";opacity:.75" : ""}">${row.label}</div>` + row.steps.map((s, i) => cell(r, s, i)).join("")).join("");
+  const row = rows[stepOn.row], s = row.steps[stepOn.i];
+  $("stepinfo").style.background = row.cls === "rec" ? "var(--tint)" : "color-mix(in srgb, var(--s2) 9%, transparent)";
+  const who = row.compare ? "Submitted CNN" : ROWS[archSel].name + (rows.length > 1 && !row.compare ? " · " + row.label.replace(/<[^>]+>/g, " ").trim() : "");
+  $("stepinfo").innerHTML = `<div class="fade"><h3>${who} · step ${stepOn.i + 1}. ${s.h}</h3><div class="meta">${s.m}</div>${s.p.map(x => `<p>${x}</p>`).join("")}</div>`;
+}
+function firstLearned(row) { const i = row.steps.findIndex(s => s && s.learn); return i < 0 ? 0 : i; }
+function selectArch(i, opts = {}) {
+  archSel = i; layerSel = 0;
+  stepOn = { row: 0, i: firstLearned(ARCH[i].rows[0]) };
+  const r = ROWS[i], a = ARCH[i];
+  $("archSel").value = i;
+  $("archQuick").querySelectorAll("button").forEach(b => b.classList.toggle("on", +b.dataset.i === i));
+  $("archWhat").innerHTML = a.what;
+  $("archTiles").innerHTML = [
+    ["Validation accuracy", r.all.toFixed(2) + "%", `${sgn(gainOf(i))} pp vs 87.30%`],
+    ["Non-junk images", r.nj.toFixed(2) + "%", "4,031 images"],
+    ["Total parameters", fmt(r.total), `${fmt(r.train)} trainable`],
+    ["Kind", r.kind === "ens" ? "Ensemble" : "Single model", FAMNAME[r.fam]],
+  ].map(([l, v, n]) => `<div class="tile"><div class="label">${l}</div><div class="value">${v}</div><div class="note">${n}</div></div>`).join("");
+  $("archTrain").innerHTML = a.train.map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join("") +
+    `<dt>Files</dt><dd>${a.files.map(([n, h]) => `<a href="${h}">${n}</a>`).join(" · ")}</dd>`;
+  drawFlow(); drawLayers();
+  if (opts.scroll) $("s3").scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+}
+function drawLayers() {
+  const a = ARCH[archSel];
+  $("layerQ").innerHTML = a.layers.length > 1 ? a.layers.map(([k, n, lbl], j) => `<button data-j="${j}" class="${j === layerSel ? "on" : ""}">${lbl}${n > 1 ? " ×" + n : ""}</button>`).join("") : "";
+  const [key, n, lbl] = a.layers[layerSel], t = D.arch[key];
+  const rows = t.rows.filter(r => r[2] !== "InputLayer" || r[0] === 0);
+  $("ltable").innerHTML = `<thead><tr><th class="left">Layer</th><th class="left">Type</th><th>Output</th><th>Params</th><th>Trainable</th><th class="left">What it does</th></tr></thead><tbody>` +
+    rows.map(([d, name, kind, shape, p, tr, note]) => `<tr class="${p ? "" : "zero"}${d ? " nested" : ""}${kind === "Functional" ? " fn" : ""}"><td class="left"><span style="display:inline-block;width:${d * 16}px"></span>${d ? "↳ " : ""}${name}</td><td class="left">${kind === "Functional" ? "sub-network" : kind}</td><td>${shape || "–"}</td><td>${p ? fmt(p) : "0"}</td><td>${tr ? fmt(tr) : "0"}</td><td class="left note">${kind === "Functional" ? "the layers below, as one block" : note}</td></tr>`).join("") +
+    `</tbody><tfoot><tr><td class="left" colspan="3">Total in <code>${t.file}</code>${n > 1 ? ` · used ×${n} in this ensemble` : ""}</td><td>${fmt(t.total)}</td><td>${fmt(t.trainable)}</td><td class="left note">${n > 1 ? `${fmt(n * t.total)} for ${n} copies` : ""}</td></tr></tfoot>`;
+  const notes = [];
+  if (key.endsWith("_3v")) notes.push("The 180° turn is a reverse-and-roll operation inside the graph, not a layer, so it does not appear here.");
+  if (t.rows.some(r => r[2] === "Functional")) notes.push("The sub-network rows are the shared trunk. It is listed once because the upright and turned images go through the same layers.");
+  if (key === "w16" || key === "w32" || key === "lowrank") notes.push("The two frozen Dense layers (turn_cols, turn_rows) are the 180° permutation matrices; they are stored but never trained.");
+  if (!["inc", "compact", "dualac"].includes(key)) notes.push("Phase retrieval runs before this network and has no layers or parameters.");
+  $("layerNote").textContent = notes.join(" ");
+}
+$("flow").addEventListener("click", ev => { const b = ev.target.closest(".step"); if (b) { stepOn = { row: +b.dataset.row, i: +b.dataset.i }; drawFlow(); } });
+$("flow").addEventListener("keydown", ev => {
+  if (ev.key !== "ArrowRight" && ev.key !== "ArrowLeft") return;
+  const list = archRows()[stepOn.row].steps, dir = ev.key === "ArrowRight" ? 1 : -1;
+  let i = stepOn.i;
+  do { i = (i + dir + list.length) % list.length; } while (!list[i]);
+  stepOn = { row: stepOn.row, i }; drawFlow();
+  $("flow").querySelector(`.step[data-row="${stepOn.row}"][data-i="${i}"]`).focus();
+});
+$("archSel").innerHTML = ROWS.map((r, i) => `<option value="${i}">${r.name}${r.role === "rec" ? " (proposed)" : r.role === "inc" ? " (submitted)" : ""} · ${fmt(r.total)}</option>`).join("");
+$("archSel").addEventListener("change", ev => selectArch(+ev.target.value));
+$("archQuick").addEventListener("click", ev => { const b = ev.target.closest("button"); if (b) selectArch(+b.dataset.i); });
+$("layerQ").addEventListener("click", ev => { const b = ev.target.closest("button"); if (b) { layerSel = +b.dataset.j; drawLayers(); } });
+$("pinGo").addEventListener("click", ev => { ev.preventDefault(); if (pinned != null) selectArch(pinned, { scroll: true }); });
+
+/* ---------- 3b. parameter blocks ---------- */
+const LAYERS = {
+  rec: [["Conv 1→16", 160, "32×32×16"], ["Conv 16→16", 2320, "32×32×16"], ["Conv 16→32", 4640, "16×16×32"], ["Conv 32→32", 9248, "16×16×32"], ["Conv 32→64", 18496, "8×8×64"], ["Dense 1,024→9", 9225, "9"]],
+  inc: [["Conv 1→32", 320, "32×32×32"], ["Conv 32→32", 9248, "32×32×32"], ["Conv 32→64", 18496, "16×16×64"], ["Conv 64→64", 36928, "16×16×64"], ["Conv 64→128", 73856, "8×8×128"], ["Dense 2,048→9", 18441, "9"]],
+};
+LAYERS.pair = [...LAYERS.rec.map(l => ["Member 1 · " + l[0], l[1], l[2]]), ...LAYERS.rec.map(l => ["Member 2 · " + l[0], l[1], l[2]])];
+LAYERS.w32 = LAYERS.inc;
+const PROWS = [["rec", "Proposed · w16, 3 views", "var(--s1)", true], ["pair", "Proposed pair · 2 × w16", "var(--s1)"],
+               ["w32", "Source · w32, 3 views", "var(--s1)"], ["inc", "Submitted · w32, folded", "var(--s2)"]];
+function drawParams() {
+  const host = $("params"); host.innerHTML = "";
+  const W = host.clientWidth, ml = Math.min(170, W * 0.32), mr = 64, bh = 26, gap = 14, mt = 4, H = mt + PROWS.length * (bh + gap) + 16;
+  const svg = el("svg", { width: W, height: H }, host);
+  const max = 157289, x = v => (W - ml - mr) * v / max;
+  const shades = [0.35, 0.5, 0.62, 0.75, 0.88, 1];
+  PROWS.forEach(([k, name, c, star], j) => {
+    const y = mt + j * (bh + gap);
+    if (star) el("rect", { x: -4, y: y - 5, width: W + 8, height: bh + 10, rx: 6, fill: "var(--tint)" }, svg);
+    el("text", { x: 0, y: y + bh / 2 + 4, class: star ? "ink" : "ink2", "font-size": 12, "font-weight": star ? 600 : 400 }, svg, name);
+    let acc = 0, total = 0;
+    LAYERS[k].forEach(([ln, p, shape], li) => {
+      const isDense = li % 6 === 5;
+      const r = el("rect", { x: ml + x(acc), y, width: Math.max(1, x(p) - 1.5), height: bh, rx: 3, fill: c, "fill-opacity": isDense ? 0.25 : shades[li % 6], stroke: isDense ? c : "none", "stroke-dasharray": isDense ? "3 2" : null }, svg);
+      r.style.transition = "fill-opacity .12s";
+      hover(r, `<div class="tv">${ln}</div><div class="tl">${name}</div><div>${fmt(p)} parameters · output ${shape}</div><div class="tl">${(100 * p / LAYERS[k].reduce((a, l) => a + l[1], 0)).toFixed(1)}% of this model</div>`,
+        () => r.setAttribute("fill-opacity", 0.15), () => r.setAttribute("fill-opacity", isDense ? 0.25 : shades[li % 6]));
+      acc += p; total += p;
+    });
+    el("text", { x: ml + x(acc) + 6, y: y + bh / 2 + 4, class: "ink", "font-weight": 600 }, svg, fmt(total));
+  });
+  const ly = H - 8;
+  el("text", { x: ml, y: ly }, svg, "convolutions, darker = deeper   ·   dashed = dense classifier");
+}
+
+/* ---------- 3c. example viewer ---------- */
+const GROUPS = [["fixed", "Fixed by the new model"], ["both", "Both right"], ["lost", "New model wrong"]];
+let group = "fixed", sampleIdx = 0;
+function decode(b64) { const s = atob(b64), a = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) a[i] = s.charCodeAt(i); return a; }
+function paint(cv, px, turned) {
+  const ctx = cv.getContext("2d"), img = ctx.createImageData(32, 32);
+  for (let i = 0; i < 32; i++) for (let j = 0; j < 32; j++) {
+    const si = turned ? ((32 - i) % 32) * 32 + (32 - j) % 32 : i * 32 + j, v = px[si], o = 4 * (i * 32 + j);
+    img.data[o] = img.data[o + 1] = img.data[o + 2] = v; img.data[o + 3] = 255;
+  }
+  ctx.putImageData(img, 0, 0);
+}
+function drawGroups() {
+  $("groupQ").innerHTML = GROUPS.map(([k, n]) => `<button data-k="${k}" class="${k === group ? "on" : ""}">${n} (${D.samples.filter(s => s.group === k).length})</button>`).join("");
+  const list = D.samples.filter(s => s.group === group);
+  $("samples").innerHTML = list.map((s, i) => `<button data-i="${i}" class="${i === sampleIdx ? "on" : ""}" title="validation image ${s.index}, true letter ${s.label}"><canvas width="32" height="32"></canvas><span>${s.label}</span></button>`).join("");
+  $("samples").querySelectorAll("canvas").forEach((cv, i) => paint(cv, decode(list[i].source)));
+  showSample();
+}
+function showSample() {
+  const s = D.samples.filter(x => x.group === group)[sampleIdx];
+  const src = decode(s.source);
+  paint($("cSpec"), decode(s.spectrum)); paint($("cSrc"), src); paint($("cTurn"), src, true);
+  const truth = L.indexOf(s.label);
+  const rows = [["Upright view", s.pa, ""], ["Turned view", s.pb, ""], ["Source CNN (combined)", s.pm, ""], ["Submitted spectrum CNN", s.inc, "inc"]];
+  let html = "";
+  for (const [name, p, cls] of rows) {
+    const am = p.indexOf(Math.max(...p));
+    html += `<div class="rl"${name.includes("combined") ? ' style="color:var(--ink);font-weight:600"' : ""}>${name}</div>` +
+      p.map((v, k) => `<div class="col ${cls} ${k === am ? "pred" : ""} ${k === truth ? "true" : ""}" title="${L[k]}: ${(100 * v).toFixed(1)}%"><i style="height:0%" data-h="${Math.max(2, 100 * v)}"></i></div>`).join("");
+  }
+  html += `<div></div>` + L.map((l, k) => `<div class="lt ${k === truth ? "true" : ""}">${l}</div>`).join("");
+  $("probs").innerHTML = html;
+  requestAnimationFrame(() => $("probs").querySelectorAll("i").forEach(i => i.style.height = i.dataset.h + "%"));
+  const pm = L[s.pm.indexOf(Math.max(...s.pm))], pi = L[s.inc.indexOf(Math.max(...s.inc))];
+  const pct = p => (100 * Math.max(...p)).toFixed(0) + "%";
+  $("verdict").innerHTML = `True letter <b>${s.label}</b> · validation image ${s.index}. Source CNN says <b class="${pm === s.label ? "up" : "down"}">${pm}</b> (${pct(s.pm)}); submitted CNN says <b class="${pi === s.label ? "up" : "down"}">${pi}</b> (${pct(s.inc)}). The underline marks the true letter.`;
+}
+$("groupQ").addEventListener("click", ev => { const b = ev.target.closest("button"); if (b) { group = b.dataset.k; sampleIdx = 0; drawGroups(); } });
+$("samples").addEventListener("click", ev => {
+  const b = ev.target.closest("button"); if (!b) return;
+  sampleIdx = +b.dataset.i; $("samples").querySelectorAll("button").forEach(x => x.classList.toggle("on", x === b)); showSample();
+});
+
+/* ---------- 4a. per-letter recall change ---------- */
+function drawLetters() {
+  const host = $("letters"); host.innerHTML = "";
+  const pc = D.per_class;
+  const rows = pc.letters.map((l, k) => ({ l, a: pc.incumbent[k], b: pc.source[k], n: pc.n[k], d: (pc.source[k] - pc.incumbent[k]) * pc.n[k] }));
+  const W = host.clientWidth, rh = 22, mt = 4, H = mt + rows.length * rh + 18, left = 122;
+  const neg = Math.min(0, ...rows.map(r => r.d)) - 2, pos0 = Math.max(...rows.map(r => r.d)) + 2.5;
+  const sc = (W - left - 8) / (pos0 - neg), mid = left + (-neg) * sc;
+  const svg = el("svg", { width: W, height: H }, host);
+  el("line", { x1: mid, x2: mid, y1: mt, y2: H - 18, stroke: "var(--axis)" }, svg);
+  rows.forEach((r, j) => {
+    const cy = mt + j * rh + rh / 2, w = Math.abs(r.d) * sc, pos = r.d >= 0;
+    el("text", { x: 4, y: cy + 4, class: "ink", "font-weight": 600, "font-size": 12 }, svg, r.l);
+    el("text", { x: 22, y: cy + 4, "font-size": 11 }, svg, `${(100 * r.a).toFixed(1)} → ${(100 * r.b).toFixed(1)}%`);
+    const bar = el("rect", { x: pos ? mid : mid - w, y: cy - 7, width: w, height: 14, rx: 2, fill: pos ? "var(--good)" : "var(--bad)", "fill-opacity": .8 }, svg);
+    el("text", { x: pos ? mid + w + 5 : mid - w - 5, y: cy + 4, "text-anchor": pos ? "start" : "end", class: "ink" }, svg, (pos ? "+" : "−") + Math.abs(r.d).toFixed(1));
+    const hit = el("rect", { x: 0, y: cy - rh / 2, width: W, height: rh, fill: "transparent" }, svg);
+    hover(hit, `<div class="tv">Letter ${r.l} · ${r.n} non-junk images</div><div>Submitted CNN ${(100 * r.a).toFixed(2)}%</div><div>Source CNN w16 ${(100 * r.b).toFixed(2)}%</div><div class="tl">${pos ? "+" : "−"}${Math.abs(r.d).toFixed(1)} correct images per seed</div>`,
+      () => bar.setAttribute("fill-opacity", 1), () => bar.setAttribute("fill-opacity", .8));
+  });
+  el("text", { x: mid, y: H - 4, "text-anchor": "middle" }, svg, "0 · images per seed →");
+}
+
+/* ---------- 4b. fixed vs broken ---------- */
+function drawFixLost() {
+  const host = $("fixlost"); host.innerHTML = "";
+  const P = D.paired.multi16, W = host.clientWidth, rh = 40, mt = 18, H = mt + 3 * rh + 26, mid = 58 + 30 + Math.max(...P.lost) * ((W - 58 - 30 - 30 - 64) / (Math.max(...P.lost) + Math.max(...P.fixed))), sc = (W - 58 - 30 - 30 - 64) / (Math.max(...P.lost) + Math.max(...P.fixed));
+  const svg = el("svg", { width: W, height: H }, host);
+  el("text", { x: mid - 6, y: 11, "text-anchor": "end", class: "ink2" }, svg, "← broken");
+  el("text", { x: mid + 6, y: 11, class: "ink2" }, svg, "fixed →");
+  el("line", { x1: mid, x2: mid, y1: mt, y2: mt + 3 * rh, stroke: "var(--axis)" }, svg);
+  [0, 1, 2].forEach(k => {
+    const cy = mt + k * rh + rh / 2, f = P.fixed[k], l = P.lost[k];
+    el("text", { x: 0, y: cy + 4, class: "ink", "font-size": 12 }, svg, "Seed " + (19 + k));
+    const rf = el("rect", { x: mid, y: cy - 9, width: 0, height: 18, rx: 2, fill: "var(--good)" }, svg);
+    const rl = el("rect", { x: mid, y: cy - 9, width: 0, height: 18, rx: 2, fill: "var(--bad)" }, svg);
+    el("text", { x: mid + f * sc + 5, y: cy + 4, class: "ink" }, svg, f);
+    el("text", { x: mid - l * sc - 5, y: cy + 4, "text-anchor": "end", class: "ink" }, svg, l);
+    el("text", { x: W - 2, y: cy + 4, "text-anchor": "end", class: "ink", "font-weight": 600 }, svg, "net +" + (f - l));
+    rf.style.transition = rl.style.transition = "width .8s ease-out, x .8s ease-out";
+    new IntersectionObserver((es, o) => { if (es.some(e => e.isIntersecting)) { rf.setAttribute("width", f * sc); rl.setAttribute("x", mid - l * sc); rl.setAttribute("width", l * sc); o.disconnect(); } }).observe(host);
+    const hit = el("rect", { x: 0, y: cy - rh / 2, width: W, height: rh, fill: "transparent" }, svg);
+    hover(hit, `<div class="tv">Seed ${19 + k}</div><div>${P.correct[k]} correct vs ${P.base_correct[k]} for the submitted CNN</div><div><span class="up">${f} fixed</span> · <span class="down">${l} broken</span> · net +${f - l}</div>`);
+  });
+  el("text", { x: 0, y: H - 4 }, svg, `Total over three seeds: ${P.fixed.reduce((a, b) => a + b)} fixed, ${P.lost.reduce((a, b) => a + b)} broken.`);
+}
+
+/* ---------- 4c. turn figure (uses the first example) ---------- */
+function drawTurn() {
+  const host = $("turnfig");
+  const s = D.samples.find(x => x.group === "both") || D.samples[0];
+  host.innerHTML = `<div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;font-size:12px;color:var(--ink2)">
+    <canvas id="tA" width="32" height="32" style="width:64px;height:64px;image-rendering:pixelated;border-radius:4px;transition:transform .6s"></canvas>
+    <span>&amp;</span>
+    <canvas id="tB" width="32" height="32" style="width:64px;height:64px;image-rendering:pixelated;border-radius:4px"></canvas>
+    <span>→ one shared trunk → average → classifier</span>
+    <button id="tSpin" style="font:inherit;font-size:12px;background:var(--chip);color:var(--ink);border:0;border-radius:999px;padding:4px 11px;cursor:pointer">Turn it</button></div>`;
+  const px = decode(s.source); paint($("tA"), px); paint($("tB"), px, true);
+  let deg = 0; $("tSpin").addEventListener("click", () => { deg += 180; $("tA").style.transform = `rotate(${deg}deg)`; });
+}
+
+/* ---------- 4d. views ---------- */
+function drawViews() {
+  const host = $("views"); host.innerHTML = "";
+  const rows = [["Width 16", 87.91, 88.07, "46,617 → 44,089"], ["Width 32", 88.27, 88.36, "160,297 → 157,289"]];
+  const W = host.clientWidth, rh = 46, mt = 10, H = mt + rows.length * rh + 22, ml = 70, mr = 20;
+  const svg = el("svg", { width: W, height: H }, host);
+  const x0 = 87.8, x1 = 88.5, x = v => ml + (v - x0) / (x1 - x0) * (W - ml - mr);
+  for (let t = 87.8; t <= 88.5 + 1e-9; t += 0.1) {
+    el("line", { x1: x(t), x2: x(t), y1: mt, y2: H - 20, stroke: "var(--grid)" }, svg);
+    if (Math.round(t * 10) % 2 === 0) el("text", { x: x(t), y: H - 6, "text-anchor": "middle" }, svg, t.toFixed(1) + "%");
+  }
+  rows.forEach(([n, a, b, p], j) => {
+    const cy = mt + j * rh + rh / 2;
+    el("text", { x: 0, y: cy + 4, class: "ink", "font-size": 12, "font-weight": 600 }, svg, n);
+    el("line", { x1: x(a), x2: x(b), y1: cy, y2: cy, stroke: "var(--s1)", "stroke-width": 3, "stroke-opacity": .35 }, svg);
+    el("circle", { cx: x(a), cy, r: 6, fill: "var(--surface)", stroke: "var(--s1)", "stroke-width": 2 }, svg);
+    el("circle", { cx: x(b), cy, r: 6, fill: "var(--s1)" }, svg);
+    el("text", { x: x(a), y: cy + 19, "text-anchor": "middle" }, svg, a.toFixed(2));
+    el("text", { x: x(b), y: cy - 10, "text-anchor": "middle", class: "ink", "font-weight": 600 }, svg, b.toFixed(2));
+    const hit = el("rect", { x: 0, y: cy - rh / 2, width: W, height: rh, fill: "transparent" }, svg);
+    hover(hit, `<div class="tv">${n} source CNN</div><div>One reconstruction: ${a.toFixed(2)}%</div><div>Three fixed views, folded: <span class="tv">${b.toFixed(2)}%</span> (+${(b - a).toFixed(2)} pp)</div><div class="tl">Stored values ${p}</div>`);
+  });
+  host.insertAdjacentHTML("beforeend", `<div class="legend" style="margin-top:4px"><span><i class="key-dot" style="background:var(--surface);border:2px solid var(--s1)"></i>One reconstruction</span><span><i class="key-dot" style="background:var(--s1)"></i>Three fixed views</span></div>`);
+}
+
+/* ---------- 4e. train-validation gap ---------- */
+function drawGap() {
+  const host = $("gap"); host.innerHTML = "";
+  const mean = (rows, k) => rows.reduce((a, r) => a + r[k], 0) / rows.length;
+  const rows = [["Proposed · source w16", D.gap.w16, "var(--s1)", true], ["Source w32", D.gap.w32, "var(--s1)"], ["Submitted spectrum CNN w32", D.gap.inc, "var(--s2)"]]
+    .map(([n, r, c, star]) => ({ n, r, c, star, tr: 100 * mean(r, "train"), va: 100 * mean(r, "val"), g: mean(r, "gap") }));
+  const W = host.clientWidth, rh = 40, mt = 6, ml = Math.min(200, W * 0.36), mr = 70, H = mt + rows.length * rh + 24;
+  const svg = el("svg", { width: W, height: H }, host);
+  const lo = Math.floor(Math.min(...rows.map(r => r.va)) - 0.3), hi = Math.ceil(Math.max(...rows.map(r => r.tr)) + 0.3);
+  const x = v => ml + (v - lo) / (hi - lo) * (W - ml - mr);
+  for (let t = lo; t <= hi; t += 1) {
+    el("line", { x1: x(t), x2: x(t), y1: mt, y2: H - 22, stroke: "var(--grid)" }, svg);
+    el("text", { x: x(t), y: H - 6, "text-anchor": "middle" }, svg, t + "%");
+  }
+  rows.forEach((r, j) => {
+    const cy = mt + j * rh + rh / 2;
+    if (r.star) el("rect", { x: 0, y: cy - rh / 2 + 3, width: W, height: rh - 6, rx: 4, fill: "var(--tint)" }, svg);
+    el("text", { x: 4, y: cy + 4, class: r.star ? "ink" : "ink2", "font-size": 12, "font-weight": r.star ? 600 : 400 }, svg, r.n);
+    el("line", { x1: x(r.va), x2: x(r.tr), y1: cy, y2: cy, stroke: r.c, "stroke-width": 4, "stroke-opacity": .35, "stroke-linecap": "round" }, svg);
+    el("circle", { cx: x(r.va), cy, r: 6, fill: "var(--surface)", stroke: r.c, "stroke-width": 2 }, svg);
+    el("circle", { cx: x(r.tr), cy, r: 6, fill: r.c }, svg);
+    el("text", { x: W - 2, y: cy + 4, "text-anchor": "end", class: "ink", "font-weight": 600 }, svg, r.g.toFixed(2) + " pp");
+    const hit = el("rect", { x: 0, y: cy - rh / 2, width: W, height: rh, fill: "transparent" }, svg);
+    hover(hit, `<div class="tv">${r.n}</div><div>Training ${r.tr.toFixed(2)}% · validation ${r.va.toFixed(2)}%</div>` +
+      r.r.map(s => `<div class="tl">Seed ${s.seed}: gap ${s.gap.toFixed(2)} pp</div>`).join(""));
+  });
+}
+
+/* ---------- 4f. other ideas ---------- */
+function drawOthers() {
+  const host = $("others"); host.innerHTML = "";
+  const rows = SEEDROWS.filter(r => r.fam !== "mixed" && r.name !== "Submitted spectrum CNN").sort((a, b) => b.gain - a.gain);
+  const W = host.clientWidth, rh = 26, mt = 4, H = mt + rows.length * rh + 6, ml = Math.min(190, W * 0.42), mr = 70;
+  const svg = el("svg", { width: W, height: H }, host);
+  const lo = -0.3, hi = 1.1, x = v => ml + (v - lo) / (hi - lo) * (W - ml - mr);
+  el("line", { x1: x(0), x2: x(0), y1: mt, y2: H - 6, stroke: "var(--axis)" }, svg);
+  rows.forEach((r, j) => {
+    const cy = mt + j * rh + rh / 2, c = FAM[r.fam];
+    if (r.role === "rec") el("rect", { x: 0, y: cy - rh / 2 + 1, width: W, height: rh - 2, rx: 4, fill: "var(--tint)" }, svg);
+    el("text", { x: 4, y: cy + 4, class: r.role === "rec" ? "ink" : "ink2", "font-size": 12, "font-weight": r.role === "rec" ? 600 : 400 }, svg, r.name);
+    const a = Math.min(x(0), x(r.gain)), w = Math.abs(x(r.gain) - x(0));
+    el("rect", { x: a, y: cy - 7, width: Math.max(w, 1), height: 14, rx: 2, fill: c, "fill-opacity": r.gain < 0 ? .45 : .85 }, svg);
+    el("text", { x: r.gain >= 0 ? x(r.gain) + 5 : x(r.gain) - 5, y: cy + 4, "text-anchor": r.gain >= 0 ? "start" : "end", class: "ink" }, svg, (r.gain >= 0 ? "+" : "−") + Math.abs(r.gain).toFixed(2));
+    el("text", { x: W - 2, y: cy + 4, "text-anchor": "end" }, svg, (r.total / 1000).toFixed(0) + "k");
+  });
+}
+
+/* ---------- boot + resize ---------- */
+function drawAll() { drawScatter(); drawSeeds(); drawCurves(); drawParams(); drawLetters(); drawFixLost(); drawViews(); drawGap(); drawOthers(); }
+drawTable(); selectArch(0); drawGroups(); drawTurn(); drawAll();
+let rt; addEventListener("resize", () => { clearTimeout(rt); rt = setTimeout(drawAll, 120); });
+</script>
+</body>
+</html>

@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Alternate Split Check</title>
+<style>
+:root{--bg:#fbfaf7;--fg:#1d1d1b;--muted:#64625c;--line:#dedbd2;--card:#ffffff;--accent:#3b6ea5;--ok:#2f7d4f;--warn:#9a6a00;--bad:#b23b3b}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--bg:#171716;--fg:#ecebe6;--muted:#a3a19a;--line:#3a3935;--card:#211f1d;--accent:#7fa8d6;--ok:#6cc08c;--warn:#e0b44a;--bad:#e27a7a}}
+:root[data-theme="dark"]{--bg:#171716;--fg:#ecebe6;--muted:#a3a19a;--line:#3a3935;--card:#211f1d;--accent:#7fa8d6;--ok:#6cc08c;--warn:#e0b44a;--bad:#e27a7a}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.55 system-ui,-apple-system,"Segoe UI",sans-serif}
+main{max-width:860px;margin:0 auto;padding:28px 16px 48px}
+h1{font-size:1.5rem;margin:0 0 4px}
+h2{font-size:1.1rem;margin:30px 0 8px;border-bottom:1px solid var(--line);padding-bottom:4px}
+p,li{margin:6px 0}
+.sub{color:var(--muted);margin:0 0 18px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:12px 14px;margin:12px 0}
+.warnbox{border-left:4px solid var(--warn)}
+table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums;font-size:.92rem}
+th,td{padding:5px 8px;border-bottom:1px solid var(--line);text-align:right}
+th:first-child,td:first-child{text-align:left}
+th{color:var(--muted);font-weight:600}
+tr.primary td{font-weight:650}
+.scroll{overflow-x:auto}
+.ok{color:var(--ok)}.warn{color:var(--warn)}.bad{color:var(--bad)}
+code{font-size:.88em}
+a{color:var(--accent)}
+svg text{fill:var(--fg);font:12px system-ui,sans-serif}
+svg .axis{stroke:var(--line)}
+svg .zero{stroke:var(--muted);stroke-dasharray:3 3}
+svg .ci{stroke:var(--accent);stroke-width:2}
+svg .pt{fill:var(--accent)}
+</style>
+</head>
+<body>
+<main>
+<h1>Alternate Split Check</h1>
+<p class="sub">Spectrum CNN vs the two source CNNs, each retrained once from scratch on a reshuffled development split.
+Data: <a href="alternate-split-validation.json">alternate-split-validation.json</a> ·
+code: <a href="../scripts/run_alternate_split.py">scripts/run_alternate_split.py</a>
+(page: <a href="../scripts/alternate_split_report.py">scripts/alternate_split_report.py</a>).</p>
+
+<div class="card warnbox">
+<p><strong>Read this first.</strong> This is an <em>alternate development split</em> of the same 25,500 development
+images, not independent data. Every model has <em>one</em> training seed (19). The new validation images were
+training images in the original split, but no old learned weights or old junk scores are reused: all three models
+and the junk detector were refitted from scratch. The 4,500 hold-out test images were not fitted, predicted, tuned
+or scored.</p>
+</div>
+
+<h2>Result</h2>
+<div class="card">
+<p>Primary comparison, source CNN w32 (3 views) minus the incumbent on all 4,500 new validation images:
+<strong>+1.02 points</strong> (87.91% vs 86.89%),
+paired bootstrap 95% interval [+0.49, +1.58], 102 images won and 56 lost
+(net +46), exact McNemar p = 3.1e-04.</p>
+<p class="ok"><strong>Reading:</strong> the w32 source CNN is ahead of the retrained incumbent, and the 95% interval excludes zero.</p>
+<p>For reference, on the original split (its own validation images, also seed 19) the same comparison was
+88.33% vs 87.47%, net +39,
+McNemar p = 0.0016; w16 was 87.67%,
+net +9 vs the incumbent.</p>
+</div>
+
+<h2>Per model (new validation, 4,500 images)</h2>
+<div class="scroll"><table>
+<tr><th>Model</th><th>All</th><th>Correct</th><th>Non-junk</th><th>Junk</th><th>Params total</th><th>Trainable</th><th>Epochs</th><th>Train images</th></tr>
+<tr><td>Spectrum CNN (incumbent)</td><td>86.89%</td><td>3,910</td><td>96.18%</td><td>11.2%</td><td>158,249</td><td>157,609</td><td>100</td><td>18,782</td></tr><tr><td>Source CNN w32, 3 views</td><td>87.91%</td><td>3,956</td><td>96.98%</td><td>14.0%</td><td>160,297</td><td>157,609</td><td>100</td><td>18,782</td></tr><tr><td>Source CNN w16, 3 views</td><td>87.38%</td><td>3,932</td><td>96.68%</td><td>11.6%</td><td>46,617</td><td>44,249</td><td>100</td><td>18,782</td></tr>
+</table></div>
+<p class="sub">Parameter counts are the actual Keras counts of the saved models (no BatchNorm folding). Non-trainable
+weights are BatchNorm moving statistics, plus the two frozen 32×32 180° permutation matrices in the source CNNs.
+Non-junk = 4,008 images; junk = 492 images flagged by the refitted detector.</p>
+
+<h2>Paired comparisons</h2>
+<svg viewBox="0 0 590 202" width="100%" role="img" aria-label="Accuracy differences with 95% bootstrap intervals"><line class="zero" x1="265.8" x2="265.8" y1="4" y2="178"/><text x="0" y="20">w32 − incumbent, all (primary)</text><line class="ci" x1="345.0" x2="521.4" y1="16" y2="16"/><circle class="pt" cx="431.4" cy="16" r="4.5"/><text x="0" y="48">w16 − incumbent, all</text><line class="ci" x1="258.6" x2="431.4" y1="44" y2="44"/><circle class="pt" cx="345.0" cy="44" r="4.5"/><text x="0" y="76">w32 − w16, all</text><line class="ci" x1="291.0" x2="417.0" y1="72" y2="72"/><circle class="pt" cx="352.2" cy="72" r="4.5"/><text x="0" y="104">w32 − incumbent, non-junk</text><line class="ci" x1="314.3" x2="476.0" y1="100" y2="100"/><circle class="pt" cx="395.1" cy="100" r="4.5"/><text x="0" y="132">w16 − incumbent, non-junk</text><line class="ci" x1="269.8" x2="423.4" y1="128" y2="128"/><circle class="pt" cx="346.6" cy="128" r="4.5"/><text x="0" y="160">w32 − w16, non-junk</text><line class="ci" x1="261.8" x2="370.9" y1="156" y2="156"/><circle class="pt" cx="314.3" cy="156" r="4.5"/><line class="axis" x1="210" x2="570" y1="178" y2="178"/><text x="265.8" y="192" text-anchor="middle">+0.0</text><text x="346.8" y="192" text-anchor="middle">+0.5</text><text x="427.8" y="192" text-anchor="middle">+1.0</text><text x="508.8" y="192" text-anchor="middle">+1.5</text></svg>
+<div class="scroll"><table>
+<tr><th>Comparison</th><th>Images</th><th>Δ points</th><th>Bootstrap 95%</th><th>Wins</th><th>Losses</th><th>Net</th><th>McNemar p</th></tr>
+<tr class="primary"><td>w32 − incumbent, all (primary)</td><td>4,500</td><td>+1.02</td><td>[+0.49, +1.58]</td><td>102</td><td>56</td><td>+46</td><td>3.1e-04</td></tr><tr class=""><td>w16 − incumbent, all</td><td>4,500</td><td>+0.49</td><td>[-0.04, +1.02]</td><td>86</td><td>64</td><td>+22</td><td>0.086</td></tr><tr class=""><td>w32 − w16, all</td><td>4,500</td><td>+0.53</td><td>[+0.16, +0.93]</td><td>52</td><td>28</td><td>+24</td><td>0.0097</td></tr><tr class=""><td>w32 − incumbent, non-junk</td><td>4,008</td><td>+0.80</td><td>[+0.30, +1.30]</td><td>66</td><td>34</td><td>+32</td><td>0.0018</td></tr><tr class=""><td>w16 − incumbent, non-junk</td><td>4,008</td><td>+0.50</td><td>[+0.02, +0.97]</td><td>58</td><td>38</td><td>+20</td><td>0.052</td></tr><tr class=""><td>w32 − w16, non-junk</td><td>4,008</td><td>+0.30</td><td>[-0.02, +0.65]</td><td>30</td><td>18</td><td>+12</td><td>0.11</td></tr>
+</table></div>
+<p class="sub">Exact two-sided McNemar test on the discordant images; paired image bootstrap with 20,000 draws
+(rng 19). No model was chosen on these numbers and nothing was tuned.</p>
+
+<h2>How the split was made</h2>
+<ul>
+<li>Test: the original hold-out rows, unchanged (4,500 images, never used here).</li>
+<li>New validation: <code>train_test_split(old.train, test_size=4500, stratify=letters[old.train], random_state=73)</code>, sorted.
+All 4,500 come from the old training part; overlap with old validation = 0,
+with test = 0. Classes: a 500, b 505, c 517, d 496, e 460, f 499, g 524, h 494, k 505.</li>
+<li>New training: the other 16,500 old training images + all 4,500 old
+validation images = 21,000. Fingerprints: old <code>ce1ae4ceb3b1</code>, new <code>734e79c58d00</code>.</li>
+<li>Junk detector: new training images only (PCA, k-means, evenness, logistic regression), seed 19, threshold 0.5; it removed 2,218 training images
+and flagged 492 validation images. Test images were not scored.</li>
+<li>Training: fresh initialisation, seed 19, 100-epoch cosine from 1e-3 to 0, AdamW wd 1e-4, label smoothing 0.05, batch 128, final weights kept, junk-cleaned new training set, source redraw augmentation. Training sources are the old label-free reconstructions, reassembled by
+dataset index.</li>
+<li>Evaluation: 3 fresh views of the new validation spectra, seeds 0, 1, 2, shared by both widths; the incumbent reads the spectra.</li>
+</ul>
+
+<h2>Secondary: one ordinary reconstruction instead of three views</h2>
+<div class="scroll"><table>
+<tr><th>Source CNN</th><th>1 ordinary retrieval, all</th><th>…non-junk</th><th>3 views, all</th></tr>
+<tr><td>Source CNN w32</td><td>87.78%</td><td>96.81%</td><td>87.91%</td></tr><tr><td>Source CNN w16</td><td>87.40%</td><td>96.71%</td><td>87.38%</td></tr>
+</table></div>
+
+<h2>Caveats</h2>
+<ul>
+<li>One training seed per model, so the bootstrap interval covers the choice of images but not training noise. On the
+original split, three seeds gave a standard deviation of 0.23 points for the incumbent and 0.09 points for the w32
+source CNN, and the paired w32 − incumbent gap ranged from +0.71 to +1.27 points across seeds (single ordinary
+retrieval).</li>
+<li>The new validation images come from the same 25,500 development images the project has explored since the start;
+this checks robustness to the choice of validation images, not generalisation to new data.</li>
+<li>The source CNNs were designed after looking at the original validation set; this split reduces, but does not
+remove, that selection effect.</li>
+</ul>
+<p class="sub">Runs and artefacts: <code>runs/alternate_split/</code> (split.npz, junk.npz, models, histories, views,
+predictions, logs).</p>
+</main>
+</body>
+</html>
