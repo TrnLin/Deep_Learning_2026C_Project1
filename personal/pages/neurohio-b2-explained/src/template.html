@@ -111,8 +111,9 @@ The dataset also removed two more pieces of information. Each missing piece expl
 <p class="lede">A compact CNN turns the spectrum into a rough drawing (<code>s0</code>, 22×22 pixels in the middle of a 32×32 canvas) and an estimate of M.
 The guess does not need to be accurate. It only needs to start the Fixer near the right answer.</p>
 <div class="box">
-  <svg id="g-svg" viewBox="0 0 720 230" role="img" aria-label="Guesser architecture"></svg>
-  <p class="small mut" id="g-svg-note">Hover a block for details.</p>
+  <svg id="g-svg" viewBox="0 0 720 232" role="img" aria-label="Guesser architecture"></svg>
+  <p class="small mut" id="g-svg-note"></p>
+  <div class="lx" id="g-lx" hidden></div>
 </div>
 
 <div class="box">
@@ -195,7 +196,8 @@ It contains no learned weights, only a fixed rule that is repeated many times.</
 The fit score from stage 2 controls how much each eye's features count.</p>
 <div class="box">
   <svg id="r-svg" viewBox="0 0 720 300" role="img" aria-label="Reader architecture"></svg>
-  <p class="small mut" id="r-svg-note">Hover a block for details.</p>
+  <p class="small mut" id="r-svg-note"></p>
+  <div class="lx" id="r-lx" hidden></div>
 </div>
 
 <div class="box">

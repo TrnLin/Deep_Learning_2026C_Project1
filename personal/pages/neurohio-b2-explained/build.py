@@ -41,12 +41,13 @@ def build():
     src = HERE / "src"
     data = json.loads((HERE / "src_data/page_data.json").read_text())
     data["results"] = json.loads((HERE / "src_data/results.json").read_text())
+    data["L"] = json.loads((HERE / "src_data/layers_detail.json").read_text())
     data["timing"] = [json.loads(l) for l in (HERE / "src_data/timing.json").read_text().splitlines() if l.strip()]
     html = (src / "template.html").read_text()
     html = html.replace("/*__STYLE__*/", (src / "style.css").read_text() + "\n" + (src / "extra.css").read_text())
     html = html.replace("/*__DATA__*/", "const DATA = " + json.dumps(data, separators=(",", ":")) + ";")
     html = html.replace("/*__HIO__*/", (src / "hio.js").read_text())
-    html = html.replace("/*__APP__*/", "\n".join((src / n).read_text() for n in ("app_core.js", "app_sections.js", "app_results.js")))
+    html = html.replace("/*__APP__*/", "\n".join((src / n).read_text() for n in ("app_core.js", "app_sections.js", "app_layers.js", "app_results.js")))
     out = HERE / "neurohio_b2_explained.html"
     out.write_text(html)
     print(f"wrote {out.name} ({out.stat().st_size // 1024} KB)")

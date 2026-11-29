@@ -139,3 +139,37 @@ dl.gloss dt { font-weight: 650; }
 dl.gloss dd { margin: 0; color: var(--fg2); }
 @media (max-width: 560px) { dl.gloss { grid-template-columns: 1fr; } dl.gloss dd { margin-bottom: 6px; } }
 .qa .short { border-left-color: var(--st3); }
+
+/* clickable diagram blocks and their layer-by-layer panel */
+svg .blk.click { cursor: pointer; }
+svg .blk.click:focus { outline: none; }
+svg .blk.click:focus-visible rect, svg .blk.sel rect { stroke-width: 3 !important; }
+svg .blk.sel rect { filter: drop-shadow(0 0 4px color-mix(in srgb, var(--fg) 25%, transparent)); }
+svg .plus { fill: var(--fg2); font-size: 12px; font-weight: 600; }
+svg .blk.sel .plus { fill: var(--fg); }
+svg .wire.dash { stroke-dasharray: 3 3; opacity: .7; }
+.lx { margin-top: 12px; border: 1px solid var(--line); border-radius: var(--rad); padding: 12px 14px; background: var(--cardc); animation: reveal .25s ease; font-size: 13px; }
+@keyframes reveal { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }
+.lx-head { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; font-size: 14px; }
+.lx-head .chip { margin-left: 0; }
+.lx-head .sp { flex: 1; }
+.lx-head button { padding: 2px 9px; font-size: 13px; }
+.lx h4 { font-size: 12.5px; margin: 14px 0 6px; }
+.lx-tw { overflow-x: auto; }
+.lx-t { font-size: 12px; }
+.lx-t td { vertical-align: top; }
+.lx-t td.n { color: var(--fg2); text-align: right; width: 22px; }
+.lx-t .ty { display: inline-block; font-size: 11px; font-weight: 600; padding: 0 6px; border-radius: 4px; color: #fff; background: var(--kc); white-space: nowrap; }
+.lx-t .nm { font-size: 10.5px; color: var(--fg2); margin-top: 2px; }
+.lx-t td.ar { font-family: var(--mono); font-size: 11.5px; text-align: right; }
+.lx-t { table-layout: fixed; min-width: 560px; }
+.lx-t .ty { max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+.lx-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; } .lx-chips .chip { margin-left: 0; }
+.lx-t td.mono { white-space: nowrap; }
+.lx-steps { margin: 6px 0; padding-left: 20px; } .lx-steps li { margin: 4px 0; }
+.lx-acts { display: grid; gap: 12px; }
+.lx-act .cap { font-size: 12px; margin-bottom: 4px; }
+.lx-act canvas.big { margin: 0; }
+.lx-maps { display: flex; flex-wrap: wrap; gap: 3px; }
+.lx-maps canvas { border-radius: 2px; image-rendering: pixelated; }
+.big1 { font-size: 22px; font-weight: 650; font-variant-numeric: tabular-nums; }

@@ -70,14 +70,16 @@ onExample(e => {
 })();
 
 // ================================================================ 3 · Guesser
-function blockDiagram(svg, blocks, wires, noteEl, defNote) {
+const LX = { open() {} }; // filled in by app_layers.js
+function blockDiagram(svg, blocks, wires, noteEl, defNote, onPick) {
   svg.innerHTML = "";
   const defs = svgEl("defs", {}, svg);
   const mk = svgEl("marker", { id: svg.id + "-arr", viewBox: "0 0 10 10", refX: 9, refY: 5, markerWidth: 7, markerHeight: 7, orient: "auto-start-reverse" }, defs);
   svgEl("path", { d: "M0,0 L10,5 L0,10 z", fill: "currentColor", style: "color:var(--fg2)" }, mk);
-  wires.forEach(w => svgEl("path", { d: w, class: "wire", "marker-end": `url(#${svg.id}-arr)` }, svg));
+  wires.forEach(w => svgEl("path", { d: w.d || w, class: "wire" + (w.dash ? " dash" : ""), "marker-end": `url(#${svg.id}-arr)` }, svg));
+  const groups = {};
   blocks.forEach(b => {
-    const g = svgEl("g", { class: "blk" }, svg);
+    const g = svgEl("g", { class: "blk" + (b.key && onPick ? " click" : "") }, svg);
     const col = b.col || "var(--st1)";
     svgEl("rect", { x: b.x, y: b.y, width: b.w, height: b.h, rx: 6, fill: `color-mix(in srgb, ${col} ${b.fill ?? 14}%, var(--cardc))`, stroke: col }, g);
     const lines = b.t.split("\n");
@@ -86,7 +88,15 @@ function blockDiagram(svg, blocks, wires, noteEl, defNote) {
       g.addEventListener("mouseenter", () => { noteEl.innerHTML = b.tip; });
       g.addEventListener("mouseleave", () => { noteEl.innerHTML = defNote; });
     }
+    if (b.key && onPick) {
+      svgText(g, b.x + b.w - 8, b.y + 12, "+", { class: "plus", "text-anchor": "middle" });
+      g.setAttribute("tabindex", "0"); g.setAttribute("role", "button"); g.setAttribute("aria-label", `Open ${lines[0]} layer by layer`);
+      g.addEventListener("click", () => onPick(b.key));
+      g.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); onPick(b.key); } });
+      groups[b.key] = g;
+    }
   });
+  return groups;
 }
 (function guesserSvg() {
   const L = Object.fromEntries(DATA.layers_init.map(r => [r.name, r.tr]));
@@ -99,21 +109,21 @@ function blockDiagram(svg, blocks, wires, noteEl, defNote) {
     rf: sum(["conv2d_7", "batch_normalization_7", "conv2d_8"]),
   };
   const B = [
-    { x: 4, y: 82, w: 84, h: 56, t: "spectrum\n32×32", col: "var(--k-plain)", tip: "<b>Input.</b> The 32×32 spectrum, values 0 to 1." },
-    { x: 100, y: 82, w: 92, h: 56, t: "+ 6 physics maps\n32×32×7 · 0 weights", col: "var(--k-plain)", tip: "<b>Physics maps</b> (fixed, no weights): cepstrum, Patterson map and autocorrelation, each at two contrasts. See below." },
-    { x: 204, y: 82, w: 80, h: 56, t: "2 conv · 10\n→ 16×16 · " + fmt(w.p1), tip: `<b>Conv pair 1.</b> Two 3×3 convolutions with 10 filters, BatchNorm and swish. The second has stride 2 and halves the map to 16×16. ${fmt(w.p1)} weights.` },
-    { x: 294, y: 82, w: 80, h: 56, t: "2 conv · 20\n→ 8×8 · " + fmt(w.p2), tip: `<b>Conv pair 2.</b> 20 filters, down to 8×8. ${fmt(w.p2)} weights.` },
-    { x: 384, y: 82, w: 80, h: 56, t: "2 conv · 30\n→ 4×4 · " + fmt(w.p3), tip: `<b>Conv pair 3.</b> 30 filters, down to 4×4. ${fmt(w.p3)} weights. A 1×1 convolution then squeezes the result to 10 maps of 4×4 = 160 numbers (${fmt(w.sq)} weights).` },
-    { x: 494, y: 12, w: 110, h: 50, t: "brightness head\nDense 24 → 1 · " + fmt(w.mh), col: "var(--st2)", tip: `<b>Brightness head.</b> Average-pooled features and the 160 numbers → Dense(24) → Dense(1) + 4.6 = <b>M̂</b>. ${fmt(w.mh)} weights.` },
-    { x: 494, y: 82, w: 110, h: 56, t: "drawing head\nDense 32 → 484 · " + fmt(w.dh), col: "var(--st1)", tip: `<b>Drawing head.</b> The 160 numbers plus a 2×2-averaged copy of the spectrum's upper half (128 numbers; the lower half is a mirror image) → Dense(32) → Dense(484) = a 22×22 drawing. ${fmt(w.dh)} weights, half of the Guesser.` },
-    { x: 494, y: 156, w: 110, h: 56, t: "touch-up\nconv 3×3 · " + fmt(w.rf), col: "var(--st1)", tip: `<b>Touch-up.</b> A small convolution looks at the 22×22 drawing next to the physics maps and adds a correction. ReLU removes negative ink, and zero padding places the drawing in the middle of 32×32. ${fmt(w.rf)} weights.` },
-    { x: 630, y: 12, w: 84, h: 50, t: "M̂\n1 number", col: "var(--st2)", fill: 30 },
-    { x: 630, y: 120, w: 84, h: 56, t: "s0\n32×32 drawing", col: "var(--st1)", fill: 30 },
+    { key: "g_in", x: 4, y: 86, w: 70, h: 62, t: "spectrum\n32×32\ninput", col: "var(--k-plain)", tip: "<b>Input.</b> The 32×32 spectrum, values 0 to 1." },
+    { key: "g_phys", x: 84, y: 86, w: 98, h: 62, t: "physics maps\n+6 → 32×32×7\n0 weights", col: "var(--k-plain)", tip: "<b>Physics maps</b> (fixed, no weights): cepstrum, Patterson map and autocorrelation, each at two contrasts." },
+    { key: "g_p1", x: 192, y: 86, w: 88, h: 62, t: "conv pair 1\n→ 16×16×10\n" + fmt(w.p1) + " weights", tip: `<b>Conv pair 1.</b> Two 3×3 convolutions with 10 filters; the second halves the map to 16×16.` },
+    { key: "g_p2", x: 290, y: 86, w: 88, h: 62, t: "conv pair 2\n→ 8×8×20\n" + fmt(w.p2) + " weights", tip: `<b>Conv pair 2.</b> 20 filters, down to 8×8.` },
+    { key: "g_p3", x: 388, y: 86, w: 90, h: 62, t: "conv pair 3\n→ 4×4×30\n" + fmt(w.p3 + w.sq) + " weights", tip: `<b>Conv pair 3.</b> 30 filters, down to 4×4, then a 1×1 convolution squeezes to 160 numbers.` },
+    { key: "g_mh", x: 492, y: 10, w: 124, h: 56, t: "brightness head\nDense 24 → 1\n" + fmt(w.mh) + " weights", col: "var(--st2)", tip: `<b>Brightness head.</b> Predicts <b>M̂</b>.` },
+    { key: "g_dh", x: 492, y: 86, w: 124, h: 62, t: "drawing head\nDense 32 → 484\n" + fmt(w.dh) + " weights", col: "var(--st1)", tip: `<b>Drawing head.</b> Draws a 22×22 digit from 288 numbers. Half of the Guesser's weights.` },
+    { key: "g_tu", x: 492, y: 168, w: 124, h: 56, t: "shape & clean\nconv 3×3, twice\n" + fmt(w.rf) + " weights", col: "var(--st1)", tip: `<b>Shape and clean.</b> Two small convolutions turn the speckled sketch, with the physics maps, into the digit, then pad it to 32×32.` },
+    { key: "g_m", x: 634, y: 10, w: 82, h: 56, t: "M̂\n1 number", col: "var(--st2)", fill: 30 },
+    { key: "g_s0", x: 634, y: 130, w: 82, h: 62, t: "s0\n32×32\ndrawing", col: "var(--st1)", fill: 30 },
   ];
-  const W = ["M88,110 H98", "M192,110 H202", "M284,110 H292", "M374,110 H382", "M464,104 C480,104 478,37 492,37", "M464,110 H492",
-    "M549,138 V154", "M604,37 H628", "M604,184 C618,184 616,150 628,150"];
-  const def = "Hover a block for details. Colour marks the output each block serves: blue for the drawing, orange for the brightness.";
-  blockDiagram($("#g-svg"), B, W, $("#g-svg-note"), def);
+  const W = ["M74,117 H82", "M182,117 H190", "M280,117 H288", "M378,117 H386", "M478,110 C488,110 480,38 490,38", "M478,117 H490",
+    "M554,148 V166", "M616,38 H632", "M616,196 C626,196 622,166 632,166", { d: "M133,148 C133,212 300,214 490,204", dash: 1 }];
+  const def = "<b>Click any block</b> to open it layer by layer. Colour marks the output each block serves: blue for the drawing, orange for the brightness. The dashed line: the shape-and-clean step also reads the physics maps.";
+  LX.guesser = blockDiagram($("#g-svg"), B, W, $("#g-svg-note"), def, k => LX.open("g", k));
   $("#g-svg-note").innerHTML = def;
 })();
 
@@ -277,28 +287,28 @@ onExample(e => {
 (function readerSvg() {
   const g1 = fmt(P.encoder), g2 = fmt(P.spec), gh = fmt(P.head);
   const B = [
-    { x: 4, y: 20, w: 96, h: 40, t: "rebuilt digit\n32×32", col: "var(--st2)", fill: 25 },
-    { x: 4, y: 76, w: 96, h: 40, t: "turned 180°\n0 weights", col: "var(--k-plain)" },
-    { x: 4, y: 160, w: 96, h: 44, t: "spectrum\n+ 6 physics maps", col: "var(--k-plain)" },
-    { x: 4, y: 236, w: 96, h: 40, t: "fit score e\nfrom the Fixer", col: "var(--st2)", fill: 25 },
-    { x: 128, y: 34, w: 150, h: 70, t: "picture eye (shared)\nconv 20,20 · 40,40 · 80\n+ SE, pool ×3 · " + g1, col: "var(--st3)",
+    { key: "r_in", x: 4, y: 20, w: 96, h: 40, t: "rebuilt digit\n32×32", col: "var(--st2)", fill: 25 },
+    { key: "r_turn", x: 4, y: 76, w: 96, h: 40, t: "turned 180°\n0 weights", col: "var(--k-plain)" },
+    { key: "r_spin", x: 4, y: 160, w: 96, h: 44, t: "spectrum\n+ 6 physics maps", col: "var(--k-plain)" },
+    { key: "r_e", x: 4, y: 236, w: 96, h: 40, t: "fit score e\nfrom the Fixer", col: "var(--st2)", fill: 25 },
+    { key: "r_enc", x: 128, y: 34, w: 150, h: 70, t: "picture eye (shared)\nconv 20,20 · 40,40 · 80\n" + g1 + " weights", col: "var(--st3)",
       tip: `<b>Picture eye.</b> One CNN, used twice with the same weights: 3×3 convolutions (20, 20 → pool → 40, 40 → pool → 80 → pool), BatchNorm, swish and a squeeze-and-excitation block per stage. Output: 4×4×80 = 1,280 numbers per view. ${g1} weights.` },
-    { x: 300, y: 34, w: 110, h: 70, t: "mean(A, B)\n|A − B|\n2,560 numbers", col: "var(--st3)", fill: 6,
+    { key: "r_md", x: 300, y: 34, w: 110, h: 70, t: "mean(A, B)\n|A − B|\n2,560 numbers", col: "var(--st3)", fill: 6,
       tip: "<b>Turn-proof combination.</b> mean and absolute difference of the two views' features. Both stay the same when the views are swapped, so the result does not depend on which way up the Fixer drew the digit. 0 weights." },
-    { x: 128, y: 150, w: 150, h: 64, t: "spectrum eye\nconv 12,12 · 24,24 · 48\npool ×3 · " + g2, col: "var(--st3)",
+    { key: "r_spec", x: 128, y: 150, w: 150, h: 64, t: "spectrum eye\nconv 12,12 · 24,24 · 48\n" + g2 + " weights", col: "var(--st3)",
       tip: `<b>Spectrum eye.</b> A narrow version of the submitted CNN, reading the spectrum and the same 6 physics maps. Output 4×4×48 = 768 numbers. ${g2} weights. It helps when the rebuild is poor.` },
-    { x: 128, y: 236, w: 150, h: 40, t: "2 gates (sigmoid)\nsoftsign(50e), softsign(150e) · " + P.gates, col: "var(--st2)",
+    { key: "r_gate", x: 128, y: 236, w: 150, h: 40, t: "2 gates (sigmoid)\n" + P.gates + " weights", col: "var(--st2)",
       tip: "<b>Gates.</b> softsign(50e) and softsign(150e) feed two tiny Dense(1, sigmoid) layers (3 weights each). One gate scales the picture features and the other scales the spectrum features. The two softsign values are also passed on to the head." },
-    { x: 440, y: 120, w: 120, h: 60, t: "× gates, join\n2,560 + 768 + 2\n= 3,330", col: "var(--k-plain)", fill: 8,
+    { key: "r_join", x: 440, y: 120, w: 120, h: 60, t: "× gates, join\n2,560 + 768 + 2\n= 3,330", col: "var(--k-plain)", fill: 8,
       tip: "<b>Join.</b> Picture features × picture gate, spectrum features × spectrum gate, and the two fit-score numbers, concatenated: 3,330 numbers." },
-    { x: 584, y: 120, w: 130, h: 60, t: "Dropout 0.28\nDense 9 + softmax\n" + gh, col: "var(--k-dense)",
+    { key: "r_head", x: 584, y: 120, w: 130, h: 60, t: "head\nDropout · Dense 9\n" + gh + " weights", col: "var(--k-dense)",
       tip: `<b>Head.</b> Dropout (28% during training only), then one Dense layer: 3,330 × 9 + 9 = ${gh} weights, which gives nine probabilities.` },
   ];
   const W = ["M100,40 C114,40 114,58 126,58", "M100,96 C114,96 114,80 126,80", "M278,69 H298", "M100,182 H126", "M100,256 H126",
     "M410,69 C430,69 424,140 438,140", "M278,182 C380,182 400,160 438,160", "M278,256 C400,256 410,175 438,172", "M560,150 H582",
     "M52,60 V74"];
-  const def = "Hover a block for details. The same picture eye (green) reads both views, so its weights are counted once.";
-  blockDiagram($("#r-svg"), B, W, $("#r-svg-note"), def);
+  const def = "<b>Click any block</b> to open it layer by layer. The same picture eye (green) reads both views, so its weights are counted once.";
+  LX.reader = blockDiagram($("#r-svg"), B, W, $("#r-svg-note"), def, k => LX.open("r", k));
   $("#r-svg-note").innerHTML = def;
 })();
 onExample(e => {

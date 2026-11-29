@@ -86,9 +86,9 @@ window.HUB_PAGES = [
     date: "2026-11-29",
     tags: ["explainer", "phase retrieval", "research model", "interactive", "q&a"],
     summary:
-      "The research model v3_153k_pro, seed 19 (runs/research/fair100_b2_nhio_153k_100ep_s19 in worktree t3-5f7f5d1e): 159,309 weights in three stages, a Guesser CNN (51,582) that draws a rough digit and the brightness M, a zero-weight HIO Fixer (1,290 iterations, two-round tournament) and a two-eye Reader (107,727) with fit-score gates, trained with two privileged teachers (55% label + 45% teacher). Live JavaScript HIO on 15 validation examples, physics maps, twin-image demo, gate curves, training recipe; results (3 seeds 88.04% vs 87.30%, +35 images on seed 19), fit-score buckets, stress test (noise sigma 0.05: 78.1% vs 93.3%), cost (0.83 s vs 0.025 s GPU), run-to-run label changes, weak spots, 16 Q&A answers, glossary.",
+      "The research model v3_153k_pro, seed 19 (runs/research/fair100_b2_nhio_153k_100ep_s19 in worktree t3-5f7f5d1e): 159,309 weights in three stages, a Guesser CNN (51,582) that draws a rough digit and the brightness M, a zero-weight HIO Fixer (1,290 iterations, two-round tournament) and a two-eye Reader (107,727) with fit-score gates, trained with two privileged teachers (55% label + 45% teacher). Clickable Guesser and Reader diagrams: each block opens layer by layer (what each Keras layer does, weight arithmetic, the feature maps it produces for the chosen example). Live JavaScript HIO on 15 validation examples, physics maps, twin-image demo, gate curves, training recipe; results (3 seeds 88.04% vs 87.30%, +35 images on seed 19), fit-score buckets, stress test (noise sigma 0.05: 78.1% vs 93.3%), cost (0.83 s vs 0.025 s GPU), run-to-run label changes, weak spots, 16 Q&A answers, glossary.",
     rebuild:
-      "cd pages/neurohio-b2-explained && python3 build.py && node src/test_hio.js   (page_data.json from extract.py, run in the research worktree with TensorFlow; see its docstring)",
+      "cd pages/neurohio-b2-explained && python3 build.py && node src/test_hio.js   (page_data.json from extract.py, then layers_detail.json from extract_layers.py, both run in the research worktree with TensorFlow; see their docstrings)",
   },
   {
     title: "Source CNNs by accuracy and parameter count",
