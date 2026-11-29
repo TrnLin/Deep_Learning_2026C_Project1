@@ -192,3 +192,15 @@ svg .wire.dash { stroke-dasharray: 3 3; opacity: .7; }
 .sd-cap { min-height: 3.2em; margin: 4px 0; }
 @media (prefers-reduced-motion: reduce) { .sd-win, .sd-in { transition: none; } }
 .sd .seg { flex-wrap: wrap; } .sd .seg button { white-space: nowrap; }
+/* reach table in the conv-pair panels */
+.rt { border-collapse: collapse; font-size: 12px; min-width: 480px; width: 100%; }
+.rt th { text-align: left; font-weight: 600; color: var(--fg2); font-size: 11.5px; padding: 4px 8px; border-bottom: 1px solid var(--line); }
+.rt td { padding: 4px 8px; border-bottom: 1px solid var(--line); vertical-align: middle; }
+.rt td.mono { font-family: var(--mono); white-space: nowrap; text-align: left; font-size: 12px; }
+.rt tr.on td { background: color-mix(in srgb, var(--s1) 14%, transparent); font-weight: 600; }
+.rt tr.on td .mut { font-weight: 400; }
+.rp { display: block; }
+.rp-bg { fill: var(--ink-bg); stroke: var(--line); }
+.rp-patch { fill: var(--s2); fill-opacity: .28; stroke: var(--s2); stroke-width: 1; }
+.rp-dot { fill: #86b6ef; }
+.lx .scroll { overflow-x: auto; }

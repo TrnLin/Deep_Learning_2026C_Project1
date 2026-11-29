@@ -205,6 +205,27 @@
     draw(); run();
   }
 
+  // ---- how far apart the outputs sit and how much of the original spectrum each one sees (checked by brute force)
+  const REACH = [
+    { k: "g_p1", name: "conv pair 1", size: 16, gap: 2, patch: 5, lo: 13, hi: 17, c0: 1 },
+    { k: "g_p2", name: "conv pair 2", size: 8, gap: 4, patch: 13, lo: 9, hi: 21, c0: 3 },
+    { k: "g_p3", name: "conv pair 3", size: 4, gap: 8, patch: 29, lo: 1, hi: 29, c0: 7 },
+  ];
+  const reachPic = r => {
+    const u = 2.5, W = 32 * u;
+    let d = "";
+    for (let i = 0; i < r.size; i++) for (let j = 0; j < r.size; j++) d += `<circle cx="${(r.c0 + j * r.gap + .5) * u}" cy="${(r.c0 + i * r.gap + .5) * u}" r="${r.size > 8 ? .8 : 1.3}"/>`;
+    return `<svg class="rp" viewBox="-1 -1 ${W + 2} ${W + 2}" width="${W + 2}" height="${W + 2}" aria-hidden="true"><rect x="0" y="0" width="${W}" height="${W}" class="rp-bg"/>
+      <rect x="${r.lo * u}" y="${r.lo * u}" width="${(r.hi - r.lo + 1) * u}" height="${(r.hi - r.lo + 1) * u}" class="rp-patch"/><g class="rp-dot">${d}</g></svg>`;
+  };
+  const reachHtml = k => `<h4>How far each block reaches</h4>
+    <p class="small">Each conv pair steps by 2 on its own input, but its input is already 2× (then 4×) coarser than the original spectrum.
+    So in original pixels the outputs sit 2, then 4, then 8 apart, and because the 3×3 windows stack, each output sees a growing patch of the spectrum.</p>
+    <div class="scroll"><table class="rt"><thead><tr><th>After</th><th>Size</th><th>Outputs sit every</th><th>Each value sees</th><th>On the 32×32 spectrum</th></tr></thead><tbody>
+    ${REACH.map(r => `<tr${r.k === k ? ' class="on"' : ""}><td>${r.name}${r.k === k ? " <span class=\"mut\">(this block)</span>" : ""}</td><td class="mono">${r.size}×${r.size}</td><td class="mono">${r.gap} px</td><td class="mono">${r.patch}×${r.patch}</td><td>${reachPic(r)}</td></tr>`).join("")}
+    </tbody></table></div>
+    <p class="small mut">Dots: where the outputs sit on the original spectrum. Orange square: the patch one middle output sees (outputs at the edges see less, part of their window is zero padding). After pair 3 one value sees 29×29 of the 32×32 spectrum, almost all of it.</p>`;
+
   // ---- the blocks
   const BLK = {
     // Guesser
@@ -215,13 +236,15 @@
       acts: () => `<div class="lx-act"><div class="cap">for the current example: the spectrum and the 6 maps (orange positive, blue negative)</div><div class="lx-maps" id="lx-g-phys"></div></div>`,
       after: () => { const w = $("#lx-g-phys"); const maps = HIO.physicsMaps(e().x); w.innerHTML = Array.from({ length: 7 }, () => `<canvas width="32" height="32" style="width:56px;height:56px"></canvas>`).join(""); const c = $$("canvas", w); drawSpec(c[0], e().x); maps.forEach((m, i) => drawDiv(c[i + 1], m.m)); } },
     g_p1: { side: "g", title: "Conv pair 1", what: "Ten 3×3 filters scan the 7 input maps for small local patterns (a ring, a stripe, a bright spot next to a dark one). A second convolution combines them and halves the size to 16×16.", why: "Convolutions reuse the same 3×3 weights at every position, which is why 10 filters only need 630 weights. There is no pooling layer here: the second convolution moves its window 2 pixels at a time (stride 2), which halves the size by itself.",
-      custom: strideHtml, after: strideInit,
+      custom: () => strideHtml() + reachHtml("g_p1"), after: strideInit,
       layers: ["conv2d", "batch_normalization", "activation_7", "conv2d_1", "batch_normalization_1", "activation_8"],
       acts: () => mapsHtml("init/activation_7", "after the first convolution (32×32)") + mapsHtml("init/activation_8", "after the second, stride-2 convolution (16×16)") },
     g_p2: { side: "g", title: "Conv pair 2", what: "The same recipe with 20 filters on the 16×16 maps, down to 8×8. Each value now summarises a larger patch of the spectrum, so it can describe larger patterns.",
+      custom: () => reachHtml("g_p2"),
       layers: ["conv2d_2", "batch_normalization_2", "activation_9", "conv2d_3", "batch_normalization_3", "activation_10"],
       acts: () => mapsHtml("init/activation_10", "output (8×8)") },
     g_p3: { io: "8×8×20 → 160", side: "g", title: "Conv pair 3 and squeeze", what: "30 filters, down to 4×4: 480 numbers that describe the whole spectrum. A 1×1 convolution then squeezes the 30 maps into 10, giving 160 numbers, which both heads use.",
+      custom: () => reachHtml("g_p3"),
       layers: ["conv2d_4", "batch_normalization_4", "activation_11", "conv2d_5", "batch_normalization_5", "activation_12", "conv2d_6", "flatten"],
       acts: () => mapsHtml("init/activation_12", "after conv pair 3 (4×4×30)") + mapsHtml("init/conv2d_6", "after the 1×1 squeeze (4×4×10 = 160 numbers)") },
     g_mh: { io: "4×4×30 + 160 → 1", side: "g", title: "Brightness head (predicts M̂)", what: "Predicts the one number the 0…1 squeeze erased: the log range M. It reads the 30 map averages plus the 160 squeezed numbers, passes them through a small dense layer of 24, and outputs one number. The last Rescaling adds 4.6, so the dense layer only has to learn the difference from a typical value.",
