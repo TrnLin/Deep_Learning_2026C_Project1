@@ -173,3 +173,22 @@ svg .wire.dash { stroke-dasharray: 3 3; opacity: .7; }
 .lx-maps { display: flex; flex-wrap: wrap; gap: 3px; }
 .lx-maps canvas { border-radius: 2px; image-rendering: pixelated; }
 .big1 { font-size: 22px; font-weight: 650; font-variant-numeric: tabular-nums; }
+/* stride animation in the Conv pair 1 panel */
+.sd { border: 1px solid var(--line); border-radius: var(--rad); padding: 4px 12px 8px; margin: 10px 0; background: var(--wash); }
+.sd h4 { margin-top: 8px; }
+.sd-bar { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.sd-bar .sp { flex: 1; }
+.sd-bar > button { padding: 3px 9px; }
+.sd-svg { display: block; width: 100%; max-width: 450px; height: auto; margin: 8px 0 2px; }
+.sd-t { font-size: 11px; fill: var(--fg); font-weight: 600; } .sd-t.mut { fill: var(--fg2); font-weight: 400; }
+.sd-in { fill: var(--s1); stroke: var(--line); transition: fill-opacity .2s; }
+.sd-n { font-size: 10px; text-anchor: middle; fill: var(--fg); font-family: var(--mono); }
+.sd-pad { fill: none; stroke: var(--fg2); stroke-dasharray: 2 2; opacity: .5; }
+.sd-win { fill: var(--s2); fill-opacity: .14; stroke: var(--s2); stroke-width: 2.5; transition: x .25s, y .25s; }
+.sd-out { fill: var(--wash); stroke: var(--line); }
+.sd-out.on { fill: var(--s1); fill-opacity: .6; }
+.sd-out.cur { stroke: var(--s2); stroke-width: 2.5; }
+.sd-arrow { fill: none; stroke: var(--fg2); stroke-width: 1.5; }
+.sd-cap { min-height: 3.2em; margin: 4px 0; }
+@media (prefers-reduced-motion: reduce) { .sd-win, .sd-in { transition: none; } }
+.sd .seg { flex-wrap: wrap; } .sd .seg button { white-space: nowrap; }

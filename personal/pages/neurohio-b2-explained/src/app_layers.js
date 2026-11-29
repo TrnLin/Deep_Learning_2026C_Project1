@@ -115,6 +115,96 @@
       <li><b>Stack.</b> Reshape and Concatenate: the spectrum plus 6 maps = 32×32×7.</li></ol>`;
   };
 
+  // ---- animated picture: how a stride-2 convolution halves the size (vs stride 1 and 2×2 max-pool)
+  const SD = {
+    s1: { k: 3, s: 1, p: 1, out: 8, ms: 170 },
+    s2: { k: 3, s: 2, p: 0, out: 4, ms: 650 },
+    mp: { k: 2, s: 2, p: 0, out: 4, ms: 650 },
+  };
+  let sdTimer = null;
+  const strideHtml = () => `<div class="sd" id="sd">
+    <h4>Watch the window move</h4>
+    <div class="sd-bar"><div class="seg" role="group" aria-label="how the window moves">
+      <button data-m="s1" aria-pressed="false">step 1</button><button data-m="s2" aria-pressed="true">step 2 (this layer)</button><button data-m="mp" aria-pressed="false">2×2 max-pool</button></div>
+      <span class="sp"></span><button class="sd-play"></button><button class="sd-step" aria-label="one step">step ›</button></div>
+    <svg class="sd-svg" viewBox="0 0 450 250" role="img" aria-label="A window sliding over an 8 by 8 input grid and filling an output grid"></svg>
+    <p class="small sd-cap" aria-live="polite"></p>
+    <p class="small mut">Shown on a small 8×8 grid. The real layer does exactly this on 32×32 → 16×16. Numbers in the input = how many times that pixel has been read so far.</p></div>`;
+  function strideInit() {
+    const root = $("#sd");
+    if (!root) return;
+    clearInterval(sdTimer);
+    const svg = $(".sd-svg", root), cap = $(".sd-cap", root), playB = $(".sd-play", root);
+    const N = 8, C = 20, X0 = 10, Y0 = 28, OX = 280;
+    let mode = "s2", t = 1, playing = !reduced;
+    const total = () => SD[mode].out ** 2;
+    const win = i => { const m = SD[mode], oy = Math.floor(i / m.out), ox = i % m.out; return { oy, ox, r0: oy * m.s - m.p, c0: ox * m.s - m.p }; };
+    const rng = (a, k) => { const b = a + k - 1, pad = a < 0 || b >= N; return `${a}–${b}${pad ? " (incl. padding)" : ""}`; };
+    function draw() {
+      const m = SD[mode], T = total(), done = Math.min(t, T), finished = t >= T;
+      const cnt = Array.from({ length: N }, () => new Array(N).fill(0));
+      for (let i = 0; i < done; i++) {
+        const w = win(i);
+        for (let r = w.r0; r < w.r0 + m.k; r++) for (let c = w.c0; c < w.c0 + m.k; c++) if (r >= 0 && r < N && c >= 0 && c < N) cnt[r][c]++;
+      }
+      const ix = c => X0 + (c + 1) * C, iy = r => Y0 + (r + 1) * C;
+      let s = `<text x="${ix(0)}" y="${Y0 - 10}" class="sd-t">input 8×8</text><text x="${OX}" y="${Y0 - 10}" class="sd-t">output ${m.out}×${m.out}</text>`;
+      // padding cells (zeros) that this mode uses
+      for (let r = -1; r <= N; r++) for (let c = -1; c <= N; c++) {
+        const edge = r < 0 || c < 0 || r >= N || c >= N;
+        if (!edge) continue;
+        const used = mode === "s1" || (mode === "s2" && (r === N || c === N) && r >= 0 && c >= 0);
+        if (used) s += `<rect x="${ix(c) + 1}" y="${iy(r) + 1}" width="${C - 2}" height="${C - 2}" class="sd-pad"/>`;
+      }
+      for (let r = 0; r < N; r++) for (let c = 0; c < N; c++) {
+        const n = cnt[r][c];
+        s += `<rect x="${ix(c) + 1}" y="${iy(r) + 1}" width="${C - 2}" height="${C - 2}" rx="2" class="sd-in" style="fill-opacity:${n ? Math.min(.15 + .14 * n, .75) : 0}"/>`;
+        if (n) s += `<text x="${ix(c) + C / 2}" y="${iy(r) + C / 2 + 4}" class="sd-n">${n}</text>`;
+      }
+      const cw = win(done - 1);
+      if (!finished || t === T) s += `<rect x="${ix(cw.c0)}" y="${iy(cw.r0)}" width="${m.k * C}" height="${m.k * C}" rx="3" class="sd-win"/>`;
+      const oy0 = iy(0) + (N - m.out) * C / 2;
+      for (let i = 0; i < T; i++) {
+        const w = win(i);
+        s += `<rect x="${OX + w.ox * C + 1}" y="${oy0 + w.oy * C + 1}" width="${C - 2}" height="${C - 2}" rx="2" class="sd-out${i < done ? " on" : ""}${i === done - 1 && t <= T ? " cur" : ""}"/>`;
+      }
+      s += `<path d="M ${ix(N) + C + 8} ${iy(N / 2)} H ${OX - 10}" class="sd-arrow"/><path d="M ${OX - 16} ${iy(N / 2) - 5} L ${OX - 10} ${iy(N / 2)} L ${OX - 16} ${iy(N / 2) + 5}" class="sd-arrow"/>`;
+      if (mode !== "mp") s += `<text x="${ix(-1)}" y="${iy(N + 1) + 14}" class="sd-t mut">dashed = padding (zeros)</text>`;
+      svg.innerHTML = s;
+      const what = mode === "mp" ? "block" : "window";
+      if (finished && t > T) {
+        cap.innerHTML = {
+          s1: "<b>All 64 windows done.</b> One window per pixel, so the output keeps the 8×8 size. Inner pixels are read 9 times.",
+          s2: "<b>All 16 windows done.</b> Every pixel was read 1, 2 or 4 times and none was skipped, yet the output is only 4×4: the window skips starting positions, not pixels.",
+          mp: "<b>All 16 blocks done.</b> The blocks do not overlap, so each pixel is read exactly once, and only the largest of each 4 is kept. No weights to learn.",
+        }[mode];
+      } else {
+        const tail = {
+          s1: "Step 1: the next window starts 1 pixel further on.",
+          s2: "Step 2: the next window jumps 2 pixels. It is 3 wide, so it still shares one row/column with its neighbour: those pixels are read twice.",
+          mp: "Max-pool: the 2×2 blocks sit side by side, keep only their largest value, and have no weights.",
+        }[mode];
+        cap.innerHTML = `<b>${what} ${done} of ${T}</b>: rows ${rng(cw.r0, m.k)}, columns ${rng(cw.c0, m.k)} → output (${cw.oy}, ${cw.ox}). ${tail}`;
+      }
+      playB.textContent = playing ? "❚❚ pause" : "▶ play";
+      playB.setAttribute("aria-label", playing ? "pause" : "play");
+      $$(".seg button", root).forEach(b => b.setAttribute("aria-pressed", b.dataset.m === mode));
+    }
+    const advance = () => { t = t >= total() + 3 ? 1 : t + 1; };
+    function run() {
+      clearInterval(sdTimer);
+      if (!playing) return;
+      sdTimer = setInterval(() => {
+        if (!root.isConnected) { clearInterval(sdTimer); return; }
+        advance(); draw();
+      }, SD[mode].ms);
+    }
+    $$(".seg button", root).forEach(b => b.onclick = () => { mode = b.dataset.m; t = 1; draw(); run(); });
+    playB.onclick = () => { playing = !playing; if (playing && t > total()) t = 1; draw(); run(); };
+    $(".sd-step", root).onclick = () => { playing = false; clearInterval(sdTimer); t = t > total() ? 1 : t + 1; draw(); };
+    draw(); run();
+  }
+
   // ---- the blocks
   const BLK = {
     // Guesser
@@ -124,7 +214,8 @@
       custom: () => physSteps("g"),
       acts: () => `<div class="lx-act"><div class="cap">for the current example: the spectrum and the 6 maps (orange positive, blue negative)</div><div class="lx-maps" id="lx-g-phys"></div></div>`,
       after: () => { const w = $("#lx-g-phys"); const maps = HIO.physicsMaps(e().x); w.innerHTML = Array.from({ length: 7 }, () => `<canvas width="32" height="32" style="width:56px;height:56px"></canvas>`).join(""); const c = $$("canvas", w); drawSpec(c[0], e().x); maps.forEach((m, i) => drawDiv(c[i + 1], m.m)); } },
-    g_p1: { side: "g", title: "Conv pair 1", what: "Ten 3×3 filters scan the 7 input maps for small local patterns (a ring, a stripe, a bright spot next to a dark one). A second convolution combines them and halves the size to 16×16.", why: "Convolutions reuse the same 3×3 weights at every position, which is why 10 filters only need 630 weights. Stride 2 replaces a pooling layer.",
+    g_p1: { side: "g", title: "Conv pair 1", what: "Ten 3×3 filters scan the 7 input maps for small local patterns (a ring, a stripe, a bright spot next to a dark one). A second convolution combines them and halves the size to 16×16.", why: "Convolutions reuse the same 3×3 weights at every position, which is why 10 filters only need 630 weights. There is no pooling layer here: the second convolution moves its window 2 pixels at a time (stride 2), which halves the size by itself.",
+      custom: strideHtml, after: strideInit,
       layers: ["conv2d", "batch_normalization", "activation_7", "conv2d_1", "batch_normalization_1", "activation_8"],
       acts: () => mapsHtml("init/activation_7", "after the first convolution (32×32)") + mapsHtml("init/activation_8", "after the second, stride-2 convolution (16×16)") },
     g_p2: { side: "g", title: "Conv pair 2", what: "The same recipe with 20 filters on the 16×16 maps, down to 8×8. Each value now summarises a larger patch of the spectrum, so it can describe larger patterns.",
