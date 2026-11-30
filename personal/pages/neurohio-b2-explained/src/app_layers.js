@@ -407,5 +407,10 @@
     if (cur[side] && !was) $(`#${side}-lx`).scrollIntoView({ behavior: reduced ? "auto" : "smooth", block: "nearest" });
   }
   LX.open = open;
+  // open a block from elsewhere on the page (the architecture overview) and bring its panel into view
+  LX.show = (side, k) => {
+    if (cur[side] !== k) { cur[side] = k; render(side); }
+    $(`#${side}-lx`).scrollIntoView({ behavior: reduced ? "auto" : "smooth", block: "start" });
+  };
   onExample(() => { if (cur.g) render("g"); if (cur.r) render("r"); });
 })();

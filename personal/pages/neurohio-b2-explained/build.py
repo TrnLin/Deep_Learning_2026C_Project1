@@ -47,7 +47,7 @@ def build():
     html = html.replace("/*__STYLE__*/", (src / "style.css").read_text() + "\n" + (src / "extra.css").read_text())
     html = html.replace("/*__DATA__*/", "const DATA = " + json.dumps(data, separators=(",", ":")) + ";")
     html = html.replace("/*__HIO__*/", (src / "hio.js").read_text())
-    html = html.replace("/*__APP__*/", "\n".join((src / n).read_text() for n in ("app_core.js", "app_sections.js", "app_layers.js", "app_results.js")))
+    html = html.replace("/*__APP__*/", "\n".join((src / n).read_text() for n in ("app_core.js", "app_sections.js", "app_layers.js", "app_arch.js", "app_results.js")))
     out = HERE / "neurohio_b2_explained.html"
     out.write_text(html)
     print(f"wrote {out.name} ({out.stat().st_size // 1024} KB)")

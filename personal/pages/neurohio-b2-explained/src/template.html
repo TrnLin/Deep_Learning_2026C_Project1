@@ -23,6 +23,19 @@ B2 first <b>rebuilds the handwritten digit from the spectrum</b> and then reads 
   <div class="tile"><div class="v" id="t-ms">–</div><div class="l">GPU time for 4,500 images<br><span id="t-ms-cnn"></span></div></div>
 </div>
 
+<section class="arch" aria-labelledby="arch-h">
+  <div class="arch-bar">
+    <h2 id="arch-h" class="arch-title">The whole model at a glance</h2>
+    <span class="sp"></span>
+    <button id="arch-play">❚❚ Pause flow</button><button id="arch-prev" aria-label="previous step">Prev</button><button id="arch-next" aria-label="next step">Next</button>
+    <span class="arch-step mono" id="arch-step" aria-live="polite"></span>
+  </div>
+  <div class="arch-scroll"><svg id="arch-svg" viewBox="0 0 840 652" role="img" aria-label="NeuroHIO B2 architecture: Guesser, Fixer and Reader, with every tensor shape and weight count"></svg></div>
+  <div class="arch-card" id="arch-card"></div>
+  <p class="small mut">Each slab is a tensor: the front face is its height × width, the depth is its number of channels; thin bars are plain lists of numbers.
+  The pictures on the faces are the current example. Click any slab or a stage bracket to pin its exact weight arithmetic; "w" = trainable weights.</p>
+</section>
+
 <nav class="toc" aria-label="Sections">
   <a href="#s-idea">1 The idea</a><a href="#s-hidden">2 What the spectrum hides</a><a href="#s-guess">3 Guesser</a><a href="#s-fix">4 Fixer</a>
   <a href="#s-read">5 Reader</a><a href="#s-train">6 Training</a><a href="#s-results">7 Results</a><a href="#s-weak">8 Weak spots</a><a href="#s-qa">9 Q&amp;A</a><a href="#s-words">10 Words</a>
