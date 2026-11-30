@@ -8,6 +8,7 @@ Feature maps are stored as 8-bit images, scaled per channel (lo, hi given), for 
 """
 import base64
 import json
+import sys
 from pathlib import Path
 
 import keras
@@ -75,7 +76,8 @@ def main():
 
     # model_clean.keras: the same trained weights without the Reader's reshape round trip (reshape_12);
     # made by scripts/research/clean_b2_reshape.py, predictions unchanged
-    full = keras.models.load_model(f"{RUN}/model_clean.keras", compile=False)
+    model_path = sys.argv[1] if len(sys.argv) > 1 else f"{RUN}/model_clean.keras"  # or the adopted fine-tune export
+    full = keras.models.load_model(model_path, compile=False)
     init = [l for l in full.layers if l.name.startswith("init")][0]
     cls = [l for l in full.layers if l.name.startswith("cls")][0]
     enc = cls.get_layer("digit_encoder")

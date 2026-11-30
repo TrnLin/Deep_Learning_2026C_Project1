@@ -1,0 +1,29 @@
+[
+ {
+  "seed": 19,
+  "file": "second_proposal_model.keras",
+  "correct_all": 3963,
+  "acc_all": 0.8806666666666667,
+  "acc_nonjunk": 0.9694864797816919,
+  "correct_nonjunk": 3908,
+  "errs_fk": 52
+ },
+ {
+  "seed": 20,
+  "file": "second_proposal_model_seed20.keras",
+  "correct_all": 3958,
+  "acc_all": 0.8795555555555555,
+  "acc_nonjunk": 0.9697345571818408,
+  "correct_nonjunk": 3909,
+  "errs_fk": 50
+ },
+ {
+  "seed": 21,
+  "file": "second_proposal_model_seed21.keras",
+  "correct_all": 3961,
+  "acc_all": 0.8802222222222222,
+  "acc_nonjunk": 0.9699826345819896,
+  "correct_nonjunk": 3910,
+  "errs_fk": 46
+ }
+]

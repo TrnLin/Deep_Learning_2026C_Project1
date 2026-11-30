@@ -64,6 +64,7 @@ are identical to the submission file. It is only needed to resume training, so i
 ## Second proposal model (NeuroHIO B2)
 
 [second_proposal_model/](second_proposal_model/README.md) holds a checkpoint of the research model NeuroHIO B2
-(159,309 trainable weights; seeds 19, 20 and 21). Seed 19 gets 3,971–3,972 of 4,500 validation images right on GPU
-(88.2%) and 3,957 on CPU. Loading it needs the included `second_proposal_hio.py` and TensorFlow. It is a second
-proposal, not the submission.
+(159,309 trainable weights; seeds 19, 20 and 21). Since 2026-11-30 its Reader is fine-tuned on real HIO reconstructions
+with their measured error. Seed 19 gets 3,963 of 4,500 validation images right on GPU (88.07%) and 3,959 on CPU. That is
+a tie with the earlier checkpoint, but accuracy under strong source noise rose by 6.4 points. Loading it needs the
+included `second_proposal_hio.py` and TensorFlow. It is a second proposal, not the submission.

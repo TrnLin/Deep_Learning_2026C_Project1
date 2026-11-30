@@ -1,4 +1,4 @@
-# Second proposal model (NeuroHIO B2)
+# Second proposal model (NeuroHIO B2, Reader fine-tuned)
 
 A checkpoint of the research model NeuroHIO B2 (preset `v3_153k_pro`), kept as the second proposal next to the
 submitted width-32 CNN (`../s4043097_project1_model.keras`). It is not the submission.
@@ -7,14 +7,26 @@ The model guesses a starting drawing from the spectrum (Guesser, 51,582 weights)
 phase-retrieval layer (Fixer), and classifies the rebuilt drawing together with the spectrum (Reader, 107,727 weights).
 159,309 trainable weights in total. The explainer page is `personal/pages/neurohio-b2-explained/`.
 
-| File | Seed | Correct of 4,500 on GPU (batch 1,024) | On CPU |
-|---|---|---|---|
-| `second_proposal_model.keras` | 19 | 3,971–3,972 (88.2%) | 3,957 (87.9%) |
-| `second_proposal_model_seed20.keras` | 20 | 3,960–3,963 (88.0–88.1%) | 3,949 (87.8%) |
-| `second_proposal_model_seed21.keras` | 21 | 3,954 (87.9%) | 3,948 (87.7%) |
+**Adopted 2026-11-30: the Reader is fine-tuned on real HIO output.** In the original training, the Reader mostly saw
+clean redrawn digits with a random fit error of 0.002–0.006. At test time it sees HIO reconstructions with artifacts
+and their measured error. These files keep the original Guesser and Fixer unchanged and retrain all of the Reader's
+existing weights for 12 epochs on real HIO reconstructions with their measured error. The architecture, weight count
+and speed are unchanged. Nine fine-tune options were compared on three seeds. The decision and evidence are in
+`personal/pages/b2-finetune-decision/` and `results/b2-finetune-options.json`.
 
-Each file is 1.95 MB, inference-only (no optimizer state), with weights unchanged from training. The GPU ranges come
-from repeated runs of the same file. The submitted CNN gets 3,936 (87.47%) on the same images.
+| File | Seed | Correct of 4,500 on GPU (batch 1,024) | On CPU | Before the fine-tune (GPU) |
+|---|---|---|---|---|
+| `second_proposal_model.keras` | 19 | 3,963 (88.07%) | 3,959 (87.98%) | 3,971–3,972 |
+| `second_proposal_model_seed20.keras` | 20 | 3,958 (87.96%) | 3,957 (87.93%) | 3,960–3,963 |
+| `second_proposal_model_seed21.keras` | 21 | 3,961 (88.02%) | 3,949 (87.76%) | 3,954 |
+
+Ordinary validation accuracy is a tie with the earlier files: a mean change of −0.03 points, with a paired 95%
+interval of −0.18 to +0.13. The gain is robustness. On 1,024 training-domain digits with strong source noise
+(σ 0.05), the mean accuracy rises from 76.46% to 82.88%, +6.41 points (interval +5.31 to +7.52). With doubled
+handwriting distortion it rises from 83.46% to 85.09%, +1.63 points (interval +0.91 to +2.34). Both gains hold on
+every seed. The submitted CNN gets 3,936 (87.47%) on the same validation images.
+
+Each file is 1.94 MB, inference-only (no optimizer state).
 
 **Load.** Keep `second_proposal_hio.py` next to the file:
 
@@ -28,14 +40,17 @@ letters = second_proposal_hio.predict_fn(model, X)   # X: (N, 32, 32) -> letters
 Unlike the submitted CNN, this model cannot be loaded with `keras` and `numpy` alone. It needs that module and
 TensorFlow. Without the module, `load_model` fails.
 
-**Labels depend on the device and batch size.** HIO amplifies float rounding, so the same file gives about 90–110
-different labels on CPU than on GPU (net 6–15 fewer correct). On GPU, repeated runs differ by a few labels. Report
-numbers from one stated setting.
+**Labels depend on the device and batch size.** HIO amplifies float rounding, so the same file gives about 75–115
+different labels on CPU than on GPU. On GPU, repeated runs differ by a few labels. Report numbers from one stated
+setting.
 
-**How these files were made.** No retraining. The trained runs `runs/research/fair100_b2_nhio_153k_100ep_s{19,20,21}`
-in the research worktree were rebuilt without a reshape round trip in the Reader (32×32×1 → 32×32 before the 180°
-turn, which computed nothing). The trained weights were copied across by `scripts/research/clean_b2_reshape.py`,
-giving `model_clean.keras`. In that comparison no label changed for any seed, and probabilities differed by at most
-5·10⁻⁶. `scripts/export_second_proposal.py` copies those files here, writes `second_proposal_hio.py`, and loads every
-file in a fresh process. That process sees only this folder, with no project code. Results and sha256 checksums are in
-`second_proposal_model.json`. The hold-out test split was not used.
+**How these files were made.** The starting point was the earlier export of this folder: the trained runs
+`runs/research/fair100_b2_nhio_153k_100ep_s{19,20,21}` in the research worktree, rebuilt without the Reader's reshape
+round trip (`model_clean.keras`, no label changed). `scripts/research/train_b2_measured_reader.py` froze the Guesser
+and the Fixer and trained the Reader for 12 epochs with AdamW + EMA, batch 128 and cosine decay from 1.5·10⁻⁴. The
+inputs were two fixed redraws per trusted training source plus 25% originals, each passed through the frozen Guesser
+and HIO, with the original B2 label and teacher targets. `scripts/export_second_proposal.py` re-saves those
+checkpoints without optimizer state, writes `second_proposal_hio.py`, and loads every file in a fresh process. That
+process sees only this folder, with no project code. Results, sha256 checksums and the checksums of the files they
+replace are in `second_proposal_model.json`. The Guesser weights are byte-identical to the earlier files. The
+hold-out test split was not used.

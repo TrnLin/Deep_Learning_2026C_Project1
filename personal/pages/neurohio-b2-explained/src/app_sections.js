@@ -390,7 +390,14 @@ onExample(e => {
 })();
 $("#t-teach").textContent = DATA.teachers.map(t => fmt(t.params)).join(" and ") + " weights";
 $("#t-teach-acc").textContent = pct(DATA.teacher_acc_clean);
-$("#t-time").textContent = `about ${Math.round(Math.min(...R.b2_seeds.map(r => r.train_seconds)) / 60)}–${Math.round(Math.max(...R.b2_seeds.map(r => r.train_seconds)) / 60)} minutes per seed on one RTX A6000, plus the one-off phase retrieval for the training digits. The submitted CNN takes about 5 minutes.`;
+(function ftNote() {
+  const now = R.b2_seeds, was = R.b2_orig_seeds || [], n05 = R.shift.find(r => r.name === "noise sigma 0.05");
+  if (!was.length) return;
+  const seeds = now.map(r => { const w = was.find(x => x.seed === r.seed); return `seed ${r.seed}: ${fmt(w.correct_all)} → <b>${fmt(r.correct_all)}</b>`; }).join(", ");
+  $("#ft-note").innerHTML = `Result on the 4,500 validation images (correct, GPU, batch 1,024): ${seeds}. That is a tie within B2's run-to-run noise. ` +
+    `The gain is robustness: with noise σ 0.05 in the stress test below, non-junk accuracy rose from ${pct(n05.b2_orig)} to <b>${pct(n05.b2)}</b>.`;
+})();
+$("#t-time").textContent = `about${Math.round(Math.min(...R.b2_seeds.map(r => r.train_seconds)) / 60)}–${Math.round(Math.max(...R.b2_seeds.map(r => r.train_seconds)) / 60)} minutes per seed on one RTX A6000, plus the one-off phase retrieval for the training digits. The submitted CNN takes about 5 minutes.`;
 $("#mixbar").innerHTML = `<div style="width:75%;background:var(--st3)">75% fresh redraws (clean digit, exact spectrum)</div><div style="width:25%;background:var(--st2)">25% real Fixer output</div>`;
 onExample(e => {
   const y = CL.map((_, k) => (k === e.label ? 0.97 : 0) + 0.03 / 9), t = y.map((v, k) => 0.55 * v + 0.45 * e.q[k]);

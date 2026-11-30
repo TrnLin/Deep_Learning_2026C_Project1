@@ -13,8 +13,10 @@
 
 <h1>NeuroHIO B2, step by step</h1>
 <p class="lede">The research model <code>v3_153k_pro</code>, seed 19, 100 epochs for each trained part
-(run <span class="mono">fair100_b2_nhio_153k_100ep_s19</span>). Our submitted CNN reads the spectrum directly.
-B2 first <b>rebuilds the handwritten digit from the spectrum</b> and then reads the rebuilt picture. This page explains each part in plain words, with real numbers from the saved model.</p>
+(run <span class="mono">fair100_b2_nhio_153k_100ep_s19</span>), with its Reader fine-tuned for 12 more epochs on real Fixer output (adopted 2026-11-30, <a href="#s-finetune">section 6</a>).
+Our submitted CNN reads the spectrum directly.
+B2 first <b>rebuilds the handwritten digit from the spectrum</b> and then reads the rebuilt picture. This page explains each part in plain words, with real numbers from the exported model
+<code>exports/second_proposal_model/second_proposal_model.keras</code>.</p>
 
 <div class="tiles">
   <div class="tile"><div class="v" id="t-params">159,309</div><div class="l">trainable weights<br><span id="t-params-cnn"></span></div></div>
@@ -292,9 +294,20 @@ The fit score from stage 2 controls how much each eye's features count.</p>
   </table>
 </div>
 
+<div class="box" id="s-finetune">
+  <h3>Afterwards: the Reader fine-tune (adopted 2026-11-30)</h3>
+  <p class="small">The batch above has a mismatch. Three quarters of the Reader's training drawings were <b>clean redraws with a made-up fit score</b>,
+  but at test time every drawing is a <b>real Fixer rebuild with its real fit score</b>, artifacts included. So the exported model adds one more step:
+  the Guesser and the Fixer stay frozen, and all 107,727 Reader weights train for 12 more epochs on real rebuilds of redrawn training digits, each with its measured fit score
+  (AdamW + EMA, batch 128, cosine decay from 0.00015, the same label and teacher targets). No weights are added.</p>
+  <p class="small" id="ft-note"></p>
+  <p class="small mut">Nine variants were compared on three seeds, including retraining only the last layer, the gates, or a new gate, and a control with the old inputs. The full comparison is on the
+  <a href="../b2-finetune-decision/b2_finetune_decision.html">B2 fine-tune decision page</a>.</p>
+</div>
+
 <!-- ============================================================ 7 -->
 <h2 id="s-results"><span class="num">7</span>Results</h2>
-<p class="lede">Validation part only (4,500 images, about 10% junk). Comparisons use the same split, the same 100-epoch budget and the same three seeds as the submitted CNN.</p>
+<p class="lede">Validation part only (4,500 images, about 10% junk). Comparisons use the same split, the same 100-epoch budget (plus B2's 12-epoch Reader fine-tune) and the same three seeds as the submitted CNN.</p>
 <div class="box">
   <h3>Three seeds, B2 against the submitted CNN</h3>
   <div class="seg" id="seed-seg" style="margin-bottom:6px"><button data-v="all" aria-pressed="true">all images</button><button data-v="nj" aria-pressed="false">non-junk images</button></div>
@@ -348,8 +361,10 @@ The fit score from stage 2 controls how much each eye's features count.</p>
 <div class="box"><dl class="gloss" id="gloss"></dl></div>
 
 <footer>
-  Model: <span class="mono">runs/research/fair100_b2_nhio_153k_100ep_s19/model.keras</span> in the research worktree; code: <code>scripts/research/neuro_physics_hio.py</code>,
-  <code>eval_100ep_fair.py</code>, <code>phase4b_fast_init.py</code>. Seed results: <code>results/research_100ep_fair.jsonl</code>; stress test: <code>results/research_100ep_shift_robustness_final.json</code>.
+  Model: <span class="mono">exports/second_proposal_model/second_proposal_model.keras</span> (Reader fine-tuned by <code>scripts/research/train_b2_measured_reader.py</code>), trained from
+  <span class="mono">runs/research/fair100_b2_nhio_153k_100ep_s19/model.keras</span> in the research worktree; code: <code>scripts/research/neuro_physics_hio.py</code>,
+  <code>eval_100ep_fair.py</code>, <code>phase4b_fast_init.py</code>. Seed results: <code>extract_seeds.py</code> (fine-tuned files) and <code>results/research_100ep_fair.jsonl</code> (before the fine-tune);
+  stress test: <code>results/b2-finetune-shift-robustness.json</code>.
   The submitted CNN for comparison: <code>exports/s4043097_project1_model.keras</code>. The JavaScript Fixer is checked against TensorFlow by <code>node src/test_hio.js</code>.
   Built <span id="f-date"></span>.
 </footer>
