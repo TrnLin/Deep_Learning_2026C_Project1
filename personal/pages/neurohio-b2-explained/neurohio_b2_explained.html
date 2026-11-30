@@ -584,6 +584,11 @@ svg .wire.dash { stroke-dasharray: 3 3; opacity: .7; }
 a.ac-go { border: 1px solid var(--line); border-radius: 6px; text-decoration: none; }
 .lx { scroll-margin-top: 120px; }
 @media (prefers-reduced-motion: reduce) { .ab-wire.live { animation: none; } .ab-node { transition: none; } }
+/* the overview breaks out of the 760px text column on wide screens */
+.arch { width: min(1180px, calc(100vw - 32px)); margin-left: 50%; transform: translateX(-50%); box-sizing: border-box; }
+#arch-svg text { font-size: 12px; } #arch-svg .ab-name { font-size: 12px; } #arch-svg .ab-shape { font-size: 11.5px; } #arch-svg .ab-w { font-size: 11px; }
+#arch-svg .ab-note, #arch-svg .ab-pill text { font-size: 10.5px; }
+.arch-card, .arch > p { max-width: 900px; }
 
 </style>
 </head>
@@ -609,7 +614,7 @@ B2 first <b>rebuilds the handwritten digit from the spectrum</b> and then reads 
     <button id="arch-play">❚❚ Pause flow</button><button id="arch-prev" aria-label="previous step">Prev</button><button id="arch-next" aria-label="next step">Next</button>
     <span class="arch-step mono" id="arch-step" aria-live="polite"></span>
   </div>
-  <div class="arch-scroll"><svg id="arch-svg" viewBox="0 0 840 652" role="img" aria-label="NeuroHIO B2 architecture: Guesser, Fixer and Reader, with every tensor shape and weight count"></svg></div>
+  <div class="arch-scroll"><svg id="arch-svg" viewBox="0 0 1150 710" role="img" aria-label="NeuroHIO B2 architecture: Guesser, Fixer and Reader, with every tensor shape and weight count"></svg></div>
   <div class="arch-card" id="arch-card"></div>
   <p class="small mut">Each slab is a tensor: the front face is its height × width, the depth is its number of channels; thin bars are plain lists of numbers.
   The pictures on the faces are the current example. Click any slab or a stage bracket to pin its exact weight arithmetic; "w" = trainable weights.</p>
@@ -2138,35 +2143,35 @@ onExample(e => {
   console.assert(cum === P.total, "architecture steps do not sum to the model total", cum, P.total);
 
   const STAGES = [
-    { name: "Guesser", st: "g", from: "in", to: "tu", w: P.init, x1: 14, x2: 800, y: 286,
+    { name: "Guesser", st: "g", from: "in", to: "tu", w: P.init, x1: 14, x2: 1090, y: 298,
       math: "1,570 + 5,480 + 13,930 + 4,609 + 25,252 + 741 = 51,582", text: "A small CNN that makes a first guess of the digit (s0) and of the brightness M̂." },
-    { name: "Fixer", st: "f", from: "hio", to: "hio", w: 0, x1: 8, x2: 112, y: 628,
+    { name: "Fixer", st: "f", from: "hio", to: "hio", w: 0, x1: 8, x2: 140, y: 684,
       math: "0 weights · 1,290 iterations of HIO / ER", text: "Phase retrieval: no learning, just a fixed algorithm run on every image." },
-    { name: "Reader", st: "r", from: "turn", to: "head", w: P.total - P.init, x1: 138, x2: 720, y: 628,
+    { name: "Reader", st: "r", from: "turn", to: "head", w: P.total - P.init, x1: 170, x2: 1090, y: 684,
       math: "57,306 + 20,436 + 6 + 29,979 = 107,727", text: "Reads the rebuilt digit (both ways round) and the spectrum, and decides." },
   ];
 
   // ---- geometry: a slab's front face is H×W, its depth is the channel count (log scale)
-  const side = H => 10 + 2.2 * H;
+  const side = H => 12 + 2.4 * H;
   const depth = C => 3 + 4.2 * Math.log2(C + 1);
   const vecH = N => Math.min(12 + 6.4 * Math.log2(N + 1), 86);
   // node positions (centre of the front face) and what each slab looks like
   const N = {
-    in:   { x: 52,  y: 150, H: 32, C: 1, img: "x", name: ["Spectrum", "(input)"] },
-    phys: { x: 150, y: 150, H: 32, C: 7, img: "phys" },
-    p1:   { x: 250, y: 150, H: 16, C: 10, img: "init/activation_8" },
-    p2:   { x: 338, y: 150, H: 8, C: 20, img: "init/activation_10" },
-    p3:   { x: 420, y: 150, H: 4, C: 10, img: "init/conv2d_6", name: ["Conv pair 3", "+ squeeze"] },
-    mh:   { x: 585, y: 62,  V: 1, lab: "right" },
-    dh:   { x: 585, y: 150, H: 22, C: 1, img: "init/reshape_7" },
-    tu:   { x: 750, y: 150, H: 32, C: 1, img: "s0", name: ["Shape & clean", "→ s0"] },
-    hio:  { x: 60,  y: 410, H: 32, C: 1, img: "srec" },
-    turn: { x: 196, y: 372, H: 32, C: 1, img: "srec", twin: true },
-    enc:  { x: 318, y: 372, V: 1280, two: true },
-    md:   { x: 420, y: 372, V: 2560 },
-    spec: { x: 318, y: 505, V: 768 },
-    gate: { x: 420, y: 570, V: 2 },
-    head: { x: 600, y: 440, V: 3330, out: 9, name: ["Join → Dense", "9 classes"] },
+    in:   { x: 70,   y: 150, H: 32, C: 1, img: "x", name: ["Spectrum", "(input)"] },
+    phys: { x: 200,  y: 150, H: 32, C: 7, img: "phys" },
+    p1:   { x: 335,  y: 150, H: 16, C: 10, img: "init/activation_8" },
+    p2:   { x: 455,  y: 150, H: 8, C: 20, img: "init/activation_10" },
+    p3:   { x: 565,  y: 150, H: 4, C: 10, img: "init/conv2d_6", name: ["Conv pair 3", "+ squeeze"] },
+    mh:   { x: 790,  y: 50,  V: 1 },
+    dh:   { x: 790,  y: 150, H: 22, C: 1, img: "init/reshape_7" },
+    tu:   { x: 1020, y: 150, H: 32, C: 1, img: "s0", name: ["Shape & clean", "→ s0"] },
+    hio:  { x: 75,   y: 450, H: 32, C: 1, img: "srec" },
+    turn: { x: 250,  y: 410, H: 32, C: 1, img: "srec", twin: true },
+    enc:  { x: 410,  y: 410, V: 1280, two: true },
+    md:   { x: 540,  y: 410, V: 2560 },
+    spec: { x: 410,  y: 556, V: 768 },
+    gate: { x: 540,  y: 626, V: 2 },
+    head: { x: 930,  y: 483, V: 3330, out: 9, name: ["Join → Dense", "9 classes"] },
   };
   const g = sel => svgEl("g", sel || {}, svg);
 
@@ -2223,25 +2228,25 @@ onExample(e => {
 
   // ---- wires: `to` = the step they feed (animated while that step is current)
   const W = [
-    { to: "phys", d: "M 82 150 H 122" },
-    { to: "p1", d: "M 190 150 H 224" },
-    { to: "p2", d: "M 278 150 H 318" },
-    { to: "p3", d: "M 362 150 H 408" },
-    { to: "dh", d: "M 432 150 H 552" },
-    { to: "mh", d: "M 455 150 V 62 H 576" },
-    { to: "dh", d: "M 102 150 V 244 H 505 V 160", dash: 1 },
-    { to: "tu", d: "M 624 150 H 708" },
-    { to: "tu", d: "M 205 150 V 258 H 668 V 160", dash: 1 },
-    { to: "hio", d: "M 798 150 H 818 V 312 H 8 V 410 H 13" },
-    { to: "hio", d: "M 600 62 H 818 V 150" },
-    { to: "turn", d: "M 108 410 H 140 V 372 H 160" },
-    { to: "enc", d: "M 244 372 H 296" },
-    { to: "md", d: "M 342 372 H 410" },
-    { to: "spec", d: "M 160 505 H 308" },
-    { to: "gate", d: "M 108 440 H 124 V 570 H 410" },
-    { to: "head", d: "M 432 372 H 520 V 432 H 590" },
-    { to: "head", d: "M 330 505 H 520 V 448 H 590" },
-    { to: "head", d: "M 432 570 H 470 V 372", dash: 1 },
+    { to: "phys", d: "M 122 150 H 153" },
+    { to: "p1", d: "M 259 150 H 308" },
+    { to: "p2", d: "M 376 150 H 437" },
+    { to: "p3", d: "M 490 150 H 552" },
+    { to: "dh", d: "M 592 150 H 755" },
+    { to: "mh", d: "M 615 150 V 50 H 782" },
+    { to: "dh", d: "M 137 150 V 250 H 685 V 160", dash: 1 },
+    { to: "tu", d: "M 830 150 H 973" },
+    { to: "tu", d: "M 283 150 V 266 H 902 V 160", dash: 1 },
+    { to: "hio", d: "M 1072 150 H 1130 V 326 H 10 V 450 H 28" },
+    { to: "hio", d: "M 802 50 H 1130 V 150" },
+    { to: "turn", d: "M 127 430 H 165 V 410 H 191" },
+    { to: "enc", d: "M 314 410 H 393" },
+    { to: "md", d: "M 430 410 H 532" },
+    { to: "spec", d: "M 200 556 H 402" },
+    { to: "gate", d: "M 127 472 H 165 V 626 H 532" },
+    { to: "head", d: "M 551 410 H 790 V 475 H 922" },
+    { to: "head", d: "M 421 556 H 790 V 491 H 922" },
+    { to: "head", d: "M 551 626 H 680 V 410", dash: 1 },
   ];
   const defs = svgEl("defs", {}, svg);
   const mk = svgEl("marker", { id: "ab-arr", viewBox: "0 0 8 8", refX: 7, refY: 4, markerWidth: 7, markerHeight: 7, orient: "auto-start-reverse" }, defs);
@@ -2255,22 +2260,21 @@ onExample(e => {
     svgEl("rect", { x: x - w / 2, y: y - 8, width: w, height: 16, rx: 8 }, p);
     svgText(p, x, y + 3.5, t, { "text-anchor": "middle" });
   };
-  pill(505, 150, "concat 288");
-  pill(455, 104, "concat 190");
-  pill(668, 150, "concat 7 ch");
-  svgText(svg, 230, 240, "128 numbers: coarse upper half of the spectrum", { class: "ab-note" });
-  svgText(svg, 300, 254, "6 physics maps, cropped to 22×22", { class: "ab-note" });
-  svgText(svg, 812, 236, "s0 + M̂", { class: "ab-note", "text-anchor": "end" });
-  svgText(svg, 812, 249, "(+ spectrum)", { class: "ab-note", "text-anchor": "end" });
-  svgText(svg, 812, 262, "→ Fixer", { class: "ab-note", "text-anchor": "end" });
-  svgText(svg, 166, 497, "spectrum + 6 maps", { class: "ab-note" });
-  svgText(svg, 132, 562, "fit error e", { class: "ab-note" });
-  [[470, 372], [470, 505]].forEach(([x, y]) => { const c = g({ class: "ab-x" }); svgEl("circle", { cx: x, cy: y, r: 7 }, c); svgText(c, x, y + 4, "×", { "text-anchor": "middle" }); });
+  pill(685, 150, "concat 288");
+  pill(615, 100, "concat 190");
+  pill(902, 150, "concat 7 ch");
+  svgText(svg, 300, 245, "128 numbers: coarse upper half of the spectrum", { class: "ab-note" });
+  svgText(svg, 440, 261, "6 physics maps, cropped to 22×22", { class: "ab-note" });
+  svgText(svg, 1124, 250, "s0 + M̂ (+ spectrum)", { class: "ab-note", "text-anchor": "end" });
+  svgText(svg, 1124, 263, "→ Fixer", { class: "ab-note", "text-anchor": "end" });
+  svgText(svg, 206, 548, "spectrum + 6 maps", { class: "ab-note" });
+  svgText(svg, 173, 618, "fit error e", { class: "ab-note" });
+  [[680, 410], [680, 556]].forEach(([x, y]) => { const c = g({ class: "ab-x" }); svgEl("circle", { cx: x, cy: y, r: 7 }, c); svgText(c, x, y + 4, "×", { "text-anchor": "middle" }); });
 
   // HIO loop icon above the Fixer slab
   const loop = g({ class: "ab-loop" });
-  svgEl("path", { d: "M 44 346 a 16 9 0 1 1 32 0", class: "ab-loopath", "marker-end": "url(#ab-arr)" }, loop);
-  svgText(loop, 60, 332, "×1,290 iterations", { "text-anchor": "middle", class: "ab-note" });
+  svgEl("path", { d: "M 59 372 a 16 9 0 1 1 32 0", class: "ab-loopath", "marker-end": "url(#ab-arr)" }, loop);
+  svgText(loop, 75, 357, "×1,290 iterations", { "text-anchor": "middle", class: "ab-note" });
 
   STEPS.forEach(drawNode);
 

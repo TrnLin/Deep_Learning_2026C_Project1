@@ -273,3 +273,8 @@ svg .wire.dash { stroke-dasharray: 3 3; opacity: .7; }
 a.ac-go { border: 1px solid var(--line); border-radius: 6px; text-decoration: none; }
 .lx { scroll-margin-top: 120px; }
 @media (prefers-reduced-motion: reduce) { .ab-wire.live { animation: none; } .ab-node { transition: none; } }
+/* the overview breaks out of the 760px text column on wide screens */
+.arch { width: min(1180px, calc(100vw - 32px)); margin-left: 50%; transform: translateX(-50%); box-sizing: border-box; }
+#arch-svg text { font-size: 12px; } #arch-svg .ab-name { font-size: 12px; } #arch-svg .ab-shape { font-size: 11.5px; } #arch-svg .ab-w { font-size: 11px; }
+#arch-svg .ab-note, #arch-svg .ab-pill text { font-size: 10.5px; }
+.arch-card, .arch > p { max-width: 900px; }
