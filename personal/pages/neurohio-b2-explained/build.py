@@ -10,6 +10,7 @@ import sys
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
+REPO = HERE.parents[2]
 RESEARCH = Path("/localhome/local-lintran/.t3/worktrees/Deep_Learning_2026C_Project1/t3-5f7f5d1e-09e661e0b98caed8")
 
 
@@ -33,8 +34,32 @@ def refresh():
         "shift_n": shift["n_images"],
         "cpu_ms_b2": [r["cpu_ms"] for r in cpu], "cpu_ms_cnn": final["baseline"]["cpu_ms"],
     }
+    # 2026-11-30: the adopted Reader fine-tune replaces the original weights. Seed scores come from extract_seeds.py,
+    # the 13-condition stress test from eval_shift_robustness_research.py run on both B2 versions (this repo's results/).
+    ft = json.loads((HERE / "src_data/finetune_seeds.json").read_text())
+    shift_ft = json.loads((REPO / "results/b2-finetune-shift-robustness.json").read_text())
+    out["b2_orig_seeds"] = out["b2_seeds"]
+    train_s = {r["seed"]: r["train_seconds"] for r in out["b2_seeds"]}
+    out["b2_seeds"] = [{k: r[k] for k in ("seed", "acc_all", "acc_nonjunk", "correct_all", "errs_fk")} | {"train_seconds": train_s[r["seed"]]}
+                       for r in ft]
+    cnn = out["cnn_seeds"]
+    out["delta_all"] = paired_ci([r["acc_all"] for r in ft], cnn["acc_all"])
+    out["delta_nj"] = paired_ci([r["acc_nonjunk"] for r in ft], cnn["acc_nonjunk"])
+    out["fk_mean_b2"] = sum(r["errs_fk"] for r in ft) / len(ft)
+    out["shift"] = [{"name": c["name"], "family": c["family"], "level": c["level"], "cnn": c["accuracy"]["base100"],
+                     "b2": c["accuracy"]["b2_finetuned"], "b2_orig": c["accuracy"]["b2_153k100"]} for c in shift_ft["conditions"]]
+    out["shift_n"] = shift_ft["n_images"]
     (HERE / "src_data/results.json").write_text(json.dumps(out, indent=1))
     print("refreshed src_data/results.json")
+
+
+def paired_ci(vals, ref, t_crit=4.303):
+    """Same as summarize_100ep_fair.paired_ci: seed-paired differences, t interval with 2 degrees of freedom."""
+    d = [100.0 * (a - b) for a, b in zip(vals, ref)]
+    m = sum(d) / len(d)
+    sd = (sum((x - m) ** 2 for x in d) / (len(d) - 1)) ** 0.5
+    half = t_crit * sd / len(d) ** 0.5
+    return {"mean_pp": round(m, 3), "lo_pp": round(m - half, 3), "hi_pp": round(m + half, 3), "sig": bool(m - half > 0)}
 
 
 def build():

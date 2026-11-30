@@ -55,6 +55,9 @@ def twin_rms(a, b):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--cnn", required=True)
+    ap.add_argument("--model", default=f"{RUN}/model.keras",
+                    help="B2 file; since 2026-11-30 the page uses the adopted fine-tune, "
+                         "<repo>/exports/second_proposal_model/second_proposal_model.keras")
     args = ap.parse_args()
 
     X, letters = load_data("student_dataset.npz")
@@ -66,7 +69,7 @@ def main():
     clean = junk["val"] <= JUNK_THRESHOLD
     src = sources_for_part(X, split, "val")
 
-    full = keras.models.load_model(f"{RUN}/model.keras", compile=False)
+    full = keras.models.load_model(args.model, compile=False)
     init = [l for l in full.layers if l.name.startswith("init")][0]
     hio = [l for l in full.layers if l.name == "static_hio"][0]
     cls = [l for l in full.layers if l.name.startswith("cls")][0]
@@ -87,11 +90,14 @@ def main():
                      ("eager call, batch 500", lambda: np.concatenate([full(tf.constant(Xv[i:i + 500]), training=False).numpy() for i in range(0, len(Xv), 500)]))):
         pp = fn(); mode_check[name] = {"correct": int((pp.argmax(1) == yv).sum()), "labels_vs_1024": int((pp.argmax(1) != P.argmax(1)).sum())}
     print(mode_check)
-    saved = np.load(f"{RUN}/val_probs.npy")
     pred = P.argmax(1)
-    differ = int((pred != saved.argmax(1)).sum())
-    print("labels differing from the saved val_probs.npy:", differ, "max prob diff", float(np.abs(P - saved).max()))
-    assert differ <= 40
+    saved_path = Path(args.model).parent / "val_probs.npy"
+    differ = None
+    if saved_path.exists():  # the original training run logged its validation probabilities; the export does not
+        saved = np.load(saved_path)
+        differ = int((pred != saved.argmax(1)).sum())
+        print("labels differing from the saved val_probs.npy:", differ, "max prob diff", float(np.abs(P - saved).max()))
+        assert differ <= 40
     correct = int((pred == yv).sum())
     print("B2 correct", correct, "of", len(yv))
 
@@ -234,7 +240,7 @@ def main():
         "classes": list(CLASSES), "n_val": int(len(yv)), "n_clean": int(clean.sum()),
         "b2_correct": correct, "b2_correct_clean": int((pred[clean] == yv[clean]).sum()),
         "cnn_correct": int((predc == yv).sum()), "cnn_correct_clean": int((predc[clean] == yv[clean]).sum()),
-        "agreement": both, "differ_from_saved": differ, "mode_check": mode_check, "flip_maxdiff": flip_maxdiff, "parts": parts,
+        "model_path": args.model, "agreement": both, "differ_from_saved": differ, "mode_check": mode_check, "flip_maxdiff": flip_maxdiff, "parts": parts,
         "hio_cfg": {k: getattr(hio, k) for k in ("n_hio1", "n_er1", "dm1", "r2", "n_hio2", "n_er2", "dm2", "box", "beta")},
         "rnd_starts": [b64(r) for r in rnd],
         "gates": {"pic": gate_pic, "spec": gate_spec},

@@ -1,13 +1,17 @@
 """Export NeuroHIO B2 (preset v3_153k_pro, the "second proposal model") to exports/second_proposal_model/.
 
-Copies the clean checkpoints (model_clean.keras: trained weights unchanged, without the Reader's reshape round trip;
-made by scripts/research/clean_b2_reshape.py in the research worktree) for seeds 19, 20 and 21, writes a standalone
-module with the one custom layer the files need, and checks every file in a fresh process that sees only the export
-folder: no project code, only keras, numpy, tensorflow and second_proposal_hio.py.
+Since 2026-11-30 the exported files are the adopted Reader fine-tune: the Guesser and the HIO layer are the original
+trained ones, and the Reader was fine-tuned for 12 epochs on real HIO reconstructions with their measured error
+(scripts/research/train_b2_measured_reader.py, starting from the earlier export; see
+personal/pages/b2-finetune-decision/). The fine-tuned runs/b2_measured_reader/<seed>/measured.keras still carry
+optimizer state, so each is loaded and re-saved inference-only. The script writes a standalone module with the one
+custom layer the files need and checks every file in a fresh process that sees only the export folder: no project
+code, only keras, numpy, tensorflow and second_proposal_hio.py.
 
     CUDA_VISIBLE_DEVICES=0 PYTHONPATH=src python3 scripts/export_second_proposal.py <research worktree>
 
-Run from the repository root with the main checkout's venv. The hold-out test split is not used.
+Run from the repository root (the checkout holding runs/b2_measured_reader/) with the main checkout's venv.
+The hold-out test split is not used.
 """
 import hashlib
 import json
@@ -28,7 +32,32 @@ RESEARCH = Path(sys.argv[1])
 OUT = ROOT / "exports/second_proposal_model"
 SEEDS = {19: "second_proposal_model.keras", 20: "second_proposal_model_seed20.keras", 21: "second_proposal_model_seed21.keras"}
 RUN = "runs/research/fair100_b2_nhio_153k_100ep_s{}"
+FINETUNE = "runs/b2_measured_reader/{}/measured.keras"
 BS = 1024
+
+STRIP = r'''
+import sys
+import keras
+import second_proposal_hio  # registers StaticMultiStartHIOLayer
+import numpy as np
+
+
+def drop_compile(cfg):
+    """The fine-tune compiled the nested Reader, so its config carries an optimizer; remove it at every level."""
+    if isinstance(cfg, dict):
+        return {k: drop_compile(v) for k, v in cfg.items() if k != "compile_config"}
+    if isinstance(cfg, list):
+        return [drop_compile(v) for v in cfg]
+    return cfg
+
+
+src, dst = sys.argv[1], sys.argv[2]
+tuned = keras.models.load_model(src, compile=False)
+clean = keras.saving.deserialize_keras_object(drop_compile(keras.saving.serialize_keras_object(tuned)))
+clean.set_weights(tuned.get_weights())
+assert all(np.array_equal(a, b) for a, b in zip(clean.get_weights(), tuned.get_weights()))
+clean.save(dst)
+'''
 
 MODULE_HEAD = '''"""Custom layer needed to load the second proposal model (NeuroHIO B2), plus a Cell-2 style predict_fn.
 
@@ -111,8 +140,21 @@ def main():
     y = np.array(CLASSES)[encode_labels(letters)[split.val]]
     OUT.mkdir(parents=True, exist_ok=True)
     (OUT / "second_proposal_hio.py").write_text(module_source())
-    for seed, name in SEEDS.items():
-        shutil.copyfile(RESEARCH / RUN.format(seed) / "model_clean.keras", OUT / name)
+    previous = {}
+    if (OUT / "second_proposal_model.json").exists():
+        old = json.loads((OUT / "second_proposal_model.json").read_text())
+        previous = {r["file"]: r for r in old["models"]}
+    env = {k: v for k, v in os.environ.items() if k != "PYTHONPATH"}
+    env.update(CUDA_VISIBLE_DEVICES="", TF_CPP_MIN_LOG_LEVEL="3")
+    (OUT / "strip.py").write_text(STRIP)
+    try:
+        for seed, name in SEEDS.items():
+            r = subprocess.run([sys.executable, "strip.py", str(ROOT / FINETUNE.format(seed)), name], cwd=OUT, env=env,
+                               capture_output=True, text=True)
+            if r.returncode:
+                raise SystemExit(r.stderr[-3000:])
+    finally:
+        (OUT / "strip.py").unlink()
 
     with tempfile.TemporaryDirectory() as tmp:
         tmp = Path(tmp)
@@ -129,8 +171,11 @@ def main():
         g, c = gpu[name], cpu[name]
         rows.append({
             "file": name, "seed": seed, "preset": "v3_153k_pro",
-            "source": f"{RUN.format(seed)}/model_clean.keras (research worktree)",
-            "trained_from": f"{RUN.format(seed)}/model.keras, scripts/research/eval_100ep_fair.py (100 + 100 epochs)",
+            "source": f"{FINETUNE.format(seed)} (re-saved without optimizer state)",
+            "trained_from": (f"Guesser and HIO: {RUN.format(seed)}/model.keras, scripts/research/eval_100ep_fair.py "
+                             "(100 + 100 epochs, research worktree). Reader: those weights fine-tuned 12 epochs on real "
+                             "HIO reconstructions + measured error, scripts/research/train_b2_measured_reader.py"),
+            "replaces_sha256": previous.get(name, {}).get("sha256"),
             "params_trainable": g["trainable"], "size_mb": round((OUT / name).stat().st_size / 1e6, 2),
             "sha256": sha256(OUT / name), "classes": "abcdefghk", "batch_size": BS,
             "check_gpu": {"correct": g["correct"], "acc": round(g["correct"] / len(y), 5)},
@@ -140,7 +185,7 @@ def main():
         })
         print(f"{name}: GPU {g['correct']}/{len(y)}  CPU {c['correct']}/{len(y)}  trainable {g['trainable']:,}")
     meta = {
-        "model": "NeuroHIO B2: Guesser (51,582) -> 0-weight HIO+ER Fixer -> Reader (107,727)",
+        "model": "NeuroHIO B2: Guesser (51,582) -> 0-weight HIO+ER Fixer -> Reader (107,727, fine-tuned on measured HIO output)",
         "split": "validation, 4,500 images; hold-out test not used",
         "loader": "import second_proposal_hio before keras.models.load_model(..., compile=False)",
         "module_sha256": sha256(OUT / "second_proposal_hio.py"),

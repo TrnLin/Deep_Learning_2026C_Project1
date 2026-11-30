@@ -81,6 +81,16 @@
 //   rebuild     optional: how to regenerate it
 window.HUB_PAGES = [
   {
+    title: "B2 fine-tune decision: which option to adopt, which layers it changes, and why",
+    path: "pages/b2-finetune-decision/b2_finetune_decision.html",
+    date: "2026-11-30",
+    tags: ["results", "experiments", "phase retrieval", "b2", "decision", "interactive"],
+    summary:
+      "Nine fine-tune options for NeuroHIO B2, three seeds each. Recommended: freeze the Guesser and HIO and retrain the whole Reader (107,727 existing weights, 0 added) on real HIO reconstructions with their measured error. Ordinary validation is a tie (88.06% to 88.03%, -0.18 to +0.13 pt); strong source noise improves by +6.41 pt and doubled geometry by +1.63 pt, on every seed. Clickable architecture showing what each option trains; training-versus-deployment lanes; all-options chart with paired intervals; 2x2 ablation (the reconstruction drives the gain, the measured error adds about 0); last layer vs whole Reader; fixed/broken images per seed; recipe; limits; Q&A.",
+    rebuild:
+      "cd pages/b2-finetune-decision && python3 build.py --refresh   (reads results/b2-finetune-options.json and results/b2-measured-reader-validation.json; sources in src/)",
+  },
+  {
     title: "Explainer: HIO phase retrieval (what it is, how it works, its role in our models)",
     path: "pages/hio-explained/hio_explained.html",
     date: "2026-11-29",
@@ -93,12 +103,12 @@ window.HUB_PAGES = [
   {
     title: "Explainer: NeuroHIO B2 (rebuild the digit, then read it), step by step with live demos",
     path: "pages/neurohio-b2-explained/neurohio_b2_explained.html",
-    date: "2026-11-29",
+    date: "2026-11-30",
     tags: ["explainer", "phase retrieval", "research model", "interactive", "q&a"],
     summary:
-      "Opens with an animated 3D architecture-at-a-glance diagram (15 steps, exact weight arithmetic per step and stage). The research model v3_153k_pro, seed 19 (runs/research/fair100_b2_nhio_153k_100ep_s19 in worktree t3-5f7f5d1e): 159,309 weights in three stages, a Guesser CNN (51,582) that draws a rough digit and the brightness M, a zero-weight HIO Fixer (1,290 iterations, two-round tournament) and a two-eye Reader (107,727) with fit-score gates, trained with two privileged teachers (55% label + 45% teacher). Clickable Guesser and Reader diagrams: each block opens layer by layer (what each Keras layer does, weight arithmetic, the feature maps it produces for the chosen example). Live JavaScript HIO on 15 validation examples, physics maps, twin-image demo, gate curves, training recipe; results (3 seeds 88.04% vs 87.30%, +35 images on seed 19), fit-score buckets, stress test (noise sigma 0.05: 78.1% vs 93.3%), cost (0.83 s vs 0.025 s GPU), run-to-run label changes, weak spots, 16 Q&A answers, glossary.",
+      "Opens with an animated 3D architecture-at-a-glance diagram (15 steps, exact weight arithmetic per step and stage). The research model v3_153k_pro, seed 19, as exported in exports/second_proposal_model/ (Reader fine-tuned 12 epochs on real Fixer output, adopted 2026-11-30): 159,309 weights in three stages, a Guesser CNN (51,582) that draws a rough digit and the brightness M, a zero-weight HIO Fixer (1,290 iterations, two-round tournament) and a two-eye Reader (107,727) with fit-score gates, trained with two privileged teachers (55% label + 45% teacher). Clickable Guesser and Reader diagrams: each block opens layer by layer (what each Keras layer does, weight arithmetic, the feature maps it produces for the chosen example). Live JavaScript HIO on 15 validation examples, physics maps, twin-image demo, gate curves, training recipe; results (3 seeds 88.01% vs 87.30%, +27 images on seed 19), fit-score buckets, stress test before and after the fine-tune (noise sigma 0.05: 78.2% -> 85.3% vs 93.3% for the CNN; B2 ahead on 12 of 13 conditions), cost (0.83 s vs 0.025 s GPU), run-to-run label changes, weak spots, 16 Q&A answers, glossary.",
     rebuild:
-      "cd pages/neurohio-b2-explained && python3 build.py && node src/test_hio.js   (page_data.json from extract.py, then layers_detail.json from extract_layers.py, both run in the research worktree with TensorFlow; see their docstrings)",
+      "cd pages/neurohio-b2-explained && python3 build.py --refresh && node src/test_hio.js   (page_data.json from extract.py --model <export>, layers_detail.json from extract_layers.py <export>, finetune_seeds.json from extract_seeds.py, all run in the research worktree with TensorFlow; see their docstrings)",
   },
   {
     title: "Source CNNs by accuracy and parameter count",

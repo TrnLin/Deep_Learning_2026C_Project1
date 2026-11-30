@@ -90,16 +90,18 @@ const meanOf = a => a.reduce((s, v) => s + v, 0) / a.length;
     svgText(svg, L - 8, y + 4, r.name, { "text-anchor": "end", class: "lbl" });
     svgEl("line", { x1: X(r.cnn), x2: X(r.b2), y1: y, y2: y, stroke: better ? COL_B2 : "var(--bad)", "stroke-width": 3, opacity: 0.6 }, svg);
     const c1 = svgEl("circle", { cx: X(r.cnn), cy: y, r: 5, fill: COL_CNN }, svg);
+    const c0 = r.b2_orig != null ? svgEl("circle", { cx: X(r.b2_orig), cy: y, r: 4, fill: "none", stroke: COL_B2, "stroke-width": 1.5, "stroke-dasharray": "2 1.5" }, svg) : null;
     const c2 = svgEl("circle", { cx: X(r.b2), cy: y, r: 5, fill: COL_B2 }, svg);
-    [c1, c2].forEach(c => tipOn(c, `<b>${r.name}</b><br>B2 ${pct(r.b2)} · CNN ${pct(r.cnn)}`));
+    [c0, c1, c2].filter(Boolean).forEach(c => tipOn(c, `<b>${r.name}</b><br>B2 ${pct(r.b2)} · CNN ${pct(r.cnn)}${r.b2_orig != null ? `<br><span class="n">B2 before the fine-tune ${pct(r.b2_orig)}</span>` : ""}`));
     const d = (r.b2 - r.cnn) * 100;
     svgText(svg, W - Rr + 8, y + 4, (d >= 0 ? "+" : "") + d.toFixed(1), { class: "lbl2", style: d < 0 ? "fill:var(--bad)" : `fill:${COL_B2}` });
   });
   $("#sh-n").textContent = fmt(R.shift_n);
-  const g15 = rows.find(r => r.name === "geometry x1.5"), n05 = rows.find(r => r.name === "noise sigma 0.05");
-  $("#shift-note").innerHTML = `<span style="color:${COL_B2}">●</span> B2 &nbsp; <span style="color:${COL_CNN}">●</span> submitted CNN; the number on the right is B2 minus CNN in points.
-    B2 is ahead for changes up to the training strength. Beyond it (geometry ×1.5: ${pct(g15.b2)} against ${pct(g15.cnn)}), B2 falls behind.
-    With <b>noise</b> in the spectrum it fails badly: σ = 0.05 gives <b>${pct(n05.b2)}</b> against ${pct(n05.cnn)}, because noise corrupts the measured magnitudes that the Fixer relies on.
+  const g3 = rows.find(r => r.name === "geometry x3"), n05 = rows.find(r => r.name === "noise sigma 0.05");
+  const ahead = rows.filter(r => r.b2 >= r.cnn).length, up = rows.filter(r => r.b2_orig != null && r.b2 > r.b2_orig).length;
+  $("#shift-note").innerHTML = `<span style="color:${COL_B2}">●</span> B2 &nbsp; <span style="color:${COL_B2}">◌</span> B2 before the fine-tune &nbsp; <span style="color:${COL_CNN}">●</span> submitted CNN; the number on the right is B2 minus CNN in points.
+    The fine-tune raised B2 on ${up} of ${rows.length} conditions. B2 is now ahead of the CNN on ${ahead} of ${rows.length}, including the strongest handwriting change (geometry ×3: ${pct(g3.b2)} against ${pct(g3.cnn)}).
+    <b>Noise</b> is still its weak spot: σ = 0.05 gives <b>${pct(n05.b2)}</b> (before the fine-tune ${pct(n05.b2_orig)}) against ${pct(n05.cnn)}, because noise corrupts the measured magnitudes that the Fixer relies on.
     (B2 was not trained with noise.)`;
 })();
 
@@ -113,7 +115,7 @@ const meanOf = a => a.reduce((s, v) => s + v, 0) / a.length;
     ["GPU, first call (builds the graph)", b.calls_s[0].toFixed(1) + " s", c.calls_s[0].toFixed(1) + " s"],
     ["GPU, one image, warm", (b.one_image_s * 1000).toFixed(0) + " ms", (c.one_image_s * 1000).toFixed(0) + " ms"],
     ["CPU, 4,500 images", cpuB2 + " <span class='mut'>(research log, same architecture)</span>", "≈ 0.6 s"],
-    ["training on one GPU", `${Math.round(Math.min(...R.b2_seeds.map(r => r.train_seconds)) / 60)}–${Math.round(Math.max(...R.b2_seeds.map(r => r.train_seconds)) / 60)} min + phase retrieval + teachers`, "≈ 5 min"],
+    ["training on one GPU", `${Math.round(Math.min(...R.b2_seeds.map(r => r.train_seconds)) / 60)}–${Math.round(Math.max(...R.b2_seeds.map(r => r.train_seconds)) / 60)} min + phase retrieval + teachers + a 12-epoch Reader fine-tune`, "≈ 5 min"],
     ["extra code needed to load", "the Fixer layer class (and its helpers)", "none"],
     ["same labels every run", `no: ${mk.map(k => `${k}: ${fmt(m[k].correct)}`).join("; ")}`, "yes"],
   ];
@@ -125,8 +127,8 @@ const meanOf = a => a.reduce((s, v) => s + v, 0) / a.length;
   const n05 = R.shift.find(r => r.name === "noise sigma 0.05"), g2 = R.shift.find(r => r.name === "geometry x2");
   const last = DATA.buckets.filter(b => b.n > 0).pop(), m = DATA.mode_check, mk = Object.keys(m);
   const items = [
-    ["Fragile to noise.", `With mild noise added to the spectrum (σ = 0.05), accuracy on non-junk images drops to ${pct(n05.b2)}, against ${pct(n05.cnn)} for the submitted CNN. If the hidden test set has any noise the validation set did not, B2 could lose more than it gains.`],
-    ["Worse on unusual handwriting.", `Beyond the augmentation strength B2 falls behind (geometry ×2: ${pct(g2.b2)} against ${pct(g2.cnn)}).`],
+    ["Fragile to noise.", `With mild noise added to the spectrum (σ = 0.05), accuracy on non-junk images drops to ${pct(n05.b2)}, against ${pct(n05.cnn)} for the submitted CNN. The fine-tune narrowed this gap (it was ${pct(n05.b2_orig)}) but did not close it. If the hidden test set has noise the validation set did not, B2 could still lose more than it gains.`],
+    ["Close on unusual handwriting.", `Beyond the augmentation strength the two models are close (geometry ×2: B2 ${pct(g2.b2)}, CNN ${pct(g2.cnn)}). Before the fine-tune B2 was behind here (${pct(g2.b2_orig)}).`],
     ["A bad rebuild misleads it.", `On the ${last.n} images with the worst fit, B2 scores ${pct(last.b2)} and the CNN ${pct(last.cnn)}.`],
     ["Not exactly repeatable.", `HIO amplifies tiny rounding differences, so the same model on the same images gives slightly different labels depending on batch size and execution mode (${mk.map(k => `${k}: ${fmt(m[k].correct)} correct, ${m[k].labels_vs_1024} labels changed`).join("; ")}). Two GPU runs at batch 1,024 also differed by one image.`],
     ["Slow and heavy to start.", `About ${(warm(TIM[0]) / warm(TIM[1])).toFixed(0)}× slower than the CNN when warm and ${TIM[0].calls_s[0].toFixed(0)} s on the first call. On a CPU, about 20 s for 4,500 images.`],
@@ -161,7 +163,7 @@ const QA = [
     `Guesser ${fmt(P.init)}, picture eye ${fmt(P.encoder)}, spectrum eye ${fmt(P.spec)}, gates ${P.gates}, head ${fmt(P.head)}. The Fixer adds none. The teachers are not part of the model.`],
   ["How much better is it?", `On three seeds, ${pct(meanOf(R.b2_seeds.map(r => r.acc_all)), 2)} against ${pct(meanOf(R.cnn_seeds.acc_all), 2)} on all validation images, a gain of about ${R.delta_all.mean_pp.toFixed(2)} points.`,
     `Non-junk: ${pct(meanOf(R.b2_seeds.map(r => r.acc_nonjunk)), 2)} against ${pct(meanOf(R.cnn_seeds.acc_nonjunk), 2)}. Seed 19: ${fmt(DATA.b2_correct)} against ${fmt(DATA.cnn_correct)} correct out of 4,500.`],
-  ["Where does it fail?", "With noise, very unusual handwriting, and images whose rebuild does not fit.",
+  ["Where does it fail?", "With noise in the spectrum, and on images whose rebuild does not fit.",
     `Noise σ 0.05: ${pct(R.shift.find(r => r.name === "noise sigma 0.05").b2)} against ${pct(R.shift.find(r => r.name === "noise sigma 0.05").cnn)} for the CNN.`],
   ["Why is it slow?", "Every image goes through 1,290 rounds of two Fourier transforms before the Reader sees it.",
     `${warm(TIM[0]).toFixed(2)} s against ${warm(TIM[1]).toFixed(3)} s for 4,500 images on the GPU, once warm. The first call takes ${TIM[0].calls_s[0].toFixed(0)} s because TensorFlow builds the loop.`],

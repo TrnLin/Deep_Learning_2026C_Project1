@@ -1,0 +1,153 @@
+{
+  "n_images": 4029,
+  "models": {
+    "base100": "exports/s4043097_project1_model.keras",
+    "b2_153k100": "runs/research/fair100_b2_nhio_153k_100ep_s19/model.keras",
+    "b2_finetuned": "/localhome/local-lintran/.t3/worktrees/Deep_Learning_2026C_Project1/t3-d196bb00-5ac45bdcf0c85e28/exports/second_proposal_model/second_proposal_model.keras"
+  },
+  "conditions": [
+    {
+      "name": "given spectra",
+      "family": "reference",
+      "level": 0.0,
+      "rms_change": 0.0,
+      "accuracy": {
+        "base100": 0.959295110449243,
+        "b2_153k100": 0.9694713328369322,
+        "b2_finetuned": 0.9704641350210971
+      }
+    },
+    {
+      "name": "redrawn, unchanged",
+      "family": "geometry",
+      "level": 0,
+      "rms_change": 0.03863095864653587,
+      "accuracy": {
+        "base100": 0.9578059071729957,
+        "b2_153k100": 0.9664929262844378,
+        "b2_finetuned": 0.9684785306527675
+      }
+    },
+    {
+      "name": "geometry x0.5",
+      "family": "geometry",
+      "level": 0.5,
+      "rms_change": 0.09109178185462952,
+      "accuracy": {
+        "base100": 0.955572102258625,
+        "b2_153k100": 0.9645073219161082,
+        "b2_finetuned": 0.964259121370067
+      }
+    },
+    {
+      "name": "geometry x1",
+      "family": "geometry",
+      "level": 1,
+      "rms_change": 0.11004330962896347,
+      "accuracy": {
+        "base100": 0.9411764705882353,
+        "b2_153k100": 0.9496152891536361,
+        "b2_finetuned": 0.9520972946140481
+      }
+    },
+    {
+      "name": "geometry x1.5",
+      "family": "geometry",
+      "level": 1.5,
+      "rms_change": 0.1180790588259697,
+      "accuracy": {
+        "base100": 0.9019607843137255,
+        "b2_153k100": 0.8947629684785307,
+        "b2_finetuned": 0.912385207247456
+      }
+    },
+    {
+      "name": "geometry x2",
+      "family": "geometry",
+      "level": 2,
+      "rms_change": 0.12319163978099823,
+      "accuracy": {
+        "base100": 0.8351948374286423,
+        "b2_153k100": 0.8232812112186647,
+        "b2_finetuned": 0.8401588483494664
+      }
+    },
+    {
+      "name": "geometry x3",
+      "family": "geometry",
+      "level": 3,
+      "rms_change": 0.1305677443742752,
+      "accuracy": {
+        "base100": 0.6557458426408538,
+        "b2_153k100": 0.6326631918590221,
+        "b2_finetuned": 0.663440059568131
+      }
+    },
+    {
+      "name": "stroke +-0.1",
+      "family": "stroke",
+      "level": 0.1,
+      "rms_change": 0.04469488561153412,
+      "accuracy": {
+        "base100": 0.9573095060809134,
+        "b2_153k100": 0.964259121370067,
+        "b2_finetuned": 0.9662447257383966
+      }
+    },
+    {
+      "name": "stroke +-0.2",
+      "family": "stroke",
+      "level": 0.2,
+      "rms_change": 0.05593085289001465,
+      "accuracy": {
+        "base100": 0.9545793000744601,
+        "b2_153k100": 0.9669893273765202,
+        "b2_finetuned": 0.9674857284686026
+      }
+    },
+    {
+      "name": "noise sigma 0.02",
+      "family": "noise",
+      "level": 0.02,
+      "rms_change": 0.04329533129930496,
+      "accuracy": {
+        "base100": 0.9525936957061305,
+        "b2_153k100": 0.9476296847853065,
+        "b2_finetuned": 0.9535864978902954
+      }
+    },
+    {
+      "name": "noise sigma 0.05",
+      "family": "noise",
+      "level": 0.05,
+      "rms_change": 0.06024820730090141,
+      "accuracy": {
+        "base100": 0.9327376520228344,
+        "b2_153k100": 0.7818317200297841,
+        "b2_finetuned": 0.85331347728965
+      }
+    },
+    {
+      "name": "ink x0.5",
+      "family": "ink",
+      "level": 0.5,
+      "rms_change": 0.05176500603556633,
+      "accuracy": {
+        "base100": 0.9466368826011418,
+        "b2_153k100": 0.9508562918838421,
+        "b2_finetuned": 0.956813104988831
+      }
+    },
+    {
+      "name": "ink x2",
+      "family": "ink",
+      "level": 2.0,
+      "rms_change": 0.07761587202548981,
+      "accuracy": {
+        "base100": 0.9508562918838421,
+        "b2_153k100": 0.953090096798213,
+        "b2_finetuned": 0.9587987093571606
+      }
+    }
+  ]
+}

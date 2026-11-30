@@ -1,0 +1,1190 @@
+{
+ "options": {
+  "seeds": [
+   19,
+   20,
+   21
+  ],
+  "validation_n": 4500,
+  "nonjunk_n": 4031,
+  "stress_n": 1024,
+  "arms": {
+   "baseline": {
+    "val": {
+     "correct": [
+      3971,
+      3963,
+      3954
+     ],
+     "accuracy_pct": 88.05925925925926,
+     "delta_pp": 0.0,
+     "interval_pp": [
+      0.0,
+      0.0
+     ],
+     "gains": [
+      0,
+      0,
+      0
+     ],
+     "losses": [
+      0,
+      0,
+      0
+     ]
+    },
+    "nonjunk_correct": [
+     3910,
+     3914,
+     3902
+    ],
+    "nonjunk_accuracy_pct": 96.96518647151244,
+    "nonjunk_fk_errors": [
+     49,
+     46,
+     46
+    ],
+    "noise02": {
+     "correct": [
+      962,
+      962,
+      963
+     ],
+     "accuracy_pct": 93.97786458333334,
+     "delta_pp": 0.0,
+     "interval_pp": [
+      0.0,
+      0.0
+     ],
+     "gains": [
+      0,
+      0,
+      0
+     ],
+     "losses": [
+      0,
+      0,
+      0
+     ]
+    },
+    "noise05": {
+     "correct": [
+      770,
+      777,
+      802
+     ],
+     "accuracy_pct": 76.46484375,
+     "delta_pp": 0.0,
+     "interval_pp": [
+      0.0,
+      0.0
+     ],
+     "gains": [
+      0,
+      0,
+      0
+     ],
+     "losses": [
+      0,
+      0,
+      0
+     ]
+    },
+    "geometry": {
+     "correct": [
+      850,
+      850,
+      864
+     ],
+     "accuracy_pct": 83.46354166666666,
+     "delta_pp": 0.0,
+     "interval_pp": [
+      0.0,
+      0.0
+     ],
+     "gains": [
+      0,
+      0,
+      0
+     ],
+     "losses": [
+      0,
+      0,
+      0
+     ]
+    }
+   },
+   "control": {
+    "val": {
+     "correct": [
+      3960,
+      3963,
+      3953
+     ],
+     "accuracy_pct": 87.97037037037036,
+     "delta_pp": -0.08888888888888889,
+     "interval_pp": [
+      -0.2222222222222222,
+      0.03703703703703705
+     ],
+     "gains": [
+      10,
+      11,
+      10
+     ],
+     "losses": [
+      21,
+      11,
+      11
+     ]
+    },
+    "nonjunk_correct": [
+     3901,
+     3911,
+     3905
+    ],
+    "nonjunk_accuracy_pct": 96.89076325146779,
+    "nonjunk_fk_errors": [
+     52,
+     47,
+     46
+    ],
+    "noise02": {
+     "correct": [
+      961,
+      962,
+      962
+     ],
+     "accuracy_pct": 93.91276041666666,
+     "delta_pp": -0.06510416666666667,
+     "interval_pp": [
+      -0.35807291666666663,
+      0.22786458333333331
+     ],
+     "gains": [
+      1,
+      6,
+      2
+     ],
+     "losses": [
+      2,
+      6,
+      3
+     ]
+    },
+    "noise05": {
+     "correct": [
+      776,
+      769,
+      811
+     ],
+     "accuracy_pct": 76.69270833333334,
+     "delta_pp": 0.22786458333333334,
+     "interval_pp": [
+      -0.26041666666666663,
+      0.7161458333333333
+     ],
+     "gains": [
+      9,
+      9,
+      17
+     ],
+     "losses": [
+      3,
+      17,
+      8
+     ]
+    },
+    "geometry": {
+     "correct": [
+      852,
+      847,
+      858
+     ],
+     "accuracy_pct": 83.23567708333334,
+     "delta_pp": -0.22786458333333331,
+     "interval_pp": [
+      -0.6510416666666667,
+      0.1953125
+     ],
+     "gains": [
+      9,
+      6,
+      7
+     ],
+     "losses": [
+      7,
+      9,
+      13
+     ]
+    }
+   },
+   "output": {
+    "val": {
+     "correct": [
+      3962,
+      3965,
+      3955
+     ],
+     "accuracy_pct": 88.01481481481481,
+     "delta_pp": -0.044444444444444446,
+     "interval_pp": [
+      -0.17037037037037037,
+      0.08148148148148149
+     ],
+     "gains": [
+      7,
+      9,
+      16
+     ],
+     "losses": [
+      16,
+      7,
+      15
+     ]
+    },
+    "nonjunk_correct": [
+     3905,
+     3914,
+     3906
+    ],
+    "nonjunk_accuracy_pct": 96.95691722484082,
+    "nonjunk_fk_errors": [
+     50,
+     45,
+     46
+    ],
+    "noise02": {
+     "correct": [
+      966,
+      962,
+      968
+     ],
+     "accuracy_pct": 94.27083333333334,
+     "delta_pp": 0.29296875,
+     "interval_pp": [
+      -0.06510416666666667,
+      0.6510416666666666
+     ],
+     "gains": [
+      7,
+      4,
+      9
+     ],
+     "losses": [
+      3,
+      4,
+      4
+     ]
+    },
+    "noise05": {
+     "correct": [
+      799,
+      798,
+      824
+     ],
+     "accuracy_pct": 78.80859375,
+     "delta_pp": 2.34375,
+     "interval_pp": [
+      1.5950520833333335,
+      3.0924479166666665
+     ],
+     "gains": [
+      38,
+      30,
+      33
+     ],
+     "losses": [
+      9,
+      9,
+      11
+     ]
+    },
+    "geometry": {
+     "correct": [
+      864,
+      857,
+      879
+     ],
+     "accuracy_pct": 84.63541666666666,
+     "delta_pp": 1.171875,
+     "interval_pp": [
+      0.5859375,
+      1.7903645833333333
+     ],
+     "gains": [
+      24,
+      17,
+      21
+     ],
+     "losses": [
+      10,
+      10,
+      6
+     ]
+    }
+   },
+   "gates_output": {
+    "val": {
+     "correct": [
+      3958,
+      3963,
+      3952
+     ],
+     "accuracy_pct": 87.94814814814815,
+     "delta_pp": -0.1111111111111111,
+     "interval_pp": [
+      -0.2592592592592593,
+      0.04444444444444444
+     ],
+     "gains": [
+      13,
+      15,
+      18
+     ],
+     "losses": [
+      26,
+      15,
+      20
+     ]
+    },
+    "nonjunk_correct": [
+     3905,
+     3912,
+     3906
+    ],
+    "nonjunk_accuracy_pct": 96.94037873149756,
+    "nonjunk_fk_errors": [
+     49,
+     49,
+     47
+    ],
+    "noise02": {
+     "correct": [
+      967,
+      964,
+      972
+     ],
+     "accuracy_pct": 94.49869791666666,
+     "delta_pp": 0.5208333333333333,
+     "interval_pp": [
+      0.16276041666666663,
+      0.9114583333333333
+     ],
+     "gains": [
+      9,
+      5,
+      13
+     ],
+     "losses": [
+      4,
+      3,
+      4
+     ]
+    },
+    "noise05": {
+     "correct": [
+      806,
+      804,
+      829
+     ],
+     "accuracy_pct": 79.39453125,
+     "delta_pp": 2.9296874999999996,
+     "interval_pp": [
+      2.083333333333333,
+      3.7760416666666665
+     ],
+     "gains": [
+      47,
+      39,
+      43
+     ],
+     "losses": [
+      11,
+      12,
+      16
+     ]
+    },
+    "geometry": {
+     "correct": [
+      869,
+      855,
+      873
+     ],
+     "accuracy_pct": 84.53776041666666,
+     "delta_pp": 1.07421875,
+     "interval_pp": [
+      0.4549153645833336,
+      1.7252604166666665
+     ],
+     "gains": [
+      29,
+      16,
+      24
+     ],
+     "losses": [
+      10,
+      11,
+      15
+     ]
+    }
+   },
+   "branch": {
+    "val": {
+     "correct": [
+      3969,
+      3957,
+      3953
+     ],
+     "accuracy_pct": 87.99259259259259,
+     "delta_pp": -0.06666666666666667,
+     "interval_pp": [
+      -0.15555555555555556,
+      0.014814814814814817
+     ],
+     "gains": [
+      5,
+      2,
+      6
+     ],
+     "losses": [
+      7,
+      8,
+      7
+     ]
+    },
+    "nonjunk_correct": [
+     3909,
+     3910,
+     3903
+    ],
+    "nonjunk_accuracy_pct": 96.93210948482593,
+    "nonjunk_fk_errors": [
+     49,
+     47,
+     45
+    ],
+    "noise02": {
+     "correct": [
+      964,
+      961,
+      965
+     ],
+     "accuracy_pct": 94.07552083333334,
+     "delta_pp": 0.09765625,
+     "interval_pp": [
+      -0.09765625,
+      0.3255208333333333
+     ],
+     "gains": [
+      3,
+      3,
+      2
+     ],
+     "losses": [
+      1,
+      4,
+      0
+     ]
+    },
+    "noise05": {
+     "correct": [
+      778,
+      780,
+      812
+     ],
+     "accuracy_pct": 77.1484375,
+     "delta_pp": 0.68359375,
+     "interval_pp": [
+      0.35807291666666663,
+      1.0416666666666665
+     ],
+     "gains": [
+      9,
+      6,
+      11
+     ],
+     "losses": [
+      1,
+      3,
+      1
+     ]
+    },
+    "geometry": {
+     "correct": [
+      846,
+      856,
+      865
+     ],
+     "accuracy_pct": 83.56119791666666,
+     "delta_pp": 0.09765625,
+     "interval_pp": [
+      -0.22786458333333331,
+      0.4231770833333333
+     ],
+     "gains": [
+      1,
+      8,
+      6
+     ],
+     "losses": [
+      5,
+      2,
+      5
+     ]
+    }
+   },
+   "half": {
+    "val": {
+     "correct": [
+      3965,
+      3959,
+      3957
+     ],
+     "accuracy_pct": 88.00740740740741,
+     "delta_pp": -0.05185185185185184,
+     "interval_pp": [
+      -0.15555555555555553,
+      0.044444444444444446
+     ],
+     "gains": [
+      6,
+      4,
+      12
+     ],
+     "losses": [
+      12,
+      8,
+      9
+     ]
+    },
+    "nonjunk_correct": [
+     3907,
+     3911,
+     3908
+    ],
+    "nonjunk_accuracy_pct": 96.96518647151244,
+    "nonjunk_fk_errors": [
+     51,
+     47,
+     45
+    ],
+    "noise02": {
+     "correct": [
+      968,
+      967,
+      970
+     ],
+     "accuracy_pct": 94.56380208333334,
+     "delta_pp": 0.5859375,
+     "interval_pp": [
+      0.22786458333333334,
+      0.9440104166666666
+     ],
+     "gains": [
+      8,
+      6,
+      10
+     ],
+     "losses": [
+      2,
+      1,
+      3
+     ]
+    },
+    "noise05": {
+     "correct": [
+      808,
+      808,
+      828
+     ],
+     "accuracy_pct": 79.55729166666666,
+     "delta_pp": 3.0924479166666665,
+     "interval_pp": [
+      2.311197916666667,
+      3.841145833333333
+     ],
+     "gains": [
+      45,
+      38,
+      34
+     ],
+     "losses": [
+      7,
+      7,
+      8
+     ]
+    },
+    "geometry": {
+     "correct": [
+      866,
+      858,
+      878
+     ],
+     "accuracy_pct": 84.70052083333334,
+     "delta_pp": 1.2369791666666665,
+     "interval_pp": [
+      0.6510416666666667,
+      1.8229166666666665
+     ],
+     "gains": [
+      22,
+      15,
+      21
+     ],
+     "losses": [
+      6,
+      7,
+      7
+     ]
+    }
+   },
+   "measured": {
+    "val": {
+     "correct": [
+      3963,
+      3960,
+      3961
+     ],
+     "accuracy_pct": 88.02962962962962,
+     "delta_pp": -0.029629629629629624,
+     "interval_pp": [
+      -0.1779629629629629,
+      0.1259259259259259
+     ],
+     "gains": [
+      12,
+      13,
+      25
+     ],
+     "losses": [
+      20,
+      16,
+      18
+     ]
+    },
+    "nonjunk_correct": [
+     3908,
+     3910,
+     3910
+    ],
+    "nonjunk_accuracy_pct": 96.9817249648557,
+    "nonjunk_fk_errors": [
+     52,
+     49,
+     46
+    ],
+    "noise02": {
+     "correct": [
+      971,
+      971,
+      975
+     ],
+     "accuracy_pct": 94.95442708333334,
+     "delta_pp": 0.9765625,
+     "interval_pp": [
+      0.4882812499999999,
+      1.4973958333333333
+     ],
+     "gains": [
+      14,
+      13,
+      17
+     ],
+     "losses": [
+      5,
+      4,
+      5
+     ]
+    },
+    "noise05": {
+     "correct": [
+      853,
+      835,
+      858
+     ],
+     "accuracy_pct": 82.87760416666666,
+     "delta_pp": 6.412760416666666,
+     "interval_pp": [
+      5.305989583333333,
+      7.51953125
+     ],
+     "gains": [
+      93,
+      70,
+      71
+     ],
+     "losses": [
+      10,
+      12,
+      15
+     ]
+    },
+    "geometry": {
+     "correct": [
+      869,
+      864,
+      881
+     ],
+     "accuracy_pct": 85.09114583333334,
+     "delta_pp": 1.6276041666666665,
+     "interval_pp": [
+      0.9114583333333333,
+      2.34375
+     ],
+     "gains": [
+      34,
+      23,
+      29
+     ],
+     "losses": [
+      15,
+      9,
+      12
+     ]
+    }
+   },
+   "measured_image_only": {
+    "val": {
+     "correct": [
+      3962,
+      3961,
+      3960
+     ],
+     "accuracy_pct": 88.02222222222223,
+     "delta_pp": -0.037037037037037035,
+     "interval_pp": [
+      -0.1851851851851852,
+      0.1185185185185185
+     ],
+     "gains": [
+      11,
+      14,
+      24
+     ],
+     "losses": [
+      20,
+      16,
+      18
+     ]
+    },
+    "nonjunk_correct": [
+     3908,
+     3911,
+     3910
+    ],
+    "nonjunk_accuracy_pct": 96.98999421152733,
+    "nonjunk_fk_errors": [
+     53,
+     49,
+     48
+    ],
+    "noise02": {
+     "correct": [
+      971,
+      970,
+      976
+     ],
+     "accuracy_pct": 94.95442708333334,
+     "delta_pp": 0.9765625,
+     "interval_pp": [
+      0.4882812499999999,
+      1.4973958333333333
+     ],
+     "gains": [
+      14,
+      12,
+      18
+     ],
+     "losses": [
+      5,
+      4,
+      5
+     ]
+    },
+    "noise05": {
+     "correct": [
+      853,
+      836,
+      866
+     ],
+     "accuracy_pct": 83.17057291666666,
+     "delta_pp": 6.705729166666666,
+     "interval_pp": [
+      5.598958333333333,
+      7.8125
+     ],
+     "gains": [
+      93,
+      71,
+      79
+     ],
+     "losses": [
+      10,
+      12,
+      15
+     ]
+    },
+    "geometry": {
+     "correct": [
+      868,
+      865,
+      881
+     ],
+     "accuracy_pct": 85.09114583333334,
+     "delta_pp": 1.6276041666666665,
+     "interval_pp": [
+      0.9114583333333333,
+      2.376302083333333
+     ],
+     "gains": [
+      33,
+      25,
+      29
+     ],
+     "losses": [
+      15,
+      10,
+      12
+     ]
+    }
+   },
+   "measured_error_only": {
+    "val": {
+     "correct": [
+      3959,
+      3962,
+      3951
+     ],
+     "accuracy_pct": 87.94074074074074,
+     "delta_pp": -0.11851851851851852,
+     "interval_pp": [
+      -0.24444444444444444,
+      0.007407407407407401
+     ],
+     "gains": [
+      8,
+      11,
+      10
+     ],
+     "losses": [
+      20,
+      12,
+      13
+     ]
+    },
+    "nonjunk_correct": [
+     3901,
+     3910,
+     3903
+    ],
+    "nonjunk_accuracy_pct": 96.86595551145291,
+    "nonjunk_fk_errors": [
+     50,
+     47,
+     46
+    ],
+    "noise02": {
+     "correct": [
+      961,
+      962,
+      961
+     ],
+     "accuracy_pct": 93.88020833333334,
+     "delta_pp": -0.09765625,
+     "interval_pp": [
+      -0.39062499999999994,
+      0.19531249999999997
+     ],
+     "gains": [
+      1,
+      6,
+      1
+     ],
+     "losses": [
+      2,
+      6,
+      3
+     ]
+    },
+    "noise05": {
+     "correct": [
+      772,
+      771,
+      808
+     ],
+     "accuracy_pct": 76.52994791666666,
+     "delta_pp": 0.06510416666666667,
+     "interval_pp": [
+      -0.4231770833333333,
+      0.5533854166666666
+     ],
+     "gains": [
+      6,
+      11,
+      15
+     ],
+     "losses": [
+      4,
+      17,
+      9
+     ]
+    },
+    "geometry": {
+     "correct": [
+      853,
+      846,
+      859
+     ],
+     "accuracy_pct": 83.26822916666666,
+     "delta_pp": -0.1953125,
+     "interval_pp": [
+      -0.6510416666666666,
+      0.26041666666666663
+     ],
+     "gains": [
+      10,
+      6,
+      8
+     ],
+     "losses": [
+      7,
+      10,
+      13
+     ]
+    }
+   }
+  },
+  "spectral_contribution_correct_when_spatial_wrong_nonjunk": [
+   26,
+   26,
+   37
+  ],
+  "interval_method": "Pointwise paired image bootstrap, 5120 resamples, fixed three seeds.",
+  "full_model_gpu_validation_correct": {
+   "19": {
+    "baseline": 3971,
+    "measured": 3963
+   },
+   "20": {
+    "baseline": 3963,
+    "measured": 3958
+   },
+   "21": {
+    "baseline": 3954,
+    "measured": 3961
+   }
+  },
+  "image_only_vs_measured_noise05_pp": {
+   "mean": 0.29296874999999994,
+   "paired_interval": [
+    -5.421010862427522e-18,
+    0.6184895833333333
+   ]
+  }
+ },
+ "first_run": {
+  "seeds": {
+   "19": {
+    "baseline": {
+     "all": 3971,
+     "nonjunk": 3910,
+     "fk": 49,
+     "noisy": 792
+    },
+    "control": {
+     "all": 3960,
+     "nonjunk": 3901,
+     "fk": 52,
+     "noisy": 789
+    },
+    "measured": {
+     "all": 3963,
+     "nonjunk": 3908,
+     "fk": 52,
+     "noisy": 858
+    },
+    "measured_vs_baseline": {
+     "gains": 12,
+     "losses": 20
+    },
+    "measured_vs_control": {
+     "gains": 16,
+     "losses": 13
+    }
+   },
+   "20": {
+    "baseline": {
+     "all": 3963,
+     "nonjunk": 3914,
+     "fk": 46,
+     "noisy": 761
+    },
+    "control": {
+     "all": 3963,
+     "nonjunk": 3911,
+     "fk": 47,
+     "noisy": 761
+    },
+    "measured": {
+     "all": 3960,
+     "nonjunk": 3910,
+     "fk": 49,
+     "noisy": 832
+    },
+    "measured_vs_baseline": {
+     "gains": 13,
+     "losses": 16
+    },
+    "measured_vs_control": {
+     "gains": 9,
+     "losses": 12
+    }
+   },
+   "21": {
+    "baseline": {
+     "all": 3954,
+     "nonjunk": 3902,
+     "fk": 46,
+     "noisy": 839
+    },
+    "control": {
+     "all": 3953,
+     "nonjunk": 3905,
+     "fk": 46,
+     "noisy": 831
+    },
+    "measured": {
+     "all": 3961,
+     "nonjunk": 3910,
+     "fk": 46,
+     "noisy": 876
+    },
+    "measured_vs_baseline": {
+     "gains": 25,
+     "losses": 18
+    },
+    "measured_vs_control": {
+     "gains": 23,
+     "losses": 15
+    }
+   }
+  },
+  "paired_deltas_pp": {
+   "measured_vs_baseline": {
+    "all": {
+     "mean": -0.029629629629629624,
+     "image_bootstrap_95pct": [
+      -0.18518518518518515,
+      0.1259259259259259
+     ]
+    },
+    "nonjunk": {
+     "mean": 0.01653849334325643,
+     "image_bootstrap_95pct": [
+      -0.115769453402795,
+      0.14884644008930786
+     ]
+    },
+    "noisy": {
+     "mean": 5.6640625,
+     "image_bootstrap_95pct": [
+      4.654947916666666,
+      6.705729166666666
+     ]
+    }
+   },
+   "measured_vs_control": {
+    "all": {
+     "mean": 0.05925925925925927,
+     "image_bootstrap_95pct": [
+      -0.08888888888888889,
+      0.21481481481481482
+     ]
+    },
+    "nonjunk": {
+     "mean": 0.09096171338791036,
+     "image_bootstrap_95pct": [
+      -0.041346233358141075,
+      0.2232696601339618
+     ]
+    },
+    "noisy": {
+     "mean": 6.022135416666666,
+     "image_bootstrap_95pct": [
+      5.013020833333333,
+      7.063802083333333
+     ]
+    }
+   }
+  },
+  "noise_sweep": {
+   "19": {
+    "0": {
+     "baseline": 996,
+     "control": 995,
+     "measured": 997
+    },
+    "0.02": {
+     "baseline": 970,
+     "control": 973,
+     "measured": 979
+    },
+    "0.05": {
+     "baseline": 792,
+     "control": 789,
+     "measured": 858
+    }
+   },
+   "20": {
+    "0": {
+     "baseline": 997,
+     "control": 997,
+     "measured": 998
+    },
+    "0.02": {
+     "baseline": 958,
+     "control": 963,
+     "measured": 972
+    },
+    "0.05": {
+     "baseline": 761,
+     "control": 761,
+     "measured": 833
+    }
+   },
+   "21": {
+    "0": {
+     "baseline": 996,
+     "control": 995,
+     "measured": 996
+    },
+    "0.02": {
+     "baseline": 976,
+     "control": 979,
+     "measured": 983
+    },
+    "0.05": {
+     "baseline": 839,
+     "control": 831,
+     "measured": 876
+    }
+   }
+  }
+ },
+ "latency": {
+  "batch": 32,
+  "threads": 8,
+  "baseline_median_s": 0.4085450270213187,
+  "measured_median_s": 0.40684601198881865
+ },
+ "parts": {
+  "guesser": 51582,
+  "draw": 57306,
+  "spec": 20436,
+  "gates": 6,
+  "out": 29979,
+  "reader": 107727,
+  "total": 159309
+ }
+}
