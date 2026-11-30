@@ -2242,7 +2242,7 @@ onExample(e => {
     { to: "turn", d: "M 127 430 H 165 V 410 H 191" },
     { to: "enc", d: "M 314 410 H 393" },
     { to: "md", d: "M 430 410 H 532" },
-    { to: "spec", d: "M 200 556 H 402" },
+    { to: "spec", d: "M 274 556 H 402" },
     { to: "gate", d: "M 127 472 H 165 V 626 H 532" },
     { to: "head", d: "M 551 410 H 790 V 475 H 922" },
     { to: "head", d: "M 421 556 H 790 V 491 H 922" },
@@ -2267,8 +2267,15 @@ onExample(e => {
   svgText(svg, 440, 261, "6 physics maps, cropped to 22×22", { class: "ab-note" });
   svgText(svg, 1124, 250, "s0 + M̂ (+ spectrum)", { class: "ab-note", "text-anchor": "end" });
   svgText(svg, 1124, 263, "→ Fixer", { class: "ab-note", "text-anchor": "end" });
-  svgText(svg, 206, 548, "spectrum + 6 maps", { class: "ab-note" });
-  svgText(svg, 173, 618, "fit error e", { class: "ab-note" });
+  // the Spectrum eye's input: the same spectrum as step 1, with the 6 maps the Reader recomputes
+  const again = g({ class: "ab-again" });
+  box(again, 213, 534, 44, 44, depth(7), ST.g);
+  (imgs.in = imgs.in || []).push(svgEl("image", { x: 213, y: 534, width: 44, height: 44, preserveAspectRatio: "none", class: "ab-img" }, again));
+  svgEl("rect", { x: 213, y: 534, width: 44, height: 44, class: "ab-edge", style: `--c:${ST.g}` }, again);
+  svgText(again, 235, 519, "32×32×7", { class: "ab-shape", "text-anchor": "middle" });
+  svgText(again, 235, 592, "the input spectrum again", { class: "ab-note", "text-anchor": "middle" });
+  svgText(again, 235, 604, "+ its 6 physics maps", { class: "ab-note", "text-anchor": "middle" });
+  svgText(svg, 176, 641, "fit error e", { class: "ab-note" });
   [[680, 410], [680, 556]].forEach(([x, y]) => { const c = g({ class: "ab-x" }); svgEl("circle", { cx: x, cy: y, r: 7 }, c); svgText(c, x, y + 4, "×", { "text-anchor": "middle" }); });
 
   // HIO loop icon above the Fixer slab
