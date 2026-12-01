@@ -95,3 +95,21 @@ td.sep, th.sep { border-left: 1px solid var(--line); }
 
 code { overflow-wrap: anywhere; }
 main { overflow-wrap: break-word; }
+
+/* train vs validation */
+.fn { margin: 8px 0 10px; }
+.fn-h { display: flex; justify-content: space-between; font-size: 12.5px; }
+.fn-h span { color: var(--fg2); font-variant-numeric: tabular-nums; }
+.fn-bar { height: 12px; background: var(--wash); border-radius: 3px; margin: 3px 0; }
+.fn-fill { height: 100%; border-radius: 3px; position: relative; overflow: hidden; transition: width .7s ease; }
+.fn-fill i { position: absolute; right: 0; top: 0; bottom: 0; border-left: 2px solid var(--cardc);
+  background: repeating-linear-gradient(45deg, var(--cardc) 0 3px, transparent 3px 6px); opacity: .85; }
+.fn-s { font-size: 11.5px; color: var(--fg2); line-height: 1.35; }
+.tvr .vv { white-space: nowrap; }
+.gapb { display: inline-flex; align-items: center; gap: 6px; justify-content: flex-end; }
+.gapb .trk { width: 54px; height: 6px; background: var(--wash); border-radius: 3px; position: relative; overflow: hidden; }
+.gapb .trk i { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 3px; }
+.gapb > span:last-child { width: 38px; text-align: right; }
+.chart .key { margin: 2px 0 4px; font-size: 11.5px; gap: 4px 12px; }
+#tv .sr, #tv .srax { grid-template-columns: 168px 1fr 126px; }
+@media (max-width: 560px) { #tv .sr, #tv .srax { grid-template-columns: 96px 1fr 104px; } }

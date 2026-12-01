@@ -248,7 +248,7 @@ $("#tiles").innerHTML = [
     `<div class="l"><b>${fmt(h.other_only)}</b>only CNN right</div><div><b>${fmt(h.both_wrong)}</b>both wrong</div>`;
   const o = M.h2h_old;
   $("#valnote").innerHTML = `Against its own pre-fine-tune file (seed 19), the fine-tuned B2 changed ${o.labels_differ} labels: ${o.new_only} became right and ${o.other_only} became wrong ` +
-    `(${fmt(M.old19.correct)} → ${fmt(S19.correct)}). On the three seeds together the fine-tune is a tie on ordinary validation images (88.04% → 88.01%); its gain is under shifted inputs (section 9). ` +
+    `(${fmt(M.old19.correct)} → ${fmt(S19.correct)}). On the three seeds together the fine-tune is a tie on ordinary validation images (88.04% → 88.01%); its gain is under shifted inputs (section 10). ` +
     `Junk images (about 10%) carry no learnable class, so the ceiling for any model is near 90%.`;
 })();
 
