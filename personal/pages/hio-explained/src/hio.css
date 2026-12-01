@@ -1,0 +1,71 @@
+/* page-specific styles for the HIO explainer (on top of the B2 page's style.css + extra.css) */
+canvas.c88 { width: 88px; height: 88px; border-radius: 4px; image-rendering: pixelated; display: block; }
+canvas.big2 { image-rendering: pixelated; }
+.bx { position: relative; display: inline-block; line-height: 0; }
+.bx > i { position: absolute; left: 15.625%; top: 15.625%; width: 68.75%; height: 68.75%; border: 1px dashed rgba(255, 255, 255, .55); box-sizing: border-box; pointer-events: none; }
+.cards2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 12px; }
+@media (max-width: 620px) { .cards2 { grid-template-columns: 1fr; } }
+.chain { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; justify-content: center; }
+.chain .cs { text-align: center; font-size: 11.5px; color: var(--fg2); width: 104px; }
+.chain .cs canvas { margin: 3px auto; }
+.chain .cs .bx { margin: 3px auto; }
+.chain .ch { font-weight: 600; color: var(--fg); font-size: 11.5px; min-height: 2.6em; display: flex; align-items: end; justify-content: center; }
+.chain .cn { min-height: 2.6em; }
+.chain .ca { font-size: 11px; color: var(--fg2); text-align: center; line-height: 1.3; }
+.chain .ca b { display: block; width: 20px; height: 20px; line-height: 20px; border-radius: 50%; margin: 0 auto 2px; background: var(--st2); color: #fff; font-size: 11px; }
+.chain .ca::after { content: "→"; display: block; font-size: 16px; color: var(--fg2); }
+ol.steps { margin: 12px 0 4px; padding-left: 20px; } ol.steps li { margin: 3px 0; }
+.geo { display: grid; grid-template-columns: 300px 1fr; gap: 16px; align-items: start; margin-top: 6px; }
+.geo svg { width: 100%; max-width: 300px; touch-action: none; }
+.geo p { margin: 0 0 8px; }
+.geo .drag { cursor: grab; } .geo .drag:active { cursor: grabbing; }
+@media (max-width: 620px) { .geo { grid-template-columns: 1fr; } }
+.eqs { display: grid; gap: 6px; margin: 8px 0 10px; font-size: 13.5px; }
+.eqs > div { background: var(--wash); border-radius: 6px; padding: 7px 10px; }
+.eqs .tagw { margin: 0 8px 0 0; }
+#erhio, #lb-chart { width: 100%; height: auto; display: block; margin-top: 6px; }
+table.kv tr.hl td { font-weight: 650; }
+#lm-dm { margin: 6px 0; }
+#lm-dm td, #lm-dm th { padding: 2px 6px; }
+.roles { display: grid; gap: 10px; margin-top: 12px; }
+.role { border: 1px solid var(--line); border-left: 4px solid; border-radius: var(--rad); padding: 10px 14px; background: var(--cardc); }
+.role.c1 { border-left-color: var(--st1); } .role.c2 { border-left-color: var(--st2); }
+.role .rt { font-weight: 650; font-size: 14px; }
+.role ul { margin: 6px 0 0; padding-left: 18px; } .role li { margin: 3px 0; }
+.rflow { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; margin: 8px 0 4px; font-size: 12px; }
+.rflow span { border: 1px solid var(--line); border-radius: 5px; padding: 2px 7px; background: var(--wash); }
+.rflow span.hl { background: var(--st2); color: #fff; border-color: var(--st2); font-weight: 600; }
+.rflow i { font-style: normal; color: var(--fg2); }
+table.cmp { margin-top: 12px; }
+.report h3 { margin-top: 14px; } .report h3:first-child { margin-top: 0; }
+.report p { font-size: 13.5px; }
+.algo { font-size: 12px; background: var(--wash); border-radius: 6px; padding: 10px 12px; line-height: 1.6; overflow-x: auto; white-space: nowrap; }
+.refs li { margin: 3px 0; }
+.phrow { gap: 10px; }
+.phrow canvas.big2 { width: 116px; height: 116px; }
+.chain { gap: 4px; flex-wrap: nowrap; overflow-x: auto; justify-content: flex-start; }
+@media (min-width: 760px) { .chain { justify-content: center; } }
+.chain .cs { width: 84px; flex: none; }
+.chain canvas.c88 { width: 76px; height: 76px; }
+.chain .ca { max-width: 62px; flex: none; font-size: 10.5px; }
+/* the loop at a glance */
+#lp { width: 100%; height: auto; display: block; margin-top: 4px; }
+#lp .lp-img { image-rendering: pixelated; }
+#lp .lp-box { fill: none; stroke: rgba(255, 255, 255, .6); stroke-dasharray: 2 2; }
+#lp .lp-st { fill: var(--wash); stroke: var(--line); transition: stroke .2s; }
+#lp .lp-st.act, #lp .lp-ck.act { stroke: var(--st2); stroke-width: 2.5; }
+#lp .lp-ck { fill: var(--wash); stroke: var(--line); stroke-width: 1.5; transition: stroke .2s, fill .3s; }
+#lp .lp-ck.bad { fill: color-mix(in srgb, var(--bad) 10%, transparent); }
+#lp .lp-ck.ok { fill: color-mix(in srgb, var(--good) 12%, transparent); }
+#lp .lp-fin { fill: none; stroke: var(--line); stroke-dasharray: 4 3; }
+#lp .lp-fin.on { stroke-dasharray: none; stroke-width: 1.5; }
+#lp .lp-fin.on.ok { fill: color-mix(in srgb, var(--good) 12%, transparent); stroke: var(--good); }
+#lp .lp-fin.on.bad { fill: color-mix(in srgb, var(--bad) 10%, transparent); stroke: var(--bad); }
+#lp .lp-t { fill: var(--fg); font-size: 12px; font-weight: 650; }
+#lp .lp-s { fill: var(--fg2); font-size: 11px; }
+#lp .lp-v { fill: var(--fg); font-size: 12px; font-family: var(--mono); }
+#lp .lp-al { fill: var(--fg2); font-size: 11.5px; font-weight: 600; }
+#lp .lp-badge { font-size: 22px; font-weight: 700; }
+#lp .lp-badge.ok { fill: var(--good); } #lp .lp-badge.bad { fill: var(--bad); }
+#lp .lp-round { fill: var(--fg); font-size: 22px; font-weight: 700; font-variant-numeric: tabular-nums; }
+#lp .lp-dot { fill: var(--st2); stroke: var(--cardc); stroke-width: 2; }

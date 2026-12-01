@@ -1,0 +1,204 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>B2 fine-tune decision</title>
+<style>
+/*__STYLE__*/
+</style>
+</head>
+<body>
+<main>
+
+<h1>Which B2 fine-tune to adopt</h1>
+<p class="lede">We tested nine ways to fine-tune the NeuroHIO B2 model, each on three seeds (19, 20, 21).
+This page explains the recommended option: <b>which layers it changes</b>, <b>why those layers</b>, and <b>what it gains and costs</b>.
+All numbers come from the validation split and from stress tests built from training-domain digits. The instructor and hold-out sets were not used.</p>
+
+<div class="tiles">
+  <div class="tile rec"><div class="v">Full Reader</div><div class="l">adopt: fine-tune all of stage 3<br>on real HIO reconstructions</div></div>
+  <div class="tile"><div class="v"><span class="cu" data-to="107727">107,727</span></div><div class="l">existing weights retrained<br><b>0</b> added · model stays 159,309</div></div>
+  <div class="tile"><div class="v good" id="t-noise">+6.41 pt</div><div class="l">strong source noise (σ 0.05)<br>76.46% → 82.88%</div></div>
+  <div class="tile"><div class="v" id="t-val">−0.03 pt</div><div class="l">ordinary validation<br>88.06% → 88.03% (a tie)</div></div>
+</div>
+
+<nav class="toc" aria-label="Sections">
+  <a href="#s-decision">1 Decision</a><a href="#s-where">2 What it changes</a><a href="#s-why">3 Why it was needed</a><a href="#s-options">4 All nine options</a>
+  <a href="#s-drivers">5 What drives the gain</a><a href="#s-seeds">6 Seed by seed</a><a href="#s-recipe">7 Recipe</a><a href="#s-limits">8 Limits</a><a href="#s-qa">9 Q&amp;A</a>
+</nav>
+
+<!-- ============================================================ 1 -->
+<h2 id="s-decision"><span class="num">1</span>The decision in 30 seconds</h2>
+<div class="box verdict-box">
+  <p class="verdict-line"><b>Adopted 2026-11-30</b> (now in <code>exports/second_proposal_model/</code>): keep the Guesser and HIO frozen and fine-tune the whole Reader for 12 epochs on the reconstructions HIO actually produces, paired with the errors HIO actually measures.</p>
+  <div class="cards3">
+    <div class="card3 c1"><div class="ct">What changes</div>
+      <p>Only the weight <b>values</b> in stage 3: the drawing encoder, spectrum encoder, two gates and final softmax. The architecture, weight count (159,309) and CPU speed stay the same.</p></div>
+    <div class="card3 c2"><div class="ct">Why</div>
+      <p>The Reader was trained mostly on <b>clean redrawn digits</b> but is tested on <b>HIO reconstructions with artifacts</b>. Retraining its encoders on real reconstructions closes that gap.</p></div>
+    <div class="card3 c3"><div class="ct">What it buys</div>
+      <p>Robustness: <b>+6.41 pt</b> under strong noise and <b>+1.63 pt</b> under stronger handwriting changes, on every seed. Ordinary validation is a tie (−0.03 pt).</p></div>
+  </div>
+  <p class="note">If the choice rests only on ordinary validation accuracy, original B2 still has the highest observed mean (88.06% vs 88.03%). The case for adopting the fine-tune is robustness at no cost.</p>
+</div>
+
+<!-- ============================================================ 2 -->
+<h2 id="s-where"><span class="num">2</span>What it changes, layer by layer</h2>
+<p class="lede">Pick an option to see which parts of B2 it trains and which training inputs the Reader saw. Click any block for details.</p>
+<div class="box">
+  <div class="optchips" id="opt-chips" role="group" aria-label="Fine-tune option"></div>
+  <p class="small mut scrollhint">Swipe the diagram sideways to see the Reader →</p>
+  <div class="arch-wrap"><svg id="arch" viewBox="0 0 760 330" role="img" aria-label="B2 architecture with the parts each fine-tune option trains"></svg></div>
+  <div class="archfoot">
+    <div class="legend">
+      <span><i class="lg trained"></i>retrained</span><span><i class="lg frozen"></i>frozen</span><span><i class="lg avg"></i>averaged, not trained</span><span><i class="lg new"></i>new layer</span>
+      <span class="mut">Edge labels show what the Reader saw while fine-tuning.</span>
+    </div>
+    <div class="counter"><span class="mut small">weights retrained</span> <b id="w-count">107,727</b> <span class="mut small" id="w-share"></span></div>
+  </div>
+  <div class="sharebar" id="sharebar" aria-hidden="true"></div>
+  <div class="arch-card" id="arch-card" aria-live="polite"></div>
+</div>
+
+<!-- ============================================================ 3 -->
+<h2 id="s-why"><span class="num">3</span>Why the Reader needed it: training did not match deployment</h2>
+<p class="lede">In the original training, about 75% of trusted examples reached the Reader as a <b>clean redrawn digit</b> with a <b>made-up fit error</b> between 0.002 and 0.006.
+At test time it gets a <b>real HIO reconstruction</b>, where the artifacts and the error appear together. The fine-tune trains the Reader on that real input.</p>
+<div class="box">
+  <div class="lanes" id="lanes">
+    <div class="lane" data-lane="train">
+      <div class="lane-h"><b>Original training</b><span class="mut">75% of trusted examples</span></div>
+      <div class="lane-row">
+        <span class="nd">trusted digit</span><span class="ar"></span><span class="nd">redraw<br><small>rotate · shear · elastic</small></span><span class="ar"></span>
+        <span class="nd bad">clean drawing</span><span class="plus">+</span><span class="nd bad">random error<br><small>0.002–0.006</small></span><span class="ar"></span><span class="nd rd">Reader</span>
+      </div>
+    </div>
+    <div class="lane" data-lane="test">
+      <div class="lane-h"><b>Test time</b><span class="mut">every image</span></div>
+      <div class="lane-row">
+        <span class="nd">spectrum</span><span class="ar"></span><span class="nd">Guesser</span><span class="ar"></span><span class="nd">HIO<br><small>1,290 iterations</small></span><span class="ar"></span>
+        <span class="nd ok">reconstruction<br><small>with artifacts</small></span><span class="plus">+</span><span class="nd ok">measured error</span><span class="ar"></span><span class="nd rd">Reader</span>
+      </div>
+    </div>
+    <div class="lane adopt" data-lane="fine">
+      <div class="lane-h"><b>Adopted fine-tune</b><span class="okc">✓ matches test time</span></div>
+      <div class="lane-row">
+        <span class="nd">redrawn spectrum</span><span class="ar"></span><span class="nd lock">Guesser 🔒</span><span class="ar"></span><span class="nd lock">HIO 🔒</span><span class="ar"></span>
+        <span class="nd ok">reconstruction</span><span class="plus">+</span><span class="nd ok">measured error</span><span class="ar"></span><span class="nd rd train">Reader ✎</span>
+      </div>
+    </div>
+  </div>
+  <p class="small mut" style="margin-top:10px">Red items differ from what the Reader sees at test time and green items match it. Hover a lane to trace it.</p>
+</div>
+
+<div class="cards">
+  <div class="box ev">
+    <h3>Clue 1 · A better HIO fit gave worse answers</h3>
+    <div class="evbar"><div class="evl">22×22 support</div><div class="evt"><i style="width:100%"></i></div><div class="evv mono">0.0240</div></div>
+    <div class="evbar"><div class="evl">26×26 support</div><div class="evt"><i class="s3" style="width:31.7%"></i></div><div class="evv mono">0.0076</div></div>
+    <p class="small">Widening HIO's support cut the median fit error by <b>68%</b> on 1,024 noisy images, but the frozen Reader <b>lost 53 correct answers</b> (98 fixed, 151 broken).
+    The Reader had learned to read the 22×22 reconstructions it was trained on, so the HIO fit was not the bottleneck.</p>
+  </div>
+  <div class="box ev">
+    <h3>Clue 2 · The error gates had no consistent rule</h3>
+    <svg id="gate-svg" viewBox="0 0 345 130" role="img" aria-label="Drawing gate value against HIO error for seeds 19, 20 and 21"></svg>
+    <p class="small">As the HIO error rises from 0.002 to 0.10, seed 19's drawing gate <b>opens</b> (0.87→0.92) and seed 21's <b>closes</b> (0.81→0.75).
+    With made-up errors in training, the gates never learned what a real error means.</p>
+  </div>
+</div>
+
+<!-- ============================================================ 4 -->
+<h2 id="s-options"><span class="num">4</span>All nine options, side by side</h2>
+<p class="lede">Each row shows the change from original B2, averaged over three seeds. Whiskers are paired 95% intervals where they were computed. Hover a row for per-seed counts, and click it to show that option in the diagram in section 2.</p>
+<div class="box">
+  <div class="ctlrow">
+    <div class="seg" id="m-seg">
+      <button data-v="val" aria-pressed="false">Ordinary</button><button data-v="nonjunk" aria-pressed="false">Non-junk</button><button data-v="noise02" aria-pressed="false">Noise σ .02</button><button data-v="noise05" aria-pressed="true">Noise σ .05</button><button data-v="geometry" aria-pressed="false">Geometry ×2</button><button data-v="fk" aria-pressed="false">f↔k errors</button>
+    </div>
+  </div>
+  <p class="small mut" id="m-desc"></p>
+  <div class="opts" id="opts"></div>
+  <div class="axisrow"><span></span><div class="axis" id="opts-axis"></div><span class="small mut" id="opts-unit" style="text-align:right"></span></div>
+</div>
+
+<!-- ============================================================ 5 -->
+<h2 id="s-drivers"><span class="num">5</span>What drives the gain</h2>
+<p class="lede">Two controlled comparisons show where the improvement comes from.</p>
+<div class="cards">
+  <div class="box">
+    <h3>Which training input matters?</h3>
+    <p class="small mut">All four cells retrain the full Reader with the same recipe and differ only in what it saw during training. Values are change from original B2.</p>
+    <div class="seg small-seg" id="g-seg" style="margin:6px 0 8px">
+      <button data-v="noise05" aria-pressed="true">Noise σ .05</button><button data-v="geometry" aria-pressed="false">Geometry ×2</button><button data-v="val" aria-pressed="false">Ordinary</button>
+    </div>
+    <div class="grid2" id="grid2"></div>
+    <p class="small" id="grid2-note"></p>
+  </div>
+  <div class="box">
+    <h3>How much of the Reader to open up?</h3>
+    <p class="small mut">All three options train on the same reconstructions and measured errors. They differ only in which layers may change. Values are the strong-noise gain.</p>
+    <div class="stairs" id="stairs"></div>
+    <p class="small">Tuning only the last layer gives about a third of the gain. Most of it requires letting the <b>encoders</b> learn what HIO artifacts look like.
+    The new 177-weight reliability gate, which keeps every existing layer frozen, gave the smallest gain.</p>
+  </div>
+</div>
+
+<!-- ============================================================ 6 -->
+<h2 id="s-seeds"><span class="num">6</span>Seed by seed: images fixed and broken</h2>
+<p class="lede">Paired comparison of the recommended fine-tune against original B2 on the same images. Green counts images the fine-tune fixed and red counts images it broke.</p>
+<div class="box">
+  <div class="seg" id="s-seg" style="margin-bottom:10px">
+    <button data-v="val" aria-pressed="false">Ordinary (4,500)</button><button data-v="noise02" aria-pressed="false">Noise σ .02 (1,024)</button><button data-v="noise05" aria-pressed="true">Noise σ .05 (1,024)</button><button data-v="geometry" aria-pressed="false">Geometry ×2 (1,024)</button>
+  </div>
+  <div class="fb" id="fb"></div>
+  <h3 style="margin-top:18px">Paired 95% intervals, recommended minus original</h3>
+  <div class="forest" id="forest"></div>
+  <p class="small mut">Image-bootstrap intervals (5,120 resamples) with the three fitted models held fixed. They describe this validation sample and do not account for choosing the best of nine options.</p>
+  <p class="small" id="gpu-note"></p>
+</div>
+
+<!-- ============================================================ 7 -->
+<h2 id="s-recipe"><span class="num">7</span>The training recipe</h2>
+<div class="box">
+  <div class="recipe">
+    <div><b>Start</b>each exported B2 checkpoint (seeds 19, 20, 21)</div>
+    <div><b>Frozen</b>Guesser (51,582) and the 22×22 HIO + ER solver</div>
+    <div><b>Trained</b>whole Reader, 107,727 weights, plus BN statistics</div>
+    <div><b>12 epochs</b>batch 128, same augmentation draws and batch order in every option</div>
+    <div><b>AdamW + EMA</b>cosine decay from 1.5e-4, weight decay 2e-4</div>
+    <div><b>Inputs</b>2 fixed redraws per trusted source + 25% originals, each run through frozen Guesser + HIO</div>
+    <div><b>Targets</b>same label / teacher mix as original B2 (0.55 hard + 0.45 soft)</div>
+    <div><b>Control</b>identical recipe, but with a clean redraw and a random error</div>
+    <div><b>Inference</b><span id="lat"></span></div>
+  </div>
+  <p class="small mut" style="margin-top:10px">Scripts: <code>scripts/research/train_b2_measured_reader.py</code> (fine-tunes), <code>eval_b2_finetune_options.py</code> (stress tests),
+  <code>summarize_b2_finetune_options.py</code>. Checkpoint: <code>runs/b2_measured_reader/&lt;seed&gt;/measured.keras</code>.</p>
+</div>
+
+<!-- ============================================================ 8 -->
+<h2 id="s-limits"><span class="num">8</span>Limits: what this does not show</h2>
+<div class="box limits">
+  <div class="lim"><b>No ordinary-accuracy gain.</b> 88.06% → 88.03%, interval −0.18 to +0.13 pt. The fine-tune fixed 50 and broke 54 ordinary images across the three seeds.</div>
+  <div class="lim"><b>f↔k errors rose slightly.</b> The mean went from 47.0 to 49.0 on the 4,031 non-junk images. This is within run-to-run noise, but it did not improve.</div>
+  <div class="lim"><b>The stress tests are simulated.</b> Noise and doubled geometry probe specific shifts. We do not know how often such shifts occur in the instructor's data.</div>
+  <div class="lim"><b>We chose among nine options.</b> All nine were scored on the same validation images, so the winner's intervals are slightly optimistic.</div>
+  <div class="lim"><b>HIO is not bit-repeatable.</b> Floating-point differences between devices and batch sizes change a few labels. A separate GPU run gave 3,963 / 3,958 / 3,961 correct (original 3,971 / 3,963 / 3,954).</div>
+</div>
+
+<!-- ============================================================ 9 -->
+<h2 id="s-qa"><span class="num">9</span>Questions you may get</h2>
+<div id="qa"></div>
+
+<footer>
+  Sources: <code>results/b2-finetune-options.json</code>, <code>results/b2-measured-reader-validation.json</code> (first replication with a control, CPU timing).
+  Rebuild: <code>cd personal/pages/b2-finetune-decision &amp;&amp; python3 build.py --refresh</code>. Built 2026-11-30.
+</footer>
+</main>
+<div class="tip" id="tip"></div>
+<script>
+/*__DATA__*/
+/*__APP__*/
+</script>
+</body>
+</html>

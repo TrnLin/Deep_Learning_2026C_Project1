@@ -1,0 +1,2 @@
+{"model": "fair100_b2_nhio_153k_100ep_s19", "load_s": 7.72, "calls_s": [28.776, 0.842, 0.832, 0.832], "one_image_first_s": 8.211, "one_image_s": 0.0132}
+{"model": "exports", "load_s": 7.02, "calls_s": [4.741, 0.03, 0.025, 0.025], "one_image_first_s": 1.309, "one_image_s": 0.002}
