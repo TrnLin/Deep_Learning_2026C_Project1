@@ -257,3 +257,11 @@ head for 20 epochs, then every layer except BatchNorm for 80 more (`ExperimentCo
   `stage_filters` and `kernel_size`, and `cnn_snn` was added, so each run's model builds again with its logged
   parameter count. Only the regularisation runs have a notebook section (04 §6.7). The three `ablation:size`
   width-24 runs repeat the `ablation:width` width-24 configurations (same seeds, same results).
+- 2026-12-01. NeuroHIO B2 became the final model (`decision/ADR-final-model-neurohio-b2.md`) and was scored once
+  on the hold-out part: 3,946 / 4,500 (87.69%) on GPU. Its runs come from research scripts and stay out of
+  `results/runs.jsonl`; their logs are now in `results/` (`research_100ep_fair.jsonl`, `research_learnable_phys.jsonl`,
+  `research_3fold_cv.jsonl`, `research_b2_overfit_gap.json`, `research_privileged_teachers.json`,
+  `b2-measured-reader-validation.json`). An audit re-scored 42 of them on split `ce1ae4ceb3b1` and every count
+  matched (`results/b2-run-log-audit.json`). B2's training is a recorded exception to the 100-epoch recipe
+  (`decision/ADR-b2-training-recipe.md`). The reduced notebook trains and loads B2
+  (`results/b2-reduced-notebook-check.json`).

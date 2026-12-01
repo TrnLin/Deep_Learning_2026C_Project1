@@ -231,6 +231,15 @@ that it may be submitted, and `decision/ADR-final-model-neurohio-b2.md` makes it
   needs a GPU in practice. The run from a fresh kernel scored 3,959 / 4,500 on validation (87.98%), against 3,963
   for the submitted file. Cell 2 → Cell 3 gives 3,963 on GPU and 3,959 on CPU
   (`results/b2-reduced-notebook-check.json`).
+- **Training recipe.** B2 is an exception to the one-recipe rule of ADR-fixed-budget-100-epochs: 212 epochs for the
+  submitted weights, two teachers at 160 epochs, warm-up, weight averaging, no op determinism
+  (`decision/ADR-b2-training-recipe.md`). Controls show these extras do not lift a spectrum CNN; no run removes them
+  from B2 itself.
+- **Run logs.** B2 and its controls were trained by research scripts, not the common runner, so they are not among
+  the 283 rows of `results/runs.jsonl`. Their logs are `results/research_100ep_fair.jsonl` (33 runs),
+  `results/research_learnable_phys.jsonl` (6) and `results/b2-measured-reader-validation.json` (3 fine-tunes).
+  `scripts/research/audit_b2_run_logs.py` re-scored the saved validation predictions of all 42 on split
+  `ce1ae4ceb3b1`: every count matches its log (`results/b2-run-log-audit.json`).
 - **Evidence.** `exports/second_proposal_model/README.md` (export and its verification),
   `results/b2-finetune-options.json`, `results/research_100ep_fair_summary.json`, and the pages
   `personal/pages/neurohio-b2-explained/` and `personal/pages/b2-finetune-decision/`.
