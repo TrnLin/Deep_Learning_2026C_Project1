@@ -35,7 +35,7 @@ STEPS = [  # key, stage, name lines, shape label, trainable weights
     ("p3", "g", ["Conv pair 3", "+ squeeze"], "4×4×10 = 160", 13930), ("mh", "g", ["Brightness head → M̂"], "1", 4609),
     ("dh", "g", ["Drawing head"], "22×22×1", 25252), ("tu", "g", ["Shape & clean", "→ s0"], "32×32 (s0)", 741),
     ("hio", "f", ["Fixer (HIO + ER)"], "32×32 + e", 0), ("turn", "r", ["Turn 180°"], "2 × 32×32", 0),
-    ("enc", "r", ["Picture eye ×2"], "2 × 1,280", P["encoder"]), ("md", "r", ["Mean & |diff|"], "2,560", 0),
+    ("enc", "r", ["Picture eye ×2"], "2 × 1,280", P["encoder"]), ("md", "r", ["Mean & abs. difference"], "2,560", 0),
     ("spec", "r", ["Spectrum eye"], "768", P["spec"]), ("gate", "r", ["Gates"], "2", P["gates"]),
     ("head", "r", ["Join → Dense", "9 classes"], "3,330 → 9", P["head"]),
 ]
