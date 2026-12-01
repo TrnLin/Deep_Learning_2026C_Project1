@@ -1,0 +1,156 @@
+{
+ "plan": "Pre-registered hold-out test of NeuroHIO B2 (Reader fine-tuned), the model that replaces the width-32 CNN as the final model",
+ "registered": "2026-12-01",
+ "status": "registered, awaiting approval",
+ "status_lifecycle": [
+  "registered, awaiting approval: written, not yet reviewed; the scorer refuses to run",
+  "approved: set by the author after review, committed together with the scorer; the scorer may run once",
+  "scored: set in the commit that adds the result file; the plan is then never edited again"
+ ],
+ "why_a_second_hold_out_score": [
+  "results/final-model-holdout-plan.json scored the width-32 CNN on this test part on 2026-11-22 (3,918 / 4,500 = 87.07%) and said no other model would be scored on it.",
+  "On 2026-12-01 the author reported that the lecturer agreed NeuroHIO B2 may be submitted, so the final model changes and the report needs the same unbiased number for the model that is submitted.",
+  "B2 was designed, trained, fine-tuned and chosen on the training and validation parts only, before this plan was written. Its training scripts read split.train and split.val and never split.test (scripts/research/train_b2_measured_reader.py; eval_100ep_fair.py and phase1_oracle_and_data.py in the research worktree). The CNN's hold-out score played no part in building B2.",
+  "The test part is therefore used twice in total: once per final-model candidate. The report states this."
+ ],
+ "decisions": [
+  "decision/ADR-b2-holdout-protocol.md",
+  "decision/ADR-final-model-holdout-protocol.md",
+  "decision/ADR-split-70-15-15-holdout.md",
+  "decision/ADR-validation-reporting.md"
+ ],
+ "model": {
+  "file": "exports/second_proposal_model/second_proposal_model.keras",
+  "sha256": "a406ed25c1e990993e6e7dd8b9693cbd5f8a8ac277fb24872032326c47fd8f38",
+  "provenance": "exports/second_proposal_model/second_proposal_model.json (written by scripts/export_second_proposal.py)",
+  "run_id": "b2_measured_reader/19 (Guesser and Fixer from research run fair100_b2_nhio_153k_100ep_s19)",
+  "seed": 19,
+  "model": "NeuroHIO B2, preset v3_153k_pro: Guesser (51,582 weights) -> 0-weight HIO + ER Fixer -> Reader (107,727 weights, fine-tuned 12 epochs on real HIO reconstructions)",
+  "params_trainable": 159309,
+  "validation": {
+   "correct": 3963,
+   "n": 4500,
+   "acc_all": 0.8806666666666667,
+   "acc_nonjunk": 0.9694864797816919,
+   "source": "GPU, batch 1,024: 3,963 is the count in exports/second_proposal_model/second_proposal_model.json; non-junk 3,908 / 4,031 is from the scorer's rehearsal run that also gave 3,963",
+   "rehearsal_2026-12-01": "scripts/score_holdout_b2.py --rehearse on the validation part: gpu 3,964 (non-junk 97.02%), cpu 3,959 (96.77%, 88 labels differ from gpu), gpu_repeat 3,963 (96.95%, 8 labels differ from gpu)",
+   "acc_all_mean_seeds_19_20_21": 0.8801481481481481
+  },
+  "not_scored": [
+   "exports/second_proposal_model/second_proposal_model_seed20.keras and _seed21.keras (seeds 20 and 21 are validation repeats only)",
+   "the B2 files from before the Reader fine-tune, and every other file and run"
+  ]
+ },
+ "data": {
+  "file": "student_dataset.npz",
+  "sha256": "e4770a89a3208a697ba6ac392b998d409b586e688a1dda833ee8d56f1df45ded",
+  "split_function": "p1.data.make_split",
+  "split_seed": 19,
+  "split_fingerprint": "ce1ae4ceb3b1",
+  "partition": "test",
+  "expected_images": 4500,
+  "test_status_at_registration": "scored once, by the width-32 CNN on 2026-11-22 (results/final-model-holdout-result.json); used for nothing else"
+ },
+ "inference": {
+  "module": "exports/second_proposal_model/second_proposal_hio.py",
+  "module_sha256": "c647e1fd0d1bcbc27d70832277ebf83231d33d063637dd5ea617bce5643fd52a",
+  "predict_fn": "second_proposal_hio.predict_fn(model, X, batch_size=1024), after a warm-up call on the first 8 images (as in the export check)",
+  "batch_size": 1024,
+  "classes": "abcdefghk",
+  "load": "import second_proposal_hio; keras.models.load_model(file, compile=False)",
+  "process": "fresh subprocess per run, PYTHONPATH removed, imports keras, numpy, tensorflow and second_proposal_hio; its folder holds the model file, the module and the test images, never the labels",
+  "gpu_index": 0,
+  "runs_in_order": [
+   "gpu: one GPU visible (CUDA_VISIBLE_DEVICES=0, RTX A6000). PRIMARY: every validation number of B2 in the report uses this setting",
+   "cpu: no GPU visible. Secondary: B2's labels depend on the device, so the CPU score of the same file is reported next to the primary",
+   "gpu_repeat: the gpu run again in a new process. Secondary: shows how many labels change between two GPU runs"
+  ],
+  "transform": "none: original images, no test-time views, no ensembling, no threshold"
+ },
+ "junk_flags": {
+  "detector": "p1.junk.fit_junk_detector via p1.junk.junk_scores_for_split(use_cache=False)",
+  "fitted_on": "training part of split ce1ae4ceb3b1 only; test images are only scored, test labels are not used",
+  "seed": 19,
+  "params": {
+   "n_components": 50,
+   "n_clusters": 30,
+   "min_evenness": 0.97,
+   "n_folds": 5
+  },
+  "threshold": 0.5,
+  "rule": "junk if score > 0.5 (p1.config.JUNK_THRESHOLD, the same as every validation report)"
+ },
+ "primary_metric": {
+  "name": "acc_all",
+  "definition": "correct predictions / 4,500 test images, junk included, from the first GPU run"
+ },
+ "secondary_metrics": {
+  "acc_nonjunk": "correct / non-junk test images, junk flags as in junk_flags",
+  "acc_junk": "correct / junk test images (expected near chance, 1/9)",
+  "junk_share_and_ceiling": "share of test images flagged junk; ceiling = 1 - junk_share * 8/9 (ADR-validation-reporting); gap = ceiling - acc_all",
+  "recall_per_class": "per-class recall on all test images and on non-junk test images",
+  "confusion_matrix": "9 x 9 counts on all and on non-junk test images; rows true, columns predicted, abcdefghk order",
+  "class_counts": "test images per true class",
+  "descriptive_only": "test minus validation for acc_all and acc_nonjunk; reported, not tested",
+  "device_runs": "for the cpu and gpu_repeat runs: correct, acc_all with its Wilson interval, acc_nonjunk, and the number of labels that differ from the primary run",
+  "paired_vs_cnn": "same 4,500 images, B2 (primary run) against the CNN's stored hold-out predictions: images only B2 gets right, images only the CNN gets right, the difference in accuracy with a paired 95% normal interval, and the exact two-sided McNemar p-value; on all images and on non-junk images"
+ },
+ "paired_comparison": {
+  "file": "results/final-model-holdout-result.json",
+  "sha256": "b10f663ea07ec02bb7730d306d9f69ad0cd1c7ec8808bea3b48fe5ebdd517661",
+  "note": "the CNN was scored on CPU; its labels do not depend on the device (0 of 4,500 validation labels differ between CPU and GPU)"
+ },
+ "interval": {
+  "method": "Wilson score interval, 95%",
+  "z": 1.959963984540054,
+  "applies_to": [
+   "acc_all",
+   "acc_nonjunk"
+  ],
+  "covers": "sampling of the 4,500 test images only; it does not include seed-to-seed training variance (validation seeds 19-21 spread for that)",
+  "paired_difference": "normal interval for a paired difference of proportions: d +/- z * sqrt((b + c) - (b - c)^2 / n) / n, with b and c the two discordant counts"
+ },
+ "use_of_the_score": {
+  "allowed": [
+   "report the primary and secondary metrics, with the intervals, in the notebook and report",
+   "compare with validation to describe how optimistic validation was",
+   "compare with the CNN's hold-out score, as a description",
+   "error analysis figures of test mistakes (description only)"
+  ],
+  "not_allowed": [
+   "any change to the model, its weights, training settings, seed, preprocessing or predict_fn",
+   "choosing, retraining, recalibrating or ensembling any model based on the score",
+   "choosing between B2 and the CNN based on the score: B2 is the final model whatever the result",
+   "scoring any other model or configuration on the test part, or scoring it again",
+   "using test images or labels for training, validation, junk fitting or any threshold"
+  ],
+  "if_the_score_is_disappointing": "report it as it is, next to the CNN's; the model stays frozen",
+  "if_a_scorer_bug_is_found_after_scoring": "keep the first result file unchanged, fix the scorer in a separate commit with an ADR saying what was wrong, and report both numbers"
+ },
+ "scorer": {
+  "file": "scripts/score_holdout_b2.py",
+  "sha256": "3f48f6a2d86676c812b231d11e2b03e0b39975506f378faa2f5c4a631bc4dc1f",
+  "shared_code": "scripts/score_holdout.py (the CNN's scorer; checks, metrics, Wilson interval and write-once are imported from it unchanged)",
+  "shared_code_sha256": "a77b70c34b22d2cd785c98bd2302f713c5221b610e5eadb61ae5616b988a7011",
+  "dry_run": "PYTHONPATH=src python3 scripts/score_holdout_b2.py --dry-run",
+  "rehearsal": "PYTHONPATH=src python3 scripts/score_holdout_b2.py --rehearse  (validation part only; writes nothing)",
+  "command": "PYTHONPATH=src python3 scripts/score_holdout_b2.py",
+  "result_file": "results/b2-holdout-result.json",
+  "write_once": "written atomically with os.link; the scorer refuses to start if the file exists and never overwrites it",
+  "refuses_unless": [
+   "status == 'approved'",
+   "result file absent",
+   "model, custom-layer module, dataset, both scorer files and the CNN result match their sha256",
+   "plan and every pinned file committed and clean",
+   "split fingerprint and test size match"
+  ]
+ },
+ "environment_at_registration": {
+  "python_venv": "main checkout .venv",
+  "keras": "3.15.1",
+  "tensorflow": "2.21.0",
+  "numpy": "2.5.4",
+  "scikit-learn": "1.9.1",
+  "gpu": "NVIDIA RTX A6000 (index 0)"
+ }
+}
