@@ -26,6 +26,14 @@ interval of −0.18 to +0.13. The gain is robustness. On 1,024 training-domain d
 handwriting distortion it rises from 83.46% to 85.09%, +1.63 points (interval +0.91 to +2.34). Both gains hold on
 every seed. The submitted CNN gets 3,936 (87.47%) on the same validation images.
 
+**Hold-out test (scored once, 2026-12-01).** `second_proposal_model.keras` (seed 19) was scored on the 4,500 hold-out
+images under a pre-registered plan (`results/b2-holdout-plan.json`, `decision/ADR-b2-holdout-protocol.md`). On GPU
+with batch 1,024, the primary setting, it gets 3,946 right: 87.69%, 95% interval 86.70% to 88.62%; 96.20% on
+non-junk images. A second GPU run gave the same 4,500 labels. On CPU the same file gets 3,965 (88.11%), with 95
+labels different. The width-32 CNN got 3,918 (87.07%) on the same images, so B2 is 0.62 points higher (paired 95%
+interval +0.05 to +1.19). The result is in `results/b2-holdout-result.json`. The seed-20 and seed-21 files were not
+scored on the hold-out.
+
 Each file is 1.94 MB, inference-only (no optimizer state).
 
 **Load.** Keep `second_proposal_hio.py` next to the file:
