@@ -52,6 +52,22 @@ TensorFlow. Without the module, `load_model` fails.
 different labels on CPU than on GPU. On GPU, repeated runs differ by a few labels. Report numbers from one stated
 setting.
 
+**Verified 2026-12-01.** The checks ran on GPU and on CPU, each in a fresh process whose folder held only the three
+`.keras` files, with the layer class defined inline as Cell 2 of the reduced notebook must do. Only validation images
+were used.
+- Every file loads. Each has 159,309 trainable values (Guesser 51,582, Reader 107,727) and 27,588 frozen ones.
+- All 144 weight tensors equal the fine-tuned checkpoints `runs/b2_measured_reader/<seed>/measured.keras`. The
+  Guesser's 62 tensors equal the files from before the fine-tune, and all 48 trainable Reader tensors differ.
+- The files hold no optimizer state. Saving and reloading keeps every weight and label.
+- `predict_fn` returns letters of dtype `<U1` and shape `(N,)` for N = 0, 1 and 1,025, changes no weight, and gives
+  the same labels when called twice. Outputs stay finite for all-zero, all-one, constant and noise images.
+- Keras runs the model with XLA when a GPU is visible and without XLA on a CPU-only machine. With XLA turned off on
+  GPU, seed 19 gets 3,967 right and 79 labels change.
+- Batch size changes more labels than the note in `second_proposal_hio.py` says. For seed 19 on GPU, batch 128 gives
+  3,960 right (55 labels differ from batch 1,024), batch 512 gives 3,967 (14 differ) and one batch of 4,500 gives
+  3,967 (22 differ). Use batch 1,024 to match the reported numbers.
+- Time for 4,500 images at batch 1,024: 0.86 s on an RTX A6000, about 21 s on CPU.
+
 **How these files were made.** The starting point was the earlier export of this folder: the trained runs
 `runs/research/fair100_b2_nhio_153k_100ep_s{19,20,21}` in the research worktree, rebuilt without the Reader's reshape
 round trip (`model_clean.keras`, no label changed). `scripts/research/train_b2_measured_reader.py` froze the Guesser
