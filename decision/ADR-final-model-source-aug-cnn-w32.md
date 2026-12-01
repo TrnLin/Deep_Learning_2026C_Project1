@@ -1,5 +1,5 @@
 ---
-status: Accepted
+status: Superseded by ADR-final-model-neurohio-b2  # the lecturer agreed to NeuroHIO B2 (recorded 2026-12-01); this CNN is now the reference model
 date: 2026-11-21
 areas: [model, training, evaluation]
 ---

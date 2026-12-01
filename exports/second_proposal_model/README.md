@@ -1,7 +1,9 @@
 # Second proposal model (NeuroHIO B2, Reader fine-tuned)
 
-A checkpoint of the research model NeuroHIO B2 (preset `v3_153k_pro`), kept as the second proposal next to the
-submitted width-32 CNN (`../s4043097_project1_model.keras`). It is not the submission.
+NeuroHIO B2 (research preset `v3_153k_pro`). **Since 2026-12-01 this is the final model**: the lecturer agreed to it,
+and `second_proposal_model.keras` (seed 19) is submitted under the name `s4043097_project1_model.keras`
+(`decision/ADR-final-model-neurohio-b2.md`). The folder keeps its earlier name, from when B2 was the second proposal
+next to the width-32 CNN (`../s4043097_project1_model.keras`), because the hold-out plan pins these files by path.
 
 The model guesses a starting drawing from the spectrum (Guesser, 51,582 weights), refines it with a 0-weight HIO + ER
 phase-retrieval layer (Fixer), and classifies the rebuilt drawing together with the spectrum (Reader, 107,727 weights).
@@ -36,7 +38,8 @@ scored on the hold-out.
 
 Each file is 1.94 MB, inference-only (no optimizer state).
 
-**Load.** Keep `second_proposal_hio.py` next to the file:
+**Load.** The reduced notebook's Cell 2 defines the layer class inline and needs no other file. Outside the notebook,
+keep `second_proposal_hio.py` next to the file:
 
 ```python
 import keras
@@ -66,7 +69,10 @@ were used.
 - Batch size changes more labels than the note in `second_proposal_hio.py` says. For seed 19 on GPU, batch 128 gives
   3,960 right (55 labels differ from batch 1,024), batch 512 gives 3,967 (14 differ) and one batch of 4,500 gives
   3,967 (22 differ). Use batch 1,024 to match the reported numbers.
-- Time for 4,500 images at batch 1,024: 0.86 s on an RTX A6000, about 21 s on CPU.
+- Time for 4,500 images at batch 1,024, with the project's timing protocol on an idle machine: 0.83 s on an RTX
+  A6000 (first call 29 s, one image 17 ms) and 20.2 s on CPU (`results/b2-reduced-notebook-check.json`).
+- The reduced notebook's Cell 1 retrains this model from `student_dataset.npz` in 27 min on one GPU. That run got
+  3,959 of 4,500 validation images right, against 3,963 for this file.
 
 **How these files were made.** The starting point was the earlier export of this folder: the trained runs
 `runs/research/fair100_b2_nhio_153k_100ep_s{19,20,21}` in the research worktree, rebuilt without the Reader's reshape

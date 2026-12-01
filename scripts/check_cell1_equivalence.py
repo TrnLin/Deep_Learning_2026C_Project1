@@ -1,201 +1,133 @@
-"""Check that the reduced notebook's Cell 1 matches src/p1 for the final model, without training it.
+"""Check that the reduced notebook's Cell 1 defines the submitted model (NeuroHIO B2), without training it.
 
-    CUDA_VISIBLE_DEVICES=0 python3 scripts/check_cell1_equivalence.py --sources-cache PATH
+    CUDA_VISIBLE_DEVICES=0 python3 scripts/check_cell1_equivalence.py [--sources-cache PATH]
 
-Cell 1's definitions (its code up to the "# ---- Run ----" line) are executed beside the p1 package, and each part of
-the final path is compared on the same inputs:
-1. split: indices and fingerprint (ce1ae4ceb3b1);
-2. junk detector: out-of-fold training scores, kept / dropped counts (18,785 / 2,215) and validation flags, also
-   against the cached flags the experiments used;
-3. phase retrieval: the same 512 training images through both codes, and Cell 1's retrieval of the whole training
-   part (about 5 min on one GPU) against --sources-cache, the cached sources the frozen run trained from;
-4. augmentation: the first batches of epochs 1 and 2 from Cell 1's source_dataset and p1's training_dataset;
-5. model: layer configs against p1 and the frozen .keras file, trainable parameters (157,609) and the initial
-   weights under seed 19;
-6. optimizer and schedule: AdamW settings (all but the auto-generated name), weight-decay exclusions, cosine steps
-   (14,700 = 100 x 147);
-7. predict_fn: Cell 1's function on the frozen model gives the validation predictions the run logged.
-The hold-out test part is never predicted, scored or read out.
+Cell 1's definitions (its code up to the "# ---- Run ----" line) are executed, and each part is compared:
+1. split: indices and fingerprint (ce1ae4ceb3b1) against p1.data;
+2. junk detector: out-of-fold training scores against p1.junk, and the flagged count (2,215);
+3. training rows (only with --sources-cache, the cached retrieved digits of the training part): 20,988 trusted
+   digits for the Guesser and 18,653 rows kept for the teachers and the Reader;
+4. model: the Guesser, Fixer and Reader built by Cell 1 against the submitted file: trainable weights (51,582 +
+   107,727 = 159,309), every layer's class and settings in order, and the fixed Fourier and turn matrices;
+5. forward pass: Cell 1's model with the file's weights gives the file's probabilities on 1,024 validation images,
+   and Cell 1's predict_fn on the file gives the validation count in second_proposal_model.json (within 5 labels,
+   because GPU runs of this model differ by a few labels);
+6. the custom layer's code is the same text in Cell 1 and in Cell 2.
+The submitted file is exports/second_proposal_model/second_proposal_model.keras (uploaded as
+s4043097_project1_model.keras). The hold-out test part is never predicted, scored or read out.
 """
 import argparse
 import json
-import math
 import os
 import sys
-import time
 from pathlib import Path
 
 os.environ.setdefault("TF_CPP_MIN_LOG_LEVEL", "2")
 REPO = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(REPO / "src"))
 NOTEBOOK = REPO / "submission" / "s4043097_project1_reduced_notebook.ipynb"
-RUN_ID = "20261120-172448_cnn_base_7abc102c"
+EXPORT = REPO / "exports" / "second_proposal_model"
 MARKER = "# ---- Run ----"
+LAYER = '@keras.saving.register_keras_serializable(package="p1_hio")'
 
 
-def cell1_definitions():
+def cells():
     import nbformat
 
-    nb = nbformat.read(NOTEBOOK, as_version=4)
-    code = [c.source for c in nb.cells if c.cell_type == "code"][0]
-    if MARKER not in code:
-        sys.exit(f"Cell 1 has no {MARKER!r} line")
-    import linecache
-
-    source = code.split(MARKER)[0]
-    # Register the text as IPython does for a cell, so tracebacks and AutoGraph can read it.
-    linecache.cache["<cell1>"] = (len(source), None, source.splitlines(True), "<cell1>")
-    namespace = {"__name__": "cell1"}
-    exec(compile(source, "<cell1>", "exec"), namespace)
-    return namespace
+    return [c.source for c in nbformat.read(NOTEBOOK, as_version=4).cells if c.cell_type == "code"]
 
 
-def same(a, b):
-    a, b = np.asarray(a), np.asarray(b)
-    return bool(a.shape == b.shape and np.array_equal(a, b))
+def layer_text(code):
+    """The custom layer's class, from its decorator to the next top-level statement."""
+    start = code.index(LAYER)
+    lines = code[start:].splitlines()
+    end = next(i for i, line in enumerate(lines[2:], 2) if line and not line[0].isspace())
+    return "\n".join(lines[:end]).rstrip()
 
 
-def layer_signature(model):
-    """Layer classes and configs without the auto-generated names."""
+def flat_layers(model, keras):
     out = []
     for layer in model.layers:
-        config = {k: v for k, v in layer.get_config().items() if k != "name"}
-        out.append((type(layer).__name__, json.dumps(config, sort_keys=True, default=str)))
+        if isinstance(layer, keras.Model):
+            out += flat_layers(layer, keras)
+        else:
+            config = {k: str(v) for k, v in layer.get_config().items() if k not in ("name", "kernel_initializer")}
+            out.append((type(layer).__name__, config))
     return out
 
 
 def main():
-    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("--sources-cache", type=Path, required=True,
-                        help="cached training sources (p1.phase) of the frozen run, to compare against")
-    parser.add_argument("--junk-cache", type=Path,
-                        default=Path.home() / "Coding/Deep_Learning_2026C_Project1/cache/junk_ce1ae4ceb3b1_s19_50_30_0.97_5.npz")
-    parser.add_argument("--runs", type=Path, default=Path.home() / "Coding/Deep_Learning_2026C_Project1/runs")
+    parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
+    parser.add_argument("--sources-cache", type=Path, help="npz with sources, error and log_range of the training part")
     args = parser.parse_args()
 
-    global np
-    import keras
     import numpy as np
-    import tensorflow as tf
 
-    from p1 import augment as p_augment
-    from p1 import phase as p_phase
+    cell1, cell2, _ = cells()
+    scope = {}
+    exec(compile(cell1[:cell1.index(MARKER)], "cell1-definitions", "exec"), scope)
+    keras, tf = scope["keras"], scope["tf"]
     from p1.data import load_data, make_split
-    from p1.junk import JUNK_PARAMS, fit_junk_detector
-    from p1.models import build_model
-    from p1.train import compile_model
+    from p1.junk import junk_scores_for_split
 
-    c = cell1_definitions()
-    report = {}
+    results = []
+    check = lambda name, ok, detail="": (results.append(bool(ok)),  # noqa: E731
+                                         print(f"[{'ok' if ok else 'FAIL'}] {name}" + (f"  ({detail})" if detail else "")))
 
-    # 1. split
     X, letters = load_data(REPO / "student_dataset.npz")
-    ref = make_split(letters)
-    train, val, test = c["make_split"](letters)
-    report["split"] = {"fingerprint": c["split_fingerprint"](train, val, test), "p1": ref.fingerprint(),
-                       "indices_equal": same(train, ref.train) and same(val, ref.val) and same(test, ref.test)}
-    del test
+    split = make_split(letters)
+    train, val, test = scope["make_split"](letters)
+    fingerprint = scope["split_fingerprint"](train, val, test)
+    check("split equals p1.data.make_split", np.array_equal(train, split.train) and np.array_equal(val, split.val)
+          and fingerprint == split.fingerprint() == scope["SPLIT_FINGERPRINT"], fingerprint)
+    del test  # never used
 
-    # 2. junk detector (fitted on the training part only; validation only scored)
-    oof_c, score_c = c["fit_junk_detector"](X[train], letters[train], c["SEED"], **c["JUNK_PARAMS"])
-    oof_p, detector = fit_junk_detector(X[train], letters[train], ref.seed, **JUNK_PARAMS)
-    clean = train[oof_c <= c["JUNK_THRESHOLD"]]
-    with np.load(args.junk_cache) as cached:
-        cached_train, cached_val = cached["train"], cached["val"]
-    val_c, val_p = score_c(X[val]), detector.score(X[val])
-    # scikit-learn's threaded k-means and BLAS can differ in the last bits between fits; flags are what matter.
-    report["junk"] = {
-        "oof_scores_max_abs_diff": float(np.abs(oof_c - oof_p).max()), "train_flags_equal_p1": same(oof_c > 0.5, oof_p > 0.5),
-        "kept": int(len(clean)), "dropped": int(len(train) - len(clean)),
-        "train_flags_equal_cache": same(oof_c > 0.5, cached_train > 0.5),
-        "val_scores_max_abs_diff": float(np.abs(val_c - val_p).max()), "val_flags_equal_p1": same(val_c > 0.5, val_p > 0.5),
-        "nearest_score_to_threshold": float(min(np.abs(oof_c - 0.5).min(), np.abs(val_c - 0.5).min())),
-        "val_flags_equal_cache": same(score_c(X[val]) > 0.5, cached_val > 0.5),
-        "val_flagged": int((score_c(X[val]) > 0.5).sum())}
+    oof, _ = scope["fit_junk_detector"](X[train], letters[train], scope["SEED"], **scope["JUNK_PARAMS"])
+    reference = junk_scores_for_split(X, letters, split, use_cache=False)["train"]
+    flagged = int((oof > scope["JUNK_THRESHOLD"]).sum())
+    check("junk scores equal p1.junk", np.allclose(oof, reference, atol=1e-6), f"{flagged:,} flagged")
 
-    # 3. phase retrieval on a sample: both codes, same images, same chunk
-    sample = X[train[:512]]
-    kwargs = {k: v for k, v in p_phase.PHASE_PARAMS.items() if k not in ("coarse", "refine")}
-    t0 = time.perf_counter()
-    src_c, err_c = c["retrieve_sources"](sample, **c["PHASE_SEARCH"], **c["PHASE_PARAMS"])
-    sample_seconds = time.perf_counter() - t0
-    src_p, _, err_p = p_phase.retrieve_sources(sample, coarse=p_phase.PHASE_PARAMS["coarse"],
-                                               refine=p_phase.PHASE_PARAMS["refine"], **kwargs)
-    report["phase_sample"] = {"n": len(sample), "sources_equal": same(c["centre"](src_c), p_phase.centre(src_p)),
-                              "errors_equal": same(err_c, err_p), "max_abs_diff": float(np.abs(src_c - src_p).max()),
-                              "median_error": float(np.median(err_c)), "seconds": round(sample_seconds, 1)}
+    if args.sources_cache:
+        with np.load(args.sources_cache) as z:
+            sources, error = z["sources"].astype(np.float32), z["error"]
+        trusted = error <= scope["MAX_ROUND_TRIP"]
+        keep = (oof <= scope["JUNK_THRESHOLD"]) & (scope["thin_axis"](sources) >= scope["THIN_MIN"])
+        check("training rows", (int(trusted.sum()), int(keep.sum())) == (20988, 18653),
+              f"{trusted.sum():,} trusted, {keep.sum():,} kept")
 
-    # Cell 1's retrieval of the whole training part against the cache the frozen run trained from
-    t0 = time.perf_counter()
-    full, full_err = c["retrieve_sources"](X[train], **c["PHASE_SEARCH"], **c["PHASE_PARAMS"])
-    full = c["centre"](full)
-    seconds = time.perf_counter() - t0
-    with np.load(args.sources_cache) as cached:
-        cached_src, cached_err = cached["sources"], cached["error"]
-    trusted_c, trusted_cached = full_err <= c["MAX_ROUND_TRIP"], cached_err <= p_phase.MAX_ROUND_TRIP
-    report["phase_full_vs_cache"] = {
-        "cache": args.sources_cache.name, "n": int(len(full)), "seconds": round(seconds, 1),
-        "sources_equal": same(full, cached_src), "errors_equal": same(full_err, cached_err),
-        "images_differing": int((np.abs(full - cached_src).reshape(len(full), -1).max(axis=1) > 0).sum()),
-        "max_abs_diff": float(np.abs(full - cached_src).max()),
-        "trusted_equal": same(trusted_c, trusted_cached), "trusted_share": float(trusted_c.mean())}
-    sources_all, trusted_all = cached_src, trusted_cached
+    record = json.loads((EXPORT / "second_proposal_model.json").read_text())["models"][0]
+    submitted = keras.models.load_model(EXPORT / record["file"], compile=False)
+    keras.utils.set_random_seed(scope["SEED"])
+    guesser, reader = scope["build_guesser"](**scope["GUESSER"]), scope["build_reader"](**scope["READER"])
+    model = scope["assemble"](guesser, reader)
+    count = lambda weights: int(sum(int(np.prod(w.shape)) for w in weights))  # noqa: E731
+    sizes = (count(guesser.trainable_weights), count(reader.trainable_weights), count(model.trainable_weights))
+    check("trainable weights", sizes == (51582, 107727, 159309) and sizes[2] == count(submitted.trainable_weights),
+          f"Guesser {sizes[0]:,} + Reader {sizes[1]:,} = {sizes[2]:,}")
+    mine, theirs = flat_layers(model, keras), flat_layers(submitted, keras)
+    check("layers: same classes and settings in order", mine == theirs, f"{len(mine)} layers")
+    shapes = lambda m: [(tuple(w.shape), w.trainable) for w in m.weights]  # noqa: E731
+    check("weights: same shapes in order", shapes(model) == shapes(submitted), f"{len(model.weights)} tensors")
+    fixed = [(a.numpy(), b.numpy()) for a, b in zip(model.weights, submitted.weights)
+             if not a.trainable and a.path.endswith("kernel")]
+    check("fixed Fourier and turn matrices identical", all(np.array_equal(a, b) for a, b in fixed), f"{len(fixed)}")
+    check("Fixer settings", model.get_layer("static_hio").get_config() | {"name": 0, "dtype": 0}
+          == submitted.get_layer("static_hio").get_config() | {"name": 0, "dtype": 0}, str(scope["FIXER"]))
 
-    # 4. augmentation stream: same inputs, first batches of epochs 1 and 2
-    rows = np.searchsorted(train, clean)
-    y_cat = keras.utils.to_categorical(np.searchsorted(c["CLASSES"], letters[clean]), 9)
-    steps = math.ceil(len(clean) / 128)
-    take = [0, 1, steps]  # epoch 1 batches 1-2, epoch 2 batch 1
-    ds_c = c["source_dataset"](X[clean], y_cat, c["AUGMENT"], 128, c["SEED"], sources_all[rows], trusted_all[rows])
-    ds_p = p_augment.training_dataset(X[clean], y_cat, c["AUGMENT"], 128, 19, 9,
-                                      {"sources": sources_all[rows], "trusted": trusted_all[rows]})
-    got_c = [b for i, b in zip(range(steps + 1), ds_c.as_numpy_iterator()) if i in take]
-    got_p = [b for i, b in zip(range(steps + 1), ds_p.as_numpy_iterator()) if i in take]
-    report["augment"] = {"batches_compared": take,
-                         "images_equal": all(same(a[0], b[0]) for a, b in zip(got_c, got_p)),
-                         "targets_equal": all(same(a[1], b[1]) for a, b in zip(got_c, got_p))}
+    model.set_weights(submitted.get_weights())
+    sample = X[val][:1024]
+    gap = float(np.abs(np.asarray(model.predict_on_batch(sample)) - np.asarray(submitted.predict_on_batch(sample))).max())
+    check("Cell 1's model with the file's weights gives the file's probabilities", gap < 1e-5, f"max gap {gap:.1e}")
+    scope["model"] = submitted
+    correct = int((scope["predict_fn"](X[val]) == letters[val]).sum())
+    device = "check_gpu" if tf.config.list_physical_devices("GPU") else "check_cpu"
+    check("Cell 1's predict_fn on the submitted file", abs(correct - record[device]["correct"]) <= 5,
+          f"{correct:,} / {len(val):,}; recorded {record[device]['correct']:,} ({device})")
+    check("the custom layer is the same text in Cell 1 and Cell 2", layer_text(cell1) == layer_text(cell2),
+          f"{len(layer_text(cell1).splitlines())} lines")
 
-    # 5. model
-    frozen = keras.models.load_model(REPO / "exports" / "s4043097_project1_model.keras", compile=False)
-    keras.backend.clear_session()
-    keras.utils.set_random_seed(19)
-    model_c = c["cnn_base"](width=32)
-    keras.backend.clear_session()
-    keras.utils.set_random_seed(19)
-    model_p = build_model("cnn_base", width=32)
-    trainable = sum(int(np.prod(w.shape)) for w in model_c.trainable_weights)
-    report["model"] = {"name": model_c.name, "trainable": trainable, "total": int(model_c.count_params()),
-                       "layers_equal_p1": layer_signature(model_c) == layer_signature(model_p),
-                       "layers_equal_frozen": layer_signature(model_c) == layer_signature(frozen),
-                       "initial_weights_equal_p1": all(same(a, b) for a, b in zip(model_c.get_weights(),
-                                                                                    model_p.get_weights()))}
-    lines = []
-    model_c.summary(print_fn=lambda s, **_: lines.append(s))
-    report["model"]["summary"] = "\n".join(lines)
-
-    # 6. optimizer and schedule
-    schedule = keras.optimizers.schedules.CosineDecay(1e-3, decay_steps=100 * steps, alpha=0.0)
-    c["compile_model"](model_c, schedule, c["WEIGHT_DECAY"], c["LABEL_SMOOTHING"])
-    compile_model(model_p, keras.optimizers.schedules.CosineDecay(1e-3, decay_steps=100 * steps, alpha=0.0),
-                  1e-4, 0.05)
-    opt_c, opt_p = ({k: v for k, v in m.optimizer.get_config().items() if k != "name"} for m in (model_c, model_p))
-    excluded = [v.path for v in model_c.trainable_weights if model_c.optimizer._use_weight_decay(v) is False]
-    report["optimizer"] = {"config_equal": json.dumps(opt_c, sort_keys=True, default=str) == json.dumps(opt_p, sort_keys=True, default=str),
-                           "loss_equal": model_c.loss.get_config() == model_p.loss.get_config(),
-                           "decay_steps": 100 * steps, "weight_decay": opt_c["weight_decay"],
-                           "no_decay_on": sorted({p.split("/")[-1] for p in excluded})}
-
-    # 7. predict_fn on the frozen model, validation part only
-    c["model"] = frozen
-    letters_pred = c["predict_fn"](X[val])
-    logged = c["CLASSES"][np.load(args.runs / RUN_ID / "val_pred.npy")]
-    report["predict_fn"] = {"val_correct": int((letters_pred == letters[val]).sum()), "n_val": int(len(val)),
-                            "disagree_with_logged": int((letters_pred != logged).sum()),
-                            "dtype": str(letters_pred.dtype), "empty": list(c["predict_fn"](X[:0]).shape)}
-
-    summary = report["model"].pop("summary")
-    print(json.dumps(report, indent=1))
-    print(summary)
+    print(f"\n{sum(results)} of {len(results)} checks pass.")
+    sys.exit(0 if all(results) else 1)
 
 
 if __name__ == "__main__":

@@ -3,7 +3,10 @@
 These notes cover the experiments through 2026-11-29. Sections follow the report requirements in
 `docs/instructions/project1_instructions.md` §4. Accuracy figures use the original validation split
 (`ce1ae4ceb3b1`, 21,000 training / 4,500 validation / 4,500 hold-out) unless otherwise labelled.
-Only the frozen submission has a reported hold-out score, **3,918 / 4,500 (87.07%)**. [Hold-out result](../results/final-model-holdout-result.json)
+Two models have a hold-out score, each scored once: the width-32 CNN, **3,918 / 4,500 (87.07%)**
+([result](../results/final-model-holdout-result.json)), and NeuroHIO B2, the final model since 2026-12-01,
+**3,946 / 4,500 (87.69%)** ([result](../results/b2-holdout-result.json)). Sections 0 to 10 were written while the
+CNN was the final model; §6a records the change.
 Day-by-day detail is in the Status list of `docs/experiment_plan.md`; decisions are in `decision/ADR-*.md`.
 
 ## 0. The story in one paragraph
@@ -205,6 +208,32 @@ Run `20261120-172448_cnn_base_7abc102c`.
 
 Why not the alternatives: the ensemble +0.26 for ×3 cost; width 16 −0.60 for ×0.28 parameters (accuracy weighs 50
 points vs 30); pretrained backbones are no more accurate at 100× the size.
+
+## 6a. Change of final model: NeuroHIO B2 (2026-12-01)
+
+After the CNN was frozen, research built a model that rebuilds the digit inside the network. The lecturer agreed
+that it may be submitted, and `decision/ADR-final-model-neurohio-b2.md` makes it the final model.
+
+- **Model.** Guesser (CNN, 51,582 weights: spectrum → first drawing and log range) → Fixer (HIO + error reduction
+  as a layer with no weights, 1,290 iterations) → Reader (CNN, 107,727 weights: refined drawing + spectrum + fit
+  error → nine classes). 159,309 trainable parameters, 1.1% more than the CNN's 157,609.
+- **Training.** Guesser 100 epochs; Reader 100 epochs on targets that mix the smoothed label (0.55) with two teacher
+  networks (0.45); then a 12-epoch Reader fine-tune on real Fixer output. AdamW, warm-up + cosine, weight averaging.
+- **Validation.** 88.01% over seeds 19–21 against 87.30% for the CNN: +0.72 points [+0.21, +1.23]. Seed 19, the
+  submitted file: 3,963 / 4,500 (88.07%) on GPU at batch 1,024, 3,959 on CPU.
+- **Hold-out, scored once** (`decision/ADR-b2-holdout-protocol.md`): 3,946 / 4,500 = 87.69% [86.70%, 88.62%] on GPU;
+  3,965 (88.11%) on CPU. Against the CNN on the same images: +0.62 points [+0.05, +1.19].
+- **Cost and weak spots.** 0.83 s for 4,500 images on GPU and about 20 s on CPU (CNN: 0.05 s and 0.6 s). Labels
+  change with device and batch size, so batch 1,024 is fixed. Under strong pixel noise (σ 0.05) B2 gets 85.3% against
+  93.3% for the CNN. The file needs one custom layer, defined inline in Cells 1 and 2 of the reduced notebook.
+- **Reduced notebook.** Cell 1 now trains B2 from `student_dataset.npz` alone: junk detector, phase retrieval, two
+  teachers, Guesser, Reader, fine-tune. It takes 27 min on one RTX A6000 (retrieval 5.4 min, teachers 11.4 min) and
+  needs a GPU in practice. The run from a fresh kernel scored 3,959 / 4,500 on validation (87.98%), against 3,963
+  for the submitted file. Cell 2 → Cell 3 gives 3,963 on GPU and 3,959 on CPU
+  (`results/b2-reduced-notebook-check.json`).
+- **Evidence.** `exports/second_proposal_model/README.md` (export and its verification),
+  `results/b2-finetune-options.json`, `results/research_100ep_fair_summary.json`, and the pages
+  `personal/pages/neurohio-b2-explained/` and `personal/pages/b2-finetune-decision/`.
 
 ## 7. Robustness: what if the private set differs? (notebook 05 §5)
 
