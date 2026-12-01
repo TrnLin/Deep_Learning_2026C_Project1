@@ -1,7 +1,8 @@
 {
  "plan": "Pre-registered hold-out test of NeuroHIO B2 (Reader fine-tuned), the model that replaces the width-32 CNN as the final model",
  "registered": "2026-12-01",
- "status": "registered, awaiting approval",
+ "status": "approved",
+ "approved": "2026-12-01 (by the author, after the validation rehearsal; GPU run as primary)",
  "status_lifecycle": [
   "registered, awaiting approval: written, not yet reviewed; the scorer refuses to run",
   "approved: set by the author after review, committed together with the scorer; the scorer may run once",
