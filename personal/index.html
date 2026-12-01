@@ -93,7 +93,7 @@ window.HUB_PAGES = [
   {
     title: "Explainer: HIO phase retrieval (what it is, how it works, its role in our models)",
     path: "pages/hio-explained/hio_explained.html",
-    date: "2026-11-29",
+    date: "2026-12-01",
     tags: ["explainer", "phase retrieval", "report", "interactive", "q&a"],
     summary:
       "Fienup's hybrid input-output algorithm from the ground up: why the missing phase matters (true vs zero vs random phase), the two rules (measured magnitudes via M, ink >= 0 inside the 22x22 box; 484 unknowns vs 514 magnitudes), one iteration taken apart on a real example, projection onto the magnitude circle (draggable), ER vs HIO formulas and a measurement (14 digits x 4 starts: ER 7/56 fit, 800 HIO + 100 ER 38/56), a live lab (method, start, beta, M error, seed), limits (180-degree twin, shift, wrong M), HIO's two roles (offline source augmentation for the submitted CNN: 86,400 iterations/image, 99.94% trusted; inside B2: 1,290 iterations from the Guesser's start), draft report text with pseudo-code and references, Q&A, glossary.",
@@ -201,10 +201,10 @@ window.HUB_PAGES = [
   {
     title: "Experiment dashboard and proposed submission",
     path: "pages/experiments/experiments.html",
-    date: "2026-11-29",
+    date: "2026-12-01",
     tags: ["experiments", "modelling", "results", "interactive"],
     summary:
-      "Open the proposed run to see the five-convolution width-32 spectrum CNN. Its seed-19 checkpoint scored 87.47% on validation and 87.07% on the hold-out. Compare it with the source models, ensembles above 88%, textbook CNNs and archived runs. The dashboard lists individual checkpoints, seed averages and inference benchmarks separately.",
+      "Open the proposed run to see the five-convolution width-32 spectrum CNN. Its seed-19 checkpoint scored 87.47% on validation and 87.07% on the hold-out. Compare it with the source models, ensembles above 88%, textbook CNNs and archived runs. NeuroHIO B2 appears as standalone rows: before and after the adopted Reader fine-tune (exported seeds 3,963 / 3,958 / 3,961, mean 88.01%), the nine fine-tune options and the 13-condition stress test. The dashboard lists individual checkpoints, seed averages and inference benchmarks separately.",
     rebuild:
       "cd pages/experiments/src && ../../../../.venv/bin/python3 compute.py && ../../../../.venv/bin/python3 build_html.py",
   },
