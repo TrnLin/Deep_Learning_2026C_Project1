@@ -1,0 +1,978 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>B2 fine-tuned benchmark</title>
+<style>
+:root {
+  color-scheme: light;
+  --fg: var(--foreground, #0b0b0b);
+  --fg2: var(--muted-foreground, #52514e);
+  --line: var(--border, rgba(11, 11, 11, .12));
+  --wash: var(--muted, rgba(11, 11, 11, .045));
+  --cardc: var(--card, #f6f6f3);
+  --tipbg: var(--popover, #ffffff);
+  --pagebg: #fcfcfb;
+  --rad: var(--radius, 8px);
+  --mono: var(--font-mono, ui-monospace, "SF Mono", Menlo, Consolas, monospace);
+  --sans: var(--font-sans, system-ui, -apple-system, "Segoe UI", sans-serif);
+  /* layer kinds: fixed order from the categorical palette */
+  --k-conv: #2a78d6; --k-bn: #1baf7a; --k-relu: #eb6834; --k-pool: #6250d6; --k-dense: #e87ba4; --k-plain: #898781;
+  --s1: #2a78d6; --s2: #eb6834; --s3: #1baf7a;
+  --good: #0ca30c; --bad: #d03b3b;
+  --grid: rgba(11, 11, 11, .08);
+  --seq0: #f0efec; --seq1: #104281;
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --fg: var(--foreground, #f0efec);
+  --fg2: var(--muted-foreground, #c3c2b7);
+  --line: var(--border, rgba(255, 255, 255, .13));
+  --wash: var(--muted, rgba(255, 255, 255, .06));
+  --cardc: var(--card, #232322);
+  --tipbg: var(--popover, #262625);
+  --pagebg: #1a1a19;
+  --k-conv: #3987e5; --k-bn: #199e70; --k-relu: #d95926; --k-pool: #9085e9; --k-dense: #d55181; --k-plain: #898781;
+  --s1: #3987e5; --s2: #d95926; --s3: #199e70;
+  --good: #0ca30c; --bad: #e66767;
+  --grid: rgba(255, 255, 255, .09);
+  --seq0: #2a2a29; --seq1: #86b6ef;
+}
+* { box-sizing: border-box; }
+body { margin: 0; color: var(--fg); font-family: var(--sans); font-size: 14px; line-height: 1.55; }
+html.standalone body { background: var(--pagebg); }
+html.standalone main { padding: 28px 16px 64px; }
+main { max-width: 760px; margin: 0 auto; }
+h1 { font-size: 24px; line-height: 1.2; margin: 0 0 6px; letter-spacing: -.01em; }
+html:not(.standalone) h1 { display: none; }
+h2 { font-size: 18px; margin: 44px 0 4px; letter-spacing: -.005em; scroll-margin-top: 12px; }
+h2 .num { color: var(--fg2); font-weight: 500; margin-right: 6px; font-variant-numeric: tabular-nums; }
+h3 { font-size: 14px; margin: 0 0 4px; }
+p { margin: 6px 0; }
+.lede { color: var(--fg2); max-width: 66ch; }
+.mut { color: var(--fg2); }
+.small { font-size: 12.5px; }
+code, .mono { font-family: var(--mono); font-size: .92em; }
+code { background: var(--wash); padding: 1px 5px; border-radius: 4px; }
+a { color: inherit; text-decoration-color: var(--line); text-underline-offset: 3px; }
+a:hover { text-decoration-color: currentColor; }
+.box { background: var(--cardc); border: 1px solid var(--line); border-radius: var(--rad); padding: 16px; margin-top: 12px; }
+.row { display: flex; gap: 16px; flex-wrap: wrap; }
+.grow { flex: 1 1 0; min-width: 0; }
+canvas { image-rendering: pixelated; display: block; }
+svg { display: block; }
+svg text { fill: var(--fg2); font-family: var(--sans); font-size: 11px; }
+
+/* buttons, chips, segmented controls */
+button { font: inherit; font-size: 12.5px; color: var(--fg); background: transparent; border: 1px solid var(--line);
+  border-radius: 6px; padding: 5px 10px; cursor: pointer; transition: background .15s, border-color .15s, transform .08s; }
+button:hover { background: var(--wash); }
+button:active { transform: scale(.96); }
+button:focus-visible, [tabindex]:focus-visible, summary:focus-visible { outline: 2px solid var(--s1); outline-offset: 2px; }
+button.primary { background: var(--fg); color: var(--pagebg); border-color: var(--fg); font-weight: 600; }
+html:not(.standalone) button.primary { color: var(--background, var(--pagebg)); }
+button.primary:hover { opacity: .88; }
+.seg { display: inline-flex; border: 1px solid var(--line); border-radius: 7px; padding: 2px; gap: 2px; }
+.seg button { border: 0; padding: 4px 10px; border-radius: 5px; color: var(--fg2); }
+.seg button[aria-pressed="true"] { background: var(--fg); color: var(--pagebg); font-weight: 600; }
+html:not(.standalone) .seg button[aria-pressed="true"] { color: var(--background, var(--pagebg)); }
+.ctl { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: 12.5px; color: var(--fg2); }
+input[type=range] { accent-color: var(--s1); }
+
+/* top navigation and tiles */
+nav.toc { display: flex; flex-wrap: wrap; gap: 6px; margin: 14px 0 0; }
+nav.toc a { font-size: 12.5px; text-decoration: none; border: 1px solid var(--line); border-radius: 999px; padding: 3px 11px;
+  color: var(--fg2); transition: background .15s, color .15s; }
+nav.toc a:hover { background: var(--wash); color: var(--fg); }
+.tiles { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-top: 16px; }
+@media (max-width: 620px) { .tiles { grid-template-columns: repeat(2, 1fr); } }
+.tile { border: 1px solid var(--line); border-radius: var(--rad); padding: 10px 12px; background: var(--cardc); }
+.tile .v { font-size: 22px; font-weight: 650; font-variant-numeric: tabular-nums; letter-spacing: -.01em; line-height: 1.2; }
+.tile .l { font-size: 12px; color: var(--fg2); line-height: 1.35; margin-top: 2px; }
+
+/* pipeline strip */
+.pipe { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; justify-content: space-between; }
+.pipe .step { text-align: center; font-size: 12px; color: var(--fg2); }
+.pipe .step canvas { margin: 0 auto 4px; border-radius: 4px; border: 1px solid var(--line); }
+.pipe .op { font-family: var(--mono); font-size: 11.5px; color: var(--fg2); text-align: center; flex: 1 1 40px; min-width: 40px; }
+.pipe .op i { display: block; height: 2px; background: var(--line); position: relative; margin: 5px 4px 0; overflow: hidden; border-radius: 2px; }
+.pipe .op i::after { content: ""; position: absolute; inset: 0 auto 0 -30%; width: 30%; background: var(--s1); border-radius: 2px;
+  animation: flow 1.8s linear infinite; }
+@keyframes flow { to { left: 100%; } }
+.netbox { border: 1px solid var(--line); border-radius: 6px; padding: 10px 8px; font-size: 11.5px; line-height: 1.3; width: 92px; margin: 0 auto 4px;
+  background: linear-gradient(135deg, color-mix(in srgb, var(--k-conv) 16%, transparent), color-mix(in srgb, var(--k-dense) 16%, transparent)); color: var(--fg); }
+.answer { font-size: 30px; font-weight: 700; line-height: 1; width: 64px; height: 64px; display: grid; place-items: center; margin: 0 auto 4px;
+  border-radius: 6px; border: 1px solid var(--line); background: var(--wash); font-variant-numeric: tabular-nums; }
+.answer small { display: block; font-size: 11px; font-weight: 500; color: var(--fg2); margin-top: 2px; }
+
+/* architecture */
+#arch { width: 100%; height: auto; }
+#arch .vol { cursor: pointer; transition: opacity .15s; }
+#arch .vol:hover polygon, #arch .vol.on polygon { stroke-width: 1.6; }
+#arch.dim .vol:not(.on) { opacity: .35; }
+#arch .oplabel { font-size: 10.5px; }
+#arch .shape { font-family: var(--mono); font-size: 10.5px; fill: var(--fg); }
+.legend { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 12px; color: var(--fg2); margin-top: 8px; }
+.legend i { width: 10px; height: 10px; border-radius: 2px; display: inline-block; margin-right: 5px; vertical-align: -1px; }
+.share { display: flex; height: 22px; gap: 2px; margin-top: 10px; }
+.share div { height: 100%; border-radius: 3px; min-width: 2px; transition: filter .15s, transform .15s; cursor: default; }
+.share div:hover, .share div.on { filter: brightness(1.15); transform: scaleY(1.25); }
+.sharelabels { display: flex; gap: 2px; font-size: 11px; color: var(--fg2); margin-top: 3px; }
+.sharelabels span { overflow: hidden; white-space: nowrap; text-overflow: clip; }
+table { border-collapse: collapse; width: 100%; font-size: 12.5px; font-variant-numeric: tabular-nums; }
+th, td { text-align: right; padding: 5px 8px; border-bottom: 1px solid var(--line); }
+th:first-child, td:first-child, th.l, td.l { text-align: left; }
+th { color: var(--fg2); font-weight: 500; font-size: 12px; white-space: nowrap; }
+tfoot td { font-weight: 650; border-bottom: 0; }
+#layers tbody tr.lay { cursor: pointer; transition: background .12s; }
+#layers tbody tr.lay:hover, #layers tbody tr.lay.hot { background: var(--wash); }
+#layers tr.lay td:first-child { white-space: nowrap; }
+#layers .dot { width: 9px; height: 9px; border-radius: 2px; display: inline-block; margin-right: 7px; }
+#layers .caret { display: inline-block; width: 10px; color: var(--fg2); transition: transform .18s; font-size: 10px; }
+#layers tr.open .caret { transform: rotate(90deg); }
+#layers tr.detail td { text-align: left; padding: 0; border-bottom: 0; }
+#layers tr.detail .inner { display: grid; grid-template-rows: 0fr; transition: grid-template-rows .22s ease; }
+#layers tr.detail.open .inner { grid-template-rows: 1fr; }
+#layers tr.detail .inner > div { overflow: hidden; }
+#layers tr.detail .pad { padding: 8px 10px 12px 26px; border-bottom: 1px solid var(--line); color: var(--fg); font-size: 13px; }
+#layers tr.stagehead td { text-align: left; font-size: 11px; text-transform: uppercase; letter-spacing: .06em; color: var(--fg2); padding-top: 12px; }
+.formula { font-family: var(--mono); font-size: 12.5px; background: var(--wash); border-radius: 6px; padding: 6px 9px; display: inline-block; margin: 4px 0; }
+.chip { display: inline-block; font-size: 11px; border: 1px solid var(--line); border-radius: 999px; padding: 0 7px; color: var(--fg2); margin-left: 6px; white-space: nowrap; vertical-align: 1px; }
+.chip.book { border-color: color-mix(in srgb, var(--s1) 55%, transparent); color: var(--fg); }
+.chip.extra { border-style: dashed; }
+.link { border: 0; padding: 0; color: var(--fg); text-decoration: underline; text-decoration-color: var(--line); text-underline-offset: 3px; font-size: inherit; background: none; }
+.link:hover { background: none; text-decoration-color: currentColor; }
+
+/* live demo */
+.tabs { display: flex; gap: 2px; border-bottom: 1px solid var(--line); margin: -4px 0 12px; }
+.tabs button { border: 0; border-bottom: 2px solid transparent; border-radius: 0; padding: 6px 12px; color: var(--fg2); margin-bottom: -1px; }
+.tabs button[aria-selected="true"] { color: var(--fg); border-bottom-color: var(--fg); font-weight: 600; }
+.tabs button:hover { background: none; color: var(--fg); }
+.gallery { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 22px; }
+@media (max-width: 560px) { .gallery { grid-template-columns: 1fr; } }
+.gallery .cls { display: flex; align-items: center; gap: 4px; }
+.gallery .name { width: 74px; white-space: nowrap; font-size: 12px; color: var(--fg2); flex: none; font-variant-numeric: tabular-nums; }
+.gallery .name b { color: var(--fg); font-size: 13px; }
+.thumb { padding: 0; border: 1px solid var(--line); border-radius: 4px; overflow: hidden; position: relative; line-height: 0; width: 38px; height: 38px;
+  flex: none; transition: transform .12s, box-shadow .12s; background: #000; }
+.thumb canvas { width: 36px; height: 36px; }
+.thumb:hover { transform: translateY(-2px) scale(1.08); z-index: 2; background: #000; }
+.thumb[aria-pressed="true"] { box-shadow: 0 0 0 2px var(--cardc), 0 0 0 4px var(--fg); z-index: 1; }
+.thumb.wrong::after { content: ""; position: absolute; right: 2px; top: 2px; width: 7px; height: 7px; border-radius: 50%; background: var(--bad); box-shadow: 0 0 0 1.5px #000; }
+.drawwrap { display: flex; gap: 16px; flex-wrap: wrap; align-items: flex-start; }
+#pad { width: 224px; height: 224px; border-radius: 6px; border: 1px solid var(--line); background: #fff; touch-action: none; cursor: crosshair; image-rendering: auto; }
+.now { display: flex; gap: 14px; flex-wrap: wrap; align-items: flex-start; margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--line); }
+.now .img { text-align: center; font-size: 11.5px; color: var(--fg2); }
+.now .img canvas { border-radius: 4px; border: 1px solid var(--line); margin-bottom: 3px; }
+.verdict { font-size: 13px; margin-bottom: 6px; min-height: 40px; }
+.verdict b { font-size: 15px; }
+.pill { display: inline-block; font-size: 11px; font-weight: 600; border-radius: 999px; padding: 0 8px; margin-left: 6px; vertical-align: 1px; border: 1px solid currentColor; }
+.pill.ok { color: var(--good); } .pill.no { color: var(--bad); } .pill.na { color: var(--fg2); }
+.bars { display: grid; grid-template-columns: 46px 1fr 48px; gap: 3px 8px; align-items: center; font-size: 12px; font-variant-numeric: tabular-nums; }
+.bars .lab { color: var(--fg2); white-space: nowrap; } .bars .lab b { color: var(--fg); }
+.bars .track { height: 12px; background: var(--wash); border-radius: 3px; overflow: hidden; }
+.bars .fill { height: 100%; width: 0; background: var(--s1); border-radius: 0 3px 3px 0; transition: width .35s cubic-bezier(.2, .8, .2, 1); opacity: .45; }
+.bars .fill.top { opacity: 1; }
+.bars .val { text-align: right; color: var(--fg2); }
+.bars .row { display: contents; cursor: default; }
+.bars .row.truth .lab::after { content: " ●"; color: var(--fg2); font-size: 8px; vertical-align: 2px; }
+.stages { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; margin-top: 16px; }
+.stages button { padding: 4px 8px; font-size: 12px; position: relative; }
+.stages button[aria-pressed="true"] { background: var(--fg); color: var(--pagebg); border-color: var(--fg); font-weight: 600; }
+html:not(.standalone) .stages button[aria-pressed="true"] { color: var(--background, var(--pagebg)); }
+.stages button .k { display: inline-block; width: 7px; height: 7px; border-radius: 2px; margin-right: 5px; }
+.stages .sep { color: var(--fg2); font-size: 11px; }
+.stagebar { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; margin-top: 10px; }
+#caption { font-size: 12.5px; color: var(--fg2); margin: 10px 0 6px; min-height: 38px; }
+#caption b { color: var(--fg); }
+#mapwrap { position: relative; }
+#maps { width: 100%; border-radius: 4px; cursor: crosshair; transition: opacity .18s; }
+#maps.swap { opacity: .2; }
+#headview { display: none; }
+.zoom { display: flex; gap: 14px; flex-wrap: wrap; align-items: flex-start; margin-top: 12px; }
+.zoom canvas { border-radius: 4px; border: 1px solid var(--line); }
+.zoom .cap { font-size: 11.5px; color: var(--fg2); margin-top: 3px; text-align: center; }
+.zoom .txt { font-size: 12.5px; flex: 1 1 200px; min-width: 200px; }
+.zoom .txt .mono { font-size: 12px; }
+.scalebar { display: flex; align-items: center; gap: 6px; font-size: 11px; color: var(--fg2); margin-top: 6px; }
+.scalebar canvas { width: 120px; height: 8px; border-radius: 2px; image-rendering: auto; }
+.tip { position: fixed; pointer-events: none; background: var(--tipbg); color: var(--fg); border: 1px solid var(--line); border-radius: 6px; padding: 6px 9px;
+  font-size: 12px; display: none; z-index: 20; box-shadow: 0 4px 14px rgba(0, 0, 0, .18); max-width: 260px; line-height: 1.45; font-variant-numeric: tabular-nums; }
+.tip .n { color: var(--fg2); }
+
+/* operations */
+.byhand { display: flex; gap: 14px; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; }
+.byhand .cv { text-align: center; font-size: 11.5px; color: var(--fg2); }
+.byhand canvas { border-radius: 4px; border: 1px solid var(--line); cursor: crosshair; margin-bottom: 3px; }
+.sum { flex: 1 1 210px; min-width: 210px; max-width: 250px; font-size: 12px; }
+.g3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 2px; font-family: var(--mono); font-size: 10.5px; }
+.g3 span { text-align: center; padding: 4px 0; border-radius: 3px; background: var(--wash); transition: background .12s; font-variant-numeric: tabular-nums; }
+.g3 span.pad0 { color: var(--fg2); background: repeating-linear-gradient(45deg, transparent 0 3px, var(--wash) 3px 6px); }
+.sum .lab { color: var(--fg2); font-size: 11.5px; margin: 6px 0 2px; display: flex; justify-content: space-between; }
+.sum .chain { font-family: var(--mono); font-size: 12px; margin-top: 8px; line-height: 1.7; }
+.sum .chain b { font-size: 13px; }
+.kstrip { display: flex; flex-wrap: wrap; gap: 3px; margin-top: 10px; }
+.kstrip button { padding: 0; width: 20px; height: 20px; border-radius: 3px; overflow: hidden; line-height: 0; }
+.kstrip button canvas { width: 18px; height: 18px; }
+.kstrip button[aria-pressed="true"] { box-shadow: 0 0 0 2px var(--cardc), 0 0 0 4px var(--fg); }
+.cards { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 12px; }
+@media (max-width: 620px) { .cards { grid-template-columns: 1fr; } }
+.cards .box { margin-top: 0; }
+.poolgrid { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+.pg { display: grid; gap: 1px; font-family: var(--mono); font-size: 9.5px; }
+.pg span { display: grid; place-items: center; border-radius: 2px; color: #fff; transition: outline-color .1s, opacity .12s; outline: 2px solid transparent; outline-offset: -2px; font-variant-numeric: tabular-nums; }
+.pg span.hl { outline-color: var(--fg); z-index: 1; } .pg span.win { outline-color: var(--s2); z-index: 2; }
+.pg.fade span:not(.hl):not(.win) { opacity: .35; }
+
+/* head */
+#drop { width: 100%; max-width: 384px; border-radius: 4px; }
+.target { display: grid; grid-template-columns: 46px 1fr 1fr; gap: 3px 10px; align-items: center; font-size: 12px; font-variant-numeric: tabular-nums; }
+.target .track { height: 11px; background: var(--wash); border-radius: 3px; overflow: hidden; position: relative; }
+.target .fill { height: 100%; border-radius: 0 3px 3px 0; transition: width .25s; }
+.target .hd { font-size: 11.5px; color: var(--fg2); }
+.loss { display: flex; gap: 22px; flex-wrap: wrap; margin-top: 10px; }
+.loss .v { font-size: 20px; font-weight: 650; font-variant-numeric: tabular-nums; }
+.loss .l { font-size: 12px; color: var(--fg2); }
+
+/* charts */
+.chart { position: relative; }
+.chart svg { width: 100%; height: auto; overflow: visible; }
+.chart .title { font-size: 12.5px; font-weight: 600; margin-bottom: 2px; }
+.chart .gridl { stroke: var(--grid); stroke-width: 1; }
+.chart .axisl { stroke: var(--line); stroke-width: 1; }
+.chart path.ln { fill: none; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+.chart .dl { font-size: 11px; fill: var(--fg); }
+.key { display: flex; gap: 14px; font-size: 12px; color: var(--fg2); flex-wrap: wrap; }
+.key i { display: inline-block; width: 14px; height: 0; border-top: 2px solid; vertical-align: 3px; margin-right: 5px; }
+.recipe { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+@media (max-width: 620px) { .recipe { grid-template-columns: 1fr 1fr; } }
+.recipe div { background: var(--wash); border-radius: 6px; padding: 8px 10px; font-size: 12px; color: var(--fg2); line-height: 1.4; }
+.recipe b { display: block; color: var(--fg); font-size: 13px; font-variant-numeric: tabular-nums; }
+#cm { display: grid; grid-template-columns: 30px repeat(9, 1fr); gap: 2px; font-size: 11.5px; font-variant-numeric: tabular-nums; max-width: 420px; }
+#cm span { aspect-ratio: 1; display: grid; place-items: center; border-radius: 3px; transition: transform .1s; }
+#cm span.h { aspect-ratio: auto; color: var(--fg2); font-size: 11px; }
+#cm span.c:hover { transform: scale(1.15); outline: 2px solid var(--fg); z-index: 1; }
+#cm span.diag { background: var(--wash); color: var(--fg2); }
+
+/* Q&A */
+.qatools { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-top: 10px; }
+.qatools input[type=search] { font: inherit; font-size: 13px; padding: 6px 10px; border-radius: 6px; border: 1px solid var(--line); background: transparent; color: var(--fg);
+  flex: 1 1 120px; min-width: 120px; }
+.qa { border: 1px solid var(--line); border-radius: var(--rad); margin-top: 8px; background: var(--cardc); overflow: hidden; }
+.qa summary { cursor: pointer; padding: 10px 14px; font-weight: 600; font-size: 13.5px; list-style: none; display: flex; gap: 10px; align-items: baseline; }
+.qa summary::-webkit-details-marker { display: none; }
+.qa summary::before { content: "+"; color: var(--fg2); font-weight: 400; width: 10px; flex: none; transition: transform .2s; display: inline-block; text-align: center; }
+.qa[open] summary::before { transform: rotate(45deg); }
+.qa summary:hover { background: var(--wash); }
+.qa summary .q { flex: 1; }
+.qa .a { padding: 0 14px 12px 34px; font-size: 13.5px; animation: reveal .25s ease; }
+.qa .a p:first-child { margin-top: 0; }
+.qa .short { border-left: 3px solid var(--s1); padding: 2px 0 2px 10px; margin: 0 0 8px; }
+@keyframes reveal { from { opacity: 0; transform: translateY(-4px); } }
+.note { border-left: 3px solid var(--line); padding-left: 10px; color: var(--fg2); font-size: 12.5px; margin-top: 10px; }
+footer { margin-top: 40px; font-size: 12px; color: var(--fg2); border-top: 1px solid var(--line); padding-top: 12px; }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+
+/* inside a conv stage: blocks and receptive field */
+#arch .opl { cursor: pointer; }
+#arch .opl:hover .oplabel { fill: var(--fg); text-decoration: underline; }
+#inside { border-top: 1px solid var(--line); margin-top: 12px; padding-top: 14px; animation: reveal .25s ease; }
+.inhead { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; }
+.inhead .link { color: var(--fg2); font-size: 12.5px; white-space: nowrap; }
+.chain2 { display: flex; align-items: stretch; gap: 6px; flex-wrap: wrap; margin-top: 8px; }
+.chain2 .io { align-self: center; font-family: var(--mono); font-size: 11.5px; color: var(--fg); text-align: center; line-height: 1.3; }
+.chain2 .io small { display: block; font-family: var(--sans); font-size: 11px; color: var(--fg2); }
+.chain2 .arr, .rfgrow .arr { align-self: center; color: var(--fg2); }
+.blk { text-align: left; padding: 8px 10px; border-radius: 8px; flex: 1 1 190px; min-width: 190px; line-height: 1.5; }
+.blk:active { transform: scale(.985); }
+.blk[aria-pressed="true"] { border-color: var(--s2); box-shadow: inset 0 0 0 1px var(--s2); background: color-mix(in srgb, var(--s2) 9%, transparent); }
+.blk > b { display: block; font-size: 13px; }
+.blk > b .mut { font-weight: 400; }
+.blk .ly { display: flex; justify-content: space-between; gap: 10px; white-space: nowrap; font-size: 12px; color: var(--fg2); font-variant-numeric: tabular-nums; }
+.blk .ly i { width: 8px; height: 8px; border-radius: 2px; display: inline-block; margin-right: 6px; }
+.blk .sees { display: block; margin-top: 5px; padding-top: 5px; border-top: 1px solid var(--line); font-size: 12px; }
+.rfrow { display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); gap: 8px 34px; position: relative; margin-top: 12px; }
+@media (max-width: 520px) { .rfrow { gap: 8px 16px; } }
+.rfp { min-width: 0; }
+.rfp .t { font-size: 12px; line-height: 1.3; margin-bottom: 4px; }
+.rfp .t b { display: block; }
+.rfp .t span { color: var(--fg2); font-size: 11.5px; }
+.rfp .map { position: relative; border: 1px solid var(--line); border-radius: 4px; overflow: hidden; cursor: crosshair; background: #000; }
+.rfp .map canvas { width: 100%; height: auto; aspect-ratio: 1; }
+.rfp .map svg { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.rfp svg.close { width: 100%; height: auto; margin-top: 12px; border-radius: 4px; }
+.rfp .cnt { font-size: 12px; margin-top: 4px; line-height: 1.35; font-variant-numeric: tabular-nums; }
+.rfcon { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; overflow: visible; }
+.rfgrow { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; margin-top: 14px; font-size: 12px; }
+.gchip { font-size: 11.5px; border: 1px solid var(--line); border-radius: 999px; padding: 1px 8px; color: var(--fg2); white-space: nowrap; font-variant-numeric: tabular-nums; }
+button.gchip { color: var(--fg); }
+button.gchip[aria-pressed="true"] { border-color: var(--s2); box-shadow: inset 0 0 0 1px var(--s2); font-weight: 600; }
+
+/* b2-finetuned-benchmark additions on top of the shared hub style */
+.good { color: var(--good); }
+.bad { color: var(--bad); }
+.ctlrow { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; margin-bottom: 10px; }
+.scroll { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+.scroll table { min-width: 520px; }
+td.b, th.b { font-weight: 650; color: var(--fg); }
+tr.hl td { background: var(--wash); }
+tr.sub td { color: var(--fg2); }
+td.sep, th.sep { border-left: 1px solid var(--line); }
+
+/* model card */
+.kvt td { vertical-align: top; }
+.kvt td:first-child { color: var(--fg2); width: 34%; white-space: nowrap; font-size: 12.5px; }
+.kvt td:last-child { text-align: left; }
+.kvt code { font-size: 11.5px; word-break: break-all; }
+
+/* parameter bars */
+.pb-row { display: flex; align-items: center; gap: 10px; margin-top: 6px; }
+.pb-row .share { flex: 1 1 auto; margin-top: 0; }
+.pb-l { width: 34px; font-size: 12px; color: var(--fg2); }
+.pb-v { width: 64px; text-align: right; font-size: 12px; font-variant-numeric: tabular-nums; }
+.legend i.hollow, .legend i.hollow { background: transparent; border: 2px solid var(--fg2); border-radius: 50%; width: 10px; height: 10px; box-sizing: border-box; }
+.dot { display: inline-block; width: 9px; height: 9px; border-radius: 2px; margin-right: 6px; vertical-align: 0; }
+
+/* layer table */
+#layers td { white-space: nowrap; padding: 4px 6px; }
+#layers td.l { font-size: 11.5px; }
+#layers th { padding: 5px 6px; }
+.nw td { white-space: nowrap; }
+#layers td.nm { font-family: var(--mono); font-size: 11.5px; }
+#layers tr.stagehead td { background: var(--wash); font-weight: 650; color: var(--fg); font-size: 12px; }
+#layers tr.nested td.nm { font-weight: 650; }
+.chg { display: inline-flex; align-items: center; gap: 6px; justify-content: flex-end; width: 100%; cursor: default; }
+.chg .trk { width: 46px; height: 6px; background: var(--wash); border-radius: 3px; position: relative; overflow: hidden; }
+.chg .trk i { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 3px; background: var(--s1); transition: width .5s ease; }
+.chg .v { width: 38px; text-align: right; }
+.chg.frozen { color: var(--fg2); }
+
+/* CI and head to head */
+.cirow { display: grid; grid-template-columns: 80px 1fr 110px; gap: 8px; align-items: center; font-size: 12.5px; margin: 8px 0; }
+.citrk { position: relative; height: 18px; }
+.citrk .zero { position: absolute; top: 0; bottom: 0; width: 1px; background: var(--fg2); }
+.citrk .rng { position: absolute; top: 8px; height: 2px; background: var(--s1); border-radius: 1px; }
+.citrk .pt { position: absolute; top: 4px; width: 10px; height: 10px; margin-left: -5px; border-radius: 50%; background: var(--s1); border: 2px solid var(--cardc); }
+.citrk .sd { position: absolute; top: 5px; width: 6px; height: 6px; margin-left: -3px; border-radius: 50%; background: var(--fg2); opacity: .55; }
+.ciax { display: grid; grid-template-columns: 80px 1fr 110px; gap: 8px; font-size: 11px; color: var(--fg2); }
+.ciax div { position: relative; height: 14px; }
+.ciax div span { position: absolute; transform: translateX(-50%); }
+.h2h { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; max-width: 560px; }
+@media (max-width: 520px) { .h2h { grid-template-columns: 1fr 1fr; } }
+.h2h div { background: var(--wash); border-radius: 6px; padding: 8px 10px; font-size: 12px; color: var(--fg2); line-height: 1.3; }
+.h2h div b { display: block; font-size: 17px; color: var(--fg); font-variant-numeric: tabular-nums; }
+.h2h div.w b { color: var(--s1); }
+.h2h div.l b { color: var(--s2); }
+
+/* per-class recall */
+.rc { display: grid; grid-template-columns: 22px 1fr 112px; gap: 8px; align-items: center; margin: 5px 0; font-size: 12px; }
+.rc .cls { font-weight: 650; text-align: center; }
+.rc .trks { display: flex; flex-direction: column; gap: 2px; }
+.rc .trk { height: 7px; position: relative; }
+.rc .trk i { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 0 4px 4px 0; transition: width .5s ease; }
+.rc .vv { font-variant-numeric: tabular-nums; color: var(--fg2); text-align: right; }
+.rc .vv b { color: var(--fg); font-weight: 600; }
+.rcax { display: grid; grid-template-columns: 22px 1fr 112px; gap: 8px; font-size: 11px; color: var(--fg2); }
+.rcax div { position: relative; height: 14px; }
+.rcax div span { position: absolute; transform: translateX(-50%); }
+
+/* confusion matrix: reuse #cm grid from the shared style */
+#cm { margin-top: 8px; }
+#cm span.c { cursor: default; }
+
+/* stress test dot plot */
+.sr { display: grid; grid-template-columns: 118px 1fr 120px; gap: 8px; align-items: center; font-size: 12px; min-height: 24px; border-bottom: 1px solid var(--grid); }
+.sr:hover { background: var(--wash); }
+.sr .nm { color: var(--fg); }
+.sr .nm small { color: var(--fg2); }
+.sr .trk { position: relative; height: 20px; }
+.sr .trk .ln { position: absolute; top: 9px; height: 2px; background: var(--line); }
+.sr .trk .d { position: absolute; top: 5px; width: 10px; height: 10px; margin-left: -5px; border-radius: 50%; border: 2px solid var(--cardc); box-sizing: content-box; }
+.sr .trk .d.o { background: transparent; border: 2px solid var(--fg2); width: 8px; height: 8px; top: 4px; margin-left: -6px; }
+.sr .vv { text-align: right; font-variant-numeric: tabular-nums; color: var(--fg2); }
+.sr .vv b { color: var(--fg); font-weight: 600; }
+.srax { display: grid; grid-template-columns: 118px 1fr 120px; gap: 8px; font-size: 11px; color: var(--fg2); margin-top: 4px; }
+.srax div { position: relative; height: 14px; }
+.srax div span { position: absolute; transform: translateX(-50%); }
+.fam { font-size: 11px; color: var(--fg2); text-transform: uppercase; letter-spacing: .04em; margin: 10px 0 2px; }
+
+@media (max-width: 560px) {
+  .sr, .srax { grid-template-columns: 84px 1fr 92px; }
+  .cirow, .ciax { grid-template-columns: 64px 1fr 96px; }
+  .rc, .rcax { grid-template-columns: 18px 1fr 96px; }
+  .kvt td:first-child { white-space: normal; }
+}
+
+code { overflow-wrap: anywhere; }
+main { overflow-wrap: break-word; }
+
+</style>
+</head>
+<body>
+<main>
+
+<h1>NeuroHIO B2 (Reader fine-tuned): model details and benchmark</h1>
+<p class="lede">The final model, <code>exports/second_proposal_model/second_proposal_model.keras</code> (seed 19), measured end to end.
+It covers what is inside the model, how it was trained, and how it scores on accuracy, calibration, robustness, speed and repeatability.
+The submitted CNN (<code>exports/s4043097_project1_model.keras</code>) is the reference throughout.
+Every number comes from the validation part, except section 6, which reports the single hold-out score.</p>
+
+<div class="tiles" id="tiles"></div>
+
+<nav class="toc" aria-label="Sections">
+  <a href="#s-card">1 Model card</a><a href="#s-params">2 Weights</a><a href="#s-layers">3 Layers</a><a href="#s-recipe">4 Training</a>
+  <a href="#s-val">5 Validation</a><a href="#s-holdout">6 Hold-out</a><a href="#s-class">7 Per class</a><a href="#s-calib">8 Calibration</a>
+  <a href="#s-stress">9 Stress test</a><a href="#s-speed">10 Speed &amp; size</a><a href="#s-repeat">11 Repeatability</a><a href="#s-options">12 Fine-tune options</a>
+</nav>
+
+<!-- ============================================================ 1 -->
+<h2 id="s-card"><span class="num">1</span>Model card</h2>
+<div class="box"><table class="kvt" id="card"></table></div>
+
+<!-- ============================================================ 2 -->
+<h2 id="s-params"><span class="num">2</span>Where the 159,309 weights are</h2>
+<p class="lede">Three stages: the <b>Guesser</b> predicts a starting drawing and the scale M, the <b>Fixer</b> (HIO + ER phase retrieval, 0 weights) rebuilds the digit,
+and the <b>Reader</b> classifies the rebuilt drawing together with the spectrum. The fine-tune changed only the Reader's weight values. Hover over a segment for its count.</p>
+<div class="box">
+  <div class="pb-row"><span class="pb-l">B2</span><div class="share" id="pbar"></div><span class="pb-v" id="pbar-v"></span></div>
+  <div class="pb-row"><span class="pb-l">CNN</span><div class="share" id="cbar"></div><span class="pb-v" id="cbar-v"></span></div>
+  <div class="legend" id="plegend"></div>
+  <div class="scroll" style="margin-top:12px"><table id="ptable"></table></div>
+  <p class="note" id="pnote"></p>
+</div>
+
+<!-- ============================================================ 3 -->
+<h2 id="s-layers"><span class="num">3</span>Every layer, and how much the fine-tune moved it</h2>
+<p class="lede">Each row is a layer of the saved file. The <b>change</b> column is ‖W<sub>after</sub> − W<sub>before</sub>‖ / ‖W<sub>before</sub>‖ for the layer's kernel
+(the BatchNorm γ for BN layers), measured against the pre-fine-tune export. Hover over it to see every variable.</p>
+<div class="box">
+  <div class="ctlrow">
+    <div class="seg" id="lfilter">
+      <button data-v="all" aria-pressed="true">All</button><button data-v="guesser" aria-pressed="false">Guesser</button><button data-v="fixer" aria-pressed="false">Fixer</button><button data-v="reader" aria-pressed="false">Reader</button>
+    </div>
+    <label class="ctl"><input type="checkbox" id="lzero" checked> hide layers with no trainable weights</label>
+  </div>
+  <div class="scroll"><table id="layers"></table></div>
+  <p class="note" id="lnote"></p>
+</div>
+
+<!-- ============================================================ 4 -->
+<h2 id="s-recipe"><span class="num">4</span>How it was trained</h2>
+<p class="lede">The model is never trained end to end. Each stage is trained, then frozen, and the next stage learns on its output.
+Two large teacher CNNs see the recovered digit during training only. They are not part of the saved file.</p>
+<div class="box"><div class="scroll"><table id="recipe"></table></div>
+<p class="note">The Reader fine-tune fixes a train/test mismatch: in stage 2, 75% of the Reader's training drawings were clean redraws with a made-up fit score of 0.002–0.006,
+but at test time every drawing is a real Fixer rebuild with its real fit score. Nine fine-tune variants were compared on three seeds (section 12).</p></div>
+
+<!-- ============================================================ 5 -->
+<h2 id="s-val"><span class="num">5</span>Validation accuracy</h2>
+<p class="lede">4,500 validation images, of which <span id="v-nj"></span> are non-junk. ★ marks the submitted file. Prediction path: <code>predict_on_batch</code>, batch 1,024, RTX A6000.
+The same three seeds as the submitted CNN, at the same 100-epoch budget (plus the 12-epoch Reader fine-tune).</p>
+<div class="box"><div class="scroll"><table id="valtab"></table></div>
+<h3 style="margin-top:16px">B2 − CNN, three seeds paired <span class="mut small">(dot: mean, line: 95% t interval, grey dots: single seeds)</span></h3><div id="ci"></div>
+<h3 style="margin-top:16px">Head to head, seed 19 (all 4,500 images)</h3><div class="h2h" id="h2h"></div>
+<p class="note" id="valnote"></p></div>
+
+<!-- ============================================================ 6 -->
+<h2 id="s-holdout"><span class="num">6</span>Hold-out test (scored once)</h2>
+<p class="lede">The 4,500-image test part was read once for B2 on 2026-12-01 under a pre-registered plan (<code>results/b2-holdout-plan.json</code>).
+The primary score is the GPU at batch 1,024. It must not be scored again.</p>
+<div class="box"><div class="scroll"><table id="hotab"></table></div><p class="note" id="honote"></p></div>
+
+<!-- ============================================================ 7 -->
+<h2 id="s-class"><span class="num">7</span>Per class</h2>
+<div class="box">
+  <div class="ctlrow"><span class="mut small">Non-junk recall</span>
+    <div class="seg" id="cset"><button data-v="val" aria-pressed="true">Validation (seed 19)</button><button data-v="ho" aria-pressed="false">Hold-out</button></div></div>
+  <div class="legend"><span><i style="background:var(--s1)"></i>B2 fine-tuned</span><span><i style="background:var(--s2)"></i>submitted CNN</span></div>
+  <div id="recall"></div>
+  <h3 style="margin-top:18px">Confusion matrix, non-junk validation images (seed 19)</h3>
+  <div class="ctlrow"><div class="seg" id="cmset"><button data-v="b2" aria-pressed="true">B2 fine-tuned</button><button data-v="cnn" aria-pressed="false">CNN</button><button data-v="diff" aria-pressed="false">B2 − CNN</button></div></div>
+  <div id="cm"></div>
+  <p class="note" id="cmnote"></p>
+</div>
+
+<!-- ============================================================ 8 -->
+<h2 id="s-calib"><span class="num">8</span>Confidence and calibration</h2>
+<p class="lede">Is the top probability honest? A calibrated model is right 90% of the time when it says 0.9. Non-junk validation images, seed 19.</p>
+<div class="box"><div class="row">
+  <div class="grow chart" id="rel" style="min-width:260px"></div>
+  <div class="grow" style="min-width:260px"><table id="caltab"></table></div>
+</div><p class="note">ECE: expected calibration error over 15 confidence bins (lower is better). NLL: mean −log p(true class). Hover over a dot for its bin.</p></div>
+
+<!-- ============================================================ 9 -->
+<h2 id="s-stress"><span class="num">9</span>Stress test: changed handwriting and noise</h2>
+<p class="lede">Non-junk validation digits were changed on purpose, turned back into spectra and classified again (seed 19, <span id="st-n"></span> images).
+"Geometry ×1" is the strength of the training augmentation; ×2 is twice as strong.</p>
+<div class="box">
+  <div class="legend"><span><i style="background:var(--s1)"></i>B2 fine-tuned</span><span><i class="hollow"></i>B2 before the fine-tune</span><span><i style="background:var(--s2)"></i>submitted CNN</span></div>
+  <div id="stress"></div>
+  <p class="note" id="stnote"></p>
+</div>
+
+<!-- ============================================================ 10 -->
+<h2 id="s-speed"><span class="num">10</span>Speed and size</h2>
+<p class="lede">Measured on this machine. GPU: <span id="sp-gpu"></span>. CPU: TensorFlow default threading (<span id="sp-thr"></span> logical cores), GPU hidden.
+Full pass = all 4,500 validation spectra at batch 1,024 (median of repeated warm runs). One image = <code>predict_on_batch</code> on a single spectrum.</p>
+<div class="box"><div class="scroll"><table id="speed"></table></div><p class="note" id="spnote"></p></div>
+
+<!-- ============================================================ 11 -->
+<h2 id="s-repeat"><span class="num">11</span>Repeatability</h2>
+<p class="lede">HIO runs about 1,290 iterations per image, so tiny float-rounding differences get amplified. The same file gives a few different labels with a different batch size or device.
+The reported numbers always use the GPU at batch 1,024, which repeats exactly.</p>
+<div class="box"><div class="scroll"><table id="reptab"></table></div></div>
+
+<!-- ============================================================ 12 -->
+<h2 id="s-options"><span class="num">12</span>Why this fine-tune: the nine options</h2>
+<p class="lede">Mean of seeds 19–21, scored on the Reader with cached Fixer output (so the absolute numbers differ by a few images from section 5).
+Stress columns use <span id="op-n"></span> source digits. The full comparison is on the <a href="../b2-finetune-decision/b2_finetune_decision.html">B2 fine-tune decision page</a>.</p>
+<div class="box"><div class="scroll"><table id="opttab"></table></div></div>
+
+<footer>
+  Measured by <code>personal/pages/b2-finetuned-benchmark/extract.py</code> (validation part only; GPU and a CPU child process), on 2026-12-01.
+  Hold-out: <code>results/b2-holdout-result.json</code> (PR #36). Seeds and stress test: <code>results/research_100ep_fair*.json*</code>, <code>results/b2-finetune-shift-robustness.json</code>.
+  Fine-tune options: <code>results/b2-finetune-options.json</code>. Rebuild: <code>cd personal/pages/b2-finetuned-benchmark &amp;&amp; python3 build.py</code>.
+</footer>
+</main>
+<div class="tip" id="tip"></div>
+<script>
+const DATA = {"m":{"classes":["a","b","c","d","e","f","g","h","k"],"gpu":"NVIDIA RTX A6000","tf":"2.21.0","keras":"3.15.1","n":4500,"n_nj":4031,"speed_gpu_b2":{"load_s":2.005471855867654,"first_call_s":14.43247020477429,"full_pass_s":[14.307227110955864,0.8336307932622731,0.8276240257546306,0.8277328638359904,0.8272290253080428],"one_image_s":[0.016344135627150536,0.020379184745252132,0.019995640963315964,0.018071480095386505,0.01789603615179658,0.018114260397851467,0.01775683742016554,0.01814098097383976,0.017940052784979343,0.018110329750925303,0.017920503858476877,0.01807477092370391,0.01795332320034504,0.018060290720313787,0.01821422902867198,0.017753507010638714,0.018057091627269983,0.0177583578042686,0.018025281373411417,0.0177653469145298,0.01811024220660329,0.017680177930742502,0.018025252036750317,0.01777250785380602,0.018060931004583836,0.017845955211669207,0.01808556169271469,0.017792406026273966,0.01779338624328375,0.01806591311469674,0.017751767300069332,0.018179657869040966,0.01770792994648218,0.0183622851036489,0.017912333831191063,0.018118732143193483,0.017856065183877945,0.018178497906774282,0.017763367854058743,0.018075260799378157,0.017736746929585934,0.018051323015242815,0.01781586604192853,0.01807521004229784,0.01779184816405177,0.01806745072826743,0.017762957140803337,0.017985902726650238,0.017790046986192465,0.018121349159628153,0.01776342885568738,0.01803353102877736,0.018083771225064993,0.01807236112654209,0.017719929106533527,0.018030210863798857,0.017687867861241102,0.018029202707111835,0.017749588005244732,0.018014151137322187,0.01777684921398759,0.01806818973273039,0.017760517075657845,0.018090784084051847,0.017663978971540928,0.01800909172743559,0.01774984924122691,0.01799166202545166,0.017756246961653233,0.018018523696810007,0.01774317678064108,0.018004911951720715,0.01774917868897319,0.017978412099182606,0.017733867280185223,0.018019844312220812,0.01776306703686714,0.01804731134325266,0.017801556270569563,0.01814129063859582,0.017766116186976433,0.01802279194816947,0.017752498853951693,0.018029470928013325,0.01777006685733795,0.01799212396144867,0.017765245866030455,0.018020362127572298,0.01778461830690503,0.018163009081035852,0.017986951861530542,0.018161999993026257,0.017868435010313988,0.018123169895261526,0.01788798626512289,0.018175768200308084,0.01784970471635461,0.01802324317395687,0.017728128004819155,0.018001101911067963],"n":4500},"speed_gpu_cnn":{"load_s":0.1229000217281282,"first_call_s":2.498545897193253,"full_pass_s":[1.722947949077934,0.024216535035520792,0.023168166168034077,0.023181048221886158,0.023313784040510654],"one_image_s":[0.001394800841808319,0.001559718046337366,0.0011352067813277245,0.0011195768602192402,0.0011677462607622147,0.001113138161599636,0.0010455278679728508,0.001111167948693037,0.0010659578256309032,0.0010421979241073132,0.0011233468540012836,0.001120257657021284,0.001114577054977417,0.0011067069135606289,0.001033018808811903,0.0011164569295942783,0.0010437886230647564,0.0010359990410506725,0.0010185493156313896,0.0010329191572964191,0.001020889263600111,0.0010298392735421658,0.0010209288448095322,0.0010171891190111637,0.0010255486704409122,0.0010257591493427753,0.0010270988568663597,0.0010064998641610146,0.0009757303632795811,0.0009727501310408115,0.0009690700098872185,0.0009858603589236736,0.0009761000983417034,0.0009774412028491497,0.0009776600636541843,0.0009886100888252258,0.0009708297438919544,0.0009758803062140942,0.0009691808372735977,0.0009871288202703,0.0009678909555077553,0.0009699799120426178,0.0009683598764240742,0.0009931502863764763,0.0009778602980077267,0.0009714202024042606,0.0009689498692750931,0.0009927400387823582,0.0009816298261284828,0.0009744199924170971,0.0010071187280118465,0.0009960499592125416,0.0009855600073933601,0.000974760390818119,0.0009717801585793495,0.0009841201826930046,0.0009673298336565495,0.000967040192335844,0.0009683100506663322,0.0010088300332427025,0.0009693601168692112,0.0009693200699985027,0.0009652902372181416,0.000974779948592186,0.0009763902053236961,0.0009764796122908592,0.000985199585556984,0.0009715701453387737,0.000999540090560913,0.0009847702458500862,0.0009815101511776447,0.0009602098725736141,0.0009879600256681442,0.000972759909927845,0.0009919898584485054,0.0009664800018072128,0.0009844396263360977,0.0009693601168692112,0.0009701298549771309,0.0009679901413619518,0.000979080330580473,0.000966580118983984,0.0009657209739089012,0.0009666499681770802,0.001018378883600235,0.0009719901718199253,0.0009739999659359455,0.0009778398089110851,0.001015850342810154,0.0010707080364227295,0.0010478789918124676,0.0010487488470971584,0.00106437923386693,0.0010520881041884422,0.001044959295541048,0.0010463478974997997,0.00106153916567564,0.0009721899405121803,0.0009721098467707634,0.0009631398133933544],"n":4500},"seeds":{"19":{"correct":3963,"n":4500,"correct_nj":3908,"n_nj":4031,"correct_junk":55,"n_junk":469,"fk_errors":52,"top2_nj":0.9880922847928554,"top2_all":0.9095555555555556,"nll_all":0.38840141892433167,"nll_nj":0.10875359177589417,"ece_all":0.04906801706552509,"ece_nj":0.02121119771575078,"reliability_nj":[{"lo":0.2,"hi":0.26666666666666666,"n":8,"acc":0.125,"conf":0.24370822310447693},{"lo":0.26666666666666666,"hi":0.3333333333333333,"n":15,"acc":0.13333333333333333,"conf":0.2947503328323364},{"lo":0.3333333333333333,"hi":0.4,"n":14,"acc":0.42857142857142855,"conf":0.36781907081604004},{"lo":0.4,"hi":0.4666666666666667,"n":17,"acc":0.23529411764705882,"conf":0.42403799295425415},{"lo":0.4666666666666667,"hi":0.5333333333333333,"n":20,"acc":0.55,"conf":0.5040696263313293},{"lo":0.5333333333333333,"hi":0.6,"n":38,"acc":0.5789473684210527,"conf":0.570592999458313},{"lo":0.6,"hi":0.6666666666666666,"n":39,"acc":0.6410256410256411,"conf":0.6353128552436829},{"lo":0.6666666666666666,"hi":0.7333333333333333,"n":41,"acc":0.6585365853658537,"conf":0.7013298869132996},{"lo":0.7333333333333333,"hi":0.8,"n":51,"acc":0.7843137254901961,"conf":0.7657318711280823},{"lo":0.8,"hi":0.8666666666666667,"n":83,"acc":0.9518072289156626,"conf":0.8332453370094299},{"lo":0.8666666666666667,"hi":0.9333333333333333,"n":186,"acc":0.967741935483871,"conf":0.906404972076416},{"lo":0.9333333333333333,"hi":1.0,"n":3519,"acc":0.9977266268826371,"conf":0.9827616214752197}],"conf_right_nj":0.9641127586364746,"conf_wrong_nj":0.5805950164794922,"conf_junk":0.4262990653514862,"recall_nj":[0.9863636363636363,0.9846153846153847,0.9759825327510917,0.9705215419501134,0.9856459330143541,0.8950892857142857,0.9872881355932204,0.9865470852017937,0.9536423841059603],"recall_all":[0.888,0.897029702970297,0.8646034816247582,0.8709677419354839,0.9521739130434783,0.804,0.8950381679389313,0.9008097165991903,0.8591269841269841],"confusion_nj":[[434,0,0,0,0,0,5,0,1],[1,448,0,1,2,0,2,1,0],[2,1,447,0,0,0,2,5,1],[2,3,1,428,2,0,2,0,3],[1,0,0,0,412,0,1,2,2],[1,1,1,2,0,401,3,2,37],[1,0,1,0,2,2,466,0,0],[1,1,1,1,2,0,0,440,0],[1,0,1,0,1,15,3,0,432]]},"20":{"correct":3958,"n":4500,"correct_nj":3909,"n_nj":4031,"correct_junk":49,"n_junk":469,"fk_errors":50,"top2_nj":0.9875961299925576,"top2_all":0.9068888888888889,"nll_all":0.3999805152416229,"nll_nj":0.11032257229089737,"ece_all":0.049800950977537395,"ece_nj":0.02064247829717137,"reliability_nj":[{"lo":0.2,"hi":0.26666666666666666,"n":4,"acc":0.25,"conf":0.2288765162229538},{"lo":0.26666666666666666,"hi":0.3333333333333333,"n":9,"acc":0.3333333333333333,"conf":0.31399598717689514},{"lo":0.3333333333333333,"hi":0.4,"n":16,"acc":0.1875,"conf":0.37232691049575806},{"lo":0.4,"hi":0.4666666666666667,"n":17,"acc":0.29411764705882354,"conf":0.4436413049697876},{"lo":0.4666666666666667,"hi":0.5333333333333333,"n":28,"acc":0.42857142857142855,"conf":0.5078242421150208},{"lo":0.5333333333333333,"hi":0.6,"n":29,"acc":0.4827586206896552,"conf":0.5623877048492432},{"lo":0.6,"hi":0.6666666666666666,"n":33,"acc":0.6363636363636364,"conf":0.6344847679138184},{"lo":0.6666666666666666,"hi":0.7333333333333333,"n":47,"acc":0.8297872340425532,"conf":0.6983844637870789},{"lo":0.7333333333333333,"hi":0.8,"n":54,"acc":0.8148148148148148,"conf":0.7676753401756287},{"lo":0.8,"hi":0.8666666666666667,"n":87,"acc":0.896551724137931,"conf":0.8327662944793701},{"lo":0.8666666666666667,"hi":0.9333333333333333,"n":176,"acc":0.9545454545454546,"conf":0.906533420085907},{"lo":0.9333333333333333,"hi":1.0,"n":3531,"acc":0.9971679410931747,"conf":0.982967734336853}],"conf_right_nj":0.9648408889770508,"conf_wrong_nj":0.6088714599609375,"conf_junk":0.4565300941467285,"recall_nj":[0.9818181818181818,0.9758241758241758,0.9781659388646288,0.9705215419501134,0.9880382775119617,0.9084821428571429,0.9957627118644068,0.9887892376681614,0.9403973509933775],"recall_all":[0.87,0.8792079207920792,0.8665377176015474,0.8709677419354839,0.9608695652173913,0.816,0.9026717557251909,0.902834008097166,0.8531746031746031],"confusion_nj":[[432,1,0,1,0,0,4,0,2],[0,444,1,1,2,1,3,1,2],[0,1,448,1,0,0,3,5,0],[2,2,1,428,3,1,1,1,2],[0,0,0,0,413,1,1,2,1],[1,1,1,1,0,407,4,0,33],[0,0,0,0,1,0,470,1,0],[0,2,1,1,1,0,0,441,0],[1,0,1,3,2,17,3,0,426]]},"21":{"correct":3961,"n":4500,"correct_nj":3910,"n_nj":4031,"correct_junk":51,"n_junk":469,"fk_errors":46,"top2_nj":0.9866038203919623,"top2_all":0.908,"nll_all":0.3858203589916229,"nll_nj":0.10985635966062546,"ece_all":0.045882334338294105,"ece_nj":0.019069004379706364,"reliability_nj":[{"lo":0.13333333333333333,"hi":0.2,"n":1,"acc":0.0,"conf":0.19760620594024658},{"lo":0.2,"hi":0.26666666666666666,"n":6,"acc":0.0,"conf":0.24650037288665771},{"lo":0.26666666666666666,"hi":0.3333333333333333,"n":9,"acc":0.1111111111111111,"conf":0.2980821132659912},{"lo":0.3333333333333333,"hi":0.4,"n":11,"acc":0.09090909090909091,"conf":0.3738517463207245},{"lo":0.4,"hi":0.4666666666666667,"n":21,"acc":0.3333333333333333,"conf":0.43418407440185547},{"lo":0.4666666666666667,"hi":0.5333333333333333,"n":29,"acc":0.6551724137931034,"conf":0.5057685971260071},{"lo":0.5333333333333333,"hi":0.6,"n":29,"acc":0.4827586206896552,"conf":0.5720232725143433},{"lo":0.6,"hi":0.6666666666666666,"n":35,"acc":0.6857142857142857,"conf":0.6381366848945618},{"lo":0.6666666666666666,"hi":0.7333333333333333,"n":32,"acc":0.71875,"conf":0.6979857087135315},{"lo":0.7333333333333333,"hi":0.8,"n":51,"acc":0.7647058823529411,"conf":0.7659622430801392},{"lo":0.8,"hi":0.8666666666666667,"n":65,"acc":0.8769230769230769,"conf":0.8369927406311035},{"lo":0.8666666666666667,"hi":0.9333333333333333,"n":174,"acc":0.9655172413793104,"conf":0.9068222641944885},{"lo":0.9333333333333333,"hi":1.0,"n":3568,"acc":0.9969170403587444,"conf":0.9839814901351929}],"conf_right_nj":0.9675287008285522,"conf_wrong_nj":0.5998404622077942,"conf_junk":0.4143427610397339,"recall_nj":[0.9818181818181818,0.9802197802197802,0.9781659388646288,0.9727891156462585,0.9880382775119617,0.9107142857142857,0.9830508474576272,0.984304932735426,0.9514348785871964],"recall_all":[0.884,0.8851485148514852,0.8665377176015474,0.8709677419354839,0.9521739130434783,0.818,0.898854961832061,0.8947368421052632,0.8571428571428571],"confusion_nj":[[432,1,0,1,1,0,3,0,2],[1,446,0,0,3,1,1,0,3],[1,2,448,0,1,0,4,2,0],[1,2,1,429,1,2,2,1,2],[0,0,1,0,413,1,1,1,1],[0,2,1,1,0,408,3,1,32],[0,2,0,3,0,2,464,0,1],[0,1,2,1,1,0,2,439,0],[1,0,1,1,2,14,3,0,431]]}},"cnn":{"correct":3936,"n":4500,"correct_nj":3867,"n_nj":4031,"correct_junk":69,"n_junk":469,"fk_errors":55,"top2_nj":0.9836268915901761,"top2_all":0.9075555555555556,"nll_all":0.393821120262146,"nll_nj":0.1616743952035904,"ece_all":0.050675182402133964,"ece_nj":0.04626383360533522,"reliability_nj":[{"lo":0.13333333333333333,"hi":0.2,"n":9,"acc":0.0,"conf":0.18398241698741913},{"lo":0.2,"hi":0.26666666666666666,"n":18,"acc":0.2222222222222222,"conf":0.23567716777324677},{"lo":0.26666666666666666,"hi":0.3333333333333333,"n":11,"acc":0.2727272727272727,"conf":0.29810312390327454},{"lo":0.3333333333333333,"hi":0.4,"n":19,"acc":0.3157894736842105,"conf":0.3636450469493866},{"lo":0.4,"hi":0.4666666666666667,"n":31,"acc":0.5483870967741935,"conf":0.43339869379997253},{"lo":0.4666666666666667,"hi":0.5333333333333333,"n":62,"acc":0.5806451612903226,"conf":0.5038426518440247},{"lo":0.5333333333333333,"hi":0.6,"n":53,"acc":0.6226415094339622,"conf":0.5686825513839722},{"lo":0.6,"hi":0.6666666666666666,"n":59,"acc":0.7796610169491526,"conf":0.6354965567588806},{"lo":0.6666666666666666,"hi":0.7333333333333333,"n":70,"acc":0.8,"conf":0.7036963701248169},{"lo":0.7333333333333333,"hi":0.8,"n":110,"acc":0.8727272727272727,"conf":0.768791913986206},{"lo":0.8,"hi":0.8666666666666667,"n":166,"acc":0.963855421686747,"conf":0.8377797603607178},{"lo":0.8666666666666667,"hi":0.9333333333333333,"n":527,"acc":0.9848197343453511,"conf":0.9078299403190613},{"lo":0.9333333333333333,"hi":1.0,"n":2896,"acc":0.9982734806629834,"conf":0.9692559242248535}],"conf_right_nj":0.9305166006088257,"conf_wrong_nj":0.5388761162757874,"conf_junk":0.2634948790073395,"recall_nj":[0.9818181818181818,0.9846153846153847,0.962882096069869,0.9682539682539683,0.9736842105263158,0.9017857142857143,0.9661016949152542,0.9775784753363229,0.9183222958057395],"recall_all":[0.914,0.8871287128712871,0.8588007736943907,0.8770161290322581,0.9173913043478261,0.82,0.8702290076335878,0.888663967611336,0.8432539682539683],"confusion_nj":[[432,2,0,1,0,1,2,0,2],[1,448,2,0,2,0,2,0,0],[1,2,441,0,5,0,0,7,2],[2,1,2,427,2,0,1,0,6],[0,2,3,0,407,1,1,2,2],[2,3,0,1,2,404,3,2,31],[2,4,0,2,0,4,456,3,1],[0,2,1,1,3,0,1,436,2],[2,1,1,2,2,24,1,4,416]]},"old19":{"correct":3971,"n":4500,"correct_nj":3910,"n_nj":4031,"correct_junk":61,"n_junk":469,"fk_errors":49,"top2_nj":0.9875961299925576,"top2_all":0.9088888888888889,"nll_all":0.37675565481185913,"nll_nj":0.10742055624723434,"ece_all":0.04361156640781295,"ece_nj":0.021006066075805047,"reliability_nj":[{"lo":0.2,"hi":0.26666666666666666,"n":8,"acc":0.0,"conf":0.23696623742580414},{"lo":0.26666666666666666,"hi":0.3333333333333333,"n":11,"acc":0.2727272727272727,"conf":0.295868843793869},{"lo":0.3333333333333333,"hi":0.4,"n":14,"acc":0.2857142857142857,"conf":0.3726082146167755},{"lo":0.4,"hi":0.4666666666666667,"n":17,"acc":0.23529411764705882,"conf":0.4279002845287323},{"lo":0.4666666666666667,"hi":0.5333333333333333,"n":23,"acc":0.4782608695652174,"conf":0.4988248348236084},{"lo":0.5333333333333333,"hi":0.6,"n":35,"acc":0.6571428571428571,"conf":0.5656407475471497},{"lo":0.6,"hi":0.6666666666666666,"n":37,"acc":0.5945945945945946,"conf":0.6363534927368164},{"lo":0.6666666666666666,"hi":0.7333333333333333,"n":36,"acc":0.6388888888888888,"conf":0.6970617175102234},{"lo":0.7333333333333333,"hi":0.8,"n":59,"acc":0.8135593220338984,"conf":0.7696411609649658},{"lo":0.8,"hi":0.8666666666666667,"n":62,"acc":0.967741935483871,"conf":0.8352978229522705},{"lo":0.8666666666666667,"hi":0.9333333333333333,"n":180,"acc":0.9611111111111111,"conf":0.9038736820220947},{"lo":0.9333333333333333,"hi":1.0,"n":3549,"acc":0.9971823048746126,"conf":0.9832025766372681}],"conf_right_nj":0.9657034277915955,"conf_wrong_nj":0.5862064361572266,"conf_junk":0.38885200023651123,"recall_nj":[0.9840909090909091,0.9846153846153847,0.9737991266375546,0.9705215419501134,0.9880382775119617,0.9040178571428571,0.9872881355932204,0.9887892376681614,0.9492273730684326],"recall_all":[0.886,0.902970297029703,0.8626692456479691,0.8729838709677419,0.95,0.812,0.898854961832061,0.9048582995951417,0.8571428571428571],"confusion_nj":[[433,0,0,0,0,0,6,0,1],[0,448,0,1,1,0,3,2,0],[2,1,446,0,0,0,2,6,1],[3,2,1,428,3,0,2,0,2],[1,0,0,0,413,1,1,2,0],[1,0,1,2,0,405,5,1,33],[1,0,2,0,1,2,466,0,0],[1,2,0,1,1,0,0,441,0],[1,0,0,1,1,16,3,1,430]]},"h2h_cnn":{"both_right":3859,"new_only":104,"other_only":77,"both_wrong":460,"labels_differ":507},"h2h_old":{"both_right":3950,"new_only":13,"other_only":21,"both_wrong":516,"labels_differ":84},"h2h_cnn_nj":{"both_right":3839,"new_only":69,"other_only":28,"both_wrong":95},"repeat":[{"mode":"batch 1,024 (reference)","correct":3963,"differ":0},{"mode":"batch 1,024 (repeat)","correct":3963,"differ":0},{"mode":"batch 512","correct":3966,"differ":14},{"mode":"batch 256","correct":3960,"differ":74},{"mode":"batch 64","correct":3963,"differ":50},{"mode":"eager call, batch 1,024","correct":3958,"differ":83}],"layers":[{"path":"init_b2_nhio_153k_100ep","name":"init_b2_nhio_153k_100ep","type":"Functional","shape":"?","tr":51582,"nt":12612,"part":"guesser","depth":0,"nested":true,"chg":null},{"path":"init_b2_nhio_153k_100ep/rescaling_1","name":"rescaling_1","type":"Rescaling","shape":"(32, 32)","tr":0,"nt":0,"part":"guesser","depth":1,"nested":false,"chg":null},{"path":"init_b2_nhio_153k_100ep/activation","name":"activation","type":"Activation","shape":"(32, 32)","tr":0,"nt":0,"part":"guesser","depth":1,"nested":false,"chg":null},{"path":"init_b2_nhio_153k_100ep/rescaling","name":"rescaling","type":"Rescaling","shape":"(32, 32)","tr":0,"nt":0,"part":"guesser","depth":1,"nested":false,"chg":null},{"path":"init_b2_nhio_153k_100ep/multiply","name":"multiply","type":"Multiply","shape":"(32, 32)","tr":0,"nt":0,"part":"guesser","depth":1,"nested":false,"chg":null},{"path":"init_b2_nhio_153k_100ep/cep_c1","name":"cep_c1","type":"Dense","shape":"(32, 32)","tr":0,"nt":1024,"part":"guesser","depth":1,"nested":false,"chg":{"kernel":{"rel":0.0,"tr":false}}},{"path":"init_b2_nhio_153k_100ep/cep_s1","name":"cep_s1","type":"Dense","shape":"(32, 32)","tr":0,"nt":1024,"part":"guesser","depth":1,"nested":false,"chg":{"kernel":{"rel":0.0,"tr":false}}},{"path":"init_b2_nhio_153k_100ep/pat_c1","name":"pat_c1","type":"Dense","shape":"(32, 32)","tr":0,"nt":1024,"part":"guesser","depth":1,"nested":false,"chg":{"kernel":{"rel":0.0,"tr":false}}},{"path":"init_b2_nhio_153k_100ep/pat_s1","name":"pat_s1","type":"Dense","shape":"(32, 32)","tr":0,"nt":1024,"part":"guesser","depth":1,"nested":false,"chg":{"kernel":{"rel":0.0,"tr":false}}},{"path":"init_b2_nhio_153k_100ep/ac_c1","name":"ac_c1","type":"Dense","shape":"(32, 32)","tr":0,"nt":1024,"part":"guesser","depth":1,"nested":false,"chg":{"kernel":{"rel":0.0,"tr":false}}},{"path":"init_b2_nhio_153k_100ep/ac_s1","name":"ac_s1","type":"Dense","shape":"(32, 32)","tr":0,"nt":1024,"part":"guesser","depth":1,"nested":false,"chg":{"kernel":{"rel":0.0,"tr":false}}},{"path":"init_b2_nhio_153k_100ep/permute_1","name":"permute_1","type":"Permute","shape":"(32, 32)","tr":0,"nt":0,"part":"guesser","depth":1,"nested":false,"chg":null},{"path":"init_b2_nhio_153k_100ep/permute_3","name":"permute_3","type":"Permute","shape":"(32, 32)","tr":0,"nt":0,"part":"guesser","depth":1,"nested":false,"chg":null},{"path":"init_b2_nhio_153k_100ep/permute_5","name":"permute_5","type":"Permute","shape":"(32, 32)","tr":0,"nt":0,"part":"guesser","depth":1,"nested":false,"chg":null},{"path":"init_b2_nhio_153k_100ep/permute_7","name":"permute_7","type":"Permute","shape":"(32, 32)","tr":0,"nt":0,"part":"guesser","depth":1,"nested":false,"chg":null},{"path":"init_b2_nhio_153k_100ep/permute_9","name":"permute_9","type":"Permute","shape":"(32, 32)","tr":0,"nt":0,"part":"guesser","depth":1,"nested":false,"chg":null},{"path":"init_b2_nhio_153k_100ep/permute_11","name":"permute_11","type":"Permute","shape":"(32, 32)","tr":0,"nt":0,"part":"guesser","depth":1,"nested":false,"chg":null},{"path":"init_b2_nhio_153k_100ep/cep_c2","name":"cep_c2","type":"Dense","shape":"(32, 32)","tr":0,"nt":1024,"part":"guesser","depth":1,"nested":false,"chg":{"kernel":{"rel":0.0,"tr":false}}},{"path":"init_b2_nhio_153k_100ep/cep_s2","name":"cep_s2","type":"Dense","shape":"(32, 32)","tr":0,"nt":1024,"part":"guesser","depth":1,"nested":false,"chg":{"kernel":{"rel":0.0,"tr":false}}},{"path":"init_b2_nhio_153k_100ep/pat_c2","name":"pat_c2","type":"Dense","shape":"(32, 32)","tr":0,"nt":1024,"part":"guesser","depth":1,"nested":false,"chg":{"kernel":{"rel":0.0,"tr":false}}},{"path":"init_b2_nhio_153k_100ep/pat_s2","name":"pat_s2","type":"Dense","shape":"(32, 32)","tr":0,"nt":1024,"part":"guesser","depth":1,"nested":false,"chg":{"kernel":{"rel":0.0,"tr":false}}},{"path":"init_b2_nhio_153k_100ep/ac_c2","name":"ac_c2","type":"Dense","shape":"(32, 32)","tr":0,"nt":1024,"part":"guesser","depth":1,"nested":false,"chg":{"kernel":{"rel":0.0,"tr":false}}},{"path":"init_b2_nhio_153k_100ep/ac_s2","name":"ac_s2","type":"Dense","shape":"(32, 32)","tr":0,"nt":1024,"part":"guesser","depth":1,"nested":false,"chg":{"kernel":{"rel":0.0,"tr":false}}},{"path":"init_b2_nhio_153k_100ep/permute","name":"permute","type":"Permute","shape":"(32, 32)","tr":0,"nt":0,"part":"guesser","depth":1,"nested":false,"chg":null},{"path":"init_b2_nhio_153k_100ep/permute_2","name":"permute_2","type":"Permute","shape":"(32, 32)","tr":0,"nt":0,"part":"guesser","depth":1,"nested":false,"chg":null},{"path":"init_b2_nhio_153k_100ep/permute_4","name":"permute_4","type":"Permute","shape":"(32, 32)","tr":0,"nt":0,"part":"guesser","depth":1,"nested":false,"chg":null},{"path":"init_b2_nhio_153k_100ep/permute_6","name":"permute_6","type":"Permute","shape":"(32, 32)","tr":0,"nt":0,"part":"guesser","depth":1,"nested":false,"chg":null},{"path":"init_b2_nhio_153k_100ep/permute_8","name":"permute_8","type":"Permute","shape":"(32, 32)","tr":0,"nt":0,"part":"guesser","depth":1,"nested":false,"chg":null},{"path":"init_b2_nhio_153k_100ep/permute_10","name":"permute_10","type":"Permute","shape":"(32, 32)","tr":0,"nt":0,"part":"guesser","depth":1,"nested":false,"chg":null},{"path":"init_b2_nhio_153k_100ep/cep_out","name":"cep_out","type":"Subtract","shape":"(32, 32)","tr":0,"nt":0,"part":"guesser","depth":1,"nested":false,"chg":null},{"path":"init_b2_nhio_153k_100ep/pat_out","name":"pat_out","type":"Subtract","shape":"(32, 32)","tr":0,"nt":0,"part":"guesser","depth":1,"nested":false,"chg":null},{"path":"init_b2_nhio_153k_100ep/ac_out","name":"ac_out","type":"Subtract","shape":"(32, 32)","tr":0,"nt":0,"part":"guesser","depth":1,"nested":false,"chg":null},{"path":"init_b2_nhio_153k_100ep/rescaling_2","name":"rescaling_2","type":"Rescaling","shape":"(32, 32)","tr":0,"nt":0,"part":"guesser","depth":1,"nested":false,"chg":null},{"path":"init_b2_nhio_153k_100ep/rescaling_3","name":"rescaling_3","type":"Rescaling","shape":"(32, 32)","tr":0,"nt":0,"part":"guesser","depth":1,"nested":false,"chg":null},{"path":"init_b2_nhio_153k_100ep/rescaling_4","name":"rescaling_4","type":"Rescaling","shape":"(32, 32)","tr":0,"nt":0,"part":"guesser","depth":1,"nested":false,"chg":null},{"path":"init_b2_nhio_153k_100ep/rescaling_5","name":"rescaling_5","type":"Rescaling","shape":"(32, 32)","tr":0,"nt":0,"part":"guesser","depth":1,"nested":false,"chg":null},{"path":"init_b2_nhio_153k_100ep/rescaling_6","name":"rescaling_6","type":"Rescaling","shape":"(32, 32)","tr":0,"nt":0,"part":"guesser","depth":1,"nested":false,"chg":null},{"path":"init_b2_nhio_153k_100ep/rescaling_7","name":"rescaling_7","type":"Rescaling","shape":"(32, 32)","tr":0,"nt":0,"part":"guesser","depth":1,"nested":false,"chg":null},{"path":"init_b2_nhio_153k_100ep/activation_1","name":"activation_1","type":"Activation","shape":"(32, 32)","tr":0,"nt":0,"part":"guesser","depth":1,"nested":false,"chg":null},{"path":"init_b2_nhio_153k_100ep/activation_2","name":"activation_2","type":"Activation","shape":"(32, 32)","tr":0,"nt":0,"part":"guesser","depth":1,"nested":false,"chg":null},{"path":"init_b2_nhio_153k_100ep/activation_3","name":"activation_3","type":"Activation","shape":"(32, 32)","tr":0,"nt":0,"part":"guesser","depth":1,"nested":false,"chg":null},{"path":"init_b2_nhio_153k_100ep/activation_4","name":"activation_4","type":"Activation","shape":"(32, 32)","tr":0,"nt":0,"part":"guesser","depth":1,"nested":false,"chg":null},{"path":"init_b2_nhio_153k_100ep/activation_5","name":"activation_5","type":"Activation","shape":"(32, 32)","tr":0,"nt":0,"part":"guesser","depth":1,"nested":false,"chg":null},{"path":"init_b2_nhio_153k_100ep/activation_6","name":"activation_6","type":"Activation","shape":"(32, 32)","tr":0,"nt":0,"part":"guesser","depth":1,"nested":false,"chg":null},{"path":"init_b2_nhio_153k_100ep/reshape_1","name":"reshape_1","type":"Reshape","shape":"(32, 32, 1)","tr":0,"nt":0,"part":"guesser","depth":1,"nested":false,"chg":null},{"path":"init_b2_nhio_153k_100ep/reshape_2","name":"reshape_2","type":"Reshape","shape":"(32, 32, 1)","tr":0,"nt":0,"part":"guesser","depth":1,"nested":false,"chg":null},{"path":"init_b2_nhio_153k_100ep/reshape_3","name":"reshape_3","type":"Reshape","shape":"(32, 32, 1)","tr":0,"nt":0,"part":"guesser","depth":1,"nested":false,"chg":null},{"path":"init_b2_nhio_153k_100ep/reshape_4","name":"reshape_4","type":"Reshape","shape":"(32, 32, 1)","tr":0,"nt":0,"part":"guesser","depth":1,"nested":false,"chg":null},{"path":"init_b2_nhio_153k_100ep/reshape_5","name":"reshape_5","type":"Reshape","shape":"(32, 32, 1)","tr":0,"nt":0,"part":"guesser","depth":1,"nested":false,"chg":null},{"path":"init_b2_nhio_153k_100ep/reshape_6","name":"reshape_6","type":"Reshape","shape":"(32, 32, 1)","tr":0,"nt":0,"part":"guesser","depth":1,"nested":false,"chg":null},{"path":"init_b2_nhio_153k_100ep/reshape","name":"reshape","type":"Reshape","shape":"(32, 32, 1)","tr":0,"nt":0,"part":"guesser","depth":1,"nested":false,"chg":null},{"path":"init_b2_nhio_153k_100ep/concatenate","name":"concatenate","type":"Concatenate","shape":"(32, 32, 6)","tr":0,"nt":0,"part":"guesser","depth":1,"nested":false,"chg":null},{"path":"init_b2_nhio_153k_100ep/concatenate_1","name":"concatenate_1","type":"Concatenate","shape":"(32, 32, 7)","tr":0,"nt":0,"part":"guesser","depth":1,"nested":false,"chg":null},{"path":"init_b2_nhio_153k_100ep/conv2d","name":"conv2d","type":"Conv2D","shape":"(32, 32, 10)","tr":630,"nt":0,"part":"guesser","depth":1,"nested":false,"chg":{"kernel":{"rel":0.0,"tr":true}}},{"path":"init_b2_nhio_153k_100ep/batch_normalization","name":"batch_normalization","type":"BatchNormalization","shape":"(32, 32, 10)","tr":20,"nt":20,"part":"guesser","depth":1,"nested":false,"chg":{"gamma":{"rel":0.0,"tr":true},"beta":{"rel":0.0,"tr":true},"moving_mean":{"rel":0.0,"tr":false},"moving_variance":{"rel":0.0,"tr":false}}},{"path":"init_b2_nhio_153k_100ep/activation_7","name":"activation_7","type":"Activation","shape":"(32, 32, 10)","tr":0,"nt":0,"part":"guesser","depth":1,"nested":false,"chg":null},{"path":"init_b2_nhio_153k_100ep/conv2d_1","name":"conv2d_1","type":"Conv2D","shape":"(16, 16, 10)","tr":900,"nt":0,"part":"guesser","depth":1,"nested":false,"chg":{"kernel":{"rel":0.0,"tr":true}}},{"path":"init_b2_nhio_153k_100ep/batch_normalization_1","name":"batch_normalization_1","type":"BatchNormalization","shape":"(16, 16, 10)","tr":20,"nt":20,"part":"guesser","depth":1,"nested":false,"chg":{"gamma":{"rel":0.0,"tr":true},"beta":{"rel":0.0,"tr":true},"moving_mean":{"rel":0.0,"tr":false},"moving_variance":{"rel":0.0,"tr":false}}},{"path":"init_b2_nhio_153k_100ep/activation_8","name":"activation_8","type":"Activation","shape":"(16, 16, 10)","tr":0,"nt":0,"part":"guesser","depth":1,"nested":false,"chg":null},{"path":"init_b2_nhio_153k_100ep/conv2d_2","name":"conv2d_2","type":"Conv2D","shape":"(16, 16, 20)","tr":1800,"nt":0,"part":"guesser","depth":1,"nested":false,"chg":{"kernel":{"rel":0.0,"tr":true}}},{"path":"init_b2_nhio_153k_100ep/batch_normalization_2","name":"batch_normalization_2","type":"BatchNormalization","shape":"(16, 16, 20)","tr":40,"nt":40,"part":"guesser","depth":1,"nested":false,"chg":{"gamma":{"rel":0.0,"tr":true},"beta":{"rel":0.0,"tr":true},"moving_mean":{"rel":0.0,"tr":false},"moving_variance":{"rel":0.0,"tr":false}}},{"path":"init_b2_nhio_153k_100ep/activation_9","name":"activation_9","type":"Activation","shape":"(16, 16, 20)","tr":0,"nt":0,"part":"guesser","depth":1,"nested":false,"chg":null},{"path":"init_b2_nhio_153k_100ep/conv2d_3","name":"conv2d_3","type":"Conv2D","shape":"(8, 8, 20)","tr":3600,"nt":0,"part":"guesser","depth":1,"nested":false,"chg":{"kernel":{"rel":0.0,"tr":true}}},{"path":"init_b2_nhio_153k_100ep/batch_normalization_3","name":"batch_normalization_3","type":"BatchNormalization","shape":"(8, 8, 20)","tr":40,"nt":40,"part":"guesser","depth":1,"nested":false,"chg":{"gamma":{"rel":0.0,"tr":true},"beta":{"rel":0.0,"tr":true},"moving_mean":{"rel":0.0,"tr":false},"moving_variance":{"rel":0.0,"tr":false}}},{"path":"init_b2_nhio_153k_100ep/activation_10","name":"activation_10","type":"Activation","shape":"(8, 8, 20)","tr":0,"nt":0,"part":"guesser","depth":1,"nested":false,"chg":null},{"path":"init_b2_nhio_153k_100ep/conv2d_4","name":"conv2d_4","type":"Conv2D","shape":"(8, 8, 30)","tr":5400,"nt":0,"part":"guesser","depth":1,"nested":false,"chg":{"kernel":{"rel":0.0,"tr":true}}},{"path":"init_b2_nhio_153k_100ep/batch_normalization_4","name":"batch_normalization_4","type":"BatchNormalization","shape":"(8, 8, 30)","tr":60,"nt":60,"part":"guesser","depth":1,"nested":false,"chg":{"gamma":{"rel":0.0,"tr":true},"beta":{"rel":0.0,"tr":true},"moving_mean":{"rel":0.0,"tr":false},"moving_variance":{"rel":0.0,"tr":false}}},{"path":"init_b2_nhio_153k_100ep/activation_11","name":"activation_11","type":"Activation","shape":"(8, 8, 30)","tr":0,"nt":0,"part":"guesser","depth":1,"nested":false,"chg":null},{"path":"init_b2_nhio_153k_100ep/conv2d_5","name":"conv2d_5","type":"Conv2D","shape":"(4, 4, 30)","tr":8100,"nt":0,"part":"guesser","depth":1,"nested":false,"chg":{"kernel":{"rel":0.0,"tr":true}}},{"path":"init_b2_nhio_153k_100ep/batch_normalization_5","name":"batch_normalization_5","type":"BatchNormalization","shape":"(4, 4, 30)","tr":60,"nt":60,"part":"guesser","depth":1,"nested":false,"chg":{"gamma":{"rel":0.0,"tr":true},"beta":{"rel":0.0,"tr":true},"moving_mean":{"rel":0.0,"tr":false},"moving_variance":{"rel":0.0,"tr":false}}},{"path":"init_b2_nhio_153k_100ep/activation_12","name":"activation_12","type":"Activation","shape":"(4, 4, 30)","tr":0,"nt":0,"part":"guesser","depth":1,"nested":false,"chg":null},{"path":"init_b2_nhio_153k_100ep/cropping2d","name":"cropping2d","type":"Cropping2D","shape":"(16, 32, 1)","tr":0,"nt":0,"part":"guesser","depth":1,"nested":false,"chg":null},{"path":"init_b2_nhio_153k_100ep/conv2d_6","name":"conv2d_6","type":"Conv2D","shape":"(4, 4, 10)","tr":310,"nt":0,"part":"guesser","depth":1,"nested":false,"chg":{"kernel":{"rel":0.0,"tr":true},"bias":{"rel":0.0,"tr":true}}},{"path":"init_b2_nhio_153k_100ep/average_pooling2d","name":"average_pooling2d","type":"AveragePooling2D","shape":"(8, 16, 1)","tr":0,"nt":0,"part":"guesser","depth":1,"nested":false,"chg":null},{"path":"init_b2_nhio_153k_100ep/flatten","name":"flatten","type":"Flatten","shape":"(160,)","tr":0,"nt":0,"part":"guesser","depth":1,"nested":false,"chg":null},{"path":"init_b2_nhio_153k_100ep/flatten_1","name":"flatten_1","type":"Flatten","shape":"(128,)","tr":0,"nt":0,"part":"guesser","depth":1,"nested":false,"chg":null},{"path":"init_b2_nhio_153k_100ep/concatenate_3","name":"concatenate_3","type":"Concatenate","shape":"(288,)","tr":0,"nt":0,"part":"guesser","depth":1,"nested":false,"chg":null},{"path":"init_b2_nhio_153k_100ep/dense_1","name":"dense_1","type":"Dense","shape":"(32,)","tr":9216,"nt":0,"part":"guesser","depth":1,"nested":false,"chg":{"kernel":{"rel":0.0,"tr":true}}},{"path":"init_b2_nhio_153k_100ep/batch_normalization_6","name":"batch_normalization_6","type":"BatchNormalization","shape":"(32,)","tr":64,"nt":64,"part":"guesser","depth":1,"nested":false,"chg":{"gamma":{"rel":0.0,"tr":true},"beta":{"rel":0.0,"tr":true},"moving_mean":{"rel":0.0,"tr":false},"moving_variance":{"rel":0.0,"tr":false}}},{"path":"init_b2_nhio_153k_100ep/activation_13","name":"activation_13","type":"Activation","shape":"(32,)","tr":0,"nt":0,"part":"guesser","depth":1,"nested":false,"chg":null},{"path":"init_b2_nhio_153k_100ep/dense_2","name":"dense_2","type":"Dense","shape":"(484,)","tr":15972,"nt":0,"part":"guesser","depth":1,"nested":false,"chg":{"kernel":{"rel":0.0,"tr":true},"bias":{"rel":0.0,"tr":true}}},{"path":"init_b2_nhio_153k_100ep/reshape_7","name":"reshape_7","type":"Reshape","shape":"(22, 22, 1)","tr":0,"nt":0,"part":"guesser","depth":1,"nested":false,"chg":null},{"path":"init_b2_nhio_153k_100ep/cropping2d_1","name":"cropping2d_1","type":"Cropping2D","shape":"(22, 22, 6)","tr":0,"nt":0,"part":"guesser","depth":1,"nested":false,"chg":null},{"path":"init_b2_nhio_153k_100ep/concatenate_4","name":"concatenate_4","type":"Concatenate","shape":"(22, 22, 7)","tr":0,"nt":0,"part":"guesser","depth":1,"nested":false,"chg":null},{"path":"init_b2_nhio_153k_100ep/conv2d_7","name":"conv2d_7","type":"Conv2D","shape":"(22, 22, 10)","tr":630,"nt":0,"part":"guesser","depth":1,"nested":false,"chg":{"kernel":{"rel":0.0,"tr":true}}},{"path":"init_b2_nhio_153k_100ep/batch_normalization_7","name":"batch_normalization_7","type":"BatchNormalization","shape":"(22, 22, 10)","tr":20,"nt":20,"part":"guesser","depth":1,"nested":false,"chg":{"gamma":{"rel":0.0,"tr":true},"beta":{"rel":0.0,"tr":true},"moving_mean":{"rel":0.0,"tr":false},"moving_variance":{"rel":0.0,"tr":false}}},{"path":"init_b2_nhio_153k_100ep/activation_14","name":"activation_14","type":"Activation","shape":"(22, 22, 10)","tr":0,"nt":0,"part":"guesser","depth":1,"nested":false,"chg":null},{"path":"init_b2_nhio_153k_100ep/global_average_pooling2d","name":"global_average_pooling2d","type":"GlobalAveragePooling2D","shape":"(30,)","tr":0,"nt":0,"part":"guesser","depth":1,"nested":false,"chg":null},{"path":"init_b2_nhio_153k_100ep/conv2d_8","name":"conv2d_8","type":"Conv2D","shape":"(22, 22, 1)","tr":91,"nt":0,"part":"guesser","depth":1,"nested":false,"chg":{"kernel":{"rel":0.0,"tr":true},"bias":{"rel":0.0,"tr":true}}},{"path":"init_b2_nhio_153k_100ep/concatenate_2","name":"concatenate_2","type":"Concatenate","shape":"(190,)","tr":0,"nt":0,"part":"guesser","depth":1,"nested":false,"chg":null},{"path":"init_b2_nhio_153k_100ep/add","name":"add","type":"Add","shape":"(22, 22, 1)","tr":0,"nt":0,"part":"guesser","depth":1,"nested":false,"chg":null},{"path":"init_b2_nhio_153k_100ep/dense","name":"dense","type":"Dense","shape":"(24,)","tr":4584,"nt":0,"part":"guesser","depth":1,"nested":false,"chg":{"kernel":{"rel":0.0,"tr":true},"bias":{"rel":0.0,"tr":true}}},{"path":"init_b2_nhio_153k_100ep/activation_15","name":"activation_15","type":"Activation","shape":"(22, 22, 1)","tr":0,"nt":0,"part":"guesser","depth":1,"nested":false,"chg":null},{"path":"init_b2_nhio_153k_100ep/m_delta","name":"m_delta","type":"Dense","shape":"(1,)","tr":25,"nt":0,"part":"guesser","depth":1,"nested":false,"chg":{"kernel":{"rel":0.0,"tr":true},"bias":{"rel":0.0,"tr":true}}},{"path":"init_b2_nhio_153k_100ep/zero_padding2d","name":"zero_padding2d","type":"ZeroPadding2D","shape":"(32, 32, 1)","tr":0,"nt":0,"part":"guesser","depth":1,"nested":false,"chg":null},{"path":"init_b2_nhio_153k_100ep/log_range","name":"log_range","type":"Rescaling","shape":"(1,)","tr":0,"nt":0,"part":"guesser","depth":1,"nested":false,"chg":null},{"path":"init_b2_nhio_153k_100ep/s0","name":"s0","type":"Reshape","shape":"(32, 32)","tr":0,"nt":0,"part":"guesser","depth":1,"nested":false,"chg":null},{"path":"static_hio","name":"static_hio","type":"StaticMultiStartHIOLayer","shape":"?","tr":0,"nt":0,"part":"fixer","depth":0,"nested":false,"chg":null},{"path":"cls_b2_nhio_153k_100ep","name":"cls_b2_nhio_153k_100ep","type":"Functional","shape":"(9,)","tr":107727,"nt":14976,"part":"spec","depth":0,"nested":true,"chg":null},{"path":"cls_b2_nhio_153k_100ep/rescaling_9","name":"rescaling_9","type":"Rescaling","shape":"(32, 32)","tr":0,"nt":0,"part":"spec","depth":1,"nested":false,"chg":null},{"path":"cls_b2_nhio_153k_100ep/activation_21","name":"activation_21","type":"Activation","shape":"(32, 32)","tr":0,"nt":0,"part":"spec","depth":1,"nested":false,"chg":null},{"path":"cls_b2_nhio_153k_100ep/rescaling_8","name":"rescaling_8","type":"Rescaling","shape":"(32, 32)","tr":0,"nt":0,"part":"spec","depth":1,"nested":false,"chg":null},{"path":"cls_b2_nhio_153k_100ep/multiply_4","name":"multiply_4","type":"Multiply","shape":"(32, 32)","tr":0,"nt":0,"part":"spec","depth":1,"nested":false,"chg":null},{"path":"cls_b2_nhio_153k_100ep/cep_c1","name":"cep_c1","type":"Dense","shape":"(32, 32)","tr":0,"nt":1024,"part":"spec","depth":1,"nested":false,"chg":{"kernel":{"rel":0.0,"tr":false}}},{"path":"cls_b2_nhio_153k_100ep/cep_s1","name":"cep_s1","type":"Dense","shape":"(32, 32)","tr":0,"nt":1024,"part":"spec","depth":1,"nested":false,"chg":{"kernel":{"rel":0.0,"tr":false}}},{"path":"cls_b2_nhio_153k_100ep/pat_c1","name":"pat_c1","type":"Dense","shape":"(32, 32)","tr":0,"nt":1024,"part":"spec","depth":1,"nested":false,"chg":{"kernel":{"rel":0.0,"tr":false}}},{"path":"cls_b2_nhio_153k_100ep/pat_s1","name":"pat_s1","type":"Dense","shape":"(32, 32)","tr":0,"nt":1024,"part":"spec","depth":1,"nested":false,"chg":{"kernel":{"rel":0.0,"tr":false}}},{"path":"cls_b2_nhio_153k_100ep/ac_c1","name":"ac_c1","type":"Dense","shape":"(32, 32)","tr":0,"nt":1024,"part":"spec","depth":1,"nested":false,"chg":{"kernel":{"rel":0.0,"tr":false}}},{"path":"cls_b2_nhio_153k_100ep/ac_s1","name":"ac_s1","type":"Dense","shape":"(32, 32)","tr":0,"nt":1024,"part":"spec","depth":1,"nested":false,"chg":{"kernel":{"rel":0.0,"tr":false}}},{"path":"cls_b2_nhio_153k_100ep/permute_15","name":"permute_15","type":"Permute","shape":"(32, 32)","tr":0,"nt":0,"part":"spec","depth":1,"nested":false,"chg":null},{"path":"cls_b2_nhio_153k_100ep/permute_17","name":"permute_17","type":"Permute","shape":"(32, 32)","tr":0,"nt":0,"part":"spec","depth":1,"nested":false,"chg":null},{"path":"cls_b2_nhio_153k_100ep/permute_19","name":"permute_19","type":"Permute","shape":"(32, 32)","tr":0,"nt":0,"part":"spec","depth":1,"nested":false,"chg":null},{"path":"cls_b2_nhio_153k_100ep/permute_21","name":"permute_21","type":"Permute","shape":"(32, 32)","tr":0,"nt":0,"part":"spec","depth":1,"nested":false,"chg":null},{"path":"cls_b2_nhio_153k_100ep/permute_23","name":"permute_23","type":"Permute","shape":"(32, 32)","tr":0,"nt":0,"part":"spec","depth":1,"nested":false,"chg":null},{"path":"cls_b2_nhio_153k_100ep/permute_25","name":"permute_25","type":"Permute","shape":"(32, 32)","tr":0,"nt":0,"part":"spec","depth":1,"nested":false,"chg":null},{"path":"cls_b2_nhio_153k_100ep/cep_c2","name":"cep_c2","type":"Dense","shape":"(32, 32)","tr":0,"nt":1024,"part":"spec","depth":1,"nested":false,"chg":{"kernel":{"rel":0.0,"tr":false}}},{"path":"cls_b2_nhio_153k_100ep/cep_s2","name":"cep_s2","type":"Dense","shape":"(32, 32)","tr":0,"nt":1024,"part":"spec","depth":1,"nested":false,"chg":{"kernel":{"rel":0.0,"tr":false}}},{"path":"cls_b2_nhio_153k_100ep/pat_c2","name":"pat_c2","type":"Dense","shape":"(32, 32)","tr":0,"nt":1024,"part":"spec","depth":1,"nested":false,"chg":{"kernel":{"rel":0.0,"tr":false}}},{"path":"cls_b2_nhio_153k_100ep/pat_s2","name":"pat_s2","type":"Dense","shape":"(32, 32)","tr":0,"nt":1024,"part":"spec","depth":1,"nested":false,"chg":{"kernel":{"rel":0.0,"tr":false}}},{"path":"cls_b2_nhio_153k_100ep/ac_c2","name":"ac_c2","type":"Dense","shape":"(32, 32)","tr":0,"nt":1024,"part":"spec","depth":1,"nested":false,"chg":{"kernel":{"rel":0.0,"tr":false}}},{"path":"cls_b2_nhio_153k_100ep/ac_s2","name":"ac_s2","type":"Dense","shape":"(32, 32)","tr":0,"nt":1024,"part":"spec","depth":1,"nested":false,"chg":{"kernel":{"rel":0.0,"tr":false}}},{"path":"cls_b2_nhio_153k_100ep/permute_14","name":"permute_14","type":"Permute","shape":"(32, 32)","tr":0,"nt":0,"part":"spec","depth":1,"nested":false,"chg":null},{"path":"cls_b2_nhio_153k_100ep/permute_16","name":"permute_16","type":"Permute","shape":"(32, 32)","tr":0,"nt":0,"part":"spec","depth":1,"nested":false,"chg":null},{"path":"cls_b2_nhio_153k_100ep/permute_18","name":"permute_18","type":"Permute","shape":"(32, 32)","tr":0,"nt":0,"part":"spec","depth":1,"nested":false,"chg":null},{"path":"cls_b2_nhio_153k_100ep/permute_20","name":"permute_20","type":"Permute","shape":"(32, 32)","tr":0,"nt":0,"part":"spec","depth":1,"nested":false,"chg":null},{"path":"cls_b2_nhio_153k_100ep/permute_22","name":"permute_22","type":"Permute","shape":"(32, 32)","tr":0,"nt":0,"part":"spec","depth":1,"nested":false,"chg":null},{"path":"cls_b2_nhio_153k_100ep/permute_24","name":"permute_24","type":"Permute","shape":"(32, 32)","tr":0,"nt":0,"part":"spec","depth":1,"nested":false,"chg":null},{"path":"cls_b2_nhio_153k_100ep/cep_out","name":"cep_out","type":"Subtract","shape":"(32, 32)","tr":0,"nt":0,"part":"spec","depth":1,"nested":false,"chg":null},{"path":"cls_b2_nhio_153k_100ep/pat_out","name":"pat_out","type":"Subtract","shape":"(32, 32)","tr":0,"nt":0,"part":"spec","depth":1,"nested":false,"chg":null},{"path":"cls_b2_nhio_153k_100ep/ac_out","name":"ac_out","type":"Subtract","shape":"(32, 32)","tr":0,"nt":0,"part":"spec","depth":1,"nested":false,"chg":null},{"path":"cls_b2_nhio_153k_100ep/rescaling_10","name":"rescaling_10","type":"Rescaling","shape":"(32, 32)","tr":0,"nt":0,"part":"spec","depth":1,"nested":false,"chg":null},{"path":"cls_b2_nhio_153k_100ep/rescaling_11","name":"rescaling_11","type":"Rescaling","shape":"(32, 32)","tr":0,"nt":0,"part":"spec","depth":1,"nested":false,"chg":null},{"path":"cls_b2_nhio_153k_100ep/rescaling_12","name":"rescaling_12","type":"Rescaling","shape":"(32, 32)","tr":0,"nt":0,"part":"spec","depth":1,"nested":false,"chg":null},{"path":"cls_b2_nhio_153k_100ep/rescaling_13","name":"rescaling_13","type":"Rescaling","shape":"(32, 32)","tr":0,"nt":0,"part":"spec","depth":1,"nested":false,"chg":null},{"path":"cls_b2_nhio_153k_100ep/rescaling_14","name":"rescaling_14","type":"Rescaling","shape":"(32, 32)","tr":0,"nt":0,"part":"spec","depth":1,"nested":false,"chg":null},{"path":"cls_b2_nhio_153k_100ep/rescaling_15","name":"rescaling_15","type":"Rescaling","shape":"(32, 32)","tr":0,"nt":0,"part":"spec","depth":1,"nested":false,"chg":null},{"path":"cls_b2_nhio_153k_100ep/activation_22","name":"activation_22","type":"Activation","shape":"(32, 32)","tr":0,"nt":0,"part":"spec","depth":1,"nested":false,"chg":null},{"path":"cls_b2_nhio_153k_100ep/activation_23","name":"activation_23","type":"Activation","shape":"(32, 32)","tr":0,"nt":0,"part":"spec","depth":1,"nested":false,"chg":null},{"path":"cls_b2_nhio_153k_100ep/activation_24","name":"activation_24","type":"Activation","shape":"(32, 32)","tr":0,"nt":0,"part":"spec","depth":1,"nested":false,"chg":null},{"path":"cls_b2_nhio_153k_100ep/activation_25","name":"activation_25","type":"Activation","shape":"(32, 32)","tr":0,"nt":0,"part":"spec","depth":1,"nested":false,"chg":null},{"path":"cls_b2_nhio_153k_100ep/activation_26","name":"activation_26","type":"Activation","shape":"(32, 32)","tr":0,"nt":0,"part":"spec","depth":1,"nested":false,"chg":null},{"path":"cls_b2_nhio_153k_100ep/activation_27","name":"activation_27","type":"Activation","shape":"(32, 32)","tr":0,"nt":0,"part":"spec","depth":1,"nested":false,"chg":null},{"path":"cls_b2_nhio_153k_100ep/reshape_15","name":"reshape_15","type":"Reshape","shape":"(32, 32, 1)","tr":0,"nt":0,"part":"spec","depth":1,"nested":false,"chg":null},{"path":"cls_b2_nhio_153k_100ep/reshape_16","name":"reshape_16","type":"Reshape","shape":"(32, 32, 1)","tr":0,"nt":0,"part":"spec","depth":1,"nested":false,"chg":null},{"path":"cls_b2_nhio_153k_100ep/reshape_17","name":"reshape_17","type":"Reshape","shape":"(32, 32, 1)","tr":0,"nt":0,"part":"spec","depth":1,"nested":false,"chg":null},{"path":"cls_b2_nhio_153k_100ep/reshape_18","name":"reshape_18","type":"Reshape","shape":"(32, 32, 1)","tr":0,"nt":0,"part":"spec","depth":1,"nested":false,"chg":null},{"path":"cls_b2_nhio_153k_100ep/reshape_19","name":"reshape_19","type":"Reshape","shape":"(32, 32, 1)","tr":0,"nt":0,"part":"spec","depth":1,"nested":false,"chg":null},{"path":"cls_b2_nhio_153k_100ep/reshape_20","name":"reshape_20","type":"Reshape","shape":"(32, 32, 1)","tr":0,"nt":0,"part":"spec","depth":1,"nested":false,"chg":null},{"path":"cls_b2_nhio_153k_100ep/reshape_14","name":"reshape_14","type":"Reshape","shape":"(32, 32, 1)","tr":0,"nt":0,"part":"spec","depth":1,"nested":false,"chg":null},{"path":"cls_b2_nhio_153k_100ep/concatenate_6","name":"concatenate_6","type":"Concatenate","shape":"(32, 32, 6)","tr":0,"nt":0,"part":"spec","depth":1,"nested":false,"chg":null},{"path":"cls_b2_nhio_153k_100ep/concatenate_7","name":"concatenate_7","type":"Concatenate","shape":"(32, 32, 7)","tr":0,"nt":0,"part":"spec","depth":1,"nested":false,"chg":null},{"path":"cls_b2_nhio_153k_100ep/conv2d_14","name":"conv2d_14","type":"Conv2D","shape":"(32, 32, 12)","tr":756,"nt":0,"part":"spec","depth":1,"nested":false,"chg":{"kernel":{"rel":0.026,"tr":true}}},{"path":"cls_b2_nhio_153k_100ep/batch_normalization_13","name":"batch_normalization_13","type":"BatchNormalization","shape":"(32, 32, 12)","tr":24,"nt":24,"part":"spec","depth":1,"nested":false,"chg":{"gamma":{"rel":0.00303,"tr":true},"beta":{"rel":0.04613,"tr":true},"moving_mean":{"rel":0.06884,"tr":false},"moving_variance":{"rel":0.05359,"tr":false}}},{"path":"cls_b2_nhio_153k_100ep/activation_28","name":"activation_28","type":"Activation","shape":"(32, 32, 12)","tr":0,"nt":0,"part":"spec","depth":1,"nested":false,"chg":null},{"path":"cls_b2_nhio_153k_100ep/conv2d_15","name":"conv2d_15","type":"Conv2D","shape":"(32, 32, 12)","tr":1296,"nt":0,"part":"spec","depth":1,"nested":false,"chg":{"kernel":{"rel":0.02901,"tr":true}}},{"path":"cls_b2_nhio_153k_100ep/batch_normalization_14","name":"batch_normalization_14","type":"BatchNormalization","shape":"(32, 32, 12)","tr":24,"nt":24,"part":"spec","depth":1,"nested":false,"chg":{"gamma":{"rel":0.00293,"tr":true},"beta":{"rel":0.02032,"tr":true},"moving_mean":{"rel":0.03562,"tr":false},"moving_variance":{"rel":0.06507,"tr":false}}},{"path":"cls_b2_nhio_153k_100ep/activation_29","name":"activation_29","type":"Activation","shape":"(32, 32, 12)","tr":0,"nt":0,"part":"spec","depth":1,"nested":false,"chg":null},{"path":"cls_b2_nhio_153k_100ep/max_pooling2d_3","name":"max_pooling2d_3","type":"MaxPooling2D","shape":"(16, 16, 12)","tr":0,"nt":0,"part":"spec","depth":1,"nested":false,"chg":null},{"path":"cls_b2_nhio_153k_100ep/conv2d_16","name":"conv2d_16","type":"Conv2D","shape":"(16, 16, 24)","tr":2592,"nt":0,"part":"spec","depth":1,"nested":false,"chg":{"kernel":{"rel":0.03979,"tr":true}}},{"path":"cls_b2_nhio_153k_100ep/batch_normalization_15","name":"batch_normalization_15","type":"BatchNormalization","shape":"(16, 16, 24)","tr":48,"nt":48,"part":"spec","depth":1,"nested":false,"chg":{"gamma":{"rel":0.00434,"tr":true},"beta":{"rel":0.03598,"tr":true},"moving_mean":{"rel":0.05857,"tr":false},"moving_variance":{"rel":0.05288,"tr":false}}},{"path":"cls_b2_nhio_153k_100ep/activation_30","name":"activation_30","type":"Activation","shape":"(16, 16, 24)","tr":0,"nt":0,"part":"spec","depth":1,"nested":false,"chg":null},{"path":"cls_b2_nhio_153k_100ep/cls_rot180_c","name":"cls_rot180_c","type":"Dense","shape":"(32, 32)","tr":0,"nt":1024,"part":"spec","depth":1,"nested":false,"chg":{"kernel":{"rel":0.0,"tr":false}}},{"path":"cls_b2_nhio_153k_100ep/conv2d_17","name":"conv2d_17","type":"Conv2D","shape":"(16, 16, 24)","tr":5184,"nt":0,"part":"spec","depth":1,"nested":false,"chg":{"kernel":{"rel":0.05116,"tr":true}}},{"path":"cls_b2_nhio_153k_100ep/permute_13","name":"permute_13","type":"Permute","shape":"(32, 32)","tr":0,"nt":0,"part":"spec","depth":1,"nested":false,"chg":null},{"path":"cls_b2_nhio_153k_100ep/batch_normalization_16","name":"batch_normalization_16","type":"BatchNormalization","shape":"(16, 16, 24)","tr":48,"nt":48,"part":"spec","depth":1,"nested":false,"chg":{"gamma":{"rel":0.00391,"tr":true},"beta":{"rel":0.01822,"tr":true},"moving_mean":{"rel":0.0755,"tr":false},"moving_variance":{"rel":0.03906,"tr":false}}},{"path":"cls_b2_nhio_153k_100ep/cls_rot180_r","name":"cls_rot180_r","type":"Dense","shape":"(32, 32)","tr":0,"nt":1024,"part":"spec","depth":1,"nested":false,"chg":{"kernel":{"rel":0.0,"tr":false}}},{"path":"cls_b2_nhio_153k_100ep/activation_31","name":"activation_31","type":"Activation","shape":"(16, 16, 24)","tr":0,"nt":0,"part":"spec","depth":1,"nested":false,"chg":null},{"path":"cls_b2_nhio_153k_100ep/permute_12","name":"permute_12","type":"Permute","shape":"(32, 32)","tr":0,"nt":0,"part":"spec","depth":1,"nested":false,"chg":null},{"path":"cls_b2_nhio_153k_100ep/max_pooling2d_4","name":"max_pooling2d_4","type":"MaxPooling2D","shape":"(8, 8, 24)","tr":0,"nt":0,"part":"spec","depth":1,"nested":false,"chg":null},{"path":"cls_b2_nhio_153k_100ep/reshape_11","name":"reshape_11","type":"Reshape","shape":"(32, 32, 1)","tr":0,"nt":0,"part":"spec","depth":1,"nested":false,"chg":null},{"path":"cls_b2_nhio_153k_100ep/reshape_13","name":"reshape_13","type":"Reshape","shape":"(32, 32, 1)","tr":0,"nt":0,"part":"spec","depth":1,"nested":false,"chg":null},{"path":"cls_b2_nhio_153k_100ep/conv2d_18","name":"conv2d_18","type":"Conv2D","shape":"(8, 8, 48)","tr":10368,"nt":0,"part":"spec","depth":1,"nested":false,"chg":{"kernel":{"rel":0.06458,"tr":true}}},{"path":"cls_b2_nhio_153k_100ep/digit_encoder","name":"digit_encoder","type":"Functional","shape":"(1280,)","tr":57306,"nt":400,"part":"draw","depth":1,"nested":true,"chg":null},{"path":"cls_b2_nhio_153k_100ep/digit_encoder/conv2d_9","name":"conv2d_9","type":"Conv2D","shape":"(32, 32, 20)","tr":180,"nt":0,"part":"draw","depth":2,"nested":false,"chg":{"kernel":{"rel":0.02091,"tr":true}}},{"path":"cls_b2_nhio_153k_100ep/digit_encoder/batch_normalization_8","name":"batch_normalization_8","type":"BatchNormalization","shape":"(32, 32, 20)","tr":40,"nt":40,"part":"draw","depth":2,"nested":false,"chg":{"gamma":{"rel":0.0053,"tr":true},"beta":{"rel":0.02778,"tr":true},"moving_mean":{"rel":0.04102,"tr":false},"moving_variance":{"rel":0.06303,"tr":false}}},{"path":"cls_b2_nhio_153k_100ep/digit_encoder/activation_16","name":"activation_16","type":"Activation","shape":"(32, 32, 20)","tr":0,"nt":0,"part":"draw","depth":2,"nested":false,"chg":null},{"path":"cls_b2_nhio_153k_100ep/digit_encoder/conv2d_10","name":"conv2d_10","type":"Conv2D","shape":"(32, 32, 20)","tr":3600,"nt":0,"part":"draw","depth":2,"nested":false,"chg":{"kernel":{"rel":0.03608,"tr":true}}},{"path":"cls_b2_nhio_153k_100ep/digit_encoder/batch_normalization_9","name":"batch_normalization_9","type":"BatchNormalization","shape":"(32, 32, 20)","tr":40,"nt":40,"part":"draw","depth":2,"nested":false,"chg":{"gamma":{"rel":0.00248,"tr":true},"beta":{"rel":0.04831,"tr":true},"moving_mean":{"rel":0.08568,"tr":false},"moving_variance":{"rel":0.04418,"tr":false}}},{"path":"cls_b2_nhio_153k_100ep/digit_encoder/activation_17","name":"activation_17","type":"Activation","shape":"(32, 32, 20)","tr":0,"nt":0,"part":"draw","depth":2,"nested":false,"chg":null},{"path":"cls_b2_nhio_153k_100ep/digit_encoder/global_average_pooling2d_1","name":"global_average_pooling2d_1","type":"GlobalAveragePooling2D","shape":"(20,)","tr":0,"nt":0,"part":"draw","depth":2,"nested":false,"chg":null},{"path":"cls_b2_nhio_153k_100ep/digit_encoder/dense_3","name":"dense_3","type":"Dense","shape":"(8,)","tr":168,"nt":0,"part":"draw","depth":2,"nested":false,"chg":{"kernel":{"rel":0.01222,"tr":true},"bias":{"rel":0.07721,"tr":true}}},{"path":"cls_b2_nhio_153k_100ep/digit_encoder/dense_4","name":"dense_4","type":"Dense","shape":"(20,)","tr":180,"nt":0,"part":"draw","depth":2,"nested":false,"chg":{"kernel":{"rel":0.01696,"tr":true},"bias":{"rel":0.03913,"tr":true}}},{"path":"cls_b2_nhio_153k_100ep/digit_encoder/reshape_8","name":"reshape_8","type":"Reshape","shape":"(1, 1, 20)","tr":0,"nt":0,"part":"draw","depth":2,"nested":false,"chg":null},{"path":"cls_b2_nhio_153k_100ep/digit_encoder/multiply_1","name":"multiply_1","type":"Multiply","shape":"(32, 32, 20)","tr":0,"nt":0,"part":"draw","depth":2,"nested":false,"chg":null},{"path":"cls_b2_nhio_153k_100ep/digit_encoder/max_pooling2d","name":"max_pooling2d","type":"MaxPooling2D","shape":"(16, 16, 20)","tr":0,"nt":0,"part":"draw","depth":2,"nested":false,"chg":null},{"path":"cls_b2_nhio_153k_100ep/digit_encoder/conv2d_11","name":"conv2d_11","type":"Conv2D","shape":"(16, 16, 40)","tr":7200,"nt":0,"part":"draw","depth":2,"nested":false,"chg":{"kernel":{"rel":0.04172,"tr":true}}},{"path":"cls_b2_nhio_153k_100ep/digit_encoder/batch_normalization_10","name":"batch_normalization_10","type":"BatchNormalization","shape":"(16, 16, 40)","tr":80,"nt":80,"part":"draw","depth":2,"nested":false,"chg":{"gamma":{"rel":0.00368,"tr":true},"beta":{"rel":0.02113,"tr":true},"moving_mean":{"rel":0.07025,"tr":false},"moving_variance":{"rel":0.05895,"tr":false}}},{"path":"cls_b2_nhio_153k_100ep/digit_encoder/activation_18","name":"activation_18","type":"Activation","shape":"(16, 16, 40)","tr":0,"nt":0,"part":"draw","depth":2,"nested":false,"chg":null},{"path":"cls_b2_nhio_153k_100ep/digit_encoder/conv2d_12","name":"conv2d_12","type":"Conv2D","shape":"(16, 16, 40)","tr":14400,"nt":0,"part":"draw","depth":2,"nested":false,"chg":{"kernel":{"rel":0.05149,"tr":true}}},{"path":"cls_b2_nhio_153k_100ep/digit_encoder/batch_normalization_11","name":"batch_normalization_11","type":"BatchNormalization","shape":"(16, 16, 40)","tr":80,"nt":80,"part":"draw","depth":2,"nested":false,"chg":{"gamma":{"rel":0.00317,"tr":true},"beta":{"rel":0.01907,"tr":true},"moving_mean":{"rel":0.06661,"tr":false},"moving_variance":{"rel":0.06106,"tr":false}}},{"path":"cls_b2_nhio_153k_100ep/digit_encoder/activation_19","name":"activation_19","type":"Activation","shape":"(16, 16, 40)","tr":0,"nt":0,"part":"draw","depth":2,"nested":false,"chg":null},{"path":"cls_b2_nhio_153k_100ep/digit_encoder/global_average_pooling2d_2","name":"global_average_pooling2d_2","type":"GlobalAveragePooling2D","shape":"(40,)","tr":0,"nt":0,"part":"draw","depth":2,"nested":false,"chg":null},{"path":"cls_b2_nhio_153k_100ep/digit_encoder/dense_5","name":"dense_5","type":"Dense","shape":"(8,)","tr":328,"nt":0,"part":"draw","depth":2,"nested":false,"chg":{"kernel":{"rel":0.017,"tr":true},"bias":{"rel":0.03077,"tr":true}}},{"path":"cls_b2_nhio_153k_100ep/digit_encoder/dense_6","name":"dense_6","type":"Dense","shape":"(40,)","tr":360,"nt":0,"part":"draw","depth":2,"nested":false,"chg":{"kernel":{"rel":0.01504,"tr":true},"bias":{"rel":0.06766,"tr":true}}},{"path":"cls_b2_nhio_153k_100ep/digit_encoder/reshape_9","name":"reshape_9","type":"Reshape","shape":"(1, 1, 40)","tr":0,"nt":0,"part":"draw","depth":2,"nested":false,"chg":null},{"path":"cls_b2_nhio_153k_100ep/digit_encoder/multiply_2","name":"multiply_2","type":"Multiply","shape":"(16, 16, 40)","tr":0,"nt":0,"part":"draw","depth":2,"nested":false,"chg":null},{"path":"cls_b2_nhio_153k_100ep/digit_encoder/max_pooling2d_1","name":"max_pooling2d_1","type":"MaxPooling2D","shape":"(8, 8, 40)","tr":0,"nt":0,"part":"draw","depth":2,"nested":false,"chg":null},{"path":"cls_b2_nhio_153k_100ep/digit_encoder/conv2d_13","name":"conv2d_13","type":"Conv2D","shape":"(8, 8, 80)","tr":28800,"nt":0,"part":"draw","depth":2,"nested":false,"chg":{"kernel":{"rel":0.066,"tr":true}}},{"path":"cls_b2_nhio_153k_100ep/digit_encoder/batch_normalization_12","name":"batch_normalization_12","type":"BatchNormalization","shape":"(8, 8, 80)","tr":160,"nt":160,"part":"draw","depth":2,"nested":false,"chg":{"gamma":{"rel":0.00337,"tr":true},"beta":{"rel":0.01626,"tr":true},"moving_mean":{"rel":0.29,"tr":false},"moving_variance":{"rel":0.06385,"tr":false}}},{"path":"cls_b2_nhio_153k_100ep/digit_encoder/activation_20","name":"activation_20","type":"Activation","shape":"(8, 8, 80)","tr":0,"nt":0,"part":"draw","depth":2,"nested":false,"chg":null},{"path":"cls_b2_nhio_153k_100ep/digit_encoder/global_average_pooling2d_3","name":"global_average_pooling2d_3","type":"GlobalAveragePooling2D","shape":"(80,)","tr":0,"nt":0,"part":"draw","depth":2,"nested":false,"chg":null},{"path":"cls_b2_nhio_153k_100ep/digit_encoder/dense_7","name":"dense_7","type":"Dense","shape":"(10,)","tr":810,"nt":0,"part":"draw","depth":2,"nested":false,"chg":{"kernel":{"rel":0.01893,"tr":true},"bias":{"rel":0.03303,"tr":true}}},{"path":"cls_b2_nhio_153k_100ep/digit_encoder/dense_8","name":"dense_8","type":"Dense","shape":"(80,)","tr":880,"nt":0,"part":"draw","depth":2,"nested":false,"chg":{"kernel":{"rel":0.01964,"tr":true},"bias":{"rel":0.07626,"tr":true}}},{"path":"cls_b2_nhio_153k_100ep/digit_encoder/reshape_10","name":"reshape_10","type":"Reshape","shape":"(1, 1, 80)","tr":0,"nt":0,"part":"draw","depth":2,"nested":false,"chg":null},{"path":"cls_b2_nhio_153k_100ep/digit_encoder/multiply_3","name":"multiply_3","type":"Multiply","shape":"(8, 8, 80)","tr":0,"nt":0,"part":"draw","depth":2,"nested":false,"chg":null},{"path":"cls_b2_nhio_153k_100ep/digit_encoder/max_pooling2d_2","name":"max_pooling2d_2","type":"MaxPooling2D","shape":"(4, 4, 80)","tr":0,"nt":0,"part":"draw","depth":2,"nested":false,"chg":null},{"path":"cls_b2_nhio_153k_100ep/digit_encoder/flatten_2","name":"flatten_2","type":"Flatten","shape":"(1280,)","tr":0,"nt":0,"part":"draw","depth":2,"nested":false,"chg":null},{"path":"cls_b2_nhio_153k_100ep/rescaling_16","name":"rescaling_16","type":"Rescaling","shape":"(1,)","tr":0,"nt":0,"part":"spec","depth":1,"nested":false,"chg":null},{"path":"cls_b2_nhio_153k_100ep/rescaling_17","name":"rescaling_17","type":"Rescaling","shape":"(1,)","tr":0,"nt":0,"part":"spec","depth":1,"nested":false,"chg":null},{"path":"cls_b2_nhio_153k_100ep/batch_normalization_17","name":"batch_normalization_17","type":"BatchNormalization","shape":"(8, 8, 48)","tr":96,"nt":96,"part":"spec","depth":1,"nested":false,"chg":{"gamma":{"rel":0.00872,"tr":true},"beta":{"rel":0.00793,"tr":true},"moving_mean":{"rel":0.22432,"tr":false},"moving_variance":{"rel":0.09666,"tr":false}}},{"path":"cls_b2_nhio_153k_100ep/maximum","name":"maximum","type":"Maximum","shape":"(1280,)","tr":0,"nt":0,"part":"spec","depth":1,"nested":false,"chg":null},{"path":"cls_b2_nhio_153k_100ep/minimum","name":"minimum","type":"Minimum","shape":"(1280,)","tr":0,"nt":0,"part":"spec","depth":1,"nested":false,"chg":null},{"path":"cls_b2_nhio_153k_100ep/activation_33","name":"activation_33","type":"Activation","shape":"(1,)","tr":0,"nt":0,"part":"spec","depth":1,"nested":false,"chg":null},{"path":"cls_b2_nhio_153k_100ep/activation_34","name":"activation_34","type":"Activation","shape":"(1,)","tr":0,"nt":0,"part":"spec","depth":1,"nested":false,"chg":null},{"path":"cls_b2_nhio_153k_100ep/activation_32","name":"activation_32","type":"Activation","shape":"(8, 8, 48)","tr":0,"nt":0,"part":"spec","depth":1,"nested":false,"chg":null},{"path":"cls_b2_nhio_153k_100ep/average","name":"average","type":"Average","shape":"(1280,)","tr":0,"nt":0,"part":"spec","depth":1,"nested":false,"chg":null},{"path":"cls_b2_nhio_153k_100ep/subtract","name":"subtract","type":"Subtract","shape":"(1280,)","tr":0,"nt":0,"part":"spec","depth":1,"nested":false,"chg":null},{"path":"cls_b2_nhio_153k_100ep/concatenate_8","name":"concatenate_8","type":"Concatenate","shape":"(2,)","tr":0,"nt":0,"part":"spec","depth":1,"nested":false,"chg":null},{"path":"cls_b2_nhio_153k_100ep/max_pooling2d_5","name":"max_pooling2d_5","type":"MaxPooling2D","shape":"(4, 4, 48)","tr":0,"nt":0,"part":"spec","depth":1,"nested":false,"chg":null},{"path":"cls_b2_nhio_153k_100ep/concatenate_5","name":"concatenate_5","type":"Concatenate","shape":"(2560,)","tr":0,"nt":0,"part":"spec","depth":1,"nested":false,"chg":null},{"path":"cls_b2_nhio_153k_100ep/dense_9","name":"dense_9","type":"Dense","shape":"(1,)","tr":3,"nt":0,"part":"gates","depth":1,"nested":false,"chg":{"kernel":{"rel":0.04843,"tr":true},"bias":{"rel":0.00144,"tr":true}}},{"path":"cls_b2_nhio_153k_100ep/flatten_3","name":"flatten_3","type":"Flatten","shape":"(768,)","tr":0,"nt":0,"part":"spec","depth":1,"nested":false,"chg":null},{"path":"cls_b2_nhio_153k_100ep/dense_10","name":"dense_10","type":"Dense","shape":"(1,)","tr":3,"nt":0,"part":"gates","depth":1,"nested":false,"chg":{"kernel":{"rel":0.07726,"tr":true},"bias":{"rel":0.08346,"tr":true}}},{"path":"cls_b2_nhio_153k_100ep/multiply_5","name":"multiply_5","type":"Multiply","shape":"(2560,)","tr":0,"nt":0,"part":"spec","depth":1,"nested":false,"chg":null},{"path":"cls_b2_nhio_153k_100ep/multiply_6","name":"multiply_6","type":"Multiply","shape":"(768,)","tr":0,"nt":0,"part":"spec","depth":1,"nested":false,"chg":null},{"path":"cls_b2_nhio_153k_100ep/concatenate_9","name":"concatenate_9","type":"Concatenate","shape":"(3330,)","tr":0,"nt":0,"part":"spec","depth":1,"nested":false,"chg":null},{"path":"cls_b2_nhio_153k_100ep/dropout","name":"dropout","type":"Dropout","shape":"(3330,)","tr":0,"nt":0,"part":"spec","depth":1,"nested":false,"chg":null},{"path":"cls_b2_nhio_153k_100ep/probs","name":"probs","type":"Dense","shape":"(9,)","tr":29979,"nt":0,"part":"out","depth":1,"nested":false,"chg":{"kernel":{"rel":0.07359,"tr":true},"bias":{"rel":0.04527,"tr":true}}}],"params_trainable":159309,"params_total":186897,"cnn_params_trainable":157609,"hio_config":{"n_hio1":90,"n_er1":20,"dm1":0.12,"r2":4,"n_hio2":200,"n_er2":40,"dm2":0.14,"box":22,"beta":0.9},"io":{"input":"(None, 32, 32)","output":"(None, 9)"},"cpu":{"threads":64,"b2":{"speed":{"load_s":0.6505411276593804,"first_call_s":5.164226554334164,"full_pass_s":[21.085239271167666,20.986130046658218,19.24086561612785],"one_image_s":[0.041204150300472975,0.043261025100946426,0.06143588572740555,0.04373666690662503,0.03942077420651913,0.04093734500929713,0.03937248466536403,0.029596307314932346,0.042800144758075476,0.03902384405955672,0.04287170339375734,0.038769878912717104,0.04285706486552954,0.04255108116194606,0.04361320985481143,0.04336581286042929,0.04140276601538062,0.04343694215640426,0.04319014772772789,0.04288844484835863,0.04252208070829511,0.04265796020627022,0.04682884179055691,0.03888515708968043,0.04173633689060807,0.041643079835921526,0.042487732134759426,0.04175404692068696,0.04170463979244232,0.042272334918379784],"n":4500},"correct":3959,"correct_nj":3901,"differ_from_gpu":92},"cnn":{"speed":{"load_s":0.0766551150009036,"first_call_s":0.19165639486163855,"full_pass_s":[0.6642195358872414,0.5789142358116806,0.5770198069512844],"one_image_s":[0.0017043962143361568,0.001805093139410019,0.001632865983992815,0.0016833357512950897,0.0017027952708303928,0.0014094212092459202,0.0016365470364689827,0.0015818770043551922,0.001693506259471178,0.0016723456792533398,0.0016582761891186237,0.0014164811000227928,0.001607866957783699,0.001621617004275322,0.0014107008464634418,0.001412771176546812,0.001608637161552906,0.0016170470044016838,0.0013708220794796944,0.0015845969319343567,0.0015319990925490856,0.0015776082873344421,0.0015470781363546848,0.0015623881481587887,0.001661796122789383,0.001692475751042366,0.012895695865154266,0.0015799980610609055,0.0015294780023396015,0.001529559027403593],"n":4500},"correct":3936,"correct_nj":3867,"differ_from_gpu":0}}},"holdout":{"plan":"results/b2-holdout-plan.json","plan_sha256":"903083f815cc5717a0d5235737128304a7ff455715ae57249dbb1b6c26e30ec2","git_commit":"2be02ea1189d9517e99ce40140902104e9035a04","started_utc":"2026-12-01T06:05:19+00:00","finished_utc":"2026-12-01T06:07:44+00:00","model":{"file":"exports/second_proposal_model/second_proposal_model.keras","sha256":"a406ed25c1e990993e6e7dd8b9693cbd5f8a8ac277fb24872032326c47fd8f38","run_id":"b2_measured_reader/19 (Guesser and Fixer from research run fair100_b2_nhio_153k_100ep_s19)"},"data":{"sha256":"e4770a89a3208a697ba6ac392b998d409b586e688a1dda833ee8d56f1df45ded","split_fingerprint":"ce1ae4ceb3b1","partition":"test","n":4500},"predictor":{"keras":"3.15.1","tensorflow":"2.21.0","backend":"tensorflow","gpus_visible":1,"gpu_name":"NVIDIA RTX A6000","params_trainable":159309,"params_total":186897,"pred_shape":[4500],"pred_dtype":"<U1"},"checks":[{"check":"plan status is 'approved'","ok":true,"detail":"status: 'approved'"},{"check":"result file does not exist yet","ok":true,"detail":"results/b2-holdout-result.json"},{"check":"model sha256 matches the plan","ok":true,"detail":"exports/second_proposal_model/second_proposal_model.keras: a406ed25c1e990993e6e7dd8b9693cbd5f8a8ac277fb24872032326c47fd8f38"},{"check":"custom-layer module sha256 matches the plan","ok":true,"detail":"exports/second_proposal_model/second_proposal_hio.py: c647e1fd0d1bcbc27d70832277ebf83231d33d063637dd5ea617bce5643fd52a"},{"check":"dataset sha256 matches the plan","ok":true,"detail":"student_dataset.npz: e4770a89a3208a697ba6ac392b998d409b586e688a1dda833ee8d56f1df45ded"},{"check":"scorer sha256 matches the plan","ok":true,"detail":"scripts/score_holdout_b2.py: 3f48f6a2d86676c812b231d11e2b03e0b39975506f378faa2f5c4a631bc4dc1f"},{"check":"shared scorer code sha256 matches the plan","ok":true,"detail":"scripts/score_holdout.py: a77b70c34b22d2cd785c98bd2302f713c5221b610e5eadb61ae5616b988a7011"},{"check":"CNN hold-out result sha256 matches the plan","ok":true,"detail":"results/final-model-holdout-result.json: b10f663ea07ec02bb7730d306d9f69ad0cd1c7ec8808bea3b48fe5ebdd517661"},{"check":"plan and every pinned file committed without local changes","ok":true,"detail":"clean"},{"check":"split fingerprint matches","ok":true,"detail":"ce1ae4ceb3b1"},{"check":"test part size matches","ok":true,"detail":"4500"}],"primary":{"correct":3946,"n":4500,"acc_all":0.8768888888888889,"ci95_wilson":[0.8669663288018467,0.8861685297435907]},"secondary":{"nonjunk":{"correct":3901,"n":4055,"acc_nonjunk":0.9620221948212084,"ci95_wilson":[0.9556883132258183,0.9674815218159032]},"junk":{"correct":45,"n":445,"acc_junk":0.10112359550561797},"junk_share":0.09888888888888889,"ceiling":0.9120987654320988,"gap_to_ceiling":0.03520987654320984,"recall_all":{"a":0.902,"b":0.9128712871287129,"c":0.8839458413926499,"d":0.8629032258064516,"e":0.9369565217391305,"f":0.774,"g":0.9026717557251909,"h":0.8906882591093117,"k":0.8293650793650794},"recall_nonjunk":{"a":0.9801762114537445,"b":0.9935064935064936,"c":0.9785867237687366,"d":0.9703196347031964,"e":0.9831730769230769,"f":0.8775510204081632,"g":0.9789915966386554,"h":0.9776286353467561,"k":0.9162995594713657},"confusion_all":[[451,3,0,1,26,3,7,8,1],[7,461,0,0,26,1,5,4,1],[6,1,457,1,38,0,9,3,2],[6,4,2,428,38,1,6,5,6],[5,3,1,0,431,1,6,7,6],[6,4,2,3,41,387,15,4,38],[5,5,0,4,31,1,473,3,2],[6,4,0,0,31,1,9,440,3],[2,2,1,5,40,22,9,5,418]],"confusion_nonjunk":[[445,3,0,1,2,2,0,0,1],[1,459,0,0,0,1,1,0,0],[0,0,457,1,4,0,4,1,0],[0,1,0,425,2,0,4,2,4],[0,2,1,0,409,0,1,1,2],[0,2,1,1,1,387,13,1,35],[0,5,0,2,0,1,466,1,1],[0,2,0,0,1,1,4,437,2],[0,1,1,4,5,22,4,1,416]],"confusion_axes":"rows: true class, columns: predicted class, both in abcdefghk order","class_counts":{"a":500,"b":505,"c":517,"d":496,"e":460,"f":500,"g":524,"h":494,"k":504}},"descriptive_only":{"validation_acc_all":0.8806666666666667,"validation_acc_nonjunk":0.9694864797816919,"test_minus_validation_acc_all":-0.003777777777777769,"test_minus_validation_acc_nonjunk":-0.007464284960483458},"device_runs":{"cpu":{"correct":3965,"n":4500,"acc_all":0.8811111111111111,"ci95_wilson":[0.8713280533375101,0.8902440471373867],"nonjunk_correct":3913,"nonjunk_n":4055,"acc_nonjunk":0.9649815043156597,"labels_differing_from_primary":95,"predictor":{"keras":"3.15.1","tensorflow":"2.21.0","backend":"tensorflow","gpus_visible":0,"gpu_name":null,"params_trainable":159309,"params_total":186897,"pred_shape":[4500],"pred_dtype":"<U1"}},"gpu_repeat":{"correct":3946,"n":4500,"acc_all":0.8768888888888889,"ci95_wilson":[0.8669663288018467,0.8861685297435907],"nonjunk_correct":3901,"nonjunk_n":4055,"acc_nonjunk":0.9620221948212084,"labels_differing_from_primary":0,"predictor":{"keras":"3.15.1","tensorflow":"2.21.0","backend":"tensorflow","gpus_visible":1,"gpu_name":"NVIDIA RTX A6000","params_trainable":159309,"params_total":186897,"pred_shape":[4500],"pred_dtype":"<U1"},"predictions":"cedkhebaegbdfecaeacaedfhhdghkkbhceegagaeehfehdhdgeebbeahgkfgdcadbbahfffcegaeaaffbkehhkehgghefebecaebfdafakebgahkdfakkekekeghhhhfeafkebeeeekcdagahffhgbgbehdbehekehehaeahgbbkedhdafbhcaekkdbcfhbgkkfgkdaekfeaeeeehbgkaekhcbhdhfbebbeaccbdccekfgaedchbhgbhahdakaabffaccckghchcbabggggbbabcchchbfgehagababfcechadkccgkbfdhbghgfbfabdeggahdhfgeabfehekcgdbbeaebaeekaeeacekafadbdcaaeffghffckhfdeakaaecefegkhgkcbkdbgadbeagbcdbkagghhfagdhfeeahkfdcbhakcbaggafdkkkbhcfgkfedbfdbeadfekggkdgceeeadkgebcekadgekafcehedaeedekccbbgecfedhegeadebhcdcgakebccgdhdakhebffgehccgkkfdfgkheeeagdeaaekeebfbhaeagcegedgeghkcghehceebahfbckcgbgefacdhbkccakdcgdbcbecegbgekgkdkkahkfaekgcfddbfebebcbkfahgcebfdghkgahechfgabafdhggdefdcehgkkbgakehgfbfaefegaddkgkeddhhcfkedecdecfedgadeaabbeadkebahafcheebkbaefkeehcafgcbbdkfabcghfbkegdadhdbeckebkkebcchaggbabgadfhadcggdfbaeehahadchehebfkefedgfcehgecabeccghkbfhgkehdbbdfeaffcbbfgaadfehddafhbfaahbhdbgfgkbeecakdheekedeakdeedkbcdhggacgbfgcchbdhhabddhdkkdegcckacfabchebgfbfbbecefcfdddbhahkakgabekkakeecbdhkfkcdddaegcgbdegaekedfkcadkbddcbfbgfgekkhdhdghhakedkcgcaecacbkgcabkdfahkaddcaededghhggahabchaebfebgaffgedckkhfbeghbhchhcchceckheggeckcdkkcagcedegkhhcbdgbdbfeccbadhkkgghhafkabkkabhgcgkhdbdggbgeackkbakeacaaggbaefaddhcfgdaafgbedfdegebhabbkkckakfkfcbhaffadhkfcaagcefkckkkbehkhkcdfakfkhhkbhcgebkabhebfggffehdhcafefgcdgacgcaffegebbgdbddfgaabbhchggaeffcfgghedegggbfhkaacedbgagbhhaeeghaceegaehfhbcgcaegfkgeafgedggekakbgehkekefgbkbhgkehgkgdbdbfddaekafehdegbcdhckhkgkcgkbcbkhhgdggfbgdggbckbcchfaeekbadhkcbcgkgacdhcfhdgkfdbbheebcddbdhfaebeckcchdhgcdkdeabgkgggcaefeghekegddeffkhchbgkkaegdccbfhghhkfebhhddkhcfcbgcckhfgkebgbfhgdfhdbegkagbfdbaeaecdaadeagddgakeafgeegehhddbkghbbafghbfgfegeefbkhhbgfeeefhcgbkbaakbacahckbckgdgbefecgbhggkhhbfefkbkkkhhfhkgaecacabeefdcabkagcccbbdfcgebgkbebkdcadaekccecfbehgdeehebdfhfkfabgacfkfdbekagkdehggfbghckckadhkeefaeheebgghkeacebaabcbchkgcchfkgeefcdbhehekkkaeakggadagdhaekgdhcdgbacgeagbedddfeebebgekackegkkehahehbefkdadcggkbkdkbdafdkeebbhgbcbahgdegehebecaaefheeaceagegdfadahddggckegceeadbegbgecekekhffagehfkcbffgkfahbkkeggefgfebafeaaceecdahhceaeageggcdebfhaceggfhkkhcaekbaaecagedfbbkdbbfbhbghgdgeecfaagekekahfkdcgfbkabkkhackbgeefggbkeeabebbgfcehegdgbgekgcckhbbgcahfeddkbfcdfhdcebkabgbeeedebkkbgefhcahggcgaaekedhekaegfegaggckddeggckfgfkfgedafddahkakaehekbbhcecdbheekbeddcddhagebakgkcfkcfcebfeafghgccegfbhcgakaefhbkecggdghegdhgfegkghagagfdehkffhkfbhchggcaecffbbhaeedbdhdafeaedbfhdacgcdghbfdfdgcadhhbhakhbkakcdfgfkgckdegbfkgegdhkdechaddcbgekcedecbefgbahkaghkehfebkbggakhffecdagdckakcdbkdhebgakkehddefkadagaakeecedcehhcckcbhcfcbdeedgadgfdbbaeadakbdkghacefkfhfceakhfadgdfchdebkhbaaefdbkaahbbefbkeahcbcckcbgdefdehfkcdkcfkhdaghekeghkheheaegdkkagdchahabbafbdbaghcckaeecckgcdaeahcckfdhcaafchhaedfcdkaecfgbdegehfkbakdgfefheedkafeagebhheecbbbfebkehcegchhaecegghceadccbgbekdaakefefehkbegdkbcefcahdhcabfdhdkdbfcehbkcfecebfgdkafadhefkaeecabbkdeaehakdhggeegaekkabgcefbdfeaeeaehggkkgekcaehbhbcghkadddhfcegkhhdbebbgfdeggebhcabehcbafgecaahkcahfkakbdahkbahhakdfcdbgkcfkcbcefgbkaffkgddgghheacgkffcedeaggegcbhecaegkffeaehkddgdbhkabgdkkbkffgdddbckabefhdegceakgcfdgbegdbheffdggfcaghdegbedkkbffbefaheeekckfdddhafdadgeddcbfekahgaafefdkcbadabgeckdcgchhkgadfagehehegekehhebegeehkedekcdahbkeedgckdhhgcfheggekeadhbfcefeahkafaebchegegbfbafahegbgbkcfcahbkekdgcehagfcefefckhegfbckegcfkeedeacggbeaheaegfbgcdbaaghkehbbkfcakkchcehdabeafbhbddefehdcekccekkgcbbhehhdkgkgagaebdekdaadbhcefcaeffeebffkdaehhafdcaeghebckfeeeedbdagdgfkghaahggcbceggkeekebebdhgkfbfeeacaaacehdhkdchckafhdcefekkhbacfeahfcggegegabcaegkgdeaeccecbbfbceefckdfhcgehfeehhhedkccdkehkhkhbkhfgcagkggefbffgheehecgcghdkbcaekhgeabkhcgfegckkefgfbcfhebakdghkfdbcbgcafcdhagaeccabdecdabkaabadbkaeggededbkdedafddhebccccgbebbedaeffdhcbfcebefagcbdakekhhgfkcabgkdkhbeagfhackbkkchdfdbebadggbedacghbchcbkedecebkgacagkfgekecdgcgghgkcaaaaddeecfdcgahhgcdfcecgkabkeageekcegfcbddfaaegffdcdggbbebehaaakekcbcbcacgbcebbehheeaehgeadgkakbhdaehkhecckfhbgbfghdcbbeafeghfkhgdfebckdbahfdfdeabekckgfhgkeebacchdcdeakfdcdekfhkekbfeekeaeegacecadbdecekhdheaggccaeecdehcedhggdhdkhebgffhhceeckkfckbfkaacdceaeckhekeheddackehffekkkcdkkbbbfbbfkgcagecbdcgeabeagdeacefebgdcbfffhkbheegfbbcdhgcaeehcdfecbecgefdheecgceckhhhkagcggecekgghedehgefaghbcgadedhgbcabdehbekebcefgebffhdhhdheegacffheeehkfgahbgbfadbfgggeeehhbbgaeabffhdegdggabgbgbgbeafhaadebkggadebeeecegfgddaaahafdbfghkddbhdhhaabhkfffcchefgbgbeaafedbfaefeckekachkcggdbbbaekggcdffbdkbkhkgkhchhebhgahffekkhgefhfdaeehadkbafgbfhgcefkkaabbekhbegchcgckkeaghgdkhkgddfgdabfdkdgfcbkekbhefgcdgfckbdkdgfbbbdecgghgeabegfhhdeaabkgggaecgkkkechfgfcdhg"}},"paired_vs_cnn":{"cnn_result":"results/final-model-holdout-result.json","cnn_correct":3918,"all":{"n":4500,"both_correct":3847,"b2_only_correct":99,"cnn_only_correct":71,"both_wrong":483,"b2_minus_cnn":0.006222222222222222,"ci95_paired":[0.0005462876136946779,0.011898156830749766],"mcnemar_exact_p":0.03806366960413431},"nonjunk":{"n":4055,"both_correct":3835,"b2_only_correct":66,"cnn_only_correct":33,"both_wrong":121,"b2_minus_cnn":0.00813810110974106,"ci95_paired":[0.003335406477407255,0.012940795742074865],"mcnemar_exact_p":0.0011852314254676957},"labels_differing":487},"_copied_from":"origin/t3/adapt-docs-for-b2:results/b2-holdout-result.json (PR #36)"},"cnn_holdout":{"primary":{"correct":3918,"n":4500,"acc_all":0.8706666666666667,"ci95_wilson":[0.8605451528451733,0.8801558754884291]},"nonjunk":{"correct":3868,"n":4055,"acc_nonjunk":0.9538840937114673,"ci95_wilson":[0.9469878504505744,0.9599211868562247]},"recall_nonjunk":{"a":0.9889867841409692,"b":0.9805194805194806,"c":0.9678800856531049,"d":0.9657534246575342,"e":0.9807692307692307,"f":0.854875283446712,"g":0.9642857142857143,"h":0.970917225950783,"k":0.9096916299559471}},"seeds":[{"seed":19,"acc_all":0.8806666666666667,"acc_nonjunk":0.9694864797816919,"correct_all":3963,"errs_fk":52,"train_seconds":475.6},{"seed":20,"acc_all":0.8795555555555555,"acc_nonjunk":0.9697345571818408,"correct_all":3958,"errs_fk":50,"train_seconds":431.5},{"seed":21,"acc_all":0.8802222222222222,"acc_nonjunk":0.9699826345819896,"correct_all":3961,"errs_fk":46,"train_seconds":430.2}],"seeds_orig":[{"seed":19,"acc_all":0.8824444444444445,"acc_nonjunk":0.9697345571818408,"correct_all":3971,"errs_fk":47,"train_seconds":475.6},{"seed":20,"acc_all":0.8791111111111111,"acc_nonjunk":0.9699826345819896,"correct_all":3956,"errs_fk":45,"train_seconds":431.5},{"seed":21,"acc_all":0.8795555555555555,"acc_nonjunk":0.9694864797816919,"correct_all":3958,"errs_fk":43,"train_seconds":430.2}],"cnn_seeds":{"seeds":[19,20,21],"acc_all":[0.8746666666666667,0.8735555555555555,0.8706666666666667],"acc_nonjunk":[0.9593153063755891,0.9603076159761845,0.956338377573803]},"delta_all":{"mean_pp":0.719,"lo_pp":0.209,"hi_pp":1.229,"sig":true},"delta_nj":{"mean_pp":1.108,"lo_pp":0.549,"hi_pp":1.667,"sig":true},"shift":[{"name":"given spectra","family":"reference","level":0.0,"cnn":0.959295110449243,"b2":0.9704641350210971,"b2_orig":0.9694713328369322},{"name":"redrawn, unchanged","family":"geometry","level":0,"cnn":0.9578059071729957,"b2":0.9684785306527675,"b2_orig":0.9664929262844378},{"name":"geometry x0.5","family":"geometry","level":0.5,"cnn":0.955572102258625,"b2":0.964259121370067,"b2_orig":0.9645073219161082},{"name":"geometry x1","family":"geometry","level":1,"cnn":0.9411764705882353,"b2":0.9520972946140481,"b2_orig":0.9496152891536361},{"name":"geometry x1.5","family":"geometry","level":1.5,"cnn":0.9019607843137255,"b2":0.912385207247456,"b2_orig":0.8947629684785307},{"name":"geometry x2","family":"geometry","level":2,"cnn":0.8351948374286423,"b2":0.8401588483494664,"b2_orig":0.8232812112186647},{"name":"geometry x3","family":"geometry","level":3,"cnn":0.6557458426408538,"b2":0.663440059568131,"b2_orig":0.6326631918590221},{"name":"stroke +-0.1","family":"stroke","level":0.1,"cnn":0.9573095060809134,"b2":0.9662447257383966,"b2_orig":0.964259121370067},{"name":"stroke +-0.2","family":"stroke","level":0.2,"cnn":0.9545793000744601,"b2":0.9674857284686026,"b2_orig":0.9669893273765202},{"name":"noise sigma 0.02","family":"noise","level":0.02,"cnn":0.9525936957061305,"b2":0.9535864978902954,"b2_orig":0.9476296847853065},{"name":"noise sigma 0.05","family":"noise","level":0.05,"cnn":0.9327376520228344,"b2":0.85331347728965,"b2_orig":0.7818317200297841},{"name":"ink x0.5","family":"ink","level":0.5,"cnn":0.9466368826011418,"b2":0.956813104988831,"b2_orig":0.9508562918838421},{"name":"ink x2","family":"ink","level":2.0,"cnn":0.9508562918838421,"b2":0.9587987093571606,"b2_orig":0.953090096798213}],"shift_n":4029,"options":{"baseline":{"val":88.05925925925926,"val_d":0.0,"val_ci":[0.0,0.0],"nj":96.96518647151244,"fk":[49,46,46],"n05":76.46484375,"n05_d":0.0,"geo":83.46354166666666,"geo_d":0.0},"control":{"val":87.97037037037036,"val_d":-0.08888888888888889,"val_ci":[-0.2222222222222222,0.03703703703703705],"nj":96.89076325146779,"fk":[52,47,46],"n05":76.69270833333334,"n05_d":0.22786458333333334,"geo":83.23567708333334,"geo_d":-0.22786458333333331},"output":{"val":88.01481481481481,"val_d":-0.044444444444444446,"val_ci":[-0.17037037037037037,0.08148148148148149],"nj":96.95691722484082,"fk":[50,45,46],"n05":78.80859375,"n05_d":2.34375,"geo":84.63541666666666,"geo_d":1.171875},"gates_output":{"val":87.94814814814815,"val_d":-0.1111111111111111,"val_ci":[-0.2592592592592593,0.04444444444444444],"nj":96.94037873149756,"fk":[49,49,47],"n05":79.39453125,"n05_d":2.9296874999999996,"geo":84.53776041666666,"geo_d":1.07421875},"branch":{"val":87.99259259259259,"val_d":-0.06666666666666667,"val_ci":[-0.15555555555555556,0.014814814814814817],"nj":96.93210948482593,"fk":[49,47,45],"n05":77.1484375,"n05_d":0.68359375,"geo":83.56119791666666,"geo_d":0.09765625},"half":{"val":88.00740740740741,"val_d":-0.05185185185185184,"val_ci":[-0.15555555555555553,0.044444444444444446],"nj":96.96518647151244,"fk":[51,47,45],"n05":79.55729166666666,"n05_d":3.0924479166666665,"geo":84.70052083333334,"geo_d":1.2369791666666665},"measured":{"val":88.02962962962962,"val_d":-0.029629629629629624,"val_ci":[-0.1779629629629629,0.1259259259259259],"nj":96.9817249648557,"fk":[52,49,46],"n05":82.87760416666666,"n05_d":6.412760416666666,"geo":85.09114583333334,"geo_d":1.6276041666666665},"measured_image_only":{"val":88.02222222222223,"val_d":-0.037037037037037035,"val_ci":[-0.1851851851851852,0.1185185185185185],"nj":96.98999421152733,"fk":[53,49,48],"n05":83.17057291666666,"n05_d":6.705729166666666,"geo":85.09114583333334,"geo_d":1.6276041666666665},"measured_error_only":{"val":87.94074074074074,"val_d":-0.11851851851851852,"val_ci":[-0.24444444444444444,0.007407407407407401],"nj":96.86595551145291,"fk":[50,47,46],"n05":76.52994791666666,"n05_d":0.06510416666666667,"geo":83.26822916666666,"geo_d":-0.1953125}},"stress_n":1024,"export":{"model":"NeuroHIO B2: Guesser (51,582) -> 0-weight HIO+ER Fixer -> Reader (107,727, fine-tuned on measured HIO output)","split":"validation, 4,500 images; hold-out test not used","loader":"import second_proposal_hio before keras.models.load_model(..., compile=False)","module_sha256":"c647e1fd0d1bcbc27d70832277ebf83231d33d063637dd5ea617bce5643fd52a","models":[{"file":"second_proposal_model.keras","seed":19,"preset":"v3_153k_pro","source":"runs/b2_measured_reader/19/measured.keras (re-saved without optimizer state)","trained_from":"Guesser and HIO: runs/research/fair100_b2_nhio_153k_100ep_s19/model.keras, scripts/research/eval_100ep_fair.py (100 + 100 epochs, research worktree). Reader: those weights fine-tuned 12 epochs on real HIO reconstructions + measured error, scripts/research/train_b2_measured_reader.py","replaces_sha256":"7f1039289fd759d24792996cac6be3cc1ccc36807094381fa4c97afed6401bde","params_trainable":159309,"size_mb":1.94,"sha256":"a406ed25c1e990993e6e7dd8b9693cbd5f8a8ac277fb24872032326c47fd8f38","classes":"abcdefghk","batch_size":1024,"check_gpu":{"correct":3963,"acc":0.88067},"check_cpu":{"correct":3959,"acc":0.87978,"labels_differing_from_gpu":92},"empty_input_shape":[0]},{"file":"second_proposal_model_seed20.keras","seed":20,"preset":"v3_153k_pro","source":"runs/b2_measured_reader/20/measured.keras (re-saved without optimizer state)","trained_from":"Guesser and HIO: runs/research/fair100_b2_nhio_153k_100ep_s20/model.keras, scripts/research/eval_100ep_fair.py (100 + 100 epochs, research worktree). Reader: those weights fine-tuned 12 epochs on real HIO reconstructions + measured error, scripts/research/train_b2_measured_reader.py","replaces_sha256":"f5e4a9b4b5389cbabd1e776b63cd84697b359a74e15fb0a7ac3f674123530a2a","params_trainable":159309,"size_mb":1.94,"sha256":"93992c4f555e04a1d33ab7b39b55a669c907bdebcc2c5c4eaf52fa598db02240","classes":"abcdefghk","batch_size":1024,"check_gpu":{"correct":3958,"acc":0.87956},"check_cpu":{"correct":3957,"acc":0.87933,"labels_differing_from_gpu":76},"empty_input_shape":[0]},{"file":"second_proposal_model_seed21.keras","seed":21,"preset":"v3_153k_pro","source":"runs/b2_measured_reader/21/measured.keras (re-saved without optimizer state)","trained_from":"Guesser and HIO: runs/research/fair100_b2_nhio_153k_100ep_s21/model.keras, scripts/research/eval_100ep_fair.py (100 + 100 epochs, research worktree). Reader: those weights fine-tuned 12 epochs on real HIO reconstructions + measured error, scripts/research/train_b2_measured_reader.py","replaces_sha256":"3228c83a62a7c85407c7ac63ab26c0a89cfd624179ba84c7f5ce709ddbfe0f9b","params_trainable":159309,"size_mb":1.94,"sha256":"9206947ba794216c03cf16274347490080e3b4e673de743fdc4f80f00bdf4db2","classes":"abcdefghk","batch_size":1024,"check_gpu":{"correct":3961,"acc":0.88022},"check_cpu":{"correct":3949,"acc":0.87756,"labels_differing_from_gpu":113},"empty_input_shape":[0]}]},"sizes":{"b2":1944252,"cnn":713774}};
+"use strict";
+// ---------------------------------------------------------------- basics (same helpers as the other B2 pages)
+const root = document.documentElement;
+const $ = (s, el = document) => el.querySelector(s);
+const $$ = (s, el = document) => Array.from(el.querySelectorAll(s));
+const fmt = n => Math.round(n).toLocaleString("en-US");
+const pct = (v, d = 2) => (100 * v).toFixed(d) + "%";
+const sgn = (v, d = 2) => (v > 0 ? "+" : v < 0 ? "−" : "±") + Math.abs(v).toFixed(d);
+const median = a => { const s = [...a].sort((x, y) => x - y), n = s.length; return n % 2 ? s[(n - 1) / 2] : (s[n / 2 - 1] + s[n / 2]) / 2; };
+const mean = a => a.reduce((s, v) => s + v, 0) / a.length;
+const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
+const SVGNS = "http://www.w3.org/2000/svg";
+const M = DATA.m, HO = DATA.holdout, CL = M.classes;
+const S19 = M.seeds["19"];
+
+(function theme() {
+  const standalone = !getComputedStyle(root).getPropertyValue("--foreground").trim();
+  root.classList.toggle("standalone", standalone);
+  const probe = document.createElement("canvas").getContext("2d", { willReadFrequently: true });
+  function detect() {
+    let dark;
+    if (standalone) dark = matchMedia("(prefers-color-scheme: dark)").matches;
+    else {
+      probe.clearRect(0, 0, 1, 1); probe.fillStyle = "#000"; probe.fillStyle = getComputedStyle(document.body).color;
+      probe.fillRect(0, 0, 1, 1);
+      const [r, g, b] = probe.getImageData(0, 0, 1, 1).data;
+      dark = 0.2126 * r + 0.7152 * g + 0.0722 * b > 128;
+    }
+    const want = dark ? "dark" : "light";
+    if (root.dataset.theme !== want) root.dataset.theme = want;
+  }
+  detect();
+  matchMedia("(prefers-color-scheme: dark)").addEventListener("change", detect);
+  new MutationObserver(detect).observe(root, { attributes: true, attributeFilter: ["class", "style", "data-appearance", "data-mode"] });
+})();
+
+const tipEl = $("#tip");
+function showTip(html, e) {
+  tipEl.innerHTML = html; tipEl.style.display = "block";
+  const w = tipEl.offsetWidth, h = tipEl.offsetHeight;
+  tipEl.style.left = Math.max(4, Math.min(e.clientX + 14, innerWidth - w - 4)) + "px";
+  tipEl.style.top = Math.max(4, e.clientY - h - 12) + "px";
+}
+const hideTip = () => { tipEl.style.display = "none"; };
+function tipOn(el, html) { el.addEventListener("mousemove", e => showTip(typeof html === "function" ? html() : html, e)); el.addEventListener("mouseleave", hideTip); }
+function seg(el, onChange) {
+  el.addEventListener("click", e => {
+    const b = e.target.closest("button"); if (!b) return;
+    $$("button", el).forEach(x => x.setAttribute("aria-pressed", x === b));
+    onChange(b.dataset.v);
+  });
+}
+function svgEl(tag, attrs = {}, parent) {
+  const el = document.createElementNS(SVGNS, tag);
+  for (const k in attrs) el.setAttribute(k, attrs[k]);
+  if (parent) parent.appendChild(el);
+  return el;
+}
+const svgText = (parent, x, y, text, attrs = {}) => { const t = svgEl("text", { x, y, ...attrs }, parent); t.textContent = text; return t; };
+const later = fn => setTimeout(fn, reduced ? 0 : 60);
+function table(el, head, rows, opts = {}) {
+  const th = head.map((h, i) => `<th class="${(opts.hcls || [])[i] || ""}">${h}</th>`).join("");
+  el.innerHTML = `<thead><tr>${th}</tr></thead><tbody>` + rows.map(r => {
+    const cls = r.cls ? ` class="${r.cls}"` : "";
+    return `<tr${cls}>` + r.cells.map((c, i) => `<td class="${(opts.ccls || [])[i] || ""}">${c}</td>`).join("") + "</tr>";
+  }).join("") + "</tbody>";
+}
+
+// ---------------------------------------------------------------- derived numbers
+const gpuB2 = median(M.speed_gpu_b2.full_pass_s.slice(1)), gpuCnn = median(M.speed_gpu_cnn.full_pass_s.slice(1));
+const cpuB2 = median(M.cpu.b2.speed.full_pass_s), cpuCnn = median(M.cpu.cnn.speed.full_pass_s);
+const oneB2 = median(M.speed_gpu_b2.one_image_s), oneCnn = median(M.speed_gpu_cnn.one_image_s);
+const PARTS = [
+  { k: "guesser", name: "Guesser", color: "var(--k-plain)", stage: "Stage 1 · frozen in the fine-tune" },
+  { k: "fixer", name: "Fixer (HIO + ER)", color: "var(--fg2)", stage: "Stage 2 · no weights" },
+  { k: "draw", name: "Drawing encoder", color: "var(--k-conv)", stage: "Reader · fine-tuned" },
+  { k: "spec", name: "Spectrum encoder", color: "var(--k-bn)", stage: "Reader · fine-tuned" },
+  { k: "gates", name: "Fit-score gates", color: "var(--k-pool)", stage: "Reader · fine-tuned" },
+  { k: "out", name: "Final softmax", color: "var(--k-dense)", stage: "Reader · fine-tuned" },
+];
+const flat = M.layers.filter(r => !r.nested);
+const partSum = k => flat.filter(r => r.part === k).reduce((s, r) => s + r.tr, 0);
+const partNt = k => flat.filter(r => r.part === k).reduce((s, r) => s + r.nt, 0);
+PARTS.forEach(p => { p.tr = partSum(p.k); p.nt = partNt(p.k); });
+
+// ---------------------------------------------------------------- tiles
+$("#tiles").innerHTML = [
+  [pct(S19.correct / S19.n), `validation, seed 19<br>${fmt(S19.correct)} / ${fmt(S19.n)} · CNN ${pct(M.cnn.correct / M.cnn.n)}`],
+  [pct(HO.primary.acc_all), `hold-out test (scored once)<br>${fmt(HO.primary.correct)} / ${fmt(HO.primary.n)} · CNN ${pct(DATA.cnn_holdout.primary.acc_all)}`],
+  [fmt(M.params_trainable), `trainable weights<br>CNN ${fmt(M.cnn_params_trainable)} (${sgn(100 * (M.params_trainable / M.cnn_params_trainable - 1), 1)}%)`],
+  [(1000 * gpuB2 / M.n).toFixed(2) + " ms", `per image on the GPU (batch 1,024)<br>${Math.round(gpuB2 / gpuCnn)}× the CNN's ${(1000 * gpuCnn / M.n).toFixed(3)} ms`],
+].map(([v, l]) => `<div class="tile"><div class="v">${v}</div><div class="l">${l}</div></div>`).join("");
+
+// ---------------------------------------------------------------- 1 model card
+(function card() {
+  const e = DATA.export.models[0], h = M.hio_config;
+  const iters = 3 * (h.n_hio1 + h.n_er1) + h.r2 * (h.n_hio2 + h.n_er2);
+  const rows = [
+    ["Name", "NeuroHIO B2, preset <code>v3_153k_pro</code>, Reader fine-tuned (adopted 2026-11-30)"],
+    ["File", `<code>exports/second_proposal_model/${e.file}</code> · ${(DATA.sizes.b2 / 1e6).toFixed(2)} MB (CNN ${(DATA.sizes.cnn / 1e6).toFixed(2)} MB)`],
+    ["SHA-256", `<code>${e.sha256}</code>`],
+    ["Replaces", `<code>${e.replaces_sha256.slice(0, 16)}…</code> (same architecture, Reader weights before the fine-tune)`],
+    ["Input → output", `${M.io.input} log-magnitude spectra → ${M.io.output} softmax over <b>${CL.join(" ")}</b>`],
+    ["Weights", `${fmt(M.params_trainable)} trainable · ${fmt(M.params_total - M.params_trainable)} non-trainable (BatchNorm statistics and fixed physics kernels) · ${fmt(M.params_total)} total`],
+    ["Pipeline", "Guesser CNN → Fixer (HIO + ER phase retrieval, 0 weights) → Reader (drawing encoder + spectrum encoder, two fit-score gates, softmax)"],
+    ["Fixer settings", `round 1: 3 starts (M̂ and M̂ ± ${h.dm1}) × (${h.n_hio1} HIO + ${h.n_er1} ER); round 2: ${h.r2} starts (best + ${h.r2 - 1} fixed-seed random, M spread ±${h.dm2}) × (${h.n_hio2} HIO + ${h.n_er2} ER); β ${h.beta}, support box ${h.box}×${h.box} → <b>${fmt(iters)} iterations per image</b>`],
+    ["Loading", "<code>import second_proposal_hio</code> (registers the Fixer layer), then <code>keras.models.load_model(path, compile=False)</code>"],
+    ["Prediction path", "<code>predict_on_batch</code> at batch 1,024 (the reported numbers); <code>second_proposal_hio.predict_fn</code> wraps it"],
+    ["Framework", `TensorFlow ${M.tf}, Keras ${M.keras}; measured on ${M.gpu}`],
+    ["Seeds exported", DATA.export.models.map(r => `${r.seed}: <code>${r.file}</code>`).join("<br>")],
+  ];
+  $("#card").innerHTML = rows.map(([k, v]) => `<tr><td>${k}</td><td>${v}</td></tr>`).join("");
+})();
+
+// ---------------------------------------------------------------- 2 parameter budget
+(function params() {
+  const total = M.params_trainable, scale = Math.max(total, M.cnn_params_trainable);
+  const bar = $("#pbar");
+  PARTS.filter(p => p.tr > 0).forEach(p => {
+    const d = document.createElement("div");
+    d.style.background = p.color; d.style.flex = `0 0 ${100 * p.tr / scale}%`;
+    tipOn(d, `<b>${p.name}</b><br>${fmt(p.tr)} weights (${pct(p.tr / total, 1)})<br><span class="n">${p.stage}</span>`);
+    bar.appendChild(d);
+  });
+  $("#pbar-v").textContent = fmt(total);
+  const c = document.createElement("div");
+  c.style.background = "var(--s2)"; c.style.flex = `0 0 ${100 * M.cnn_params_trainable / scale}%`;
+  tipOn(c, `<b>Submitted CNN</b><br>${fmt(M.cnn_params_trainable)} weights`);
+  $("#cbar").appendChild(c); $("#cbar-v").textContent = fmt(M.cnn_params_trainable);
+  $("#plegend").innerHTML = PARTS.filter(p => p.tr > 0).map(p => `<span><i style="background:${p.color}"></i>${p.name}</span>`).join("") +
+    `<span><i style="background:var(--s2)"></i>CNN</span>`;
+  const rows = PARTS.map(p => ({ cells: [`<span class="dot" style="background:${p.color}"></span>${p.name}`, p.stage, fmt(p.tr), p.tr ? pct(p.tr / total, 1) : "0%", fmt(p.nt)] }));
+  rows.push({ cls: "hl", cells: ["<b>Total</b>", "", `<b>${fmt(total)}</b>`, "100%", fmt(M.params_total - total)] });
+  table($("#ptable"), ["Part", "Role", "Trainable", "Share", "Non-trainable"], rows, { hcls: ["l", "l"], ccls: ["", "l mut"] });
+  const reader = ["draw", "spec", "gates", "out"].reduce((s, k) => s + PARTS.find(p => p.k === k).tr, 0);
+  $("#pnote").innerHTML = `The fine-tune retrained all ${fmt(reader)} Reader weights (${pct(reader / total, 0)} of the model) and added none. ` +
+    `B2 has ${fmt(total - M.cnn_params_trainable)} more trainable weights than the CNN (${sgn(100 * (total / M.cnn_params_trainable - 1), 1)}%). ` +
+    `The two teacher CNNs used in training (672,249 and 1,125,725 weights) are not part of the file.`;
+})();
+
+// ---------------------------------------------------------------- 3 layers
+(function layers() {
+  const el = $("#layers");
+  const readerParts = new Set(["draw", "spec", "gates", "out"]);
+  const partOf = k => PARTS.find(p => p.k === k);
+  const maxChg = Math.max(...flat.map(r => headChange(r) || 0));
+  function headChange(r) {
+    if (!r.chg) return null;
+    const v = [r.chg.kernel, r.chg.gamma, ...Object.values(r.chg)].find(x => x && x.tr);
+    return v ? v.rel : null;
+  }
+  function render(filter, hideZero) {
+    let html = `<thead><tr><th class="l">Layer</th><th class="l">Type</th><th class="l">Output</th><th>Trainable</th><th>Non-tr.</th><th>Fine-tune change</th></tr></thead><tbody>`;
+    let lastStage = null, shown = 0, shownTr = 0, hidden = 0;
+    M.layers.forEach((r, i) => {
+      const stage = r.part === "guesser" ? "guesser" : r.part === "fixer" ? "fixer" : "reader";
+      if (filter !== "all" && filter !== stage) return;
+      if (stage !== lastStage) {
+        const label = { guesser: "Stage 1 · Guesser (frozen during the fine-tune)", fixer: "Stage 2 · Fixer (HIO + ER, no weights)", reader: "Stage 3 · Reader (all weights fine-tuned)" }[stage];
+        html += `<tr class="stagehead"><td colspan="6">${label}</td></tr>`; lastStage = stage;
+      }
+      if (r.depth === 0 && r.nested) return;  // the sub-model wrapper rows duplicate the stage header
+      if (hideZero && !r.tr && !r.nested && r.part !== "fixer") { hidden++; return; }
+      const p = partOf(r.part);
+      const pad = 8 + 14 * Math.max(0, r.depth - 1);
+      let chg = `<span class="mut">–</span>`;
+      const hc = headChange(r);
+      if (r.nested) chg = "";
+      else if (r.part === "guesser" && (r.tr || r.nt)) chg = `<span class="chg frozen" data-i="${i}"><span class="v">0</span><span class="mut small">frozen</span></span>`;
+      else if (hc !== null) chg = `<span class="chg" data-i="${i}"><span class="trk"><i style="width:0" data-w="${100 * hc / maxChg}"></i></span><span class="v">${(100 * hc).toFixed(1)}%</span></span>`;
+      html += `<tr class="${r.nested ? "nested" : ""}"><td class="nm" style="padding-left:${pad}px"><span class="dot" style="background:${p ? p.color : "var(--line)"}"></span>${r.name}</td>` +
+        `<td class="l">${r.type}</td><td class="l mono small">${r.shape === "?" ? "(32, 32)" : r.shape}</td><td>${r.tr ? fmt(r.tr) : "0"}</td><td>${r.nt ? fmt(r.nt) : "0"}</td><td>${chg}</td></tr>`;
+      if (!r.nested) { shown++; shownTr += r.tr; }
+    });
+    el.innerHTML = html + "</tbody>";
+    $$(".chg", el).forEach(c => {
+      const r = M.layers[+c.dataset.i];
+      tipOn(c, () => `<b>${r.name}</b> (${r.type})<br>` + (r.chg ? Object.entries(r.chg).map(([k, v]) => `${k}: ${(100 * v.rel).toFixed(2)}%${v.tr ? "" : " <span class='n'>(statistic)</span>"}`).join("<br>") : "") +
+        (r.part === "guesser" ? "<br><span class='n'>Guesser weights are byte-identical to the pre-fine-tune file.</span>" : ""));
+    });
+    later(() => $$(".chg .trk i", el).forEach(i => { i.style.width = i.dataset.w + "%"; }));
+    $("#lnote").innerHTML = `${shown} layers shown, ${fmt(shownTr)} trainable weights` + (hidden ? ` (${hidden} hidden: concatenations, pooling, flatten, and the fixed physics kernels such as <code>cep_c1</code> and <code>cls_rot180_c</code>, 1,024 constants each)` : "") + `. ` +
+      `Largest change: the last layers of the Reader (dense_10 ${(100 * headChange(flat.find(r => r.name === "dense_10"))).toFixed(1)}%, probs ${(100 * headChange(flat.find(r => r.name === "probs"))).toFixed(1)}%). ` +
+      `Small relative changes (2–8%) are typical for a short, low-learning-rate fine-tune: the Reader adjusts rather than relearns.`;
+  }
+  let f = "all";
+  seg($("#lfilter"), v => { f = v; render(f, $("#lzero").checked); });
+  $("#lzero").addEventListener("change", () => render(f, $("#lzero").checked));
+  render(f, true);
+})();
+
+// ---------------------------------------------------------------- 4 recipe
+(function recipe() {
+  const t = DATA.seeds.map(r => r.train_seconds);
+  const rows = [
+    ["Trains", "Guesser (51,582)", "Reader (107,727)", "Reader (107,727)"],
+    ["Frozen", "–", "Guesser; Fixer has no weights", "Guesser and Fixer"],
+    ["Epochs", "100", "100", "<b>12</b>"],
+    ["Optimizer", "AdamW, batch 128, EMA 0.995", "AdamW, batch 128, EMA 0.995", "AdamW, batch 128, EMA 0.995"],
+    ["Learning rate", "peak 0.002; 5-epoch warm-up, cosine to 0", "peak 0.001; 5-epoch warm-up, cosine to 0", "cosine from 0.00015 (no warm-up)"],
+    ["Weight decay", "0.0001", "0.0002", "0.0002 (not on bias, γ, β)"],
+    ["Input drawings", "–", "75% clean redraws + fake fit score 0.002–0.006; 25% real Fixer output", "<b>real Fixer rebuilds + measured fit score</b>: 2 redraws per trusted training digit + 25% originals"],
+    ["Target", "starting drawing and M", "0.55 × true label (smoothed 3%) + 0.45 × two teachers", "same as stage 2"],
+    ["Training data", "trusted recovered digits", "non-junk, non-thin training images", "same as stage 2"],
+    ["GPU time per seed", `${Math.round(Math.min(...t) / 60)}–${Math.round(Math.max(...t) / 60)} min for stages 1 + 2 together`, "", "not logged separately (short)"],
+  ];
+  table($("#recipe"), ["", "Stage 1 · Guesser", "Stage 2 · Reader", "Reader fine-tune (adopted)"],
+    rows.map(r => ({ cells: r })), { hcls: ["l", "l", "l", "l"], ccls: ["l mut", "l", "l", "l"] });
+})();
+
+// ---------------------------------------------------------------- 5 validation
+(function validation() {
+  $("#v-nj").textContent = fmt(M.n_nj);
+  const exp = Object.fromEntries(DATA.export.models.map(r => [r.seed, r]));
+  const rows = [19, 20, 21].map((s, i) => {
+    const m = M.seeds[String(s)], o = DATA.seeds_orig[i], c = DATA.cnn_seeds;
+    return { cls: s === 19 ? "hl" : "", cells: [
+      `seed ${s}${s === 19 ? " ★" : ""}`,
+      `<b>${pct(m.correct / m.n)}</b> <span class="mut small">${fmt(m.correct)}</span>`, pct(m.correct_nj / m.n_nj),
+      `${m.correct_junk}/${m.n_junk}`, m.fk_errors,
+      `${fmt(exp[s].check_cpu.correct)}`,
+      pct(o.acc_all), pct(c.acc_all[i]),
+      `<span class="${m.correct / m.n > c.acc_all[i] ? "good" : "bad"}">${sgn(100 * (m.correct / m.n - c.acc_all[i]))}</span>`] };
+  });
+  const ms = [19, 20, 21].map(s => M.seeds[String(s)]);
+  rows.push({ cls: "sub", cells: ["<b>mean</b>", `<b>${pct(mean(ms.map(m => m.correct / m.n)))}</b>`, pct(mean(ms.map(m => m.correct_nj / m.n_nj))),
+    "", mean(ms.map(m => m.fk_errors)).toFixed(1), "", pct(mean(DATA.seeds_orig.map(o => o.acc_all))), pct(mean(DATA.cnn_seeds.acc_all)),
+    `<b class="good">${sgn(DATA.delta_all.mean_pp)}</b>`] });
+  table($("#valtab"), ["", "All (GPU)", "Non-junk", "Junk right", "f↔k", "CPU correct", "Before FT", "CNN", "B2 − CNN"], rows,
+    { hcls: ["l", "b", "", "", "", "sep", "sep", "", ""], ccls: ["l", "", "", "", "", "sep", "sep", "", ""] });
+  $("#valtab").classList.add("nw");
+
+  // paired seed intervals
+  const ci = $("#ci"), lo = -0.5, hi = 2.0, X = v => 100 * (v - lo) / (hi - lo);
+  const line = (label, d, seedsB, seedsC) => {
+    const seedD = seedsB.map((v, i) => 100 * (v - seedsC[i]));
+    return `<div class="cirow"><span>${label}</span><div class="citrk"><div class="zero" style="left:${X(0)}%"></div>` +
+      `<div class="rng" style="left:${X(d.lo_pp)}%;width:${X(d.hi_pp) - X(d.lo_pp)}%"></div>` +
+      seedD.map((v, i) => `<div class="sd" style="left:${X(v)}%" data-t="seed ${19 + i}: ${sgn(v)} pt"></div>`).join("") +
+      `<div class="pt" style="left:${X(d.mean_pp)}%"></div></div><span class="small"><b>${sgn(d.mean_pp)}</b> [${sgn(d.lo_pp)}, ${sgn(d.hi_pp)}]</span></div>`;
+  };
+  ci.innerHTML = line("all", DATA.delta_all, DATA.seeds.map(r => r.acc_all), DATA.cnn_seeds.acc_all) +
+    line("non-junk", DATA.delta_nj, DATA.seeds.map(r => r.acc_nonjunk), DATA.cnn_seeds.acc_nonjunk) +
+    `<div class="ciax"><span></span><div>${[-0.5, 0, 0.5, 1, 1.5].map(v => `<span style="left:${X(v)}%">${v === 0 ? "0" : sgn(v, 1)}</span>`).join("")}</div><span>points, 95% t interval</span></div>`;
+  $$(".sd", ci).forEach(d => tipOn(d, d.dataset.t));
+  const h = M.h2h_cnn;
+  $("#h2h").innerHTML = `<div><b>${fmt(h.both_right)}</b>both right</div><div class="w"><b>${fmt(h.new_only)}</b>only B2 right</div>` +
+    `<div class="l"><b>${fmt(h.other_only)}</b>only CNN right</div><div><b>${fmt(h.both_wrong)}</b>both wrong</div>`;
+  const o = M.h2h_old;
+  $("#valnote").innerHTML = `Against its own pre-fine-tune file (seed 19), the fine-tuned B2 changed ${o.labels_differ} labels: ${o.new_only} became right and ${o.other_only} became wrong ` +
+    `(${fmt(M.old19.correct)} → ${fmt(S19.correct)}). On the three seeds together the fine-tune is a tie on ordinary validation images (88.04% → 88.01%); its gain is under shifted inputs (section 9). ` +
+    `Junk images (about 10%) carry no learnable class, so the ceiling for any model is near 90%.`;
+})();
+
+// ---------------------------------------------------------------- 6 hold-out
+(function holdout() {
+  const p = HO.paired_vs_cnn, cpu = HO.device_runs.cpu, rep = HO.device_runs.gpu_repeat, c = DATA.cnn_holdout;
+  const ci = a => `${(100 * a[0]).toFixed(2)}–${pct(a[1])}`;
+  const rows = [
+    { cls: "hl", cells: ["<b>B2, GPU batch 1,024 (primary)</b>", `<b>${fmt(HO.primary.correct)}</b>`, `<b>${pct(HO.primary.acc_all)}</b>`, ci(HO.primary.ci95_wilson),
+      `<b>${pct(HO.secondary.nonjunk.acc_nonjunk)}</b>`, "–"] },
+    { cells: ["B2, GPU repeat", fmt(rep.correct), pct(rep.acc_all), ci(rep.ci95_wilson), pct(rep.acc_nonjunk), rep.labels_differing_from_primary] },
+    { cells: ["B2, CPU", fmt(cpu.correct), pct(cpu.acc_all), ci(cpu.ci95_wilson), pct(cpu.acc_nonjunk), cpu.labels_differing_from_primary] },
+    { cells: ["CNN (scored 2026-11-22)", fmt(c.primary.correct), pct(c.primary.acc_all), ci(c.primary.ci95_wilson), pct(c.nonjunk.acc_nonjunk), ""] },
+  ];
+  table($("#hotab"), ["", "Correct", "Accuracy", "95% Wilson", "Non-junk", "Labels ≠ primary"], rows, { hcls: ["l"], ccls: ["l"] });
+  $("#hotab").classList.add("nw");
+  const d = HO.descriptive_only;
+  $("#honote").innerHTML = `Paired with the CNN on the same images: B2 − CNN <b>${sgn(100 * p.all.b2_minus_cnn)} pt</b> [${sgn(100 * p.all.ci95_paired[0])}, ${sgn(100 * p.all.ci95_paired[1])}], ` +
+    `exact McNemar p = ${p.all.mcnemar_exact_p.toFixed(3)} (${p.all.b2_only_correct} images only B2 right, ${p.all.cnn_only_correct} only the CNN). ` +
+    `Non-junk: ${sgn(100 * p.nonjunk.b2_minus_cnn)} pt [${sgn(100 * p.nonjunk.ci95_paired[0])}, ${sgn(100 * p.nonjunk.ci95_paired[1])}], p = ${p.nonjunk.mcnemar_exact_p.toFixed(4)}. ` +
+    `Test minus validation: ${sgn(100 * d.test_minus_validation_acc_all)} pt (all), ${sgn(100 * d.test_minus_validation_acc_nonjunk)} pt (non-junk). ` +
+    `Junk share on the test part: ${pct(HO.secondary.junk_share, 1)}; B2 gets ${HO.secondary.junk.correct} of ${HO.secondary.junk.n} junk images right.`;
+})();
+
+// ---------------------------------------------------------------- 7 per class + confusion
+(function perClass() {
+  const lo = 0.8, X = v => 100 * Math.max(0, v - lo) / (1 - lo);
+  function render(which) {
+    const b = which === "val" ? S19.recall_nj : CL.map(c => HO.secondary.recall_nonjunk[c]);
+    const c = which === "val" ? M.cnn.recall_nj : CL.map(k => DATA.cnn_holdout.recall_nonjunk[k]);
+    $("#recall").innerHTML = CL.map((k, i) => `<div class="rc" data-i="${i}"><span class="cls">${k}</span><div class="trks">` +
+      `<div class="trk"><i style="background:var(--s1);width:0" data-w="${X(b[i])}"></i></div><div class="trk"><i style="background:var(--s2);width:0" data-w="${X(c[i])}"></i></div></div>` +
+      `<span class="vv"><b>${pct(b[i], 1)}</b> · ${pct(c[i], 1)}</span></div>`).join("") +
+      `<div class="rcax"><span></span><div>${[0.8, 0.85, 0.9, 0.95].map(v => `<span style="left:${X(v)}%">${Math.round(100 * v)}%</span>`).join("")}</div><span>B2 · CNN</span></div>`;
+    $$(".rc", $("#recall")).forEach(r => { const i = +r.dataset.i; tipOn(r, `<b>${CL[i]}</b><br>B2 ${pct(b[i])}<br>CNN ${pct(c[i])}<br>difference ${sgn(100 * (b[i] - c[i]))} pt`); });
+    later(() => $$("#recall .trk i").forEach(i => { i.style.width = i.dataset.w + "%"; }));
+  }
+  seg($("#cset"), render); render("val");
+
+  function cm(which) {
+    const A = S19.confusion_nj, B = M.cnn.confusion_nj;
+    const get = (t, p) => which === "b2" ? A[t][p] : which === "cnn" ? B[t][p] : A[t][p] - B[t][p];
+    let max = 1;
+    for (let t = 0; t < 9; t++) for (let p = 0; p < 9; p++) if (t !== p) max = Math.max(max, Math.abs(get(t, p)));
+    let html = `<span class="h"></span>` + CL.map(k => `<span class="h">${k}</span>`).join("");
+    for (let t = 0; t < 9; t++) {
+      html += `<span class="h">${CL[t]}</span>`;
+      for (let p = 0; p < 9; p++) {
+        const v = get(t, p);
+        if (t === p) { html += `<span class="c diag" data-t="${t}" data-p="${p}">${which === "diff" ? sgn(v, 0) : v}</span>`; continue; }
+        const a = Math.abs(v) / max;
+        const col = which === "diff" ? (v > 0 ? "var(--bad)" : "var(--good)") : "var(--seq1)";
+        const bg = v === 0 ? "transparent" : `color-mix(in srgb, ${col} ${Math.round(12 + 70 * a)}%, transparent)`;
+        const fg = a > 0.55 ? "var(--pagebg)" : "var(--fg)";
+        html += `<span class="c" style="background:${bg};color:${v === 0 ? "var(--fg2)" : fg}" data-t="${t}" data-p="${p}">${v === 0 ? "·" : which === "diff" ? sgn(v, 0) : v}</span>`;
+      }
+    }
+    $("#cm").innerHTML = html;
+    $$("#cm span.c").forEach(s => {
+      const t = +s.dataset.t, p = +s.dataset.p;
+      tipOn(s, `true <b>${CL[t]}</b> → predicted <b>${CL[p]}</b><br>B2 ${A[t][p]} · CNN ${B[t][p]}`);
+    });
+    const offB = S19.n_nj - S19.correct_nj, offC = M.cnn.n_nj - M.cnn.correct_nj;
+    $("#cmnote").innerHTML = which === "diff"
+      ? "Red cells: B2 makes more of this mistake than the CNN; green: fewer. The diagonal shows the change in correct counts."
+      : `Rows are the true letter, columns the prediction. ${which === "b2" ? `B2 makes ${offB} non-junk errors; ${S19.fk_errors} are f↔k (${pct(S19.fk_errors / offB, 0)})` : `The CNN makes ${offC} non-junk errors; ${M.cnn.fk_errors} are f↔k`}.`;
+  }
+  seg($("#cmset"), cm); cm("b2");
+})();
+
+// ---------------------------------------------------------------- 8 calibration
+(function calib() {
+  const W = 300, H = 260, L = 50, B = 30, T = 8, R = 8, lo = 0.3;
+  const svg = svgEl("svg", { viewBox: `0 0 ${W} ${H}`, role: "img", "aria-label": "Reliability diagram" }, $("#rel"));
+  const x = v => L + (W - L - R) * (v - lo) / (1 - lo), y = v => H - B - (H - B - T) * (v - lo) / (1 - lo);
+  [0.4, 0.6, 0.8, 1].forEach(v => {
+    svgEl("line", { x1: L, x2: W - R, y1: y(v), y2: y(v), class: "gridl" }, svg);
+    svgText(svg, L - 6, y(v) + 4, Math.round(100 * v) + "%", { "text-anchor": "end" });
+    svgText(svg, x(v), H - B + 16, Math.round(100 * v) + "%", { "text-anchor": "middle" });
+  });
+  svgText(svg, (L + W - R) / 2, H - 2, "confidence (top probability)", { "text-anchor": "middle" });
+  svgText(svg, 9, (T + H - B) / 2, "accuracy", { "text-anchor": "middle", transform: `rotate(-90 9 ${(T + H - B) / 2})` });
+  svgEl("line", { x1: x(lo), y1: y(lo), x2: x(1), y2: y(1), stroke: "var(--fg2)", "stroke-dasharray": "3 3", "stroke-width": 1 }, svg);
+  [[M.cnn.reliability_nj, "var(--s2)", "CNN"], [S19.reliability_nj, "var(--s1)", "B2"]].forEach(([rows, col, name]) => {
+    const pts = rows.filter(r => r.n >= 10 && r.conf >= lo);
+    svgEl("path", { d: pts.map((r, i) => `${i ? "L" : "M"}${x(r.conf)},${y(Math.max(lo, r.acc))}`).join(""), class: "ln", stroke: col, fill: "none", "stroke-width": 2 }, svg);
+    pts.forEach(r => {
+      const g = svgEl("g", {}, svg);
+      svgEl("circle", { cx: x(r.conf), cy: y(Math.max(lo, r.acc)), r: 9, fill: "transparent" }, g);
+      svgEl("circle", { cx: x(r.conf), cy: y(Math.max(lo, r.acc)), r: 3.5, fill: col, stroke: "var(--cardc)", "stroke-width": 1.5 }, g);
+      tipOn(g, `<b>${name}</b> · confidence ${pct(r.lo, 0)}–${pct(r.hi, 0)}<br>${fmt(r.n)} images<br>mean confidence ${pct(r.conf, 1)}<br>accuracy ${pct(r.acc, 1)}`);
+    });
+  });
+  const k = $("#rel"); const key = document.createElement("div"); key.className = "key";
+  key.innerHTML = `<span><i style="border-color:var(--s1)"></i>B2 fine-tuned</span><span><i style="border-color:var(--s2)"></i>CNN</span><span><i style="border-color:var(--fg2);border-top-style:dashed"></i>perfect calibration</span>`;
+  k.appendChild(key);
+  const rows = [
+    ["ECE, non-junk", S19.ece_nj, M.cnn.ece_nj, M.old19.ece_nj, v => pct(v), true],
+    ["ECE, all images", S19.ece_all, M.cnn.ece_all, M.old19.ece_all, v => pct(v), true],
+    ["NLL, non-junk", S19.nll_nj, M.cnn.nll_nj, M.old19.nll_nj, v => v.toFixed(3), true],
+    ["Top-2 accuracy, non-junk", S19.top2_nj, M.cnn.top2_nj, M.old19.top2_nj, v => pct(v), false],
+    ["Mean confidence when right", S19.conf_right_nj, M.cnn.conf_right_nj, M.old19.conf_right_nj, v => pct(v, 1), null],
+    ["Mean confidence when wrong", S19.conf_wrong_nj, M.cnn.conf_wrong_nj, M.old19.conf_wrong_nj, v => pct(v, 1), null],
+    ["Mean confidence on junk", S19.conf_junk, M.cnn.conf_junk, M.old19.conf_junk, v => pct(v, 1), null],
+  ];
+  table($("#caltab"), ["", "B2", "CNN", "B2 before"], rows.map(([n, b, c, o, f, low]) => ({ cells: [n,
+    `<b class="${low === null ? "" : (low ? b < c : b > c) ? "good" : "bad"}">${f(b)}</b>`, f(c), `<span class="mut">${f(o)}</span>`] })), { hcls: ["l"], ccls: ["l"] });
+})();
+
+// ---------------------------------------------------------------- 9 stress test
+(function stress() {
+  $("#st-n").textContent = fmt(DATA.shift_n);
+  const lo = 0.6, X = v => 100 * (v - lo) / (1 - lo);
+  let html = "", fam = null, wins = 0, winsOld = 0;
+  DATA.shift.forEach((c, i) => {
+    if (c.family !== fam) { fam = c.family; html += `<div class="fam">${fam}</div>`; }
+    const vals = [c.cnn, c.b2_orig, c.b2];
+    if (c.b2 > c.cnn) wins++;
+    if (c.b2_orig > c.cnn) winsOld++;
+    const a = Math.min(...vals), b = Math.max(...vals);
+    html += `<div class="sr" data-i="${i}"><span class="nm">${c.name}</span><div class="trk"><div class="ln" style="left:${X(a)}%;width:${X(b) - X(a)}%"></div>` +
+      `<div class="d" style="left:${X(c.cnn)}%;background:var(--s2)"></div><div class="d o" style="left:${X(c.b2_orig)}%"></div>` +
+      `<div class="d" style="left:${X(c.b2)}%;background:var(--s1)"></div></div>` +
+      `<span class="vv"><b>${pct(c.b2, 1)}</b> · ${pct(c.cnn, 1)}</span></div>`;
+  });
+  html += `<div class="srax"><span></span><div>${[0.6, 0.7, 0.8, 0.9].map(v => `<span style="left:${X(v)}%">${Math.round(100 * v)}%</span>`).join("")}</div><span>B2 · CNN</span></div>`;
+  $("#stress").innerHTML = html;
+  $$(".sr").forEach(r => {
+    const c = DATA.shift[+r.dataset.i];
+    tipOn(r, `<b>${c.name}</b><br>B2 fine-tuned ${pct(c.b2)}<br>B2 before ${pct(c.b2_orig)} <span class="n">(${sgn(100 * (c.b2 - c.b2_orig))} pt)</span><br>CNN ${pct(c.cnn)}<br>B2 − CNN ${sgn(100 * (c.b2 - c.cnn))} pt`);
+  });
+  const n05 = DATA.shift.find(c => /0\.05/.test(c.name));
+  $("#stnote").innerHTML = `The fine-tuned B2 beats the CNN on <b>${wins} of ${DATA.shift.length}</b> conditions (${winsOld} before the fine-tune). ` +
+    `Its one clear weakness is strong noise: σ 0.05 gives ${pct(n05.b2, 1)} against the CNN's ${pct(n05.cnn, 1)}, up from ${pct(n05.b2_orig, 1)} before the fine-tune. ` +
+    `Noise corrupts the spectrum the Fixer must match, so the rebuild degrades; the CNN reads the spectrum directly.`;
+})();
+
+// ---------------------------------------------------------------- 10 speed
+(function speed() {
+  $("#sp-gpu").textContent = M.gpu; $("#sp-thr").textContent = M.cpu.threads;
+  const gb = M.speed_gpu_b2, gc = M.speed_gpu_cnn, cb = M.cpu.b2.speed, cc = M.cpu.cnn.speed;
+  const s = v => v >= 1 ? v.toFixed(2) + " s" : (1000 * v).toFixed(v < 1e-4 ? 3 : v < 0.01 ? 2 : 1) + " ms";
+  const r = (a, b) => `${(a / b).toFixed(a / b >= 10 ? 0 : 1)}×`;
+  const rows = [
+    ["Load the file", s(gb.load_s), s(gc.load_s), r(gb.load_s, gc.load_s), s(cb.load_s), s(cc.load_s), r(cb.load_s, cc.load_s)],
+    ["First call (graph build)", s(gb.first_call_s), s(gc.first_call_s), r(gb.first_call_s, gc.first_call_s), "", "", ""],
+    ["Full pass, 4,500 images", s(gpuB2), s(gpuCnn), r(gpuB2, gpuCnn), s(cpuB2), s(cpuCnn), r(cpuB2, cpuCnn)],
+    ["Per image in that pass", s(gpuB2 / M.n), s(gpuCnn / M.n), "", s(cpuB2 / M.n), s(cpuCnn / M.n), ""],
+    ["Images per second", fmt(M.n / gpuB2), fmt(M.n / gpuCnn), "", fmt(M.n / cpuB2), fmt(M.n / cpuCnn), ""],
+    ["One image alone (latency)", s(oneB2), s(oneCnn), r(oneB2, oneCnn), s(median(cb.one_image_s)), s(median(cc.one_image_s)), r(median(cb.one_image_s), median(cc.one_image_s))],
+    ["File size", (DATA.sizes.b2 / 1e6).toFixed(2) + " MB", (DATA.sizes.cnn / 1e6).toFixed(2) + " MB", r(DATA.sizes.b2, DATA.sizes.cnn), "", "", ""],
+  ];
+  table($("#speed"), ["", "B2 GPU", "CNN GPU", "ratio", "B2 CPU", "CNN CPU", "ratio"], rows.map(c => ({ cells: c })),
+    { hcls: ["l", "sep b", "", "", "sep b", "", ""], ccls: ["l", "sep b", "", "mut", "sep b", "", "mut"] });
+  $("#spnote").innerHTML = `Almost all of B2's time is the Fixer: ${fmt(3 * (M.hio_config.n_hio1 + M.hio_config.n_er1) + M.hio_config.r2 * (M.hio_config.n_hio2 + M.hio_config.n_er2))} FFT round trips per image, each one a 32×32 FFT and its inverse. ` +
+    `The fine-tune did not change speed: it changed weight values only. The rubric ranks efficiency mainly by trainable weights, where B2 is within 1.1% of the CNN.`;
+})();
+
+// ---------------------------------------------------------------- 11 repeatability
+(function repeat() {
+  const rows = M.repeat.map(r => ({ cls: /reference/.test(r.mode) ? "hl" : "", cells: [r.mode, fmt(r.correct), pct(r.correct / M.n), r.differ] }));
+  rows.push({ cells: [`CPU, batch 1,024 (${M.cpu.threads} threads)`, fmt(M.cpu.b2.correct), pct(M.cpu.b2.correct / M.n), M.cpu.b2.differ_from_gpu] });
+  rows.push({ cls: "sub", cells: ["CNN on CPU (for contrast)", fmt(M.cpu.cnn.correct), pct(M.cpu.cnn.correct / M.n), M.cpu.cnn.differ_from_gpu] });
+  table($("#reptab"), ["Seed 19, validation", "Correct", "Accuracy", "Labels differ from reference"], rows, { hcls: ["l"], ccls: ["l"] });
+})();
+
+// ---------------------------------------------------------------- 12 options
+(function options() {
+  $("#op-n").textContent = fmt(DATA.stress_n);
+  const names = {
+    baseline: "Original B2 (no fine-tune)", control: "Control: 12 more epochs, original inputs", output: "Final softmax only",
+    gates_output: "Softmax + two gates", branch: "New 177-weight reliability gate", measured_error_only: "Full Reader, measured error only",
+    measured_image_only: "Full Reader, reconstruction only", measured: "Full Reader, reconstruction + measured error", half: "Halfway weight average",
+  };
+  const order = ["baseline", "control", "output", "gates_output", "branch", "half", "measured_error_only", "measured_image_only", "measured"];
+  const O = DATA.options;
+  const cell = (v, d) => `${v.toFixed(2)}%${d ? ` <span class="small ${d > 0.3 ? "good" : d < -0.3 ? "bad" : "mut"}">${sgn(d)}</span>` : ""}`;
+  table($("#opttab"), ["Option", "Validation", "Non-junk", "f↔k (mean)", "Noise σ 0.05", "Geometry ×2"], order.map(k => ({
+    cls: k === "measured" ? "hl" : "",
+    cells: [k === "measured" ? `<b>${names[k]}</b> <span class="small mut">adopted</span>` : names[k], cell(O[k].val, O[k].val_d), O[k].nj.toFixed(2) + "%",
+      mean(O[k].fk).toFixed(1), cell(O[k].n05, O[k].n05_d), cell(O[k].geo, O[k].geo_d)] })), { hcls: ["l"], ccls: ["l"] });
+  $$("#opttab td:not(:first-child)").forEach(td => { td.style.whiteSpace = "nowrap"; });
+})();
+
+</script>
+</body>
+</html>
