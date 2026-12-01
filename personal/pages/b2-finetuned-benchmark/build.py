@@ -58,11 +58,16 @@ def main():
         "sizes": {"b2": (REPO / "exports/second_proposal_model/second_proposal_model.keras").stat().st_size,
                   "cnn": (REPO / "exports/s4043097_project1_model.keras").stat().st_size},
     }
+    # train vs validation (extract_train.py) and the learning curves of the logged seed-19 re-runs (curves/)
+    data["tv"] = json.loads((HERE / "src_data/trainval.json").read_text())
+    load = lambda p: json.loads(p.read_text()) if p.exists() else None
+    data["curves"] = {"stages": load(HERE / "curves/stages_s19.json"), "ft": load(HERE / "curves/finetune_s19.json"),
+                      "cnn": load(HERE / "src_data/cnn_history.json")}
     src = HERE / "src"
     html = (src / "template.html").read_text()
     html = html.replace("/*__STYLE__*/", (src / "style.css").read_text() + "\n" + (src / "bench.css").read_text())
     html = html.replace("/*__DATA__*/", "const DATA = " + json.dumps(data, separators=(",", ":")) + ";")
-    html = html.replace("/*__APP__*/", (src / "app.js").read_text())
+    html = html.replace("/*__APP__*/", (src / "app.js").read_text() + "\n" + (src / "app_train.js").read_text())
     out = HERE / "b2_finetuned_benchmark.html"
     out.write_text(html)
     print(f"wrote {out.name} ({out.stat().st_size // 1024} KB)")

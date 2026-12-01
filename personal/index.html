@@ -86,9 +86,9 @@ window.HUB_PAGES = [
     date: "2026-12-01",
     tags: ["results", "b2", "benchmark", "model card", "interactive"],
     summary:
-      "The final model measured end to end. Model card (file, SHA-256, I/O, Fixer settings, 1,290 HIO+ER iterations per image); 159,309 weights by part vs the CNN's 157,609; every layer with how much the fine-tune moved it (Reader 0.2-7.7%, Guesser frozen); three-stage training recipe; validation 3,963 / 3,958 / 3,961 (mean 88.01%, +0.72 [+0.21, +1.23] vs CNN); hold-out 87.69% (scored once, +0.62 vs CNN, McNemar p 0.038); per-class recall and confusion matrix; calibration (ECE 2.1% vs 4.6%); 13-condition stress test (12/13 ahead of the CNN); GPU/CPU speed (0.18 ms vs 0.005 ms per image, 36x); repeatability across batch sizes and devices; the nine fine-tune options.",
+      "The final model measured end to end. Model card (file, SHA-256, I/O, Fixer settings, 1,290 HIO+ER iterations per image); 159,309 weights by part vs the CNN's 157,609; every layer with how much the fine-tune moved it (Reader 0.2-7.7%, Guesser frozen); three-stage training recipe; train vs validation (non-junk 99.28% vs 97.02%, gap 2.3 pt vs the CNN's 2.4 pt; f and k carry most of it) with a data-flow diagram, per-letter gaps and learning curves for every stage (logged seed-19 re-runs); validation 3,963 / 3,958 / 3,961 (mean 88.01%, +0.72 [+0.21, +1.23] vs CNN); hold-out 87.69% (scored once, +0.62 vs CNN, McNemar p 0.038); per-class recall and confusion matrix; calibration (ECE 2.1% vs 4.6%); 13-condition stress test (12/13 ahead of the CNN); GPU/CPU speed (0.18 ms vs 0.005 ms per image, 36x); repeatability across batch sizes and devices; the nine fine-tune options.",
     rebuild:
-      "cd pages/b2-finetuned-benchmark && python3 build.py   (measurements: extract.py with TensorFlow + GPU, see its docstring; hold-out from results/b2-holdout-result.json)",
+      "cd pages/b2-finetuned-benchmark && python3 build.py   (measurements: extract.py and extract_train.py with TensorFlow + GPU, curves/*_logged.py for the learning curves, see their docstrings; hold-out from results/b2-holdout-result.json)",
   },
   {
     title: "B2 fine-tune decision: which option to adopt, which layers it changes, and why",
