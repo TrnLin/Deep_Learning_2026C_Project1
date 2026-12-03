@@ -1,0 +1,784 @@
+{
+ "what": "Re-score the research runs behind NeuroHIO B2 from their saved validation probabilities and compare with the logs.",
+ "split": "ce1ae4ceb3b1",
+ "n_val": 4500,
+ "n_val_nonjunk": 4031,
+ "counts": "[correct of all validation images, correct of non-junk validation images]",
+ "runs_checked": 42,
+ "runs_matching_their_log": 42,
+ "by_log": {
+  "results/research_100ep_fair.jsonl": {
+   "runs": 33,
+   "matching": 33
+  },
+  "results/research_learnable_phys.jsonl": {
+   "runs": 6,
+   "matching": 6
+  },
+  "results/b2-measured-reader-validation.json": {
+   "runs": 3,
+   "matching": 3
+  }
+ },
+ "runs": [
+  {
+   "log": "results/research_100ep_fair.jsonl",
+   "tag": "a2_rob_lupi_100ep",
+   "model": "cnn_phys_polar_fast_w28",
+   "seed": 19,
+   "epochs": 100,
+   "params_trainable": 243387,
+   "logged": [
+    3927,
+    3879
+   ],
+   "rescored": [
+    3927,
+    3879
+   ],
+   "match": true,
+   "model_sha256": "b0b4bc2f59c696e858f1b4dccb60aa26900bfc8cfcfed4d93a73e6b550fff912"
+  },
+  {
+   "log": "results/research_100ep_fair.jsonl",
+   "tag": "b3_nhio_225k_100ep",
+   "model": "v3_225k_pro",
+   "seed": 19,
+   "epochs": 100,
+   "params_trainable": 224853,
+   "logged": [
+    3964,
+    3904
+   ],
+   "rescored": [
+    3964,
+    3904
+   ],
+   "match": true,
+   "model_sha256": "b5385d36ea8e7f997d6b8ad571e36cf47b44300312e40f04a643ce6ab24230a3"
+  },
+  {
+   "log": "results/research_100ep_fair.jsonl",
+   "tag": "a2_rob_lupi_100ep",
+   "model": "cnn_phys_polar_fast_w28",
+   "seed": 20,
+   "epochs": 100,
+   "params_trainable": 243387,
+   "logged": [
+    3926,
+    3880
+   ],
+   "rescored": [
+    3926,
+    3880
+   ],
+   "match": true,
+   "model_sha256": "9a91e1fd5668396bdec62547df90d2b070dd0b1b09d06d454450fda70474d3a1"
+  },
+  {
+   "log": "results/research_100ep_fair.jsonl",
+   "tag": "a2_rob_lupi_100ep",
+   "model": "cnn_phys_polar_fast_w28",
+   "seed": 21,
+   "epochs": 100,
+   "params_trainable": 243387,
+   "logged": [
+    3924,
+    3881
+   ],
+   "rescored": [
+    3924,
+    3881
+   ],
+   "match": true,
+   "model_sha256": "e234fde70ae428f6eb8b273c0e8b6fee0c4dcf61a2750303825a4a0ff1c05c60"
+  },
+  {
+   "log": "results/research_100ep_fair.jsonl",
+   "tag": "a2_exact_protocol",
+   "model": "cnn_phys_polar_fast_w28",
+   "seed": 19,
+   "epochs": 100,
+   "params_trainable": 243387,
+   "logged": [
+    3938,
+    3877
+   ],
+   "rescored": [
+    3938,
+    3877
+   ],
+   "match": true,
+   "model_sha256": "0fa2e88f7631e709e7c1f4e5d64efb7af14988836063bce1cba99894c4cf114f"
+  },
+  {
+   "log": "results/research_100ep_fair.jsonl",
+   "tag": "b3_nhio_225k_100ep",
+   "model": "v3_225k_pro",
+   "seed": 20,
+   "epochs": 100,
+   "params_trainable": 224853,
+   "logged": [
+    3950,
+    3894
+   ],
+   "rescored": [
+    3950,
+    3894
+   ],
+   "match": true,
+   "model_sha256": "d13a6512f17f917dbe8789d6b3a365eff876078dbd781a08d505bdd4c78291db"
+  },
+  {
+   "log": "results/research_100ep_fair.jsonl",
+   "tag": "a2_exact_protocol",
+   "model": "cnn_phys_polar_fast_w28",
+   "seed": 20,
+   "epochs": 100,
+   "params_trainable": 243387,
+   "logged": [
+    3935,
+    3879
+   ],
+   "rescored": [
+    3935,
+    3879
+   ],
+   "match": true,
+   "model_sha256": "7505db1ef83d36637cfe4b6ed0bde8ed5f7e58623b8cad154320a430b9b06c01"
+  },
+  {
+   "log": "results/research_100ep_fair.jsonl",
+   "tag": "a2_exact_protocol",
+   "model": "cnn_phys_polar_fast_w28",
+   "seed": 21,
+   "epochs": 100,
+   "params_trainable": 243387,
+   "logged": [
+    3954,
+    3887
+   ],
+   "rescored": [
+    3954,
+    3887
+   ],
+   "match": true,
+   "model_sha256": "f99f9c4154fdd86ec8065ff8ea029275c0b069d08fe2cd2246704d73fd093530"
+  },
+  {
+   "log": "results/research_100ep_fair.jsonl",
+   "tag": "a1_exact_protocol",
+   "model": "cnn_base_phys_w32",
+   "seed": 19,
+   "epochs": 100,
+   "params_trainable": 159337,
+   "logged": [
+    3938,
+    3876
+   ],
+   "rescored": [
+    3938,
+    3876
+   ],
+   "match": true,
+   "model_sha256": "b43a69b478c10aed405d1691ef048fd8fb993ef5bcd7cf311e63534ac121aef3"
+  },
+  {
+   "log": "results/research_100ep_fair.jsonl",
+   "tag": "b3_nhio_225k_100ep",
+   "model": "v3_225k_pro",
+   "seed": 21,
+   "epochs": 100,
+   "params_trainable": 224853,
+   "logged": [
+    3954,
+    3902
+   ],
+   "rescored": [
+    3954,
+    3902
+   ],
+   "match": true,
+   "model_sha256": "287fd2668363b862c7a9a20836ad9fedab3bab832cfc99aa7e3880c7cd8439b1"
+  },
+  {
+   "log": "results/research_100ep_fair.jsonl",
+   "tag": "a1_exact_protocol",
+   "model": "cnn_base_phys_w32",
+   "seed": 20,
+   "epochs": 100,
+   "params_trainable": 159337,
+   "logged": [
+    3940,
+    3880
+   ],
+   "rescored": [
+    3940,
+    3880
+   ],
+   "match": true,
+   "model_sha256": "09b17dd96cff5a0f8e57c49a3be80641e30d4f13b8639fcfc02ac7f44d538ce3"
+  },
+  {
+   "log": "results/research_100ep_fair.jsonl",
+   "tag": "a1_exact_protocol",
+   "model": "cnn_base_phys_w32",
+   "seed": 21,
+   "epochs": 100,
+   "params_trainable": 159337,
+   "logged": [
+    3958,
+    3889
+   ],
+   "rescored": [
+    3958,
+    3889
+   ],
+   "match": true,
+   "model_sha256": "570b496ad67dcb28c0799fb472f52dd94cc7c4d7a0536cad1cc9a3098c2f5576"
+  },
+  {
+   "log": "results/research_100ep_fair.jsonl",
+   "tag": "a2_nolu_noise_100ep",
+   "model": "cnn_phys_polar_fast_w28",
+   "seed": 19,
+   "epochs": 100,
+   "params_trainable": 243387,
+   "logged": [
+    3928,
+    3884
+   ],
+   "rescored": [
+    3928,
+    3884
+   ],
+   "match": true,
+   "model_sha256": "06ad9b3993b764ff78ab8983a4b62efc55703a6c620156370d132388b356b76e"
+  },
+  {
+   "log": "results/research_100ep_fair.jsonl",
+   "tag": "a2_nolu_noise_100ep",
+   "model": "cnn_phys_polar_fast_w28",
+   "seed": 20,
+   "epochs": 100,
+   "params_trainable": 243387,
+   "logged": [
+    3930,
+    3877
+   ],
+   "rescored": [
+    3930,
+    3877
+   ],
+   "match": true,
+   "model_sha256": "2e6b9ad31c34fd221824f9dd1d0728bd97ba78a1bcc69ac2de0202c6c85ed9eb"
+  },
+  {
+   "log": "results/research_100ep_fair.jsonl",
+   "tag": "b2_nhio_153k_100ep",
+   "model": "v3_153k_pro",
+   "seed": 19,
+   "epochs": 100,
+   "params_trainable": 159309,
+   "logged": [
+    3971,
+    3909
+   ],
+   "rescored": [
+    3971,
+    3909
+   ],
+   "match": true,
+   "model_sha256": "7ac7102a50e04b6cf6302823f46a3fc98743d6195b82e56e0830e3e32fc9dd33"
+  },
+  {
+   "log": "results/research_100ep_fair.jsonl",
+   "tag": "a2_nolu_noise_100ep",
+   "model": "cnn_phys_polar_fast_w28",
+   "seed": 21,
+   "epochs": 100,
+   "params_trainable": 243387,
+   "logged": [
+    3930,
+    3879
+   ],
+   "rescored": [
+    3930,
+    3879
+   ],
+   "match": true,
+   "model_sha256": "9e138a00bff427da788ac038ef3f3bcd394693caa5c086c7dbaa5e8e3cbf83f1"
+  },
+  {
+   "log": "results/research_100ep_fair.jsonl",
+   "tag": "a1_base_phys_100ep",
+   "model": "cnn_base_phys_w32",
+   "seed": 19,
+   "epochs": 100,
+   "params_trainable": 159337,
+   "logged": [
+    3928,
+    3879
+   ],
+   "rescored": [
+    3928,
+    3879
+   ],
+   "match": true,
+   "model_sha256": "24b958ff232cf0e2817ed8f82fdb513271e21ddd644790247bba4f95d758cf74"
+  },
+  {
+   "log": "results/research_100ep_fair.jsonl",
+   "tag": "a1_base_phys_100ep",
+   "model": "cnn_base_phys_w32",
+   "seed": 20,
+   "epochs": 100,
+   "params_trainable": 159337,
+   "logged": [
+    3932,
+    3874
+   ],
+   "rescored": [
+    3932,
+    3874
+   ],
+   "match": true,
+   "model_sha256": "4b8387ccfdae999bb086732cf359af4d81a3d6556783bfe134f6e2dad1e1030b"
+  },
+  {
+   "log": "results/research_100ep_fair.jsonl",
+   "tag": "a1_base_phys_100ep",
+   "model": "cnn_base_phys_w32",
+   "seed": 21,
+   "epochs": 100,
+   "params_trainable": 159337,
+   "logged": [
+    3922,
+    3875
+   ],
+   "rescored": [
+    3922,
+    3875
+   ],
+   "match": true,
+   "model_sha256": "6df2322b1a592c926f2fe60d5ce6a5dcb57774fe8189ddd49e3fc353b54608bd"
+  },
+  {
+   "log": "results/research_100ep_fair.jsonl",
+   "tag": "b2_nhio_153k_100ep",
+   "model": "v3_153k_pro",
+   "seed": 20,
+   "epochs": 100,
+   "params_trainable": 159309,
+   "logged": [
+    3956,
+    3910
+   ],
+   "rescored": [
+    3956,
+    3910
+   ],
+   "match": true,
+   "model_sha256": "97fa00a339c3f7f21da78ef2fa19e388a184bc4a1b6b6d1ea2d1cfd3d68af16a"
+  },
+  {
+   "log": "results/research_100ep_fair.jsonl",
+   "tag": "base_w32_100ep_ema",
+   "model": "cnn_base_w32",
+   "seed": 19,
+   "epochs": 100,
+   "params_trainable": 157609,
+   "logged": [
+    3916,
+    3862
+   ],
+   "rescored": [
+    3916,
+    3862
+   ],
+   "match": true,
+   "model_sha256": "ce8aa77e732f2883904d1e206a5595087831f139f6e3a2fc5f684f2a94bfa83a"
+  },
+  {
+   "log": "results/research_100ep_fair.jsonl",
+   "tag": "base_w32_100ep_ema",
+   "model": "cnn_base_w32",
+   "seed": 20,
+   "epochs": 100,
+   "params_trainable": 157609,
+   "logged": [
+    3918,
+    3865
+   ],
+   "rescored": [
+    3918,
+    3865
+   ],
+   "match": true,
+   "model_sha256": "0c0d3dd34ae455dd1d356355d01a2ac550c66ecf62a81654ec892388a0c2e901"
+  },
+  {
+   "log": "results/research_100ep_fair.jsonl",
+   "tag": "base_w32_100ep_ema",
+   "model": "cnn_base_w32",
+   "seed": 21,
+   "epochs": 100,
+   "params_trainable": 157609,
+   "logged": [
+    3923,
+    3871
+   ],
+   "rescored": [
+    3923,
+    3871
+   ],
+   "match": true,
+   "model_sha256": "5d2a7664a9486f6c542e206cc04bcf77edabf5018727a90e9f5c2d70adeb483c"
+  },
+  {
+   "log": "results/research_100ep_fair.jsonl",
+   "tag": "base_w32_200ep_ema",
+   "model": "cnn_base_w32",
+   "seed": 19,
+   "epochs": 200,
+   "params_trainable": 157609,
+   "logged": [
+    3923,
+    3868
+   ],
+   "rescored": [
+    3923,
+    3868
+   ],
+   "match": true,
+   "model_sha256": "1d1df7534897ab2ad7005d64a5458a7e540bfbb6f789c5ae04f2fc92183f1065"
+  },
+  {
+   "log": "results/research_100ep_fair.jsonl",
+   "tag": "b2_nhio_153k_100ep",
+   "model": "v3_153k_pro",
+   "seed": 21,
+   "epochs": 100,
+   "params_trainable": 159309,
+   "logged": [
+    3958,
+    3908
+   ],
+   "rescored": [
+    3958,
+    3908
+   ],
+   "match": true,
+   "model_sha256": "47666fdbc8900c9a61219aaf65cfc5fd8c62b5ccdf58c03ded2791c523d7c9bb"
+  },
+  {
+   "log": "results/research_100ep_fair.jsonl",
+   "tag": "base_w32_200ep_ema",
+   "model": "cnn_base_w32",
+   "seed": 20,
+   "epochs": 200,
+   "params_trainable": 157609,
+   "logged": [
+    3930,
+    3874
+   ],
+   "rescored": [
+    3930,
+    3874
+   ],
+   "match": true,
+   "model_sha256": "f75e708bbf3b20fb7b76ce7480c55f16d0a7760351185d68f2bde846191b5000"
+  },
+  {
+   "log": "results/research_100ep_fair.jsonl",
+   "tag": "base_w32_200ep_ema",
+   "model": "cnn_base_w32",
+   "seed": 21,
+   "epochs": 200,
+   "params_trainable": 157609,
+   "logged": [
+    3928,
+    3876
+   ],
+   "rescored": [
+    3928,
+    3876
+   ],
+   "match": true,
+   "model_sha256": "b49df20db070b2367e96011507148fd4bcfc1d2066108503ac53fd75bfed1d28"
+  },
+  {
+   "log": "results/research_100ep_fair.jsonl",
+   "tag": "a1_proto_noise",
+   "model": "cnn_base_phys_w32",
+   "seed": 19,
+   "epochs": 100,
+   "params_trainable": 159337,
+   "logged": [
+    3942,
+    3877
+   ],
+   "rescored": [
+    3942,
+    3877
+   ],
+   "match": true,
+   "model_sha256": "cd987e76cf9d22a0549df212303823e5c629cb130580536924671b843a4d9bd1"
+  },
+  {
+   "log": "results/research_100ep_fair.jsonl",
+   "tag": "a1_proto_noise",
+   "model": "cnn_base_phys_w32",
+   "seed": 20,
+   "epochs": 100,
+   "params_trainable": 159337,
+   "logged": [
+    3935,
+    3879
+   ],
+   "rescored": [
+    3935,
+    3879
+   ],
+   "match": true,
+   "model_sha256": "c12d779a453acdd90da6cbe838f19a348b239211fb2b8193efc6bc2d2701dc8e"
+  },
+  {
+   "log": "results/research_100ep_fair.jsonl",
+   "tag": "a1_proto_noise",
+   "model": "cnn_base_phys_w32",
+   "seed": 21,
+   "epochs": 100,
+   "params_trainable": 159337,
+   "logged": [
+    3956,
+    3889
+   ],
+   "rescored": [
+    3956,
+    3889
+   ],
+   "match": true,
+   "model_sha256": "3eea2d476f9a03f2d326d788c87e8f00af30fd1c81fea64aec904892f718b3b4"
+  },
+  {
+   "log": "results/research_100ep_fair.jsonl",
+   "tag": "a2_proto_noise",
+   "model": "cnn_phys_polar_fast_w28",
+   "seed": 19,
+   "epochs": 100,
+   "params_trainable": 243387,
+   "logged": [
+    3943,
+    3879
+   ],
+   "rescored": [
+    3943,
+    3879
+   ],
+   "match": true,
+   "model_sha256": "5bdae4be0229a157c759e6af1628462c2f38593c826c6d045f8a3fc36ea985ef"
+  },
+  {
+   "log": "results/research_100ep_fair.jsonl",
+   "tag": "a2_proto_noise",
+   "model": "cnn_phys_polar_fast_w28",
+   "seed": 20,
+   "epochs": 100,
+   "params_trainable": 243387,
+   "logged": [
+    3949,
+    3886
+   ],
+   "rescored": [
+    3949,
+    3886
+   ],
+   "match": true,
+   "model_sha256": "4d9d847741abca43415ec550028613b830c76bf5637b2f64b0f0e386bb0c9589"
+  },
+  {
+   "log": "results/research_100ep_fair.jsonl",
+   "tag": "a2_proto_noise",
+   "model": "cnn_phys_polar_fast_w28",
+   "seed": 21,
+   "epochs": 100,
+   "params_trainable": 243387,
+   "logged": [
+    3939,
+    3880
+   ],
+   "rescored": [
+    3939,
+    3880
+   ],
+   "match": true,
+   "model_sha256": "bc43c640cd45dca4a8bd096ff28a6a549a0c2764542cc0c30e8cb0df0a3fce2d"
+  },
+  {
+   "log": "results/research_learnable_phys.jsonl",
+   "tag": "b2_rerun",
+   "model": "v3_153k_pro",
+   "seed": 19,
+   "epochs": 100,
+   "params_trainable": 159309,
+   "logged": [
+    3956,
+    3900
+   ],
+   "rescored": [
+    3956,
+    3900
+   ],
+   "match": true,
+   "model_sha256": "135e270dff506cd4d20a8a5f4e5249649a65b15375a0745b75c5878b42891c2a"
+  },
+  {
+   "log": "results/research_learnable_phys.jsonl",
+   "tag": "b2_learnphys",
+   "model": "v3_153k_pro",
+   "seed": 19,
+   "epochs": 100,
+   "params_trainable": 159323,
+   "logged": [
+    3951,
+    3899
+   ],
+   "rescored": [
+    3951,
+    3899
+   ],
+   "match": true,
+   "model_sha256": "334f3e89c7d2c0af4bc940f50aaee14377467ae089b7ba2bad3f95c97e011625"
+  },
+  {
+   "log": "results/research_learnable_phys.jsonl",
+   "tag": "b2_rerun",
+   "model": "v3_153k_pro",
+   "seed": 20,
+   "epochs": 100,
+   "params_trainable": 159309,
+   "logged": [
+    3951,
+    3907
+   ],
+   "rescored": [
+    3951,
+    3907
+   ],
+   "match": true,
+   "model_sha256": "5b66f672451e856592d5ad9bcfe7f1d839899038344b25fe3f8ed8cce9971cd0"
+  },
+  {
+   "log": "results/research_learnable_phys.jsonl",
+   "tag": "b2_learnphys",
+   "model": "v3_153k_pro",
+   "seed": 20,
+   "epochs": 100,
+   "params_trainable": 159323,
+   "logged": [
+    3973,
+    3912
+   ],
+   "rescored": [
+    3973,
+    3912
+   ],
+   "match": true,
+   "model_sha256": "119f45123739bd13b4a3bc99e4e634c261df7f09df3536ae1ecb1ee5b4718ce8"
+  },
+  {
+   "log": "results/research_learnable_phys.jsonl",
+   "tag": "b2_rerun",
+   "model": "v3_153k_pro",
+   "seed": 21,
+   "epochs": 100,
+   "params_trainable": 159309,
+   "logged": [
+    3953,
+    3903
+   ],
+   "rescored": [
+    3953,
+    3903
+   ],
+   "match": true,
+   "model_sha256": "81955f0ece77b959c912f575ce7662074242577b2b1f53d34ad4c09fb283173a"
+  },
+  {
+   "log": "results/research_learnable_phys.jsonl",
+   "tag": "b2_learnphys",
+   "model": "v3_153k_pro",
+   "seed": 21,
+   "epochs": 100,
+   "params_trainable": 159323,
+   "logged": [
+    3952,
+    3903
+   ],
+   "rescored": [
+    3952,
+    3903
+   ],
+   "match": true,
+   "model_sha256": "a3c4e2d24584dcec2e7135f7a571df47232ad8894d92495a490003675e695e88"
+  },
+  {
+   "log": "results/b2-measured-reader-validation.json",
+   "tag": "b2_reader_finetune",
+   "model": "v3_153k_pro",
+   "seed": 19,
+   "epochs": 12,
+   "params_trainable": 159309,
+   "logged": [
+    3963,
+    3908
+   ],
+   "rescored": [
+    3963,
+    3908
+   ],
+   "match": true,
+   "exported_as": "second_proposal_model.keras",
+   "exported_sha256": "a406ed25c1e990993e6e7dd8b9693cbd5f8a8ac277fb24872032326c47fd8f38"
+  },
+  {
+   "log": "results/b2-measured-reader-validation.json",
+   "tag": "b2_reader_finetune",
+   "model": "v3_153k_pro",
+   "seed": 20,
+   "epochs": 12,
+   "params_trainable": 159309,
+   "logged": [
+    3960,
+    3910
+   ],
+   "rescored": [
+    3960,
+    3910
+   ],
+   "match": true,
+   "exported_as": "second_proposal_model_seed20.keras",
+   "exported_sha256": "93992c4f555e04a1d33ab7b39b55a669c907bdebcc2c5c4eaf52fa598db02240"
+  },
+  {
+   "log": "results/b2-measured-reader-validation.json",
+   "tag": "b2_reader_finetune",
+   "model": "v3_153k_pro",
+   "seed": 21,
+   "epochs": 12,
+   "params_trainable": 159309,
+   "logged": [
+    3961,
+    3910
+   ],
+   "rescored": [
+    3961,
+    3910
+   ],
+   "match": true,
+   "exported_as": "second_proposal_model_seed21.keras",
+   "exported_sha256": "9206947ba794216c03cf16274347490080e3b4e673de743fdc4f80f00bdf4db2"
+  }
+ ]
+}

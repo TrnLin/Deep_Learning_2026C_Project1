@@ -43,9 +43,12 @@ python scripts/evaluate_fk_expert_seeds.py .
 
 For the hard-example ablation, run `scripts/test_fk_hard_examples.py . --seed SEED` for 19, 20 and 21, then run it once without the seed. The [saved training indices](../results/fk-hard-training-indices.txt) identify the hardest quarter of the cleaned f/k training images by the conditional probability assigned to their true letter by a two-fold out-of-fold CNN. These rows receive twice the loss weight of the other training rows. [Hard-example results](../results/fk-hard-examples-validation.json)
 
-## Final submitted model (frozen 2026-11-21)
+## Width-32 CNN, the final model until 2026-12-01 (frozen 2026-11-21)
 
-[s4043097_project1_model.keras](s4043097_project1_model.keras) is the submission file
+Since 2026-12-01 the submission is NeuroHIO B2 (next section, `decision/ADR-final-model-neurohio-b2.md`). This CNN is
+now the reference model that B2 is compared with, and this file is no longer uploaded.
+
+[s4043097_project1_model.keras](s4043097_project1_model.keras) was the submission file
 (`decision/ADR-final-model-source-aug-cnn-w32.md`): `cnn_base` width 32 trained with source-domain augmentation and
 label smoothing 0.05, seed 19, run `20261120-172448_cnn_base_7abc102c`. 0.71 MB, 157,609 trainable / 158,249 total
 parameters, built-in Keras layers only; load with `keras.models.load_model(path, compile=False)`.
@@ -61,10 +64,16 @@ weight (315,219 values), the step counter (14,700 steps), the loss and the metri
 are identical to the submission file. It is only needed to resume training, so it stays in the repository and is
 **not** uploaded; Canvas gets the file without the optimizer.
 
-## Second proposal model (NeuroHIO B2)
+## Final model since 2026-12-01: NeuroHIO B2 (`second_proposal_model/`)
 
-[second_proposal_model/](second_proposal_model/README.md) holds a checkpoint of the research model NeuroHIO B2
-(159,309 trainable weights; seeds 19, 20 and 21). Since 2026-11-30 its Reader is fine-tuned on real HIO reconstructions
-with their measured error. Seed 19 gets 3,963 of 4,500 validation images right on GPU (88.07%) and 3,959 on CPU. That is
-a tie with the earlier checkpoint, but accuracy under strong source noise rose by 6.4 points. Loading it needs the
-included `second_proposal_hio.py` and TensorFlow. It is a second proposal, not the submission.
+[second_proposal_model/](second_proposal_model/README.md) holds NeuroHIO B2 (159,309 trainable weights; seeds 19, 20
+and 21), with the Reader fine-tuned on real HIO reconstructions. The lecturer agreed to it
+(`decision/ADR-final-model-neurohio-b2.md`, 2026-12-01). The submission is the seed-19 file,
+`second_proposal_model/second_proposal_model.keras`, uploaded under the name `s4043097_project1_model.keras`;
+That copy is committed beside the reduced notebook as
+`submission/s4043097_project1_model.keras`, and `scripts/check_reduced_notebook.py` checks its sha256 before every run. The file keeps its folder and name
+here because the hold-out plan pins it by path and checksum.
+
+Seed 19 gets 3,963 of 4,500 validation images right on GPU (88.07%) and 3,959 on CPU, and 3,946 of the 4,500 hold-out
+images on GPU (87.69%; 3,965 on CPU). Loading it needs TensorFlow and one custom layer, which Cell 2 of the reduced
+notebook defines inline.

@@ -1,0 +1,29 @@
+{
+  "models": {
+    "oracle_cnn_swish_s19": {
+      "acc_all": 0.882,
+      "acc_nonjunk": 0.972463408583478
+    },
+    "oracle_seresnet_s20": {
+      "acc_all": 0.8828888888888888,
+      "acc_nonjunk": 0.9722153311833291
+    },
+    "oracle_joint_s21": {
+      "acc_all": 0.882,
+      "acc_nonjunk": 0.972463408583478
+    },
+    "oracle_joint_s19": {
+      "acc_all": 0.882,
+      "acc_nonjunk": 0.9699826345819896
+    }
+  },
+  "ensemble": {
+    "acc_all": 0.8833333333333333,
+    "acc_nonjunk": 0.9729595633837758,
+    "acc_no_hidden1": 0.9792707292707292,
+    "errors_total": 109,
+    "errors_hidden1": 26,
+    "errors_fk": 44,
+    "errors_other": 39
+  }
+}

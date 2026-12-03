@@ -1,4 +1,7 @@
-# Data, model copies and executed notebooks stay out of git (scripts/check_reduced_notebook.py stages them).
+# Data and executed notebooks stay out of git (scripts/check_reduced_notebook.py stages the data).
 *.npz
 *.keras
 executed/
+# The submitted model is committed: NeuroHIO B2 seed 19, a byte copy of
+# exports/second_proposal_model/second_proposal_model.keras (sha256 a406ed25...).
+!s4043097_project1_model.keras
