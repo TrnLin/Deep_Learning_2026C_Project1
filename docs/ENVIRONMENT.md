@@ -40,7 +40,8 @@ Quick GPU check:
 
 ## Versions (for the report)
 
-Recorded on 2026-11-13.
+Recorded on 2026-11-13 and re-checked on 2026-12-03 with `scripts/record_environment.py`,
+which writes `results/b2-environment.json` (the source of report Table T8.2).
 
 | Component | Version |
 |---|---|
@@ -52,9 +53,10 @@ Recorded on 2026-11-13.
 | NVIDIA driver | 595.91.07 (supports CUDA up to 13.2) |
 | GPU | 2× NVIDIA RTX A6000, 46 GB each, compute capability 8.6 |
 | NumPy / pandas / scikit-learn | 2.5.4 / 3.1.1 / 1.9.1 |
+| SciPy | 1.18.1 (installed with scikit-learn; used by the report figures) |
 | Matplotlib / seaborn | 3.11.2 / 0.13.2 |
 | OS | Ubuntu 22.04.5 LTS, kernel 5.15.0-177 |
-| CPU / RAM | 64 cores / 251 GB |
+| CPU / RAM | AMD Ryzen Threadripper 3970X, 32 cores, 64 threads / 251 GiB |
 
 The CUDA and cuDNN libraries come from the `nvidia-*-cu12` pip wheels pulled in by
 `tensorflow[and-cuda]`. No system CUDA toolkit is used.
