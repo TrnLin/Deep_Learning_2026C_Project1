@@ -3,8 +3,9 @@
     python3 scripts/check_reduced_notebook.py --path 2-3            # Cell 2 -> Cell 3 (primary evaluation)
     python3 scripts/check_reduced_notebook.py --path 1-3 --gpu 0    # Cell 1 -> Cell 3 (training from scratch)
 
-The notebook lives in submission/ (brief §3B: every file sits beside it, bare file names). Before a run, the git-ignored
-copies are put in place and checked: the frozen model, student_dataset.npz, and instructor_dataset.npz. The frozen
+The notebook lives in submission/ (brief §3B: every file sits beside it, bare file names). Before a run, three files
+are put in place and checked: the frozen model (committed there since 2026-12-03), and the git-ignored
+student_dataset.npz and instructor_dataset.npz. The frozen
 model is NeuroHIO B2, exports/second_proposal_model/second_proposal_model.keras (sha256 from
 second_proposal_model.json beside it), copied under its submission name s4043097_project1_model.keras. The latter is, by default (--instructor val), the 4,500 images of
 the validation part (split ce1ae4ceb3b1), so Cell 3 prints a validation accuracy and no hold-out test image is ever
@@ -47,7 +48,7 @@ def sha256(path):
 
 
 def stage(instructor):
-    """Put the three git-ignored files beside the notebook (copies, never links) and check them."""
+    """Put the model and the two data files beside the notebook (copies, never links) and check them."""
     record = json.loads(FROZEN.with_suffix(".json").read_text())["models"]
     frozen_sha = next(m["sha256"] for m in record if m["file"] == FROZEN.name)
     if sha256(FROZEN) != frozen_sha:

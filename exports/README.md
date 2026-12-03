@@ -70,7 +70,8 @@ are identical to the submission file. It is only needed to resume training, so i
 and 21), with the Reader fine-tuned on real HIO reconstructions. The lecturer agreed to it
 (`decision/ADR-final-model-neurohio-b2.md`, 2026-12-01). The submission is the seed-19 file,
 `second_proposal_model/second_proposal_model.keras`, uploaded under the name `s4043097_project1_model.keras`;
-`scripts/check_reduced_notebook.py` makes that copy beside the reduced notebook. The file keeps its folder and name
+That copy is committed beside the reduced notebook as
+`submission/s4043097_project1_model.keras`, and `scripts/check_reduced_notebook.py` checks its sha256 before every run. The file keeps its folder and name
 here because the hold-out plan pins it by path and checksum.
 
 Seed 19 gets 3,963 of 4,500 validation images right on GPU (88.07%) and 3,959 on CPU, and 3,946 of the 4,500 hold-out
