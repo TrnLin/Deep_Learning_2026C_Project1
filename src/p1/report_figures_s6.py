@@ -6,6 +6,7 @@ the cached reconstructions of p1.phase (cache/, never recomputed) and the datase
 holds student_dataset.npz as `root`. Style follows the Section 2 figures (report_figures.py).
 """
 
+import functools
 import json
 from pathlib import Path
 
@@ -301,6 +302,7 @@ def width_with_source(runs, path=None):
 
 # ---------------------------------------------------------------- D2 and F6.4 (need the dataset and cache/)
 
+@functools.lru_cache(maxsize=2)
 def _sources(root):
     import os
     import sys
@@ -316,11 +318,12 @@ def _sources(root):
 
         data = prepare_data()
         found = sources_for_part(data.X, data.split, "train")  # reads cache/, recomputes nothing
+        clean = data.junk["train"] <= JUNK_THRESHOLD
     finally:
         os.chdir(cwd)
     train = data.split.train
     return {"x": data.X[train], "y": np.array(list(CLASSES))[data.y[train]], "src": found["sources"],
-            "error": found["error"], "clean": data.junk["train"] <= JUNK_THRESHOLD, "classes": CLASSES}
+            "error": found["error"], "clean": clean, "classes": CLASSES}
 
 
 def _image(ax, img, cmap, title=None):
@@ -390,15 +393,168 @@ def recovered_digits(root, path=None, per_class=4, seed=19):
     return _save(fig, path)
 
 
-def make_all(out="report/figures", root=None, runs_path="results/runs.jsonl"):
-    """Write every Section 6 figure to `out`; D2 and F6.4 only when `root` (the folder with the dataset) is given."""
-    out = Path(out)
+HISTORY = Path("results/report/history")
+EPOCH_PILOT = {  # seed 19, no augmentation, no label smoothing (notebook 02 §6); runs.jsonl rows 17-20
+    "width 16": {60: "20261116-150117_cnn_base_6d2228b3", 100: "20261116-145814_cnn_base_f9fd0f13"},
+    "width 32": {60: "20261116-150154_cnn_base_b0f5410e", 100: "20261116-145814_cnn_base_88ccac96"},
+}
+REGIMES = {  # width 32, label smoothing 0.05, seeds 19-21 (results/report/README.md)
+    "no augmentation": ["20261118-102329_cnn_base_1a1719fc", "20261118-103119_cnn_base_27329ef1",
+                        "20261118-103911_cnn_base_30a29d1c"],
+    "spectrum rotation \u00b110\u00b0": ["20261119-075715_cnn_base_24742d0d", "20261119-100421_cnn_base_94c91c2b",
+                                   "20261119-100421_cnn_base_1d863d35"],
+    "source-domain augmentation": ["20261120-172448_cnn_base_7abc102c", "20261120-172956_cnn_base_7921e7e5",
+                                   "20261120-172956_cnn_base_3b2c2f83"],
+}
+REGIME_COLOURS = [GREY, ORANGE, BLUE]
+
+
+def _history(run_id, folder=HISTORY):
+    return json.loads((Path(folder) / f"{run_id}.json").read_text())
+
+
+def epoch_pilot(path=None, folder=HISTORY, floor=0.70):
+    """F5.1: validation accuracy per epoch at 60 and 100 epochs (cosine schedule), seed 19, widths 16 and 32."""
+    with plt.rc_context(STYLE):
+        fig, axes = plt.subplots(1, 2, figsize=(7.2, 2.5), sharey=True)
+        for ax, (name, runs) in zip(axes, EPOCH_PILOT.items()):
+            for (epochs, run_id), colour in zip(sorted(runs.items()), (ORANGE, BLUE)):
+                va = np.array(_history(run_id, folder)["val_accuracy"])
+                ax.plot(np.arange(1, len(va) + 1), 100 * va, color=colour, lw=1.5, label=f"{epochs} epochs")
+                ax.annotate(f"{100 * va[-1]:.2f}%", (len(va), 100 * va[-1]),
+                            xytext=(3, 0) if epochs == 100 else (0, 8), ha="left" if epochs == 100 else "center",
+                            textcoords="offset points", fontsize=7, color=INK_2, va="center")
+            ax.set_title(f"Reference CNN, {name}")
+            ax.set_xlabel("epoch")
+            ax.set_xlim(0, 112)
+        axes[0].set_ylabel("validation accuracy (%)")
+        axes[0].set_ylim(100 * floor, 88)
+        axes[0].legend(frameon=False, loc="lower right", fontsize=7.5)
+        fig.tight_layout()
+    return _save(fig, path)
+
+
+def learning_curves(path=None, folder=HISTORY):
+    """F6.6: training accuracy, validation accuracy and validation loss per epoch, mean of three seeds per regime."""
+    keys = [("accuracy", "(a) Training accuracy (%)", 100), ("val_accuracy", "(b) Validation accuracy (%)", 100),
+            ("val_loss", "(c) Validation loss", 1)]
+    with plt.rc_context(STYLE):
+        fig, axes = plt.subplots(1, 3, figsize=(7.2, 2.4))
+        for (key, title, scale), ax in zip(keys, axes):
+            for (name, run_ids), colour in zip(REGIMES.items(), REGIME_COLOURS):
+                curves = np.array([_history(r, folder)[key] for r in run_ids]) * scale
+                ax.plot(np.arange(1, curves.shape[1] + 1), curves.mean(axis=0), color=colour, lw=1.4, label=name)
+            ax.set_title(title)
+            ax.set_xlabel("epoch")
+        axes[0].set_ylim(70, 101)
+        axes[1].set_ylim(70, 89)
+        axes[2].set_ylim(0.4, 1.6)
+        handles, labels = axes[0].get_legend_handles_labels()
+        fig.legend(handles, labels, loc="lower center", ncol=3, frameon=False, bbox_to_anchor=(0.5, -0.06))
+        fig.tight_layout(rect=(0, 0.07, 1, 1))
+    return _save(fig, path)
+
+
+def rotation_grid(root, path=None, degrees=10):
+    """F6.3: one training spectrum per class, as given and turned by -10 and +10 degrees about pixel (16, 16)."""
+    import math
+
+    import tensorflow as tf
+
+    from p1.augment import rotate, settle
+
+    d = _sources(root)
+    picks = [int(np.flatnonzero((d["y"] == c) & d["clean"])[0]) for c in d["classes"]]
+    x = tf.constant(d["x"][picks])
+    rows = {"given": x.numpy()}
+    for sign in (-1, 1):
+        angle = tf.fill([len(picks)], math.radians(sign * degrees))
+        rows[f"{MINUS if sign < 0 else '+'}{degrees}\u00b0"] = settle(rotate(x, angle)).numpy()
+    with plt.rc_context(STYLE):
+        fig, axes = plt.subplots(len(rows), len(picks), figsize=(7.2, 0.8 * len(rows) + 0.3))
+        for r, (name, imgs) in enumerate(rows.items()):
+            for c in range(len(picks)):
+                _image(axes[r, c], imgs[c], "gray")
+                if r == 0:
+                    axes[r, c].set_title(d["classes"][c], fontsize=8, fontweight="bold", loc="center", color=INK)
+            axes[r, 0].set_ylabel(name, rotation=0, ha="right", va="center", fontsize=7.5, color=INK_2)
+        fig.subplots_adjust(wspace=0.06, hspace=0.06, left=0.07, right=0.995, top=0.9, bottom=0.01)
+    return _save(fig, path)
+
+
+def augmentation_grid(root, path=None, variants=2, seed=19):
+    """F6.5: one training image per class: its spectrum, recovered digit, and redrawn variants with their spectra."""
+    import tensorflow as tf
+
+    from p1.augment import redraw
+    from p1.phase import MAX_ROUND_TRIP, spectrum
+
+    d = _sources(root)
+    picks = [int(np.flatnonzero((d["y"] == c) & d["clean"] & (d["error"] <= MAX_ROUND_TRIP))[1]) for c in d["classes"]]
+    digits = tf.constant(d["src"][picks])
+    rows = [("given\nspectrum", d["x"][picks], "gray"), ("recovered\ndigit", d["src"][picks], "gray_r")]
+    for k in range(variants):
+        v = redraw(digits, tf.random.experimental.stateless_split([seed, 10 + k], num=7), SOURCE)
+        rows += [(f"variant {k + 1}", v.numpy(), "gray_r"), ("its\nspectrum", spectrum(v).numpy(), "gray")]
+    with plt.rc_context(STYLE):
+        fig, axes = plt.subplots(len(rows), len(picks), figsize=(7.2, 0.78 * len(rows) + 0.3))
+        for r, (name, imgs, cmap) in enumerate(rows):
+            for c in range(len(picks)):
+                _image(axes[r, c], imgs[c], cmap)
+                if r == 0:
+                    axes[r, c].set_title(d["classes"][c], fontsize=8, fontweight="bold", loc="center", color=INK)
+            axes[r, 0].set_ylabel(name, rotation=0, ha="right", va="center", fontsize=7.5, color=INK_2)
+        fig.subplots_adjust(wspace=0.06, hspace=0.06, left=0.08, right=0.995, top=0.94, bottom=0.01)
+    return _save(fig, path)
+
+
+B2_PAGE_DATA = Path("personal/pages/neurohio-b2-explained/src_data/page_data.json")
+
+
+def fit_error_bands(path=None, page_data=B2_PAGE_DATA):
+    """F6.8: accuracy on non-junk validation images by B2's fit error e, B2 against the spectrum CNN.
+
+    The bands come from personal/pages/neurohio-b2-explained/extract.py, run on the submitted B2 file
+    (3,963 of 4,500 correct) and the width-32 spectrum CNN, seed 19 (3,936).
+    """
+    data = json.loads(Path(page_data).read_text())
+    bands = [b for b in data["buckets"] if b["n"]]
+    labels = [f"{b['lo']:g}\u2013{b['hi']:g}" for b in bands]
+    y = np.arange(len(bands))
+    with plt.rc_context(STYLE):
+        fig, ax = plt.subplots(figsize=(5.6, 2.5))
+        for b, yi in zip(bands, y):
+            ax.plot([100 * b["cnn"], 100 * b["b2"]], [yi, yi], color=GRID, lw=3, zorder=1, solid_capstyle="round")
+        ax.plot([100 * b["cnn"] for b in bands], y, "o", color=GREY, ms=6, label="spectrum CNN, width 32", zorder=2)
+        ax.plot([100 * b["b2"] for b in bands], y, "o", color=BLUE, ms=6, label="B2", zorder=3)
+        for b, yi in zip(bands, y):
+            ax.annotate(f"n = {b['n']:,}", (1.01, yi), xycoords=("axes fraction", "data"), va="center", fontsize=7,
+                        color=INK_2)
+        ax.set_yticks(y, labels)
+        ax.invert_yaxis()
+        ax.set_ylabel("fit error e")
+        ax.set_xlabel("accuracy on non-junk validation images (%)")
+        ax.set_xlim(86, 99)
+        ax.grid(axis="y", visible=False)
+        ax.legend(frameon=False, loc="lower center", bbox_to_anchor=(0.5, 1.0), ncol=2, fontsize=7.5)
+        fig.tight_layout(rect=(0, 0, 0.9, 1))
+    return _save(fig, path), bands
+
+
+def make_all(out="report/figures", root=None, runs_path="results/runs.jsonl", repo="."):
+    """Write every Section 6 figure to `out`. D2, F6.3, F6.4 and F6.5 need `root`, the folder with the dataset."""
+    out, repo = Path(out), Path(repo)
     runs = load_runs(runs_path)
     made = {"F6.1": accuracy_vs_cost(runs, out / "F6.1_accuracy_vs_cost.png")[1],
             "F6.2": ablations(runs, out / "F6.2_ablations.png")[1],
-            "F6.7": width_with_source(runs, out / "F6.7_width_with_source_augmentation.png")[1]}
+            "F6.7": width_with_source(runs, out / "F6.7_width_with_source_augmentation.png")[1],
+            "F6.8": fit_error_bands(out / "F6.8_fit_error_bands.png", repo / B2_PAGE_DATA)[1]}
+    epoch_pilot(out / "F5.1_epoch_pilot.png", repo / HISTORY)
+    learning_curves(out / "F6.6_learning_curves.png", repo / HISTORY)
     if root is not None:
         made["D2"] = method_strip(root, out / "D2_phase_retrieval_and_augmentation.png")[1]
         recovered_digits(root, out / "F6.4_recovered_digits.png")
+        rotation_grid(root, out / "F6.3_spectrum_rotation.png")
+        augmentation_grid(root, out / "F6.5_source_augmentation.png")
     plt.close("all")
     return made

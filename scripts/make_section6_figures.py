@@ -1,4 +1,4 @@
-"""Write the Section 6 report figures to report/figures/ (F6.1, F6.2, F6.7; D2 and F6.4 with --root).
+"""Write the Section 6 report figures to report/figures/ (F5.1, F6.1-F6.8 and D2; D2, F6.3-F6.5 need --root).
 
     python3 scripts/make_section6_figures.py [--root FOLDER_WITH_student_dataset.npz]
 
@@ -20,7 +20,8 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--root", help="folder holding student_dataset.npz and cache/ (for D2 and F6.4)")
     args = parser.parse_args()
-    made = rf.make_all(out=REPO / "report" / "figures", root=args.root, runs_path=REPO / "results" / "runs.jsonl")
+    made = rf.make_all(out=REPO / "report" / "figures", root=args.root, runs_path=REPO / "results" / "runs.jsonl",
+                       repo=REPO)
     for label, summary, _ in made["F6.1"]:
         print(f"F6.1 {label:18s} {summary['acc']:.2f}% ± {summary['sd']:.2f}, {summary['params']:,} parameters, "
               f"{summary['cpu_ms']:.0f} ms")
