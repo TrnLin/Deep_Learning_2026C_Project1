@@ -1,0 +1,229 @@
+{
+  "protocol": {
+    "epochs": 12,
+    "redraws_per_source": 2,
+    "split": "ce1ae4ceb3b1",
+    "all_n": 4500,
+    "nonjunk_n": 4031,
+    "noisy_n": 1024,
+    "sigma": 0.05,
+    "batch_size": 128,
+    "learning_rate": 0.00015,
+    "seed_ids": [
+      19,
+      20,
+      21
+    ],
+    "description": "Fine-tune exported Readers. Both arms use common cached 1024-batch validation HIO outputs; reconstruction differences between device executions can change counts slightly. Train 25% unaugmented originals plus two fixed redraws eligible per trusted source; use original B2 label/teacher mixture."
+  },
+  "seeds": {
+    "19": {
+      "baseline": {
+        "all": 3971,
+        "nonjunk": 3910,
+        "fk": 49,
+        "noisy": 792
+      },
+      "control": {
+        "all": 3960,
+        "nonjunk": 3901,
+        "fk": 52,
+        "noisy": 789
+      },
+      "measured": {
+        "all": 3963,
+        "nonjunk": 3908,
+        "fk": 52,
+        "noisy": 858
+      },
+      "measured_vs_baseline": {
+        "gains": 12,
+        "losses": 20
+      },
+      "measured_vs_control": {
+        "gains": 16,
+        "losses": 13
+      }
+    },
+    "20": {
+      "baseline": {
+        "all": 3963,
+        "nonjunk": 3914,
+        "fk": 46,
+        "noisy": 761
+      },
+      "control": {
+        "all": 3963,
+        "nonjunk": 3911,
+        "fk": 47,
+        "noisy": 761
+      },
+      "measured": {
+        "all": 3960,
+        "nonjunk": 3910,
+        "fk": 49,
+        "noisy": 832
+      },
+      "measured_vs_baseline": {
+        "gains": 13,
+        "losses": 16
+      },
+      "measured_vs_control": {
+        "gains": 9,
+        "losses": 12
+      }
+    },
+    "21": {
+      "baseline": {
+        "all": 3954,
+        "nonjunk": 3902,
+        "fk": 46,
+        "noisy": 839
+      },
+      "control": {
+        "all": 3953,
+        "nonjunk": 3905,
+        "fk": 46,
+        "noisy": 831
+      },
+      "measured": {
+        "all": 3961,
+        "nonjunk": 3910,
+        "fk": 46,
+        "noisy": 876
+      },
+      "measured_vs_baseline": {
+        "gains": 25,
+        "losses": 18
+      },
+      "measured_vs_control": {
+        "gains": 23,
+        "losses": 15
+      }
+    }
+  },
+  "paired_deltas_pp": {
+    "measured_vs_baseline": {
+      "all": {
+        "mean": -0.029629629629629624,
+        "image_bootstrap_95pct": [
+          -0.18518518518518515,
+          0.1259259259259259
+        ]
+      },
+      "nonjunk": {
+        "mean": 0.01653849334325643,
+        "image_bootstrap_95pct": [
+          -0.115769453402795,
+          0.14884644008930786
+        ]
+      },
+      "noisy": {
+        "mean": 5.6640625,
+        "image_bootstrap_95pct": [
+          4.654947916666666,
+          6.705729166666666
+        ]
+      }
+    },
+    "measured_vs_control": {
+      "all": {
+        "mean": 0.05925925925925927,
+        "image_bootstrap_95pct": [
+          -0.08888888888888889,
+          0.21481481481481482
+        ]
+      },
+      "nonjunk": {
+        "mean": 0.09096171338791036,
+        "image_bootstrap_95pct": [
+          -0.041346233358141075,
+          0.2232696601339618
+        ]
+      },
+      "noisy": {
+        "mean": 6.022135416666666,
+        "image_bootstrap_95pct": [
+          5.013020833333333,
+          7.063802083333333
+        ]
+      }
+    }
+  },
+  "reload_and_latency": {
+    "all_six_reloaded": true,
+    "cpu_batch_size": 32,
+    "intra_threads": 8,
+    "inter_threads": 1,
+    "seconds": {
+      "baseline": [
+        0.3872527196072042,
+        0.3918407862074673,
+        0.4085450270213187,
+        0.45828160317614675,
+        0.45510651683434844
+      ],
+      "measured": [
+        0.44258702313527465,
+        0.40684601198881865,
+        0.3804372400045395,
+        0.3739519421942532,
+        0.47121429815888405
+      ]
+    }
+  },
+  "supplemental_source_noise_sweep_correct_of_1024": {
+    "19": {
+      "0": {
+        "baseline": 996,
+        "control": 995,
+        "measured": 997
+      },
+      "0.02": {
+        "baseline": 970,
+        "control": 973,
+        "measured": 979
+      },
+      "0.05": {
+        "baseline": 792,
+        "control": 789,
+        "measured": 858
+      }
+    },
+    "20": {
+      "0": {
+        "baseline": 997,
+        "control": 997,
+        "measured": 998
+      },
+      "0.02": {
+        "baseline": 958,
+        "control": 963,
+        "measured": 972
+      },
+      "0.05": {
+        "baseline": 761,
+        "control": 761,
+        "measured": 833
+      }
+    },
+    "21": {
+      "0": {
+        "baseline": 996,
+        "control": 995,
+        "measured": 996
+      },
+      "0.02": {
+        "baseline": 976,
+        "control": 979,
+        "measured": 983
+      },
+      "0.05": {
+        "baseline": 839,
+        "control": 831,
+        "measured": 876
+      }
+    }
+  },
+  "interval_method": "Percentile bootstrap over paired validation images with the three fitted seed predictions held fixed; 10000 resamples."
+}

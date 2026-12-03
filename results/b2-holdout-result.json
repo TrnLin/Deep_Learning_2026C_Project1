@@ -1,0 +1,447 @@
+{
+ "plan": "results/b2-holdout-plan.json",
+ "plan_sha256": "903083f815cc5717a0d5235737128304a7ff455715ae57249dbb1b6c26e30ec2",
+ "git_commit": "2be02ea1189d9517e99ce40140902104e9035a04",
+ "started_utc": "2026-12-01T06:05:19+00:00",
+ "finished_utc": "2026-12-01T06:07:44+00:00",
+ "model": {
+  "file": "exports/second_proposal_model/second_proposal_model.keras",
+  "sha256": "a406ed25c1e990993e6e7dd8b9693cbd5f8a8ac277fb24872032326c47fd8f38",
+  "run_id": "b2_measured_reader/19 (Guesser and Fixer from research run fair100_b2_nhio_153k_100ep_s19)"
+ },
+ "data": {
+  "sha256": "e4770a89a3208a697ba6ac392b998d409b586e688a1dda833ee8d56f1df45ded",
+  "split_fingerprint": "ce1ae4ceb3b1",
+  "partition": "test",
+  "n": 4500
+ },
+ "predictor": {
+  "keras": "3.15.1",
+  "tensorflow": "2.21.0",
+  "backend": "tensorflow",
+  "gpus_visible": 1,
+  "gpu_name": "NVIDIA RTX A6000",
+  "params_trainable": 159309,
+  "params_total": 186897,
+  "pred_shape": [
+   4500
+  ],
+  "pred_dtype": "<U1"
+ },
+ "checks": [
+  {
+   "check": "plan status is 'approved'",
+   "ok": true,
+   "detail": "status: 'approved'"
+  },
+  {
+   "check": "result file does not exist yet",
+   "ok": true,
+   "detail": "results/b2-holdout-result.json"
+  },
+  {
+   "check": "model sha256 matches the plan",
+   "ok": true,
+   "detail": "exports/second_proposal_model/second_proposal_model.keras: a406ed25c1e990993e6e7dd8b9693cbd5f8a8ac277fb24872032326c47fd8f38"
+  },
+  {
+   "check": "custom-layer module sha256 matches the plan",
+   "ok": true,
+   "detail": "exports/second_proposal_model/second_proposal_hio.py: c647e1fd0d1bcbc27d70832277ebf83231d33d063637dd5ea617bce5643fd52a"
+  },
+  {
+   "check": "dataset sha256 matches the plan",
+   "ok": true,
+   "detail": "student_dataset.npz: e4770a89a3208a697ba6ac392b998d409b586e688a1dda833ee8d56f1df45ded"
+  },
+  {
+   "check": "scorer sha256 matches the plan",
+   "ok": true,
+   "detail": "scripts/score_holdout_b2.py: 3f48f6a2d86676c812b231d11e2b03e0b39975506f378faa2f5c4a631bc4dc1f"
+  },
+  {
+   "check": "shared scorer code sha256 matches the plan",
+   "ok": true,
+   "detail": "scripts/score_holdout.py: a77b70c34b22d2cd785c98bd2302f713c5221b610e5eadb61ae5616b988a7011"
+  },
+  {
+   "check": "CNN hold-out result sha256 matches the plan",
+   "ok": true,
+   "detail": "results/final-model-holdout-result.json: b10f663ea07ec02bb7730d306d9f69ad0cd1c7ec8808bea3b48fe5ebdd517661"
+  },
+  {
+   "check": "plan and every pinned file committed without local changes",
+   "ok": true,
+   "detail": "clean"
+  },
+  {
+   "check": "split fingerprint matches",
+   "ok": true,
+   "detail": "ce1ae4ceb3b1"
+  },
+  {
+   "check": "test part size matches",
+   "ok": true,
+   "detail": "4500"
+  }
+ ],
+ "primary": {
+  "correct": 3946,
+  "n": 4500,
+  "acc_all": 0.8768888888888889,
+  "ci95_wilson": [
+   0.8669663288018467,
+   0.8861685297435907
+  ]
+ },
+ "secondary": {
+  "nonjunk": {
+   "correct": 3901,
+   "n": 4055,
+   "acc_nonjunk": 0.9620221948212084,
+   "ci95_wilson": [
+    0.9556883132258183,
+    0.9674815218159032
+   ]
+  },
+  "junk": {
+   "correct": 45,
+   "n": 445,
+   "acc_junk": 0.10112359550561797
+  },
+  "junk_share": 0.09888888888888889,
+  "ceiling": 0.9120987654320988,
+  "gap_to_ceiling": 0.03520987654320984,
+  "recall_all": {
+   "a": 0.902,
+   "b": 0.9128712871287129,
+   "c": 0.8839458413926499,
+   "d": 0.8629032258064516,
+   "e": 0.9369565217391305,
+   "f": 0.774,
+   "g": 0.9026717557251909,
+   "h": 0.8906882591093117,
+   "k": 0.8293650793650794
+  },
+  "recall_nonjunk": {
+   "a": 0.9801762114537445,
+   "b": 0.9935064935064936,
+   "c": 0.9785867237687366,
+   "d": 0.9703196347031964,
+   "e": 0.9831730769230769,
+   "f": 0.8775510204081632,
+   "g": 0.9789915966386554,
+   "h": 0.9776286353467561,
+   "k": 0.9162995594713657
+  },
+  "confusion_all": [
+   [
+    451,
+    3,
+    0,
+    1,
+    26,
+    3,
+    7,
+    8,
+    1
+   ],
+   [
+    7,
+    461,
+    0,
+    0,
+    26,
+    1,
+    5,
+    4,
+    1
+   ],
+   [
+    6,
+    1,
+    457,
+    1,
+    38,
+    0,
+    9,
+    3,
+    2
+   ],
+   [
+    6,
+    4,
+    2,
+    428,
+    38,
+    1,
+    6,
+    5,
+    6
+   ],
+   [
+    5,
+    3,
+    1,
+    0,
+    431,
+    1,
+    6,
+    7,
+    6
+   ],
+   [
+    6,
+    4,
+    2,
+    3,
+    41,
+    387,
+    15,
+    4,
+    38
+   ],
+   [
+    5,
+    5,
+    0,
+    4,
+    31,
+    1,
+    473,
+    3,
+    2
+   ],
+   [
+    6,
+    4,
+    0,
+    0,
+    31,
+    1,
+    9,
+    440,
+    3
+   ],
+   [
+    2,
+    2,
+    1,
+    5,
+    40,
+    22,
+    9,
+    5,
+    418
+   ]
+  ],
+  "confusion_nonjunk": [
+   [
+    445,
+    3,
+    0,
+    1,
+    2,
+    2,
+    0,
+    0,
+    1
+   ],
+   [
+    1,
+    459,
+    0,
+    0,
+    0,
+    1,
+    1,
+    0,
+    0
+   ],
+   [
+    0,
+    0,
+    457,
+    1,
+    4,
+    0,
+    4,
+    1,
+    0
+   ],
+   [
+    0,
+    1,
+    0,
+    425,
+    2,
+    0,
+    4,
+    2,
+    4
+   ],
+   [
+    0,
+    2,
+    1,
+    0,
+    409,
+    0,
+    1,
+    1,
+    2
+   ],
+   [
+    0,
+    2,
+    1,
+    1,
+    1,
+    387,
+    13,
+    1,
+    35
+   ],
+   [
+    0,
+    5,
+    0,
+    2,
+    0,
+    1,
+    466,
+    1,
+    1
+   ],
+   [
+    0,
+    2,
+    0,
+    0,
+    1,
+    1,
+    4,
+    437,
+    2
+   ],
+   [
+    0,
+    1,
+    1,
+    4,
+    5,
+    22,
+    4,
+    1,
+    416
+   ]
+  ],
+  "confusion_axes": "rows: true class, columns: predicted class, both in abcdefghk order",
+  "class_counts": {
+   "a": 500,
+   "b": 505,
+   "c": 517,
+   "d": 496,
+   "e": 460,
+   "f": 500,
+   "g": 524,
+   "h": 494,
+   "k": 504
+  }
+ },
+ "descriptive_only": {
+  "validation_acc_all": 0.8806666666666667,
+  "validation_acc_nonjunk": 0.9694864797816919,
+  "test_minus_validation_acc_all": -0.003777777777777769,
+  "test_minus_validation_acc_nonjunk": -0.007464284960483458
+ },
+ "device_runs": {
+  "cpu": {
+   "correct": 3965,
+   "n": 4500,
+   "acc_all": 0.8811111111111111,
+   "ci95_wilson": [
+    0.8713280533375101,
+    0.8902440471373867
+   ],
+   "nonjunk_correct": 3913,
+   "nonjunk_n": 4055,
+   "acc_nonjunk": 0.9649815043156597,
+   "labels_differing_from_primary": 95,
+   "predictor": {
+    "keras": "3.15.1",
+    "tensorflow": "2.21.0",
+    "backend": "tensorflow",
+    "gpus_visible": 0,
+    "gpu_name": null,
+    "params_trainable": 159309,
+    "params_total": 186897,
+    "pred_shape": [
+     4500
+    ],
+    "pred_dtype": "<U1"
+   },
+   "predictions": "cedkhebaegbdfecaeacaedfhhdghkkbhceagagaeehfehdhdgeebbeahgkfgdcadbbahfffcegaeaaffbkehhkehgghefebecaebfdafakebgahkdfakkekekeghhhhkeafkebeeeekcdagahffhgbgbehdbehekehehheahgbbkedhdafbhcaekkdbcfhbgkkfgkdaekfeaeeebhbgkaekhcbhdhfbebbgaccbdccekfgaedchbhgbhahdakaabffaccckghchcbabggggbbabcchchbfgehagababfcechadkccgkbhdhbghgfbfabdegeahdhfgeabfehekcgdbbeaebaeekaeeacekafadbdcaaeffghffckhfdeakaaecefegkhgkcbkdbgadbeagbcdbkagghhfagdhfeeahkfdcbhakcbaggafdkkkbhcfgkfedbfdbeadfekggkdgceeeadkgebcekedgekafcehedaeedekccbbgecfedhegeadebhcdcgakebccgdhdakhebffgehccgkkfdfgkheeeagdeaaekeebfbhaeagcegedgeghkcghehceebahfbckcgbgefacdhbkccakdcgdbcbacegbgekgkdkkahkfaekgcfddgfebebcbkfahgcebfdghkgahechfgabafdhggdefdcehgkkbgakehgfbfakfegaddkgkeddhhcfkedecdecfedgadeaabbeadkebahafcheebkbaefkeehcafgcbbdkfabcghfbkegdadhdbeckebkkebcchaggbabgadfhadcggdfbaeehahadchehebfkefkdgfcehgecabeccghkbfhgkehdbbdfeaffhbbfgaadfehddafhbfaahbhdbgfgkbeecakdheekedeakdeedkbcdhgbacgbfgcchbdhhabddhdkkdegcckacfabchebgfbfbbecefcfdddbhahkakgabekkakeecbdhkfkcdddaegcgbdegaekedfkcadkbddcbfbgfgekkhdhdghhakedkcgcaececbkgcabkdfahkaddcaededghhggahabchaebfeagaffgedckkhfbeghbhchhcchccckheggeckcdkkcagcedegkhhcbdgbdbfeccbadhkkghhhafkabkkabdgcgkhdbdggbgeackkbakeacaaggbaefaddhcfgdaafgbedfhegebhabbkkckakfkfcbhaffadhkfcaagcefkckkkbehkhkcdfakfkhhkbhcgebkabhebfggffehdhcafefgcdgacgcaffegebbgdbddfgaabbachggaeffcfgghedegggbfhkaacedbgagbhhaeeghbceegaehfhbcgcaegfkgeafgedggekakbgehkekhfgbkbhgkehgkgdbdbfddaekafehdegbbdhckhkekcgkbcbkhhgdggfbgdggbckbcchfaeekbadhkcbcgkgecdhcfhdgkfdbbheebcddbdhfhebehkcchdhgcdkdeabgkgggcaefeghekegddbffkhchbgkkaegdccbahghhkfebhhddkhcfcbgccehfgfebgbfhgdfhdbegkhgbfdbeeaecdaadeagddgakeafgeegehhddbkghbbafghbfgfegeefbkhhbgfeeefhcgbkbaakbacahckbckgdgbefecgbhggkhhbfefkbkkkhhfhkgaecacabeefdcabeagcccbbdfcgebgkbebkdcadaekccecfbehgdeehebdfhfkfabgacfkfdbekagkdehggfbghckckadhkeefaekeebgghkeacebaabcbchkgcchfkgeefcdbhehekkkaeakgeadagdhaekgdhcdgbacgeagbedddfeebebgekackegkkehahehbefkdaacggkbkdkbdafdkeebbhgbcbahgdegehebechaefheeabeagegdfadahddggckegceeadbegbgecekakhffagehfkcbffgkfahbkkegeefgfebefeaaceecdahhceaaageggcdebfhaceggfhkkhcaekbaaecegedfbbkdbbfbhbghgdgeecfaagekedahfkdcgfbkabkkhackbgeefggbkeeabebbgfcehegdgbgekgcckhbbgcahfeddkbfcdfhdcebkabgbeeedebkkbgefhcahggcgaaekedhekaegfegaggckddeggckfgfkfgedafddahkakaehekbbhcecdbhekkbeddcddhagebakgkcfkcfcebfeafghgccegfbhcgakaefhbkecggdghegdhgfegkghagagfdehkffhkfbhchggcaecffbbhaegdbdhdafeaedbfhdacgcdghbfdfdgcadhhbhakhbkakcdfgfkgckdegbfkgegdhkdechaddcbgekcedecbefgbahkaghkehfebkbggakhffecdagdckaecdbkdhebgakkehddefkadagaakeecedcehhcckcbhcfcbdeedgadgkdbbaeadakbdkghacefkfhfceakhfadgdfchdebkhbaaefdbkaahbbefbkeahcbcckcbgdefdehfkcdkcfkhdaghekeghkhehkaegdkkagdchahabbafbdgaghcckaeeccfgcdaeahcckfdhcaafchhaedfcdkaecfgbdegehfkbakdgfefheedkafeagebhheecbbbfebkehcegchhaecegghceadccbgbekdaakefefehkbegdkbcefcahdhcabfdhdkdbfcehbkcfecebfgdkafadhefkaeecabbkdeaehakdhggeegaekkabgcefbdfeaeeaeeggkkgekcaehbhbcghkadddhfcegkhhdbebbgfdeggebhcabehcbafgacaahkcahfdakbdahkbahhakdfcdbgkckkcbcefgbkaffkgddgghheacgkffcedeaggegcbhecaegkffeaehkddgdbhkabgdkkbkffgdddbckagafhdegceakgcfdgbegdbheffdggfcaghdegbedkkbffbefaheeekckfdddhafdadgeddcbfekahgaafefdkcbadabgeckdcgchhkgadfagehehegekehheeegeehkedekcdahbkeedgckdhhgcfheggekeadhbfcefeahkafaebchegegbfbafahegbgbkcfcahbkekdgbehagfcefefckhegfbckegcfkeedeacggbeaheaegfbgcdbaaghkehbbkfcakkchcehdabeafbhbddefehdcekccekkgcbbhehhdhgkgagaebdekdaadbhcefcaeffeebffkdaehhafdcaeghebckfeeeedbdagdgfkghaahggcbceggkeekebebdhgkfbfeegcaaacehddkdchckafhdcefekkhbacfeahfhggegegabcaedkgdeaeccecbbfbceefckdfhcgehfeehhhedkccdcehkhhhbkhfgkagkggefbffgheehecgcghdkbcaekhgeabkhcgfegckkefgfbcfhebakdghkfdbcbgcafcdhagaaccabdecdabaaabadbkaeggededbkdedakddhebccccgbebbedaeffdhcbfcebefagcbdekekhhgfkcabgkdkhbeagfhackbkkchdfdbebadggbedacghbchcbkedecebkgacagkfgekecdgcgghgkcaaaaddeecfdcgahhgcdacecgkabkeageekcegfcbddfaaegffecdggbbebedaaakekcbcbcacgbcebbehheeaehgeadgkakbhdaehkhecckfhbgbfghdcbbeafeghfkhgdfebckdbaefdfgeabekckgfhgkeekacchdcdeakfdcdbkfhkekbfeekeaeegacecadbdecekhdheaggccaeacdeccedhggdhdkhabgffhhceeckkfckbfkaacdceaeckhekeheddachehffekkkcdkkbbbfbbfkgcagecbdcgeabeagdeacefebgdcbfkfhkbheegkbbcdhgcaeeacdfecbecgefdheecgceckhhhkagcggecekgghedehgefaghbcgadedhgbcabdehbekebcefgebffhdhhdheegacffheeehkfgabbgbfadbfgggeeehhbbgababffhdegdggabgbgbgbeafhaadebkggadebeeecegfgddaaahafdbfghkddbhdhhaabhkfffcchefgbgbeaafedbfaefccaekachkcggdbbbaekggcdffbdkbkhkgkhchhebhgahffekkhgefkfdaeehadkbafgbfhgcefkkaabbekhbegchcgckkeaghgdkhkgddfgdabfdkdgfcbkekbhefgcdgfckbdkdgfbbbdecgghgeabggfhhdeaabkgggaecfkkkechggfcdhg"
+  },
+  "gpu_repeat": {
+   "correct": 3946,
+   "n": 4500,
+   "acc_all": 0.8768888888888889,
+   "ci95_wilson": [
+    0.8669663288018467,
+    0.8861685297435907
+   ],
+   "nonjunk_correct": 3901,
+   "nonjunk_n": 4055,
+   "acc_nonjunk": 0.9620221948212084,
+   "labels_differing_from_primary": 0,
+   "predictor": {
+    "keras": "3.15.1",
+    "tensorflow": "2.21.0",
+    "backend": "tensorflow",
+    "gpus_visible": 1,
+    "gpu_name": "NVIDIA RTX A6000",
+    "params_trainable": 159309,
+    "params_total": 186897,
+    "pred_shape": [
+     4500
+    ],
+    "pred_dtype": "<U1"
+   },
+   "predictions": "cedkhebaegbdfecaeacaedfhhdghkkbhceegagaeehfehdhdgeebbeahgkfgdcadbbahfffcegaeaaffbkehhkehgghefebecaebfdafakebgahkdfakkekekeghhhhfeafkebeeeekcdagahffhgbgbehdbehekehehaeahgbbkedhdafbhcaekkdbcfhbgkkfgkdaekfeaeeeehbgkaekhcbhdhfbebbeaccbdccekfgaedchbhgbhahdakaabffaccckghchcbabggggbbabcchchbfgehagababfcechadkccgkbfdhbghgfbfabdeggahdhfgeabfehekcgdbbeaebaeekaeeacekafadbdcaaeffghffckhfdeakaaecefegkhgkcbkdbgadbeagbcdbkagghhfagdhfeeahkfdcbhakcbaggafdkkkbhcfgkfedbfdbeadfekggkdgceeeadkgebcekadgekafcehedaeedekccbbgecfedhegeadebhcdcgakebccgdhdakhebffgehccgkkfdfgkheeeagdeaaekeebfbhaeagcegedgeghkcghehceebahfbckcgbgefacdhbkccakdcgdbcbecegbgekgkdkkahkfaekgcfddbfebebcbkfahgcebfdghkgahechfgabafdhggdefdcehgkkbgakehgfbfaefegaddkgkeddhhcfkedecdecfedgadeaabbeadkebahafcheebkbaefkeehcafgcbbdkfabcghfbkegdadhdbeckebkkebcchaggbabgadfhadcggdfbaeehahadchehebfkefedgfcehgecabeccghkbfhgkehdbbdfeaffcbbfgaadfehddafhbfaahbhdbgfgkbeecakdheekedeakdeedkbcdhggacgbfgcchbdhhabddhdkkdegcckacfabchebgfbfbbecefcfdddbhahkakgabekkakeecbdhkfkcdddaegcgbdegaekedfkcadkbddcbfbgfgekkhdhdghhakedkcgcaecacbkgcabkdfahkaddcaededghhggahabchaebfebgaffgedckkhfbeghbhchhcchceckheggeckcdkkcagcedegkhhcbdgbdbfeccbadhkkgghhafkabkkabhgcgkhdbdggbgeackkbakeacaaggbaefaddhcfgdaafgbedfdegebhabbkkckakfkfcbhaffadhkfcaagcefkckkkbehkhkcdfakfkhhkbhcgebkabhebfggffehdhcafefgcdgacgcaffegebbgdbddfgaabbhchggaeffcfgghedegggbfhkaacedbgagbhhaeeghaceegaehfhbcgcaegfkgeafgedggekakbgehkekefgbkbhgkehgkgdbdbfddaekafehdegbcdhckhkgkcgkbcbkhhgdggfbgdggbckbcchfaeekbadhkcbcgkgacdhcfhdgkfdbbheebcddbdhfaebeckcchdhgcdkdeabgkgggcaefeghekegddeffkhchbgkkaegdccbfhghhkfebhhddkhcfcbgcckhfgkebgbfhgdfhdbegkagbfdbaeaecdaadeagddgakeafgeegehhddbkghbbafghbfgfegeefbkhhbgfeeefhcgbkbaakbacahckbckgdgbefecgbhggkhhbfefkbkkkhhfhkgaecacabeefdcabkagcccbbdfcgebgkbebkdcadaekccecfbehgdeehebdfhfkfabgacfkfdbekagkdehggfbghckckadhkeefaeheebgghkeacebaabcbchkgcchfkgeefcdbhehekkkaeakggadagdhaekgdhcdgbacgeagbedddfeebebgekackegkkehahehbefkdadcggkbkdkbdafdkeebbhgbcbahgdegehebecaaefheeaceagegdfadahddggckegceeadbegbgecekekhffagehfkcbffgkfahbkkeggefgfebafeaaceecdahhceaeageggcdebfhaceggfhkkhcaekbaaecagedfbbkdbbfbhbghgdgeecfaagekekahfkdcgfbkabkkhackbgeefggbkeeabebbgfcehegdgbgekgcckhbbgcahfeddkbfcdfhdcebkabgbeeedebkkbgefhcahggcgaaekedhekaegfegaggckddeggckfgfkfgedafddahkakaehekbbhcecdbheekbeddcddhagebakgkcfkcfcebfeafghgccegfbhcgakaefhbkecggdghegdhgfegkghagagfdehkffhkfbhchggcaecffbbhaeedbdhdafeaedbfhdacgcdghbfdfdgcadhhbhakhbkakcdfgfkgckdegbfkgegdhkdechaddcbgekcedecbefgbahkaghkehfebkbggakhffecdagdckakcdbkdhebgakkehddefkadagaakeecedcehhcckcbhcfcbdeedgadgfdbbaeadakbdkghacefkfhfceakhfadgdfchdebkhbaaefdbkaahbbefbkeahcbcckcbgdefdehfkcdkcfkhdaghekeghkheheaegdkkagdchahabbafbdbaghcckaeecckgcdaeahcckfdhcaafchhaedfcdkaecfgbdegehfkbakdgfefheedkafeagebhheecbbbfebkehcegchhaecegghceadccbgbekdaakefefehkbegdkbcefcahdhcabfdhdkdbfcehbkcfecebfgdkafadhefkaeecabbkdeaehakdhggeegaekkabgcefbdfeaeeaehggkkgekcaehbhbcghkadddhfcegkhhdbebbgfdeggebhcabehcbafgecaahkcahfkakbdahkbahhakdfcdbgkcfkcbcefgbkaffkgddgghheacgkffcedeaggegcbhecaegkffeaehkddgdbhkabgdkkbkffgdddbckabefhdegceakgcfdgbegdbheffdggfcaghdegbedkkbffbefaheeekckfdddhafdadgeddcbfekahgaafefdkcbadabgeckdcgchhkgadfagehehegekehhebegeehkedekcdahbkeedgckdhhgcfheggekeadhbfcefeahkafaebchegegbfbafahegbgbkcfcahbkekdgcehagfcefefckhegfbckegcfkeedeacggbeaheaegfbgcdbaaghkehbbkfcakkchcehdabeafbhbddefehdcekccekkgcbbhehhdkgkgagaebdekdaadbhcefcaeffeebffkdaehhafdcaeghebckfeeeedbdagdgfkghaahggcbceggkeekebebdhgkfbfeeacaaacehdhkdchckafhdcefekkhbacfeahfcggegegabcaegkgdeaeccecbbfbceefckdfhcgehfeehhhedkccdkehkhkhbkhfgcagkggefbffgheehecgcghdkbcaekhgeabkhcgfegckkefgfbcfhebakdghkfdbcbgcafcdhagaeccabdecdabkaabadbkaeggededbkdedafddhebccccgbebbedaeffdhcbfcebefagcbdakekhhgfkcabgkdkhbeagfhackbkkchdfdbebadggbedacghbchcbkedecebkgacagkfgekecdgcgghgkcaaaaddeecfdcgahhgcdfcecgkabkeageekcegfcbddfaaegffdcdggbbebehaaakekcbcbcacgbcebbehheeaehgeadgkakbhdaehkhecckfhbgbfghdcbbeafeghfkhgdfebckdbahfdfdeabekckgfhgkeebacchdcdeakfdcdekfhkekbfeekeaeegacecadbdecekhdheaggccaeecdehcedhggdhdkhebgffhhceeckkfckbfkaacdceaeckhekeheddackehffekkkcdkkbbbfbbfkgcagecbdcgeabeagdeacefebgdcbfffhkbheegfbbcdhgcaeehcdfecbecgefdheecgceckhhhkagcggecekgghedehgefaghbcgadedhgbcabdehbekebcefgebffhdhhdheegacffheeehkfgahbgbfadbfgggeeehhbbgaeabffhdegdggabgbgbgbeafhaadebkggadebeeecegfgddaaahafdbfghkddbhdhhaabhkfffcchefgbgbeaafedbfaefeckekachkcggdbbbaekggcdffbdkbkhkgkhchhebhgahffekkhgefhfdaeehadkbafgbfhgcefkkaabbekhbegchcgckkeaghgdkhkgddfgdabfdkdgfcbkekbhefgcdgfckbdkdgfbbbdecgghgeabegfhhdeaabkgggaecgkkkechfgfcdhg"
+  }
+ },
+ "paired_vs_cnn": {
+  "cnn_result": "results/final-model-holdout-result.json",
+  "cnn_correct": 3918,
+  "all": {
+   "n": 4500,
+   "both_correct": 3847,
+   "b2_only_correct": 99,
+   "cnn_only_correct": 71,
+   "both_wrong": 483,
+   "b2_minus_cnn": 0.006222222222222222,
+   "ci95_paired": [
+    0.0005462876136946779,
+    0.011898156830749766
+   ],
+   "mcnemar_exact_p": 0.03806366960413431
+  },
+  "nonjunk": {
+   "n": 4055,
+   "both_correct": 3835,
+   "b2_only_correct": 66,
+   "cnn_only_correct": 33,
+   "both_wrong": 121,
+   "b2_minus_cnn": 0.00813810110974106,
+   "ci95_paired": [
+    0.003335406477407255,
+    0.012940795742074865
+   ],
+   "mcnemar_exact_p": 0.0011852314254676957
+  },
+  "labels_differing": 487
+ },
+ "predictions": "cedkhebaegbdfecaeacaedfhhdghkkbhceegagaeehfehdhdgeebbeahgkfgdcadbbahfffcegaeaaffbkehhkehgghefebecaebfdafakebgahkdfakkekekeghhhhfeafkebeeeekcdagahffhgbgbehdbehekehehaeahgbbkedhdafbhcaekkdbcfhbgkkfgkdaekfeaeeeehbgkaekhcbhdhfbebbeaccbdccekfgaedchbhgbhahdakaabffaccckghchcbabggggbbabcchchbfgehagababfcechadkccgkbfdhbghgfbfabdeggahdhfgeabfehekcgdbbeaebaeekaeeacekafadbdcaaeffghffckhfdeakaaecefegkhgkcbkdbgadbeagbcdbkagghhfagdhfeeahkfdcbhakcbaggafdkkkbhcfgkfedbfdbeadfekggkdgceeeadkgebcekadgekafcehedaeedekccbbgecfedhegeadebhcdcgakebccgdhdakhebffgehccgkkfdfgkheeeagdeaaekeebfbhaeagcegedgeghkcghehceebahfbckcgbgefacdhbkccakdcgdbcbecegbgekgkdkkahkfaekgcfddbfebebcbkfahgcebfdghkgahechfgabafdhggdefdcehgkkbgakehgfbfaefegaddkgkeddhhcfkedecdecfedgadeaabbeadkebahafcheebkbaefkeehcafgcbbdkfabcghfbkegdadhdbeckebkkebcchaggbabgadfhadcggdfbaeehahadchehebfkefedgfcehgecabeccghkbfhgkehdbbdfeaffcbbfgaadfehddafhbfaahbhdbgfgkbeecakdheekedeakdeedkbcdhggacgbfgcchbdhhabddhdkkdegcckacfabchebgfbfbbecefcfdddbhahkakgabekkakeecbdhkfkcdddaegcgbdegaekedfkcadkbddcbfbgfgekkhdhdghhakedkcgcaecacbkgcabkdfahkaddcaededghhggahabchaebfebgaffgedckkhfbeghbhchhcchceckheggeckcdkkcagcedegkhhcbdgbdbfeccbadhkkgghhafkabkkabhgcgkhdbdggbgeackkbakeacaaggbaefaddhcfgdaafgbedfdegebhabbkkckakfkfcbhaffadhkfcaagcefkckkkbehkhkcdfakfkhhkbhcgebkabhebfggffehdhcafefgcdgacgcaffegebbgdbddfgaabbhchggaeffcfgghedegggbfhkaacedbgagbhhaeeghaceegaehfhbcgcaegfkgeafgedggekakbgehkekefgbkbhgkehgkgdbdbfddaekafehdegbcdhckhkgkcgkbcbkhhgdggfbgdggbckbcchfaeekbadhkcbcgkgacdhcfhdgkfdbbheebcddbdhfaebeckcchdhgcdkdeabgkgggcaefeghekegddeffkhchbgkkaegdccbfhghhkfebhhddkhcfcbgcckhfgkebgbfhgdfhdbegkagbfdbaeaecdaadeagddgakeafgeegehhddbkghbbafghbfgfegeefbkhhbgfeeefhcgbkbaakbacahckbckgdgbefecgbhggkhhbfefkbkkkhhfhkgaecacabeefdcabkagcccbbdfcgebgkbebkdcadaekccecfbehgdeehebdfhfkfabgacfkfdbekagkdehggfbghckckadhkeefaeheebgghkeacebaabcbchkgcchfkgeefcdbhehekkkaeakggadagdhaekgdhcdgbacgeagbedddfeebebgekackegkkehahehbefkdadcggkbkdkbdafdkeebbhgbcbahgdegehebecaaefheeaceagegdfadahddggckegceeadbegbgecekekhffagehfkcbffgkfahbkkeggefgfebafeaaceecdahhceaeageggcdebfhaceggfhkkhcaekbaaecagedfbbkdbbfbhbghgdgeecfaagekekahfkdcgfbkabkkhackbgeefggbkeeabebbgfcehegdgbgekgcckhbbgcahfeddkbfcdfhdcebkabgbeeedebkkbgefhcahggcgaaekedhekaegfegaggckddeggckfgfkfgedafddahkakaehekbbhcecdbheekbeddcddhagebakgkcfkcfcebfeafghgccegfbhcgakaefhbkecggdghegdhgfegkghagagfdehkffhkfbhchggcaecffbbhaeedbdhdafeaedbfhdacgcdghbfdfdgcadhhbhakhbkakcdfgfkgckdegbfkgegdhkdechaddcbgekcedecbefgbahkaghkehfebkbggakhffecdagdckakcdbkdhebgakkehddefkadagaakeecedcehhcckcbhcfcbdeedgadgfdbbaeadakbdkghacefkfhfceakhfadgdfchdebkhbaaefdbkaahbbefbkeahcbcckcbgdefdehfkcdkcfkhdaghekeghkheheaegdkkagdchahabbafbdbaghcckaeecckgcdaeahcckfdhcaafchhaedfcdkaecfgbdegehfkbakdgfefheedkafeagebhheecbbbfebkehcegchhaecegghceadccbgbekdaakefefehkbegdkbcefcahdhcabfdhdkdbfcehbkcfecebfgdkafadhefkaeecabbkdeaehakdhggeegaekkabgcefbdfeaeeaehggkkgekcaehbhbcghkadddhfcegkhhdbebbgfdeggebhcabehcbafgecaahkcahfkakbdahkbahhakdfcdbgkcfkcbcefgbkaffkgddgghheacgkffcedeaggegcbhecaegkffeaehkddgdbhkabgdkkbkffgdddbckabefhdegceakgcfdgbegdbheffdggfcaghdegbedkkbffbefaheeekckfdddhafdadgeddcbfekahgaafefdkcbadabgeckdcgchhkgadfagehehegekehhebegeehkedekcdahbkeedgckdhhgcfheggekeadhbfcefeahkafaebchegegbfbafahegbgbkcfcahbkekdgcehagfcefefckhegfbckegcfkeedeacggbeaheaegfbgcdbaaghkehbbkfcakkchcehdabeafbhbddefehdcekccekkgcbbhehhdkgkgagaebdekdaadbhcefcaeffeebffkdaehhafdcaeghebckfeeeedbdagdgfkghaahggcbceggkeekebebdhgkfbfeeacaaacehdhkdchckafhdcefekkhbacfeahfcggegegabcaegkgdeaeccecbbfbceefckdfhcgehfeehhhedkccdkehkhkhbkhfgcagkggefbffgheehecgcghdkbcaekhgeabkhcgfegckkefgfbcfhebakdghkfdbcbgcafcdhagaeccabdecdabkaabadbkaeggededbkdedafddhebccccgbebbedaeffdhcbfcebefagcbdakekhhgfkcabgkdkhbeagfhackbkkchdfdbebadggbedacghbchcbkedecebkgacagkfgekecdgcgghgkcaaaaddeecfdcgahhgcdfcecgkabkeageekcegfcbddfaaegffdcdggbbebehaaakekcbcbcacgbcebbehheeaehgeadgkakbhdaehkhecckfhbgbfghdcbbeafeghfkhgdfebckdbahfdfdeabekckgfhgkeebacchdcdeakfdcdekfhkekbfeekeaeegacecadbdecekhdheaggccaeecdehcedhggdhdkhebgffhhceeckkfckbfkaacdceaeckhekeheddackehffekkkcdkkbbbfbbfkgcagecbdcgeabeagdeacefebgdcbfffhkbheegfbbcdhgcaeehcdfecbecgefdheecgceckhhhkagcggecekgghedehgefaghbcgadedhgbcabdehbekebcefgebffhdhhdheegacffheeehkfgahbgbfadbfgggeeehhbbgaeabffhdegdggabgbgbgbeafhaadebkggadebeeecegfgddaaahafdbfghkddbhdhhaabhkfffcchefgbgbeaafedbfaefeckekachkcggdbbbaekggcdffbdkbkhkgkhchhebhgahffekkhgefhfdaeehadkbafgbfhgcefkkaabbekhbegchcgckkeaghgdkhkgddfgdabfdkdgfcbkekbhefgcdgfckbdkdgfbbbdecgghgeabegfhhdeaabkgggaecgkkkechfgfcdhg",
+ "junk_flags": "000001001000000000000000000000000010001110000000001001100000000000000000000100000000001000000100001000000010000000000000000000000000100100000000000000000000000010001000000000000000000000000000000000010000001100000000000000000000000000000000000000000100000000000000100000000000000000000000000000000000000000000000000000000101000000100000000000001000010000000000100000110000000000000000100000000000000000000000000000000000001100000000000000000000000000000000000000001000001010000000001010000010000100100000110000101000000000000100000000001000000001000000001110000001000000001000001001000000000000000000000010000000000000000001010010000000000000000000100000000000000000000000100010000000001000000000000000000000100000001000000000000100100001000000000010000000000100010100000000001000000000000001000000000000000000000000000000011000000000010000000000000100000000010000000000010000000000000000000000000000100001000000100100000010000000100000000000000000000001100000000001000000010000000000000000000000011010000000001100000100110000000000000000000000000000000000000001000000000000000000001000000000000000000010000000000010100000000000000001000000000010100000000000000000000001000000000001001000001000000000000001000001000000000000000001001000000000100000000000000000000000000000000000000000000000000000000000000000001000000000000000000000000000010000000000000100000000000010000000000000000100000000000000001000000010000000000100000000000000100000010001001001000000100010000000000000000000000000010000000001011000000000000011100000000100000000000000010000000000000010000010000000000100000010000000000000000000001000001010000000001010000010010000000010000100001000000000000000000000011000000000010000000000000100000000000000000000000010000000000000000000110000000000000000000000000000010000101000000101000100000000000000000001000000000000000010101010100010010000000000000000010000010010000000000000000000000000000000100001100000000010000000100100000001000000000000000000000000100000001010001011001000100101000010000000000000001000000000000000000000010100000010100010000000001001000000000000000000000000010101000000000000000001000000101000000000000000000000000000011011000001010000000000000000000000000000000100101000001001000000000000100000100000000000000000000000000100000000000001000100010011000000000001000000000000000000000000000000001000010000001000000001000000010000000100000001000001001000100000000000000000000000000000000000000000000000000000011000110000000000010000001001000000000000000010000000000010000000000000000000000001001000000000000000000000000000000000000000010000010010010000000001000000000000000000000000000000000001000000000000001010000001000000000000000000000000000010000000010000000000000000010000010000000000000000000001000000000001100000100000000000101000001000000000000100000000000001000000000000000000100000100001000000000011100000010000000000000100000000000100000101000000000000000010000001000000100000000000000010000010000001100000000000000000000000000001000010000000000000000000010001000010000000001000000000000000000000000000010001000000000001000000000000000000010000000000011000000000000000000000000000000000000000010000000000000001000000000101100000001000000000000000000000001000000001000000001000100000000001000000000000100011000001000000010000000001000000000000010000000000000000000000010100000000000000000010000000000010001000000100000000010000000011000000100000001101000010000000000000000000000100000000100000000111000000000000000000000000000000000000000100000000000000000000000000000100000000001000000010010000000001000000000010000000000000010100000000000000000000000001000000000000000001000001000010000000000100000000000000000000000001000000000000000000001000000000001000000000000000000000010000011000100000000000001100000010010000100000100100010000000000000000000010010000000000010000010000001011000010000000000000010000000000000100000000000010000000000000000100000001000000100000001000000000100000000000000010000000000010010001000000010010110000011001000000000000100000000100000000001000000000001010000100001000000000000000000000000000000000001000000000000000000000000000010000000000000000001001010000001011000001011000000010001000000000001001001000000000010000001010000000100000000011000000010000001000000000000000000000000000000000100000010000000000000000000000000000000001000000000000100000000000000100000000000000000000010000011100000100010000000000000000001000100000000000000000000000000000000000000000010000000000000000000000010001100001000000000000000000000000"
+}

@@ -1,0 +1,291 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>HIO phase retrieval</title>
+<style>
+/*__STYLE__*/
+</style>
+</head>
+<body>
+<main>
+
+<h1>HIO phase retrieval, step by step</h1>
+<p class="lede"><b>HIO</b> (hybrid input-output, Fienup 1982) rebuilds a picture when only the <b>sizes</b> of its Fourier components are known and their <b>positions</b> (the phase) are lost.
+It has no learned weights. It bounces between the picture and its spectrum, and each time it corrects whatever breaks a known rule.
+Both of our final candidates use it: the submitted CNN during training, NeuroHIO B2 inside the model.
+Everything below runs the real rule in your browser.</p>
+
+<div class="tiles">
+  <div class="tile"><div class="v">0</div><div class="l">learned weights<br>a fixed rule, repeated</div></div>
+  <div class="tile"><div class="v">2 rules</div><div class="l">the measured magnitudes<br>ink ≥ 0 inside a 22×22 box</div></div>
+  <div class="tile"><div class="v">4 steps</div><div class="l">per iteration<br>two of them are FFTs</div></div>
+  <div class="tile"><div class="v">β = 0.9</div><div class="l">the "push back" strength<br>the only setting in the rule</div></div>
+</div>
+
+<div class="box" id="loopbox">
+  <h3>The loop at a glance</h3>
+  <p class="small">The spectrum is <b>given</b>; the digit is <b>unknown</b>. HIO starts from noise and goes round this loop. Each round it checks and fixes two things:
+  <b>1</b> does the picture's spectrum match the input? <b>2</b> is the ink inside the box and never negative? After the last round, one final check decides whether we trust the rebuilt digit.
+  Live, on the example chosen below.</p>
+  <div class="ctlrow"><button class="primary" id="lp-play">❚❚ Pause</button><button id="lp-step">next round ›</button><button id="lp-restart">Restart</button>
+    <span class="small mut">early rounds one by one, later rounds skipped ahead</span></div>
+  <svg id="lp" viewBox="0 0 760 470" role="img" aria-label="The HIO loop: picture, Fourier transform, check 1 and fix, inverse transform, check 2 and fix, next round; after the last round a final check"></svg>
+</div>
+
+<nav class="toc" aria-label="Sections">
+  <a href="#s-problem">1 The problem</a><a href="#s-rules">2 The two rules</a><a href="#s-step">3 One iteration</a><a href="#s-hio">4 ER vs HIO</a>
+  <a href="#s-lab">5 Try it</a><a href="#s-limits">6 Limits</a><a href="#s-role">7 Role in our models</a><a href="#s-report">8 For the report</a><a href="#s-qa">9 Q&amp;A</a><a href="#s-words">10 Words</a>
+</nav>
+
+<div class="picker" id="picker" aria-label="Choose the example image">
+  <div class="pk-head"><b>Example image</b> <span class="mut small" id="pk-cap"></span></div>
+  <div class="pk-row" id="pk-row"></div>
+  <div class="pk-key"><span>14 validation spectra (letters = true class); every figure below follows this choice</span></div>
+</div>
+
+<!-- ============================================================ 1 -->
+<h2 id="s-problem"><span class="num">1</span>The problem: the phase is missing</h2>
+<p class="lede">A Fourier transform describes a picture as a sum of stripe patterns. Each pattern has a <b>magnitude</b> (how strong it is) and a <b>phase</b> (where its stripes sit).
+Our dataset keeps only the magnitudes. Without the phase, inverting the transform does not give the digit back.</p>
+<div class="box">
+  <div class="row center phrow" id="ph-row">
+    <figure class="fig"><canvas id="ph-src" class="big2"></canvas><figcaption>the digit<br><span class="mut">(rebuilt offline)</span></figcaption></figure>
+    <figure class="fig"><canvas id="ph-x" class="big2"></canvas><figcaption>what the dataset stores<br><b>magnitudes only</b></figcaption></figure>
+    <figure class="fig"><canvas id="ph-true" class="big2"></canvas><figcaption>inverse FFT with<br><b>the true phase</b></figcaption></figure>
+    <figure class="fig"><canvas id="ph-zero" class="big2"></canvas><figcaption>inverse FFT with<br><b>phase = 0</b></figcaption></figure>
+    <figure class="fig"><canvas id="ph-rand" class="big2"></canvas><figcaption>inverse FFT with<br><b>a random phase</b></figcaption></figure>
+  </div>
+  <p class="small">Same magnitudes in the last three pictures; only the phase differs. With the right phase the digit comes back exactly, with any other phase it does not.
+  So rebuilding the digit means <b>finding the phase</b>. This is called <b>phase retrieval</b>, a standard problem in X-ray crystallography, astronomy and microscopy, where detectors also record only magnitudes.</p>
+  <div class="note"><b>Why it can be solved at all.</b> The digit fits in a 22×22 box, so it has 22 × 22 = <b>484</b> unknown pixel values.
+  The 32×32 spectrum of a real picture is symmetric (each magnitude appears twice), which leaves <b>514</b> independent magnitudes. More equations than unknowns, so the answer is pinned down (apart from the exceptions in section 6).
+  Without the box, all 1,024 pixels would be unknown and 514 equations would not be enough. This is why the 22×22 box matters.
+  (The usual rule in the literature: the full grid should be at least twice the object's area. Here 1,024 / 484 = 2.1; Miao et al., 1998.)</div>
+</div>
+
+<!-- ============================================================ 2 -->
+<h2 id="s-rules"><span class="num">2</span>What HIO knows: two rules</h2>
+<p class="lede">HIO looks for a picture that obeys two rules at once. Each rule is easy to enforce on its own; together they are hard. That tension is the whole algorithm.</p>
+<div class="cards2">
+  <div class="card3 c1"><div class="ct">Rule 1 · in spectrum space</div><div class="cw">"the magnitudes must match the measurement"</div>
+    <div class="row center" style="margin:8px 0"><figure class="fig"><canvas id="r-x" class="c88"></canvas><figcaption>stored x (0…1)</figcaption></figure>
+      <figure class="fig"><canvas id="r-mag" class="c88"></canvas><figcaption>|G| = e<sup>M·x</sup> − 1</figcaption></figure></div>
+    <p>The dataset squeezed every spectrum: log, then scaled to 0…1. To undo the squeeze we need one number per image, the <b>log range M</b>: |G| = e<sup>M·x</sup> − 1.
+    M is log(1 + total ink), because the brightest point of a spectrum is the centre, which equals the total ink. For this example M = <b id="r-m"></b>.</p></div>
+  <div class="card3 c3"><div class="ct">Rule 2 · in picture space</div><div class="cw">"ink is never negative and stays inside the box"</div>
+    <div class="row center" style="margin:8px 0"><figure class="fig"><canvas id="r-box" class="c88"></canvas><figcaption>the 22×22 box (support)</figcaption></figure>
+      <figure class="fig"><canvas id="r-src" class="c88"></canvas><figcaption>the digit fits inside</figcaption></figure></div>
+    <p>Ink is a brightness, so it cannot be below 0. All digits in the dataset fit in a 22×22 box (the "support"). Outside the box the picture must be 0.
+    The box is centred, which matters for the twin in section 6.</p></div>
+</div>
+<p class="small mut">M is lost in the dataset. The submitted pipeline searches for it (12 trial values per image), and B2's Guesser estimates it. A wrong M bends every magnitude, and the best possible fit gets worse (section 6).</p>
+
+<!-- ============================================================ 3 -->
+<h2 id="s-step"><span class="num">3</span>One iteration, step by step</h2>
+<p class="lede">One iteration = two Fourier transforms and two corrections. Pick a moment in a run that starts from random noise and look at what each step does to the current example.</p>
+<div class="box" id="step">
+  <div class="ctlrow"><span class="small mut">show iteration</span>
+    <div class="seg" id="st-k"><button data-v="0" aria-pressed="true">1</button><button data-v="4">5</button><button data-v="19">20</button><button data-v="99">100</button><button data-v="399">400</button><button data-v="899">900 (last)</button></div></div>
+  <div class="chain">
+    <div class="cs"><div class="ch">input g<sub>k</sub></div><canvas id="st-g" class="c88"></canvas><div class="cn">current estimate</div></div>
+    <div class="ca"><b>1</b> FFT</div>
+    <div class="cs"><div class="ch">its magnitudes</div><canvas id="st-G" class="c88"></canvas><div class="cn" id="st-Gn"></div></div>
+    <div class="ca"><b>2</b> swap in the<br>measured sizes</div>
+    <div class="cs"><div class="ch">phase kept, sizes measured</div><canvas id="st-Gp" class="c88"></canvas><div class="cn">rule 1 now holds</div></div>
+    <div class="ca"><b>3</b> inverse FFT</div>
+    <div class="cs"><div class="ch">output g′<sub>k</sub></div><canvas id="st-out" class="c88"></canvas><div class="cn" id="st-outn"></div></div>
+    <div class="ca"><b>4</b> check<br>rule 2</div>
+    <div class="cs"><div class="ch">which pixels break it</div><canvas id="st-bad" class="c88"></canvas><div class="cn" id="st-badn"></div></div>
+  </div>
+  <div class="row center" style="margin-top:12px">
+    <figure class="fig"><canvas id="st-hio" class="big2"></canvas><figcaption><b>next input, HIO</b><br>broken pixels: g<sub>k</sub> − 0.9 · g′<sub>k</sub></figcaption></figure>
+    <figure class="fig"><canvas id="st-er" class="big2"></canvas><figcaption><b>next input, ER</b><br>broken pixels: set to 0</figcaption></figure>
+  </div>
+  <ol class="small steps">
+    <li><b>To the spectrum.</b> Fourier-transform the current picture. Its magnitudes are wrong (compare with the measured ones in section 2), but its phase is the current best guess.</li>
+    <li><b>Enforce rule 1.</b> Keep the phase, replace each magnitude by the measured one. Geometrically: each Fourier component is moved to the nearest point with the right size (section 4).</li>
+    <li><b>Back to a picture.</b> Inverse transform. This output has exactly the right magnitudes, but usually breaks rule 2: some ink is negative, some sits outside the box.</li>
+    <li><b>Enforce rule 2.</b> Pixels that obey it are kept. Pixels that break it are handled differently by ER (set to 0) and HIO (pushed back). That is the only difference between the two.</li>
+  </ol>
+  <p class="small mut">Colours: input, output and next inputs use orange for positive and blue for negative values. The dashed square is the 22×22 box. In the "which pixels break it" map, grey = obeys rule 2, orange = ink outside the box, blue = negative ink inside the box.</p>
+</div>
+
+<!-- ============================================================ 4 -->
+<h2 id="s-hio"><span class="num">4</span>Why "push back"? ER versus HIO</h2>
+<p class="lede">The simplest method, <b>error reduction</b> (ER, Gerchberg and Saxton 1972, generalised by Fienup 1982), sets every broken pixel to 0. It never makes the fit worse, and that is exactly its problem: it gets stuck.</p>
+
+<div class="box">
+  <h3>Each correction is a "projection": the nearest picture that obeys the rule</h3>
+  <div class="geo">
+    <svg id="geo" viewBox="0 0 300 260" role="img" aria-label="One Fourier component in the complex plane and its projection onto the measured circle"></svg>
+    <div class="small">
+      <p>Look at a single Fourier component. It is a complex number: a point in the plane. Its distance from the centre is the magnitude, its angle is the phase.</p>
+      <p>Rule 1 says the magnitude must be the measured one, so the point must lie on a <b>circle</b>. Step 2 moves it straight towards or away from the centre until it hits the circle: the <b>nearest</b> point that obeys the rule, with the angle (phase) unchanged. <b>Drag the dot</b> to see it.</p>
+      <p>Step 4 with ER does the same for rule 2: setting broken pixels to 0 gives the nearest picture that obeys it. So ER just alternates two projections.</p>
+      <p>A circle is not a convex set (the straight line between two of its points leaves it). Alternating projections onto a non-convex set can settle in a spot that is the nearest to both rules without obeying both. That is a <b>stagnation</b> point, and ER cannot leave it, because it never accepts a worse fit.</p>
+    </div>
+  </div>
+</div>
+
+<div class="box">
+  <h3>HIO's trick: treat the picture as an input, not an answer</h3>
+  <div class="eqs">
+    <div><span class="tagw s3">ER</span> g<sub>k+1</sub>(p) = g′<sub>k</sub>(p) if p obeys rule 2, otherwise <b>0</b></div>
+    <div><span class="tagw s2">HIO</span> g<sub>k+1</sub>(p) = g′<sub>k</sub>(p) if p obeys rule 2, otherwise <b>g<sub>k</sub>(p) − β · g′<sub>k</sub>(p)</b></div>
+  </div>
+  <p class="small">Fienup's view: steps 1–3 are a machine with an <b>input</b> g<sub>k</sub> and an <b>output</b> g′<sub>k</sub>. We want the output to obey rule 2.
+  Where the output has ink it should not have, HIO lowers the <i>input</i> there by β times that ink. If the output keeps putting ink there, the input keeps going down, round after round, so the push grows until the output gives way.
+  ER forgets: it resets the pixel to 0 every time, so the same unwanted ink can come back forever.
+  "Hybrid" means the new input mixes the old input (g<sub>k</sub>) and the output (g′<sub>k</sub>).</p>
+  <p class="small mut">This is an intuition, not a proof. HIO has no convergence guarantee. Two consequences in practice: (1) during HIO the input is not a valid picture, so a run always ends with some ER steps to clean up; (2) one run can still fail, so we use several starts and keep the best fit.</p>
+</div>
+
+<div class="box">
+  <h3>Measured: 14 digits × 4 random starts, same budget</h3>
+  <svg id="erhio" viewBox="0 0 700 230" role="img" aria-label="Fit error by iteration for ER and HIO"></svg>
+  <div class="legend small"><span><i style="background:var(--k-plain)"></i>ER only, 900 iterations</span><span><i style="background:var(--st2)"></i>800 HIO + 100 ER (the submitted pipeline's schedule)</span><span>line = median, band = middle half of the 56 runs</span></div>
+  <div class="row" style="margin-top:10px">
+    <table class="kv" style="max-width:480px">
+      <tr><th class="l"></th><th>ER only</th><th>800 HIO + 100 ER</th></tr>
+      <tr><td class="l">median fit error after 900 iterations</td><td id="eh-m1"></td><td id="eh-m2"></td></tr>
+      <tr><td class="l">runs that fit (error &lt; 0.02)</td><td id="eh-r1"></td><td id="eh-r2"></td></tr>
+      <tr><td class="l">digits with at least one fitting run of 4</td><td id="eh-i1"></td><td id="eh-i2"></td></tr>
+    </table>
+  </div>
+  <p class="small">ER drops fast and then flattens: stuck. During HIO the curve looks <i>worse</i>, because the HIO input is not meant to be a valid picture. When the last 100 ER steps clean it up, the error drops below ER's.
+  About a third of HIO runs still fail, but every digit fits from at least one of 4 starts. That is why the pipelines run several starts and keep the best fit.</p>
+  <p class="small mut">Measured with this page's JavaScript port (<span class="mono">src/measure.js</span>), at each digit's retrieved M. Fit error = RMS difference between the picture's spectrum (dataset forward model) and the input; for the curve, ink outside the box and negative ink are set to 0 first. 0.02 is the pipeline's "trusted" limit (<span class="mono">p1.phase.MAX_ROUND_TRIP</span>).</p>
+</div>
+
+<!-- ============================================================ 5 -->
+<h2 id="s-lab"><span class="num">5</span>Try it</h2>
+<p class="lede">The full rule on the current example. Change one thing at a time and press Play; the previous run stays in grey for comparison.</p>
+<div class="box" id="lab">
+  <div class="ctlrow">
+    <div class="seg" id="lb-method"><button data-v="hio" aria-pressed="true">HIO then ER</button><button data-v="er" aria-pressed="false">ER only</button></div>
+    <div class="seg" id="lb-start"><button data-v="noise" aria-pressed="true">start: random noise</button><button data-v="guess" aria-pressed="false">start: B2's Guesser drawing</button></div>
+  </div>
+  <div class="ctlrow">
+    <label class="ctl small">β <input type="range" id="lb-beta" min="0.5" max="1" step="0.05" value="0.9"> <b id="lb-betav">0.90</b></label>
+    <label class="ctl small">M error <input type="range" id="lb-dm" min="-0.4" max="0.4" step="0.05" value="0"> <b id="lb-dmv">0.00</b></label>
+    <label class="ctl small">seed <input type="range" id="lb-seed" min="1" max="8" step="1" value="1"> <b id="lb-seedv">1</b></label>
+  </div>
+  <div class="ctlrow">
+    <button class="primary" id="lb-play">▶ Play</button><button id="lb-step">+10 steps</button><button id="lb-reset">Reset</button>
+    <span class="small mut">schedule: 800 HIO + 100 ER (ER only: 900 ER)</span>
+  </div>
+  <div class="row center lvrow">
+    <figure class="fig"><canvas id="lb-g" class="big2"></canvas><figcaption>current picture<br><b id="lb-it">iteration 0</b></figcaption></figure>
+    <figure class="fig"><canvas id="lb-sx" class="big2"></canvas><figcaption>its spectrum</figcaption></figure>
+    <figure class="fig"><canvas id="lb-x" class="big2"></canvas><figcaption>measured spectrum<br>(the input)</figcaption></figure>
+    <figure class="fig"><canvas id="lb-src" class="big2"></canvas><figcaption>offline rebuild<br>(for comparison)</figcaption></figure>
+  </div>
+  <svg id="lb-chart" viewBox="0 0 700 190" role="img" aria-label="Fit error by iteration"></svg>
+  <p class="small" id="lb-note"></p>
+  <p class="small mut">Things to try: ER only vs HIO on the same seed. A few seeds, to see that some runs fail. M error ±0.3: the final fit is clearly worse. Start from the Guesser drawing: it fits in fewer iterations. The picture shown has ink outside the box and negative ink set to 0.</p>
+</div>
+
+<!-- ============================================================ 6 -->
+<h2 id="s-limits"><span class="num">6</span>What HIO cannot tell apart, and what it needs</h2>
+<div class="cards3">
+  <div class="card3 c1"><div class="ct">The 180° twin</div>
+    <div class="row center" style="margin:6px 0"><canvas id="lm-a" class="c88"></canvas><canvas id="lm-b" class="c88"></canvas></div>
+    <p>A digit and the same digit turned 180° have <b>identical</b> spectra (difference <b id="lm-d"></b>), and the turned digit also fits the centred box. Both obey both rules, so HIO returns either one. No method can do better from magnitudes alone.
+    Our pipelines live with it: the augmentation and B2's Reader see both orientations.</p></div>
+  <div class="card3 c2"><div class="ct">A shift</div>
+    <p>Moving the picture changes only the phase, never the magnitudes. The box limits how far it can move, and the result is then centred by its centre of mass (<span class="mono">p1.phase.centre</span>), so the position no longer matters.</p></div>
+  <div class="card3 c3"><div class="ct">The right M</div>
+    <table class="kv small" id="lm-dm"></table>
+    <p>Best of 3 starts per digit, median over 14 digits. A wrong M bends every magnitude, so even the best picture fits worse: about 4 to 5× worse at ±0.3. That is why M is searched (submitted pipeline) or estimated and tried at a few nearby values (B2), keeping the best fit.</p></div>
+</div>
+
+<!-- ============================================================ 7 -->
+<h2 id="s-role"><span class="num">7</span>HIO's role in our models</h2>
+<p class="lede">Both candidates use the same HIO rule (β = 0.9, 22×22 box, HIO then ER), but in very different places.</p>
+<div class="roles">
+  <div class="role c1">
+    <div class="rt">Submitted CNN (width 32, seed 19) · <b>training only</b></div>
+    <div class="rflow"><span>21,000 training spectra</span><i>→</i><span class="hl">HIO, once, offline</span><i>→</i><span>21,000 digits</span><i>→</i><span>turn, slant, stretch, bend</span><i>→</i><span>forward model</span><i>→</i><span>new valid spectra</span><i>→</i><span>train the CNN</span></div>
+    <ul class="small">
+      <li><b>Search:</b> 12 values of M per image (3.8 to 5.2 in steps of 0.2, then ±0.1 and ±0.05 around the best), each with 8 random starts of 800 HIO + 100 ER. Keep the lowest round-trip error, then centre. That is 86,400 iterations per image, about 5 minutes on one GPU for all 21,000.</li>
+      <li><b>Quality:</b> median round-trip error <b id="rl-med"></b>, 99th percentile <b id="rl-p99"></b>; <b id="rl-tr"></b> of images fit within 0.02 ("trusted"). Untrusted images are never redrawn.</li>
+      <li><b>Use:</b> source-domain augmentation. Each epoch the rebuilt digits are turned (±12°), slanted (0.2), resized (8%), stretched (8%) and bent (elastic 1 px), then pushed through the dataset's own forward model (FFT → magnitude → log → 0…1), so every new training image is an <b>exactly valid spectrum</b> of a new digit.</li>
+      <li><b>Not in the model:</b> the saved .keras file reads the spectrum directly. HIO adds nothing to its 157,609 weights or its prediction time (0.025 s for 4,500 images on the GPU).</li>
+    </ul>
+  </div>
+  <div class="role c2">
+    <div class="rt">NeuroHIO B2 · <b>inside the model, at every prediction</b></div>
+    <div class="rflow"><span>spectrum</span><i>→</i><span>Guesser: drawing + M̂</span><i>→</i><span class="hl">HIO tournament</span><i>→</i><span>centred digit + fit score</span><i>→</i><span>Reader</span><i>→</i><span>class</span></div>
+    <ul class="small">
+      <li><b>Start and M</b> come from the Guesser (a small CNN), not from random noise and a grid search.</li>
+      <li><b>Round 1:</b> 3 runs of 90 HIO + 20 ER from the Guesser's drawing at M̂ and M̂ ± 0.12. <b>Round 2:</b> 4 runs of 200 HIO + 40 ER: the round-1 winner continued, plus 3 fixed random starts at M − 0.14, M and M + 0.14. Keep the best fit, centre it. 1,290 iterations per image.</li>
+      <li><b>Effect:</b> the Guesser's drawing is <b id="rl-g"></b> off the true digit (median); after HIO it is <b id="rl-h"></b> off. The fit error also goes to the Reader as a confidence signal.</li>
+      <li><b>Cost:</b> 0 weights, but 0.83 s for 4,500 images on the GPU (submitted CNN 0.025 s), and results that change slightly with batch size, because HIO amplifies float rounding.</li>
+    </ul>
+  </div>
+</div>
+<table class="kv cmp">
+  <tr><th class="l"></th><th class="l">Submitted CNN</th><th class="l">NeuroHIO B2</th></tr>
+  <tr><td class="l">when HIO runs</td><td class="l">once, before training</td><td class="l">every prediction</td></tr>
+  <tr><td class="l">on what</td><td class="l">the 21,000 training spectra</td><td class="l">every input spectrum</td></tr>
+  <tr><td class="l">start</td><td class="l">8 random pictures</td><td class="l">the Guesser's drawing (+3 random)</td></tr>
+  <tr><td class="l">M</td><td class="l">searched: 12 values</td><td class="l">estimated by the Guesser, 5 nearby values tried</td></tr>
+  <tr><td class="l">iterations per image</td><td class="l">86,400</td><td class="l">1,290</td></tr>
+  <tr><td class="l">what the result is for</td><td class="l">making new training spectra</td><td class="l">the picture the Reader classifies</td></tr>
+  <tr><td class="l">in the saved model</td><td class="l">no</td><td class="l">yes (a 0-weight layer)</td></tr>
+</table>
+<p class="small mut">Measured with this page's port: starting from the Guesser's drawing instead of noise, pure HIO reached a fitting picture on <b id="rl-s1"></b> digits within 2,000 iterations (median <b id="rl-s2"></b> iterations), against <b id="rl-s3"></b> from random noise (median <b id="rl-s4"></b>). A good start is what lets B2 use 67× fewer iterations than the offline search.</p>
+
+<!-- ============================================================ 8 -->
+<h2 id="s-report"><span class="num">8</span>For the report</h2>
+<p class="lede">Draft text to rewrite in your own words. Every number is from this project.</p>
+<div class="box report">
+  <h3>What it is (one paragraph)</h3>
+  <p>Each input is the log-magnitude Fourier spectrum of a handwritten digit; the phase is discarded. Recovering an image from Fourier magnitudes alone is the phase-retrieval problem. We solve it with Fienup's hybrid input-output (HIO) algorithm (Fienup, 1982), an iterative method without learned parameters. It searches for an image that satisfies two constraints: its Fourier magnitudes equal the measured ones (Fourier-domain constraint), and it is non-negative and zero outside a 22×22 support (object-domain constraint). The support makes the problem well-posed: 484 unknown pixels against 514 independent magnitudes. The solution is unique only up to a translation and a 180° rotation, which leave the magnitudes unchanged.</p>
+  <h3>How it works (algorithm)</h3>
+  <div class="algo mono">
+    given measured magnitudes |F| = exp(M·x) − 1, support S (22×22), β = 0.9<br>
+    g ← random non-negative image inside S<br>
+    repeat K times:<br>
+    &nbsp;&nbsp;G ← FFT(g)<br>
+    &nbsp;&nbsp;G′ ← |F| · G / |G|&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;// keep the phase, impose the magnitudes<br>
+    &nbsp;&nbsp;g′ ← Re(IFFT(G′))<br>
+    &nbsp;&nbsp;valid ← (p ∈ S) and g′(p) ≥ 0<br>
+    &nbsp;&nbsp;g(p) ← g′(p) if valid, else g(p) − β·g′(p)&nbsp;&nbsp;&nbsp;// HIO<br>
+    &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;(last iterations: else 0)&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;// error reduction (ER)<br>
+    keep the run with the lowest round-trip error; centre it by its centre of mass
+  </div>
+  <h3>Why HIO and not plain error reduction</h3>
+  <p>Error reduction (Gerchberg and Saxton, 1972) sets the violating pixels to zero, which is a projection onto the object constraint; it cannot increase the error and therefore stagnates. HIO instead applies negative feedback to the violating pixels of the previous input, which lets it leave stagnation points. In our measurement on 14 validation digits with 4 random starts each, 7 of 56 error-reduction runs reached a round-trip error below 0.02, against 38 of 56 runs of 800 HIO + 100 ER iterations; with HIO every digit fitted from at least one of the four starts. We therefore run several starts and keep the best fit.</p>
+  <h3>Its role in our models</h3>
+  <p><b>Submitted model.</b> HIO is used once, offline, on the training spectra (12 trial values of the lost log range M × 8 random starts × 900 iterations per image). The median round-trip error is <span id="rp-med"></span>, and <span id="rp-tr"></span> of the 21,000 images fit within 0.02. The rebuilt digits are rotated, sheared, rescaled and elastically deformed, then passed through the dataset's forward model, which yields exactly valid spectra of new digits (source-domain augmentation). HIO is not part of the saved model and adds no parameters or inference time.</p>
+  <p><b>NeuroHIO B2 (alternative).</b> HIO is a zero-parameter layer inside the network: a small CNN predicts a starting image and M, two rounds of HIO (1,290 iterations in total) refine it, and a second CNN classifies the rebuilt digit. With the second CNN fine-tuned on real HIO output (adopted 2026-11-30), it reaches 88.07% validation accuracy for seed 19 (three-seed mean 88.01%; submitted model 87.47%), but it costs about 33× more GPU time, still trails the CNN under strong input noise (85.3% vs 93.3% non-junk at σ 0.05), and is not bit-exactly reproducible across batch sizes.</p>
+  <h3>References</h3>
+  <ul class="small refs">
+    <li>Fienup, J. R. (1982). Phase retrieval algorithms: a comparison. <i>Applied Optics</i>, 21(15), 2758–2769.</li>
+    <li>Gerchberg, R. W., &amp; Saxton, W. O. (1972). A practical algorithm for the determination of phase from image and diffraction plane pictures. <i>Optik</i>, 35, 237–246.</li>
+    <li>Miao, J., Sayre, D., &amp; Chapman, H. N. (1998). Phase retrieval from the magnitude of the Fourier transforms of nonperiodic objects. <i>Journal of the Optical Society of America A</i>, 15(6), 1662–1669.</li>
+  </ul>
+  <p class="small mut">Check the reference details against your library copy before submitting.</p>
+</div>
+
+<!-- ============================================================ 9 -->
+<h2 id="s-qa"><span class="num">9</span>Questions a teacher may ask</h2>
+<div id="qa"></div>
+
+<!-- ============================================================ 10 -->
+<h2 id="s-words"><span class="num">10</span>Words used on this page</h2>
+<div class="box"><dl class="gloss" id="words"></dl></div>
+
+<p class="small mut" style="margin-top:28px">Built by <span class="mono">personal/pages/hio-explained/build.py</span>. The solver is the B2 page's JavaScript port (<span class="mono">neurohio-b2-explained/src/hio.js</span>), the same rule as <span class="mono">p1.phase</span> and B2's layer. Measured numbers: <span class="mono">node src/measure.js</span>.</p>
+</main>
+<div class="tip" id="tip"></div>
+<script>
+/*__DATA__*/
+/*__HIO__*/
+/*__APP__*/
+</script>
+</body>
+</html>

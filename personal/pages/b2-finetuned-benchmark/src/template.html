@@ -1,0 +1,170 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>B2 fine-tuned benchmark</title>
+<style>
+/*__STYLE__*/
+</style>
+</head>
+<body>
+<main>
+
+<h1>NeuroHIO B2 (Reader fine-tuned): model details and benchmark</h1>
+<p class="lede">The final model, <code>exports/second_proposal_model/second_proposal_model.keras</code> (seed 19), measured end to end.
+It covers what is inside the model, how it was trained, and how it scores on accuracy, calibration, robustness, speed and repeatability.
+The submitted CNN (<code>exports/s4043097_project1_model.keras</code>) is the reference throughout.
+Every number comes from the validation part, except section 7, which reports the single hold-out score.</p>
+
+<div class="tiles" id="tiles"></div>
+
+<nav class="toc" aria-label="Sections">
+  <a href="#s-card">1 Model card</a><a href="#s-params">2 Weights</a><a href="#s-layers">3 Layers</a><a href="#s-recipe">4 Training</a><a href="#s-trainval">5 Train vs val</a>
+  <a href="#s-val">6 Validation</a><a href="#s-holdout">7 Hold-out</a><a href="#s-class">8 Per class</a><a href="#s-calib">9 Calibration</a>
+  <a href="#s-stress">10 Stress test</a><a href="#s-speed">11 Speed &amp; size</a><a href="#s-repeat">12 Repeatability</a><a href="#s-options">13 Fine-tune options</a>
+</nav>
+
+<!-- ============================================================ 1 -->
+<h2 id="s-card"><span class="num">1</span>Model card</h2>
+<div class="box"><table class="kvt" id="card"></table></div>
+
+<!-- ============================================================ 2 -->
+<h2 id="s-params"><span class="num">2</span>Where the 159,309 weights are</h2>
+<p class="lede">Three stages: the <b>Guesser</b> predicts a starting drawing and the scale M, the <b>Fixer</b> (HIO + ER phase retrieval, 0 weights) rebuilds the digit,
+and the <b>Reader</b> classifies the rebuilt drawing together with the spectrum. The fine-tune changed only the Reader's weight values. Hover over a segment for its count.</p>
+<div class="box">
+  <div class="pb-row"><span class="pb-l">B2</span><div class="share" id="pbar"></div><span class="pb-v" id="pbar-v"></span></div>
+  <div class="pb-row"><span class="pb-l">CNN</span><div class="share" id="cbar"></div><span class="pb-v" id="cbar-v"></span></div>
+  <div class="legend" id="plegend"></div>
+  <div class="scroll" style="margin-top:12px"><table id="ptable"></table></div>
+  <p class="note" id="pnote"></p>
+</div>
+
+<!-- ============================================================ 3 -->
+<h2 id="s-layers"><span class="num">3</span>Every layer, and how much the fine-tune moved it</h2>
+<p class="lede">Each row is a layer of the saved file. The <b>change</b> column is ‖W<sub>after</sub> − W<sub>before</sub>‖ / ‖W<sub>before</sub>‖ for the layer's kernel
+(the BatchNorm γ for BN layers), measured against the pre-fine-tune export. Hover over it to see every variable.</p>
+<div class="box">
+  <div class="ctlrow">
+    <div class="seg" id="lfilter">
+      <button data-v="all" aria-pressed="true">All</button><button data-v="guesser" aria-pressed="false">Guesser</button><button data-v="fixer" aria-pressed="false">Fixer</button><button data-v="reader" aria-pressed="false">Reader</button>
+    </div>
+    <label class="ctl"><input type="checkbox" id="lzero" checked> hide layers with no trainable weights</label>
+  </div>
+  <div class="scroll"><table id="layers"></table></div>
+  <p class="note" id="lnote"></p>
+</div>
+
+<!-- ============================================================ 4 -->
+<h2 id="s-recipe"><span class="num">4</span>How it was trained</h2>
+<p class="lede">The model is never trained end to end. Each stage is trained, then frozen, and the next stage learns on its output.
+Two large teacher CNNs see the recovered digit during training only. They are not part of the saved file.</p>
+<div class="box"><div class="scroll"><table id="recipe"></table></div>
+<p class="note">The Reader fine-tune fixes a train/test mismatch: in stage 2, 75% of the Reader's training drawings were clean redraws with a made-up fit score of 0.002–0.006,
+but at test time every drawing is a real Fixer rebuild with its real fit score. Nine fine-tune variants were compared on three seeds (section 13).</p></div>
+
+<!-- ============================================================ 5 -->
+<h2 id="s-trainval"><span class="num">5</span>Training numbers: train vs validation</h2>
+<p class="lede">How well the model fits the images it learned from, compared with images it never saw. A large gap means memorising; a small one means the rules it learned carry over.
+The scores below run the exported files on all 21,000 training spectra and the 4,500 validation spectra, the same way (GPU, batch 1,024).</p>
+<div class="box">
+  <h3>What each stage learns from</h3>
+  <div id="funnel"></div>
+  <p class="note">Junk images (no learnable class) and very thin strokes never enter the Reader's training. The training-set scores below still include them, so "all images" is comparable between training and validation.</p>
+</div>
+<div class="box">
+  <div class="ctlrow"><div class="seg" id="tvm"><button data-v="nj" aria-pressed="true">Non-junk accuracy</button><button data-v="all" aria-pressed="false">All images</button><button data-v="ce" aria-pressed="false">Loss (non-junk)</button></div></div>
+  <div class="legend"><span><i class="hollow"></i>training images</span><span><i style="background:var(--fg2)"></i>validation images</span><span>the line is the gap</span></div>
+  <div id="tv"></div>
+  <p class="note" id="tvnote"></p>
+</div>
+<div class="box">
+  <h3>Gap per letter (non-junk recall, seed 19)</h3>
+  <div class="scroll"><table id="tvclass"></table></div>
+  <p class="note" id="tvcnote"></p>
+</div>
+<div class="box">
+  <h3>Learning curves</h3>
+  <div class="ctlrow"><div class="seg" id="lcset"><button data-v="s2" aria-pressed="true">Stage 2 · Reader</button><button data-v="ft" aria-pressed="false">Reader fine-tune</button><button data-v="s1" aria-pressed="false">Stage 1 · Guesser</button><button data-v="cnn" aria-pressed="false">CNN (reference)</button></div></div>
+  <div class="row"><div class="grow chart" id="lc1" style="min-width:270px"></div><div class="grow chart" id="lc2" style="min-width:270px"></div></div>
+  <p class="note" id="lcnote"></p>
+</div>
+
+<!-- ============================================================ 6 -->
+<h2 id="s-val"><span class="num">6</span>Validation accuracy</h2>
+<p class="lede">4,500 validation images, of which <span id="v-nj"></span> are non-junk. ★ marks the submitted file. Prediction path: <code>predict_on_batch</code>, batch 1,024, RTX A6000.
+The same three seeds as the submitted CNN, at the same 100-epoch budget (plus the 12-epoch Reader fine-tune).</p>
+<div class="box"><div class="scroll"><table id="valtab"></table></div>
+<h3 style="margin-top:16px">B2 − CNN, three seeds paired <span class="mut small">(dot: mean, line: 95% t interval, grey dots: single seeds)</span></h3><div id="ci"></div>
+<h3 style="margin-top:16px">Head to head, seed 19 (all 4,500 images)</h3><div class="h2h" id="h2h"></div>
+<p class="note" id="valnote"></p></div>
+
+<!-- ============================================================ 6 -->
+<h2 id="s-holdout"><span class="num">7</span>Hold-out test (scored once)</h2>
+<p class="lede">The 4,500-image test part was read once for B2 on 2026-12-01 under a pre-registered plan (<code>results/b2-holdout-plan.json</code>).
+The primary score is the GPU at batch 1,024. It must not be scored again.</p>
+<div class="box"><div class="scroll"><table id="hotab"></table></div><p class="note" id="honote"></p></div>
+
+<!-- ============================================================ 7 -->
+<h2 id="s-class"><span class="num">8</span>Per class</h2>
+<div class="box">
+  <div class="ctlrow"><span class="mut small">Non-junk recall</span>
+    <div class="seg" id="cset"><button data-v="val" aria-pressed="true">Validation (seed 19)</button><button data-v="ho" aria-pressed="false">Hold-out</button></div></div>
+  <div class="legend"><span><i style="background:var(--s1)"></i>B2 fine-tuned</span><span><i style="background:var(--s2)"></i>submitted CNN</span></div>
+  <div id="recall"></div>
+  <h3 style="margin-top:18px">Confusion matrix, non-junk validation images (seed 19)</h3>
+  <div class="ctlrow"><div class="seg" id="cmset"><button data-v="b2" aria-pressed="true">B2 fine-tuned</button><button data-v="cnn" aria-pressed="false">CNN</button><button data-v="diff" aria-pressed="false">B2 − CNN</button></div></div>
+  <div id="cm"></div>
+  <p class="note" id="cmnote"></p>
+</div>
+
+<!-- ============================================================ 8 -->
+<h2 id="s-calib"><span class="num">9</span>Confidence and calibration</h2>
+<p class="lede">Is the top probability honest? A calibrated model is right 90% of the time when it says 0.9. Non-junk validation images, seed 19.</p>
+<div class="box"><div class="row">
+  <div class="grow chart" id="rel" style="min-width:260px"></div>
+  <div class="grow" style="min-width:260px"><table id="caltab"></table></div>
+</div><p class="note">ECE: expected calibration error over 15 confidence bins (lower is better). NLL: mean −log p(true class). Hover over a dot for its bin.</p></div>
+
+<!-- ============================================================ 9 -->
+<h2 id="s-stress"><span class="num">10</span>Stress test: changed handwriting and noise</h2>
+<p class="lede">Non-junk validation digits were changed on purpose, turned back into spectra and classified again (seed 19, <span id="st-n"></span> images).
+"Geometry ×1" is the strength of the training augmentation; ×2 is twice as strong.</p>
+<div class="box">
+  <div class="legend"><span><i style="background:var(--s1)"></i>B2 fine-tuned</span><span><i class="hollow"></i>B2 before the fine-tune</span><span><i style="background:var(--s2)"></i>submitted CNN</span></div>
+  <div id="stress"></div>
+  <p class="note" id="stnote"></p>
+</div>
+
+<!-- ============================================================ 10 -->
+<h2 id="s-speed"><span class="num">11</span>Speed and size</h2>
+<p class="lede">Measured on this machine. GPU: <span id="sp-gpu"></span>. CPU: TensorFlow default threading (<span id="sp-thr"></span> logical cores), GPU hidden.
+Full pass = all 4,500 validation spectra at batch 1,024 (median of repeated warm runs). One image = <code>predict_on_batch</code> on a single spectrum.</p>
+<div class="box"><div class="scroll"><table id="speed"></table></div><p class="note" id="spnote"></p></div>
+
+<!-- ============================================================ 11 -->
+<h2 id="s-repeat"><span class="num">12</span>Repeatability</h2>
+<p class="lede">HIO runs about 1,290 iterations per image, so tiny float-rounding differences get amplified. The same file gives a few different labels with a different batch size or device.
+The reported numbers always use the GPU at batch 1,024, which repeats exactly.</p>
+<div class="box"><div class="scroll"><table id="reptab"></table></div></div>
+
+<!-- ============================================================ 12 -->
+<h2 id="s-options"><span class="num">13</span>Why this fine-tune: the nine options</h2>
+<p class="lede">Mean of seeds 19–21, scored on the Reader with cached Fixer output (so the absolute numbers differ by a few images from section 6).
+Stress columns use <span id="op-n"></span> source digits. The full comparison is on the <a href="../b2-finetune-decision/b2_finetune_decision.html">B2 fine-tune decision page</a>.</p>
+<div class="box"><div class="scroll"><table id="opttab"></table></div></div>
+
+<footer>
+  Measured by <code>personal/pages/b2-finetuned-benchmark/extract.py</code> (validation part only; GPU and a CPU child process), on 2026-12-01.
+  Hold-out: <code>results/b2-holdout-result.json</code> (PR #36). Seeds and stress test: <code>results/research_100ep_fair*.json*</code>, <code>results/b2-finetune-shift-robustness.json</code>.
+  Fine-tune options: <code>results/b2-finetune-options.json</code>. Rebuild: <code>cd personal/pages/b2-finetuned-benchmark &amp;&amp; python3 build.py</code>.
+</footer>
+</main>
+<div class="tip" id="tip"></div>
+<script>
+/*__DATA__*/
+/*__APP__*/
+</script>
+</body>
+</html>

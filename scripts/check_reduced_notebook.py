@@ -3,9 +3,11 @@
     python3 scripts/check_reduced_notebook.py --path 2-3            # Cell 2 -> Cell 3 (primary evaluation)
     python3 scripts/check_reduced_notebook.py --path 1-3 --gpu 0    # Cell 1 -> Cell 3 (training from scratch)
 
-The notebook lives in submission/ (brief §3B: every file sits beside it, bare file names). Before a run, the git-ignored
-copies are put in place and checked: the frozen model (exports/, sha256 from exports/final_model.json),
-student_dataset.npz, and instructor_dataset.npz. The latter is, by default (--instructor val), the 4,500 images of
+The notebook lives in submission/ (brief §3B: every file sits beside it, bare file names). Before a run, three files
+are put in place and checked: the frozen model (committed there since 2026-12-03), and the git-ignored
+student_dataset.npz and instructor_dataset.npz. The frozen
+model is NeuroHIO B2, exports/second_proposal_model/second_proposal_model.keras (sha256 from
+second_proposal_model.json beside it), copied under its submission name s4043097_project1_model.keras. The latter is, by default (--instructor val), the 4,500 images of
 the validation part (split ce1ae4ceb3b1), so Cell 3 prints a validation accuracy and no hold-out test image is ever
 predicted. --instructor copy makes it a renamed copy of student_dataset.npz, as brief §8 suggests; that copy holds
 the hold-out test part, so its accuracy is not a result and it must not be used with a newly trained model.
@@ -30,7 +32,8 @@ from nbclient import NotebookClient
 REPO = Path(__file__).resolve().parents[1]
 FOLDER = REPO / "submission"
 NOTEBOOK = FOLDER / "s4043097_project1_reduced_notebook.ipynb"
-FROZEN = REPO / "exports" / "s4043097_project1_model.keras"
+FROZEN = REPO / "exports" / "second_proposal_model" / "second_proposal_model.keras"
+SUBMITTED = "s4043097_project1_model.keras"  # the name the brief asks for; Cell 2 loads this file
 DATA = REPO / "student_dataset.npz"
 KERNEL = "project1-tf"
 SPLIT = "ce1ae4ceb3b1"
@@ -45,12 +48,13 @@ def sha256(path):
 
 
 def stage(instructor):
-    """Put the three git-ignored files beside the notebook (copies, never links) and check them."""
-    frozen_sha = json.loads((REPO / "exports" / "final_model.json").read_text())["sha256"]
+    """Put the model and the two data files beside the notebook (copies, never links) and check them."""
+    record = json.loads(FROZEN.with_suffix(".json").read_text())["models"]
+    frozen_sha = next(m["sha256"] for m in record if m["file"] == FROZEN.name)
     if sha256(FROZEN) != frozen_sha:
         sys.exit(f"{FROZEN} does not match the frozen sha256 {frozen_sha[:8]}; refusing to run")
     data_sha = sha256(DATA)
-    wanted = {FROZEN.name: (FROZEN, frozen_sha), DATA.name: (DATA, data_sha)}
+    wanted = {SUBMITTED: (FROZEN, frozen_sha), DATA.name: (DATA, data_sha)}
     if instructor == "copy":
         wanted["instructor_dataset.npz"] = (DATA, data_sha)
     else:
@@ -141,7 +145,7 @@ def main():
     executed = FOLDER / "executed" / f"{args.path}_{device}.ipynb"
     executed.parent.mkdir(exist_ok=True)
     nbformat.write(nb, executed)
-    if sha256(FROZEN) != frozen_sha or sha256(FOLDER / FROZEN.name) != frozen_sha:
+    if sha256(FROZEN) != frozen_sha or sha256(FOLDER / SUBMITTED) != frozen_sha:
         sys.exit("the frozen model file changed during the run")
     print(json.dumps(report))
     print(f"executed copy: {executed.relative_to(REPO)}")

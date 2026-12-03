@@ -1,0 +1,1098 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>B2 fine-tune decision</title>
+<style>
+:root {
+  color-scheme: light;
+  --fg: var(--foreground, #0b0b0b);
+  --fg2: var(--muted-foreground, #52514e);
+  --line: var(--border, rgba(11, 11, 11, .12));
+  --wash: var(--muted, rgba(11, 11, 11, .045));
+  --cardc: var(--card, #f6f6f3);
+  --tipbg: var(--popover, #ffffff);
+  --pagebg: #fcfcfb;
+  --rad: var(--radius, 8px);
+  --mono: var(--font-mono, ui-monospace, "SF Mono", Menlo, Consolas, monospace);
+  --sans: var(--font-sans, system-ui, -apple-system, "Segoe UI", sans-serif);
+  /* layer kinds: fixed order from the categorical palette */
+  --k-conv: #2a78d6; --k-bn: #1baf7a; --k-relu: #eb6834; --k-pool: #6250d6; --k-dense: #e87ba4; --k-plain: #898781;
+  --s1: #2a78d6; --s2: #eb6834; --s3: #1baf7a;
+  --good: #0ca30c; --bad: #d03b3b;
+  --grid: rgba(11, 11, 11, .08);
+  --seq0: #f0efec; --seq1: #104281;
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --fg: var(--foreground, #f0efec);
+  --fg2: var(--muted-foreground, #c3c2b7);
+  --line: var(--border, rgba(255, 255, 255, .13));
+  --wash: var(--muted, rgba(255, 255, 255, .06));
+  --cardc: var(--card, #232322);
+  --tipbg: var(--popover, #262625);
+  --pagebg: #1a1a19;
+  --k-conv: #3987e5; --k-bn: #199e70; --k-relu: #d95926; --k-pool: #9085e9; --k-dense: #d55181; --k-plain: #898781;
+  --s1: #3987e5; --s2: #d95926; --s3: #199e70;
+  --good: #0ca30c; --bad: #e66767;
+  --grid: rgba(255, 255, 255, .09);
+  --seq0: #2a2a29; --seq1: #86b6ef;
+}
+* { box-sizing: border-box; }
+body { margin: 0; color: var(--fg); font-family: var(--sans); font-size: 14px; line-height: 1.55; }
+html.standalone body { background: var(--pagebg); }
+html.standalone main { padding: 28px 16px 64px; }
+main { max-width: 760px; margin: 0 auto; }
+h1 { font-size: 24px; line-height: 1.2; margin: 0 0 6px; letter-spacing: -.01em; }
+html:not(.standalone) h1 { display: none; }
+h2 { font-size: 18px; margin: 44px 0 4px; letter-spacing: -.005em; scroll-margin-top: 12px; }
+h2 .num { color: var(--fg2); font-weight: 500; margin-right: 6px; font-variant-numeric: tabular-nums; }
+h3 { font-size: 14px; margin: 0 0 4px; }
+p { margin: 6px 0; }
+.lede { color: var(--fg2); max-width: 66ch; }
+.mut { color: var(--fg2); }
+.small { font-size: 12.5px; }
+code, .mono { font-family: var(--mono); font-size: .92em; }
+code { background: var(--wash); padding: 1px 5px; border-radius: 4px; }
+a { color: inherit; text-decoration-color: var(--line); text-underline-offset: 3px; }
+a:hover { text-decoration-color: currentColor; }
+.box { background: var(--cardc); border: 1px solid var(--line); border-radius: var(--rad); padding: 16px; margin-top: 12px; }
+.row { display: flex; gap: 16px; flex-wrap: wrap; }
+.grow { flex: 1 1 0; min-width: 0; }
+canvas { image-rendering: pixelated; display: block; }
+svg { display: block; }
+svg text { fill: var(--fg2); font-family: var(--sans); font-size: 11px; }
+
+/* buttons, chips, segmented controls */
+button { font: inherit; font-size: 12.5px; color: var(--fg); background: transparent; border: 1px solid var(--line);
+  border-radius: 6px; padding: 5px 10px; cursor: pointer; transition: background .15s, border-color .15s, transform .08s; }
+button:hover { background: var(--wash); }
+button:active { transform: scale(.96); }
+button:focus-visible, [tabindex]:focus-visible, summary:focus-visible { outline: 2px solid var(--s1); outline-offset: 2px; }
+button.primary { background: var(--fg); color: var(--pagebg); border-color: var(--fg); font-weight: 600; }
+html:not(.standalone) button.primary { color: var(--background, var(--pagebg)); }
+button.primary:hover { opacity: .88; }
+.seg { display: inline-flex; border: 1px solid var(--line); border-radius: 7px; padding: 2px; gap: 2px; }
+.seg button { border: 0; padding: 4px 10px; border-radius: 5px; color: var(--fg2); }
+.seg button[aria-pressed="true"] { background: var(--fg); color: var(--pagebg); font-weight: 600; }
+html:not(.standalone) .seg button[aria-pressed="true"] { color: var(--background, var(--pagebg)); }
+.ctl { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: 12.5px; color: var(--fg2); }
+input[type=range] { accent-color: var(--s1); }
+
+/* top navigation and tiles */
+nav.toc { display: flex; flex-wrap: wrap; gap: 6px; margin: 14px 0 0; }
+nav.toc a { font-size: 12.5px; text-decoration: none; border: 1px solid var(--line); border-radius: 999px; padding: 3px 11px;
+  color: var(--fg2); transition: background .15s, color .15s; }
+nav.toc a:hover { background: var(--wash); color: var(--fg); }
+.tiles { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-top: 16px; }
+@media (max-width: 620px) { .tiles { grid-template-columns: repeat(2, 1fr); } }
+.tile { border: 1px solid var(--line); border-radius: var(--rad); padding: 10px 12px; background: var(--cardc); }
+.tile .v { font-size: 22px; font-weight: 650; font-variant-numeric: tabular-nums; letter-spacing: -.01em; line-height: 1.2; }
+.tile .l { font-size: 12px; color: var(--fg2); line-height: 1.35; margin-top: 2px; }
+
+/* pipeline strip */
+.pipe { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; justify-content: space-between; }
+.pipe .step { text-align: center; font-size: 12px; color: var(--fg2); }
+.pipe .step canvas { margin: 0 auto 4px; border-radius: 4px; border: 1px solid var(--line); }
+.pipe .op { font-family: var(--mono); font-size: 11.5px; color: var(--fg2); text-align: center; flex: 1 1 40px; min-width: 40px; }
+.pipe .op i { display: block; height: 2px; background: var(--line); position: relative; margin: 5px 4px 0; overflow: hidden; border-radius: 2px; }
+.pipe .op i::after { content: ""; position: absolute; inset: 0 auto 0 -30%; width: 30%; background: var(--s1); border-radius: 2px;
+  animation: flow 1.8s linear infinite; }
+@keyframes flow { to { left: 100%; } }
+.netbox { border: 1px solid var(--line); border-radius: 6px; padding: 10px 8px; font-size: 11.5px; line-height: 1.3; width: 92px; margin: 0 auto 4px;
+  background: linear-gradient(135deg, color-mix(in srgb, var(--k-conv) 16%, transparent), color-mix(in srgb, var(--k-dense) 16%, transparent)); color: var(--fg); }
+.answer { font-size: 30px; font-weight: 700; line-height: 1; width: 64px; height: 64px; display: grid; place-items: center; margin: 0 auto 4px;
+  border-radius: 6px; border: 1px solid var(--line); background: var(--wash); font-variant-numeric: tabular-nums; }
+.answer small { display: block; font-size: 11px; font-weight: 500; color: var(--fg2); margin-top: 2px; }
+
+/* architecture */
+#arch { width: 100%; height: auto; }
+#arch .vol { cursor: pointer; transition: opacity .15s; }
+#arch .vol:hover polygon, #arch .vol.on polygon { stroke-width: 1.6; }
+#arch.dim .vol:not(.on) { opacity: .35; }
+#arch .oplabel { font-size: 10.5px; }
+#arch .shape { font-family: var(--mono); font-size: 10.5px; fill: var(--fg); }
+.legend { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 12px; color: var(--fg2); margin-top: 8px; }
+.legend i { width: 10px; height: 10px; border-radius: 2px; display: inline-block; margin-right: 5px; vertical-align: -1px; }
+.share { display: flex; height: 22px; gap: 2px; margin-top: 10px; }
+.share div { height: 100%; border-radius: 3px; min-width: 2px; transition: filter .15s, transform .15s; cursor: default; }
+.share div:hover, .share div.on { filter: brightness(1.15); transform: scaleY(1.25); }
+.sharelabels { display: flex; gap: 2px; font-size: 11px; color: var(--fg2); margin-top: 3px; }
+.sharelabels span { overflow: hidden; white-space: nowrap; text-overflow: clip; }
+table { border-collapse: collapse; width: 100%; font-size: 12.5px; font-variant-numeric: tabular-nums; }
+th, td { text-align: right; padding: 5px 8px; border-bottom: 1px solid var(--line); }
+th:first-child, td:first-child, th.l, td.l { text-align: left; }
+th { color: var(--fg2); font-weight: 500; font-size: 12px; white-space: nowrap; }
+tfoot td { font-weight: 650; border-bottom: 0; }
+#layers tbody tr.lay { cursor: pointer; transition: background .12s; }
+#layers tbody tr.lay:hover, #layers tbody tr.lay.hot { background: var(--wash); }
+#layers tr.lay td:first-child { white-space: nowrap; }
+#layers .dot { width: 9px; height: 9px; border-radius: 2px; display: inline-block; margin-right: 7px; }
+#layers .caret { display: inline-block; width: 10px; color: var(--fg2); transition: transform .18s; font-size: 10px; }
+#layers tr.open .caret { transform: rotate(90deg); }
+#layers tr.detail td { text-align: left; padding: 0; border-bottom: 0; }
+#layers tr.detail .inner { display: grid; grid-template-rows: 0fr; transition: grid-template-rows .22s ease; }
+#layers tr.detail.open .inner { grid-template-rows: 1fr; }
+#layers tr.detail .inner > div { overflow: hidden; }
+#layers tr.detail .pad { padding: 8px 10px 12px 26px; border-bottom: 1px solid var(--line); color: var(--fg); font-size: 13px; }
+#layers tr.stagehead td { text-align: left; font-size: 11px; text-transform: uppercase; letter-spacing: .06em; color: var(--fg2); padding-top: 12px; }
+.formula { font-family: var(--mono); font-size: 12.5px; background: var(--wash); border-radius: 6px; padding: 6px 9px; display: inline-block; margin: 4px 0; }
+.chip { display: inline-block; font-size: 11px; border: 1px solid var(--line); border-radius: 999px; padding: 0 7px; color: var(--fg2); margin-left: 6px; white-space: nowrap; vertical-align: 1px; }
+.chip.book { border-color: color-mix(in srgb, var(--s1) 55%, transparent); color: var(--fg); }
+.chip.extra { border-style: dashed; }
+.link { border: 0; padding: 0; color: var(--fg); text-decoration: underline; text-decoration-color: var(--line); text-underline-offset: 3px; font-size: inherit; background: none; }
+.link:hover { background: none; text-decoration-color: currentColor; }
+
+/* live demo */
+.tabs { display: flex; gap: 2px; border-bottom: 1px solid var(--line); margin: -4px 0 12px; }
+.tabs button { border: 0; border-bottom: 2px solid transparent; border-radius: 0; padding: 6px 12px; color: var(--fg2); margin-bottom: -1px; }
+.tabs button[aria-selected="true"] { color: var(--fg); border-bottom-color: var(--fg); font-weight: 600; }
+.tabs button:hover { background: none; color: var(--fg); }
+.gallery { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 22px; }
+@media (max-width: 560px) { .gallery { grid-template-columns: 1fr; } }
+.gallery .cls { display: flex; align-items: center; gap: 4px; }
+.gallery .name { width: 74px; white-space: nowrap; font-size: 12px; color: var(--fg2); flex: none; font-variant-numeric: tabular-nums; }
+.gallery .name b { color: var(--fg); font-size: 13px; }
+.thumb { padding: 0; border: 1px solid var(--line); border-radius: 4px; overflow: hidden; position: relative; line-height: 0; width: 38px; height: 38px;
+  flex: none; transition: transform .12s, box-shadow .12s; background: #000; }
+.thumb canvas { width: 36px; height: 36px; }
+.thumb:hover { transform: translateY(-2px) scale(1.08); z-index: 2; background: #000; }
+.thumb[aria-pressed="true"] { box-shadow: 0 0 0 2px var(--cardc), 0 0 0 4px var(--fg); z-index: 1; }
+.thumb.wrong::after { content: ""; position: absolute; right: 2px; top: 2px; width: 7px; height: 7px; border-radius: 50%; background: var(--bad); box-shadow: 0 0 0 1.5px #000; }
+.drawwrap { display: flex; gap: 16px; flex-wrap: wrap; align-items: flex-start; }
+#pad { width: 224px; height: 224px; border-radius: 6px; border: 1px solid var(--line); background: #fff; touch-action: none; cursor: crosshair; image-rendering: auto; }
+.now { display: flex; gap: 14px; flex-wrap: wrap; align-items: flex-start; margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--line); }
+.now .img { text-align: center; font-size: 11.5px; color: var(--fg2); }
+.now .img canvas { border-radius: 4px; border: 1px solid var(--line); margin-bottom: 3px; }
+.verdict { font-size: 13px; margin-bottom: 6px; min-height: 40px; }
+.verdict b { font-size: 15px; }
+.pill { display: inline-block; font-size: 11px; font-weight: 600; border-radius: 999px; padding: 0 8px; margin-left: 6px; vertical-align: 1px; border: 1px solid currentColor; }
+.pill.ok { color: var(--good); } .pill.no { color: var(--bad); } .pill.na { color: var(--fg2); }
+.bars { display: grid; grid-template-columns: 46px 1fr 48px; gap: 3px 8px; align-items: center; font-size: 12px; font-variant-numeric: tabular-nums; }
+.bars .lab { color: var(--fg2); white-space: nowrap; } .bars .lab b { color: var(--fg); }
+.bars .track { height: 12px; background: var(--wash); border-radius: 3px; overflow: hidden; }
+.bars .fill { height: 100%; width: 0; background: var(--s1); border-radius: 0 3px 3px 0; transition: width .35s cubic-bezier(.2, .8, .2, 1); opacity: .45; }
+.bars .fill.top { opacity: 1; }
+.bars .val { text-align: right; color: var(--fg2); }
+.bars .row { display: contents; cursor: default; }
+.bars .row.truth .lab::after { content: " ●"; color: var(--fg2); font-size: 8px; vertical-align: 2px; }
+.stages { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; margin-top: 16px; }
+.stages button { padding: 4px 8px; font-size: 12px; position: relative; }
+.stages button[aria-pressed="true"] { background: var(--fg); color: var(--pagebg); border-color: var(--fg); font-weight: 600; }
+html:not(.standalone) .stages button[aria-pressed="true"] { color: var(--background, var(--pagebg)); }
+.stages button .k { display: inline-block; width: 7px; height: 7px; border-radius: 2px; margin-right: 5px; }
+.stages .sep { color: var(--fg2); font-size: 11px; }
+.stagebar { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; margin-top: 10px; }
+#caption { font-size: 12.5px; color: var(--fg2); margin: 10px 0 6px; min-height: 38px; }
+#caption b { color: var(--fg); }
+#mapwrap { position: relative; }
+#maps { width: 100%; border-radius: 4px; cursor: crosshair; transition: opacity .18s; }
+#maps.swap { opacity: .2; }
+#headview { display: none; }
+.zoom { display: flex; gap: 14px; flex-wrap: wrap; align-items: flex-start; margin-top: 12px; }
+.zoom canvas { border-radius: 4px; border: 1px solid var(--line); }
+.zoom .cap { font-size: 11.5px; color: var(--fg2); margin-top: 3px; text-align: center; }
+.zoom .txt { font-size: 12.5px; flex: 1 1 200px; min-width: 200px; }
+.zoom .txt .mono { font-size: 12px; }
+.scalebar { display: flex; align-items: center; gap: 6px; font-size: 11px; color: var(--fg2); margin-top: 6px; }
+.scalebar canvas { width: 120px; height: 8px; border-radius: 2px; image-rendering: auto; }
+.tip { position: fixed; pointer-events: none; background: var(--tipbg); color: var(--fg); border: 1px solid var(--line); border-radius: 6px; padding: 6px 9px;
+  font-size: 12px; display: none; z-index: 20; box-shadow: 0 4px 14px rgba(0, 0, 0, .18); max-width: 260px; line-height: 1.45; font-variant-numeric: tabular-nums; }
+.tip .n { color: var(--fg2); }
+
+/* operations */
+.byhand { display: flex; gap: 14px; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; }
+.byhand .cv { text-align: center; font-size: 11.5px; color: var(--fg2); }
+.byhand canvas { border-radius: 4px; border: 1px solid var(--line); cursor: crosshair; margin-bottom: 3px; }
+.sum { flex: 1 1 210px; min-width: 210px; max-width: 250px; font-size: 12px; }
+.g3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 2px; font-family: var(--mono); font-size: 10.5px; }
+.g3 span { text-align: center; padding: 4px 0; border-radius: 3px; background: var(--wash); transition: background .12s; font-variant-numeric: tabular-nums; }
+.g3 span.pad0 { color: var(--fg2); background: repeating-linear-gradient(45deg, transparent 0 3px, var(--wash) 3px 6px); }
+.sum .lab { color: var(--fg2); font-size: 11.5px; margin: 6px 0 2px; display: flex; justify-content: space-between; }
+.sum .chain { font-family: var(--mono); font-size: 12px; margin-top: 8px; line-height: 1.7; }
+.sum .chain b { font-size: 13px; }
+.kstrip { display: flex; flex-wrap: wrap; gap: 3px; margin-top: 10px; }
+.kstrip button { padding: 0; width: 20px; height: 20px; border-radius: 3px; overflow: hidden; line-height: 0; }
+.kstrip button canvas { width: 18px; height: 18px; }
+.kstrip button[aria-pressed="true"] { box-shadow: 0 0 0 2px var(--cardc), 0 0 0 4px var(--fg); }
+.cards { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 12px; }
+@media (max-width: 620px) { .cards { grid-template-columns: 1fr; } }
+.cards .box { margin-top: 0; }
+.poolgrid { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+.pg { display: grid; gap: 1px; font-family: var(--mono); font-size: 9.5px; }
+.pg span { display: grid; place-items: center; border-radius: 2px; color: #fff; transition: outline-color .1s, opacity .12s; outline: 2px solid transparent; outline-offset: -2px; font-variant-numeric: tabular-nums; }
+.pg span.hl { outline-color: var(--fg); z-index: 1; } .pg span.win { outline-color: var(--s2); z-index: 2; }
+.pg.fade span:not(.hl):not(.win) { opacity: .35; }
+
+/* head */
+#drop { width: 100%; max-width: 384px; border-radius: 4px; }
+.target { display: grid; grid-template-columns: 46px 1fr 1fr; gap: 3px 10px; align-items: center; font-size: 12px; font-variant-numeric: tabular-nums; }
+.target .track { height: 11px; background: var(--wash); border-radius: 3px; overflow: hidden; position: relative; }
+.target .fill { height: 100%; border-radius: 0 3px 3px 0; transition: width .25s; }
+.target .hd { font-size: 11.5px; color: var(--fg2); }
+.loss { display: flex; gap: 22px; flex-wrap: wrap; margin-top: 10px; }
+.loss .v { font-size: 20px; font-weight: 650; font-variant-numeric: tabular-nums; }
+.loss .l { font-size: 12px; color: var(--fg2); }
+
+/* charts */
+.chart { position: relative; }
+.chart svg { width: 100%; height: auto; overflow: visible; }
+.chart .title { font-size: 12.5px; font-weight: 600; margin-bottom: 2px; }
+.chart .gridl { stroke: var(--grid); stroke-width: 1; }
+.chart .axisl { stroke: var(--line); stroke-width: 1; }
+.chart path.ln { fill: none; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+.chart .dl { font-size: 11px; fill: var(--fg); }
+.key { display: flex; gap: 14px; font-size: 12px; color: var(--fg2); flex-wrap: wrap; }
+.key i { display: inline-block; width: 14px; height: 0; border-top: 2px solid; vertical-align: 3px; margin-right: 5px; }
+.recipe { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+@media (max-width: 620px) { .recipe { grid-template-columns: 1fr 1fr; } }
+.recipe div { background: var(--wash); border-radius: 6px; padding: 8px 10px; font-size: 12px; color: var(--fg2); line-height: 1.4; }
+.recipe b { display: block; color: var(--fg); font-size: 13px; font-variant-numeric: tabular-nums; }
+#cm { display: grid; grid-template-columns: 30px repeat(9, 1fr); gap: 2px; font-size: 11.5px; font-variant-numeric: tabular-nums; max-width: 420px; }
+#cm span { aspect-ratio: 1; display: grid; place-items: center; border-radius: 3px; transition: transform .1s; }
+#cm span.h { aspect-ratio: auto; color: var(--fg2); font-size: 11px; }
+#cm span.c:hover { transform: scale(1.15); outline: 2px solid var(--fg); z-index: 1; }
+#cm span.diag { background: var(--wash); color: var(--fg2); }
+
+/* Q&A */
+.qatools { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-top: 10px; }
+.qatools input[type=search] { font: inherit; font-size: 13px; padding: 6px 10px; border-radius: 6px; border: 1px solid var(--line); background: transparent; color: var(--fg);
+  flex: 1 1 120px; min-width: 120px; }
+.qa { border: 1px solid var(--line); border-radius: var(--rad); margin-top: 8px; background: var(--cardc); overflow: hidden; }
+.qa summary { cursor: pointer; padding: 10px 14px; font-weight: 600; font-size: 13.5px; list-style: none; display: flex; gap: 10px; align-items: baseline; }
+.qa summary::-webkit-details-marker { display: none; }
+.qa summary::before { content: "+"; color: var(--fg2); font-weight: 400; width: 10px; flex: none; transition: transform .2s; display: inline-block; text-align: center; }
+.qa[open] summary::before { transform: rotate(45deg); }
+.qa summary:hover { background: var(--wash); }
+.qa summary .q { flex: 1; }
+.qa .a { padding: 0 14px 12px 34px; font-size: 13.5px; animation: reveal .25s ease; }
+.qa .a p:first-child { margin-top: 0; }
+.qa .short { border-left: 3px solid var(--s1); padding: 2px 0 2px 10px; margin: 0 0 8px; }
+@keyframes reveal { from { opacity: 0; transform: translateY(-4px); } }
+.note { border-left: 3px solid var(--line); padding-left: 10px; color: var(--fg2); font-size: 12.5px; margin-top: 10px; }
+footer { margin-top: 40px; font-size: 12px; color: var(--fg2); border-top: 1px solid var(--line); padding-top: 12px; }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+
+/* inside a conv stage: blocks and receptive field */
+#arch .opl { cursor: pointer; }
+#arch .opl:hover .oplabel { fill: var(--fg); text-decoration: underline; }
+#inside { border-top: 1px solid var(--line); margin-top: 12px; padding-top: 14px; animation: reveal .25s ease; }
+.inhead { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; }
+.inhead .link { color: var(--fg2); font-size: 12.5px; white-space: nowrap; }
+.chain2 { display: flex; align-items: stretch; gap: 6px; flex-wrap: wrap; margin-top: 8px; }
+.chain2 .io { align-self: center; font-family: var(--mono); font-size: 11.5px; color: var(--fg); text-align: center; line-height: 1.3; }
+.chain2 .io small { display: block; font-family: var(--sans); font-size: 11px; color: var(--fg2); }
+.chain2 .arr, .rfgrow .arr { align-self: center; color: var(--fg2); }
+.blk { text-align: left; padding: 8px 10px; border-radius: 8px; flex: 1 1 190px; min-width: 190px; line-height: 1.5; }
+.blk:active { transform: scale(.985); }
+.blk[aria-pressed="true"] { border-color: var(--s2); box-shadow: inset 0 0 0 1px var(--s2); background: color-mix(in srgb, var(--s2) 9%, transparent); }
+.blk > b { display: block; font-size: 13px; }
+.blk > b .mut { font-weight: 400; }
+.blk .ly { display: flex; justify-content: space-between; gap: 10px; white-space: nowrap; font-size: 12px; color: var(--fg2); font-variant-numeric: tabular-nums; }
+.blk .ly i { width: 8px; height: 8px; border-radius: 2px; display: inline-block; margin-right: 6px; }
+.blk .sees { display: block; margin-top: 5px; padding-top: 5px; border-top: 1px solid var(--line); font-size: 12px; }
+.rfrow { display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); gap: 8px 34px; position: relative; margin-top: 12px; }
+@media (max-width: 520px) { .rfrow { gap: 8px 16px; } }
+.rfp { min-width: 0; }
+.rfp .t { font-size: 12px; line-height: 1.3; margin-bottom: 4px; }
+.rfp .t b { display: block; }
+.rfp .t span { color: var(--fg2); font-size: 11.5px; }
+.rfp .map { position: relative; border: 1px solid var(--line); border-radius: 4px; overflow: hidden; cursor: crosshair; background: #000; }
+.rfp .map canvas { width: 100%; height: auto; aspect-ratio: 1; }
+.rfp .map svg { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.rfp svg.close { width: 100%; height: auto; margin-top: 12px; border-radius: 4px; }
+.rfp .cnt { font-size: 12px; margin-top: 4px; line-height: 1.35; font-variant-numeric: tabular-nums; }
+.rfcon { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; overflow: visible; }
+.rfgrow { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; margin-top: 14px; font-size: 12px; }
+.gchip { font-size: 11.5px; border: 1px solid var(--line); border-radius: 999px; padding: 1px 8px; color: var(--fg2); white-space: nowrap; font-variant-numeric: tabular-nums; }
+button.gchip { color: var(--fg); }
+button.gchip[aria-pressed="true"] { border-color: var(--s2); box-shadow: inset 0 0 0 1px var(--s2); font-weight: 600; }
+
+/* ---- additions for the B2 fine-tune decision page ---- */
+:root { --tr: #1baf7a; --fz: #898781; --avg: #e0a100; --nw: #6250d6; --warn: #eb6834; }
+:root[data-theme="dark"] { --tr: #199e70; --avg: #d4a017; --nw: #9085e9; --warn: #d95926; }
+.good { color: var(--good); }
+.tile.rec { border-color: color-mix(in srgb, var(--tr) 60%, transparent); background: color-mix(in srgb, var(--tr) 9%, var(--cardc)); }
+.ctlrow { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.seg { flex-wrap: wrap; }
+.small-seg button { font-size: 12px; padding: 3px 8px; }
+
+/* decision */
+.verdict-line { font-size: 15px; margin: 0 0 4px; }
+.card3 { background: var(--cardc); }
+
+/* option chips */
+.optchips { display: flex; flex-wrap: wrap; gap: 5px; margin-bottom: 10px; }
+.optchips button { font-size: 12px; padding: 3px 10px; border-radius: 999px; color: var(--fg2); }
+.optchips button[aria-pressed="true"] { background: var(--fg); color: var(--pagebg); border-color: var(--fg); font-weight: 600; }
+html:not(.standalone) .optchips button[aria-pressed="true"] { color: var(--background, var(--pagebg)); }
+.optchips button.rec::after { content: " ★"; color: var(--tr); }
+.optchips button[aria-pressed="true"].rec::after { color: inherit; }
+
+/* architecture */
+.arch-wrap { overflow-x: auto; }
+#arch { width: 100%; min-width: 560px; height: auto; }
+#arch .blk rect.bx { fill: var(--cardc); stroke: var(--line); stroke-width: 1.2; transition: fill .35s, stroke .35s, opacity .35s; }
+#arch .blk { cursor: pointer; }
+#arch .blk:hover rect.bx { stroke: var(--fg); }
+#arch .blk.sel rect.bx { stroke: var(--fg); stroke-width: 2; }
+#arch .blk.trained rect.bx { fill: color-mix(in srgb, var(--tr) 20%, var(--cardc)); stroke: var(--tr); }
+#arch .blk.avg rect.bx { fill: color-mix(in srgb, var(--avg) 18%, var(--cardc)); stroke: var(--avg); }
+#arch .blk.new rect.bx { fill: color-mix(in srgb, var(--nw) 18%, var(--cardc)); stroke: var(--nw); stroke-dasharray: 5 3; }
+#arch .blk.frozen rect.bx { fill: var(--wash); }
+#arch .blk.frozen text.t { fill: var(--fg2); }
+#arch .blk.hidden { opacity: 0; pointer-events: none; }
+#arch .blk { transition: opacity .35s; }
+#arch text.t { fill: var(--fg); font-weight: 650; font-size: 12px; }
+#arch text.w { font-family: var(--mono); font-size: 10.5px; }
+#arch text.st { font-size: 10px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; transition: fill .35s; }
+#arch .blk.trained text.st { fill: var(--tr); } #arch .blk.avg text.st { fill: var(--avg); } #arch .blk.new text.st { fill: var(--nw); }
+#arch .edge { fill: none; stroke: var(--fg2); stroke-width: 1.4; opacity: .55; }
+#arch .edge.flow { stroke-dasharray: 4 5; animation: dash 1.1s linear infinite; opacity: .8; }
+@keyframes dash { to { stroke-dashoffset: -18; } }
+#arch .elab { font-size: 10.5px; font-weight: 600; transition: fill .35s; }
+#arch .elab.ok { fill: var(--tr); } #arch .elab.bad { fill: var(--warn); } #arch .elab.na { fill: var(--fg2); font-weight: 400; }
+#arch .frame { fill: none; stroke: var(--line); stroke-dasharray: 6 4; }
+#arch .frame-t { font-size: 11px; font-weight: 650; fill: var(--fg2); letter-spacing: .05em; text-transform: uppercase; }
+#arch .mul { fill: var(--cardc); stroke: var(--fg2); }
+@media (prefers-reduced-motion: reduce) { #arch .edge.flow { animation: none; } }
+.archfoot { display: flex; justify-content: space-between; align-items: flex-end; gap: 10px; flex-wrap: wrap; margin-top: 6px; }
+.lg { width: 11px; height: 11px; border-radius: 3px; display: inline-block; margin-right: 5px; vertical-align: -1px; border: 1.5px solid; }
+.lg.trained { background: color-mix(in srgb, var(--tr) 25%, transparent); border-color: var(--tr); }
+.lg.frozen { background: var(--wash); border-color: var(--line); }
+.lg.avg { background: color-mix(in srgb, var(--avg) 25%, transparent); border-color: var(--avg); }
+.lg.new { background: color-mix(in srgb, var(--nw) 25%, transparent); border-color: var(--nw); border-style: dashed; }
+.counter { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.counter b { font-size: 20px; letter-spacing: -.01em; }
+.sharebar { display: flex; height: 10px; border-radius: 5px; overflow: hidden; margin-top: 8px; background: var(--wash); gap: 1px; }
+.sharebar div { height: 100%; transition: background .35s, flex-grow .35s; cursor: default; }
+.arch-card { margin-top: 12px; padding: 10px 12px; border-radius: 6px; background: var(--wash); font-size: 13px; min-height: 64px; animation: reveal .25s ease; }
+.arch-card .h { font-weight: 650; }
+.arch-card .kv { display: flex; gap: 6px 16px; flex-wrap: wrap; font-size: 12px; color: var(--fg2); margin-top: 4px; font-variant-numeric: tabular-nums; }
+.arch-card .kv b { color: var(--fg); }
+
+/* lanes */
+.lanes { display: grid; gap: 10px; }
+.lane { border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; transition: border-color .2s, background .2s, opacity .2s; }
+.lanes:hover .lane { opacity: .55; }
+.lanes .lane:hover { opacity: 1; border-color: var(--fg2); background: var(--wash); }
+.lane.adopt { border-color: color-mix(in srgb, var(--tr) 55%, transparent); }
+.lane-h { display: flex; justify-content: space-between; gap: 8px; font-size: 12.5px; margin-bottom: 6px; }
+.okc { color: var(--tr); font-weight: 600; font-size: 12px; }
+.lane-row { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; }
+.nd { font-size: 12px; line-height: 1.25; border: 1px solid var(--line); border-radius: 6px; padding: 4px 8px; background: var(--cardc); text-align: center; }
+.nd small { color: var(--fg2); font-size: 10.5px; }
+.nd.bad { border-color: var(--warn); color: var(--warn); background: color-mix(in srgb, var(--warn) 9%, var(--cardc)); font-weight: 600; }
+.nd.ok { border-color: var(--tr); color: var(--tr); background: color-mix(in srgb, var(--tr) 9%, var(--cardc)); font-weight: 600; }
+.nd.rd { font-weight: 650; }
+.nd.train { border-color: var(--tr); box-shadow: 0 0 0 2px color-mix(in srgb, var(--tr) 25%, transparent); }
+.nd.lock { color: var(--fg2); background: var(--wash); }
+.ar { width: 18px; height: 2px; background: var(--line); position: relative; flex: none; overflow: hidden; }
+.ar::after { content: ""; position: absolute; inset: 0 auto 0 -40%; width: 40%; background: var(--fg2); }
+.lane:hover .ar::after { animation: arflow .9s linear infinite; }
+@keyframes arflow { to { left: 100%; } }
+.plus { color: var(--fg2); font-weight: 700; }
+
+/* evidence cards */
+.ev h3 { margin-bottom: 8px; }
+.evbar { display: grid; grid-template-columns: 92px 1fr 52px; gap: 8px; align-items: center; font-size: 12px; margin: 4px 0; }
+.evl { color: var(--fg2); white-space: nowrap; }
+.evt { height: 12px; background: var(--wash); border-radius: 3px; overflow: hidden; }
+.evt i { display: block; height: 100%; background: var(--fz); border-radius: 0 3px 3px 0; transform-origin: left; animation: grow .9s cubic-bezier(.2, .8, .2, 1); }
+.evt i.s3 { background: var(--tr); }
+@keyframes grow { from { transform: scaleX(0); } }
+.evv { text-align: right; }
+#gate-svg { width: 100%; height: auto; margin-bottom: 4px; }
+#gate-svg .ln { fill: none; stroke-width: 2; }
+#gate-svg .gl { stroke: var(--grid); }
+#gate-svg circle { transition: r .15s; }
+#gate-svg g.seed:hover circle { r: 4.5; }
+#gate-svg g.seed:hover .ln { stroke-width: 3.2; }
+
+/* options chart */
+.opts { margin-top: 10px; }
+.og { font-size: 11px; text-transform: uppercase; letter-spacing: .06em; color: var(--fg2); margin: 10px 0 2px; }
+.orow, .axisrow { display: grid; grid-template-columns: 200px 1fr 112px; gap: 10px; align-items: center; }
+.orow { padding: 4px 6px; margin: 0 -6px; border-radius: 6px; cursor: pointer; transition: background .15s; }
+.orow:hover { background: var(--wash); }
+.orow.sel { background: color-mix(in srgb, var(--tr) 11%, transparent); box-shadow: inset 3px 0 0 var(--tr); }
+.orow .nm { font-size: 12.5px; line-height: 1.25; }
+.orow .nm small { display: block; color: var(--fg2); font-size: 11px; }
+.orow .nm .star { color: var(--tr); }
+.orow .vv { text-align: right; font-size: 12.5px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.orow .vv small { display: block; color: var(--fg2); font-size: 11px; }
+.trk { position: relative; height: 22px; }
+.trk .zero { position: absolute; top: -4px; bottom: -4px; width: 1px; background: var(--fg2); opacity: .55; transition: left .45s cubic-bezier(.2, .8, .2, 1); }
+.trk .bar { position: absolute; top: 7px; height: 8px; border-radius: 2px; opacity: .3; transition: left .45s cubic-bezier(.2, .8, .2, 1), width .45s cubic-bezier(.2, .8, .2, 1), background .3s; }
+.trk .wh { position: absolute; top: 10px; height: 2px; background: var(--fg2); transition: left .45s cubic-bezier(.2, .8, .2, 1), width .45s cubic-bezier(.2, .8, .2, 1), opacity .3s; }
+.trk .dot { position: absolute; top: 5px; width: 12px; height: 12px; margin-left: -6px; border-radius: 50%; border: 2px solid var(--cardc);
+  transition: left .45s cubic-bezier(.2, .8, .2, 1), background .3s, transform .15s; }
+.orow:hover .dot { transform: scale(1.3); }
+.axis { position: relative; height: 18px; font-size: 11px; color: var(--fg2); border-top: 1px solid var(--line); }
+.axis span { position: absolute; top: 2px; transform: translateX(-50%); font-variant-numeric: tabular-nums; transition: left .45s; }
+@media (max-width: 620px) {
+  .orow, .axisrow { grid-template-columns: 1fr 86px; }
+  .orow .nm { grid-column: 1 / -1; }
+  .axisrow > span:first-child { display: none; }
+}
+
+/* 2x2 grid */
+.grid2 { display: grid; grid-template-columns: 74px 1fr 1fr; gap: 4px; font-size: 12px; }
+.grid2 .h { color: var(--fg2); font-size: 11.5px; display: grid; place-items: center; text-align: center; line-height: 1.2; padding: 2px; }
+.grid2 .c { border-radius: 6px; padding: 10px 6px; text-align: center; cursor: pointer; transition: transform .15s, box-shadow .15s, background .35s; border: 1px solid var(--line); }
+.grid2 .c:hover { transform: translateY(-2px); box-shadow: 0 6px 14px -8px rgba(0, 0, 0, .45); }
+.grid2 .c.sel { box-shadow: 0 0 0 2px var(--fg); }
+.grid2 .c b { display: block; font-size: 17px; font-variant-numeric: tabular-nums; }
+.grid2 .c small { font-size: 11px; color: var(--fg2); }
+.grid2 .c .rk { font-size: 10.5px; font-weight: 650; color: var(--tr); }
+
+/* staircase */
+.stairs { display: grid; gap: 7px; margin: 8px 0; }
+.st { display: grid; grid-template-columns: 128px 1fr 54px; gap: 8px; align-items: center; font-size: 12px; }
+.st .lb { line-height: 1.2; } .st .lb small { display: block; color: var(--fg2); font-size: 10.5px; font-family: var(--mono); }
+.st .tk { height: 16px; background: var(--wash); border-radius: 3px; overflow: hidden; }
+.st .tk i { display: block; height: 100%; width: 0; background: var(--tr); opacity: .45; border-radius: 0 3px 3px 0; transition: width .9s cubic-bezier(.2, .8, .2, 1); }
+.st.top .tk i { opacity: 1; }
+.st .vl { text-align: right; font-variant-numeric: tabular-nums; font-weight: 600; }
+
+/* fixed / broken */
+.fb { display: grid; gap: 6px; }
+.fbr { display: grid; grid-template-columns: 58px 1fr 1fr 70px; gap: 0; align-items: center; font-size: 12px; font-variant-numeric: tabular-nums; }
+.fbr .sd { color: var(--fg2); }
+.fbr .l, .fbr .r { height: 18px; display: flex; }
+.fbr .l { justify-content: flex-end; border-right: 1px solid var(--fg2); }
+.fbr .l i, .fbr .r i { display: block; height: 100%; transition: width .5s cubic-bezier(.2, .8, .2, 1); position: relative; }
+.fbr .l i { background: var(--bad); border-radius: 3px 0 0 3px; }
+.fbr .r i { background: var(--good); border-radius: 0 3px 3px 0; }
+.fbr .l i span, .fbr .r i span { position: absolute; top: 1px; font-size: 11px; white-space: nowrap; color: var(--fg2); }
+.fbr .l i span { right: calc(100% + 4px); } .fbr .r i span { left: calc(100% + 4px); }
+.fbr .net { text-align: right; font-weight: 650; }
+.fbh { display: grid; grid-template-columns: 58px 1fr 1fr 70px; font-size: 11px; color: var(--fg2); }
+.fbh span:nth-child(2) { text-align: right; padding-right: 8px; } .fbh span:nth-child(3) { padding-left: 8px; } .fbh span:last-child { text-align: right; }
+
+/* forest */
+.forest { display: grid; gap: 4px; margin-top: 6px; }
+.fr { display: grid; grid-template-columns: 112px 1fr 128px; gap: 10px; align-items: center; font-size: 12px; font-variant-numeric: tabular-nums; }
+.fr .vv { text-align: right; }
+.fr .trk .dot { background: var(--tr); }
+@media (max-width: 520px) { .fr { grid-template-columns: 84px 1fr 96px; } .fr .vv { font-size: 11px; } }
+
+/* limits */
+.limits { display: grid; gap: 8px; }
+.lim { font-size: 13px; border-left: 3px solid var(--avg); padding: 2px 0 2px 10px; }
+
+/* three cards (shared look with the NeuroHIO B2 page) */
+.cards3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-top: 12px; }
+@media (max-width: 620px) { .cards3 { grid-template-columns: 1fr; } }
+.card3 { border: 1px solid var(--line); border-radius: var(--rad); padding: 10px 12px; border-top: 3px solid; font-size: 12.5px; }
+.card3 p { margin: 4px 0 0; }
+.card3.c1 { border-top-color: var(--s1); } .card3.c2 { border-top-color: var(--warn); } .card3.c3 { border-top-color: var(--tr); }
+.card3 .ct { font-weight: 650; font-size: 13px; }
+
+.grid2 { grid-template-columns: 84px 1fr 1fr; }
+.fr { grid-template-columns: 100px 1fr 160px; }
+.fr .vv { white-space: nowrap; }
+@media (max-width: 520px) { .fr { grid-template-columns: 74px 1fr 118px; } .fr .vv { font-size: 10.5px; } }
+.scrollhint { display: none; margin: 0 0 4px; }
+@media (max-width: 620px) { .scrollhint { display: block; } }
+
+</style>
+</head>
+<body>
+<main>
+
+<h1>Which B2 fine-tune to adopt</h1>
+<p class="lede">We tested nine ways to fine-tune the NeuroHIO B2 model, each on three seeds (19, 20, 21).
+This page explains the recommended option: <b>which layers it changes</b>, <b>why those layers</b>, and <b>what it gains and costs</b>.
+All numbers come from the validation split and from stress tests built from training-domain digits. The instructor and hold-out sets were not used.</p>
+
+<div class="tiles">
+  <div class="tile rec"><div class="v">Full Reader</div><div class="l">adopt: fine-tune all of stage 3<br>on real HIO reconstructions</div></div>
+  <div class="tile"><div class="v"><span class="cu" data-to="107727">107,727</span></div><div class="l">existing weights retrained<br><b>0</b> added · model stays 159,309</div></div>
+  <div class="tile"><div class="v good" id="t-noise">+6.41 pt</div><div class="l">strong source noise (σ 0.05)<br>76.46% → 82.88%</div></div>
+  <div class="tile"><div class="v" id="t-val">−0.03 pt</div><div class="l">ordinary validation<br>88.06% → 88.03% (a tie)</div></div>
+</div>
+
+<nav class="toc" aria-label="Sections">
+  <a href="#s-decision">1 Decision</a><a href="#s-where">2 What it changes</a><a href="#s-why">3 Why it was needed</a><a href="#s-options">4 All nine options</a>
+  <a href="#s-drivers">5 What drives the gain</a><a href="#s-seeds">6 Seed by seed</a><a href="#s-recipe">7 Recipe</a><a href="#s-limits">8 Limits</a><a href="#s-qa">9 Q&amp;A</a>
+</nav>
+
+<!-- ============================================================ 1 -->
+<h2 id="s-decision"><span class="num">1</span>The decision in 30 seconds</h2>
+<div class="box verdict-box">
+  <p class="verdict-line"><b>Adopted 2026-11-30</b> (now in <code>exports/second_proposal_model/</code>): keep the Guesser and HIO frozen and fine-tune the whole Reader for 12 epochs on the reconstructions HIO actually produces, paired with the errors HIO actually measures.</p>
+  <div class="cards3">
+    <div class="card3 c1"><div class="ct">What changes</div>
+      <p>Only the weight <b>values</b> in stage 3: the drawing encoder, spectrum encoder, two gates and final softmax. The architecture, weight count (159,309) and CPU speed stay the same.</p></div>
+    <div class="card3 c2"><div class="ct">Why</div>
+      <p>The Reader was trained mostly on <b>clean redrawn digits</b> but is tested on <b>HIO reconstructions with artifacts</b>. Retraining its encoders on real reconstructions closes that gap.</p></div>
+    <div class="card3 c3"><div class="ct">What it buys</div>
+      <p>Robustness: <b>+6.41 pt</b> under strong noise and <b>+1.63 pt</b> under stronger handwriting changes, on every seed. Ordinary validation is a tie (−0.03 pt).</p></div>
+  </div>
+  <p class="note">If the choice rests only on ordinary validation accuracy, original B2 still has the highest observed mean (88.06% vs 88.03%). The case for adopting the fine-tune is robustness at no cost.</p>
+</div>
+
+<!-- ============================================================ 2 -->
+<h2 id="s-where"><span class="num">2</span>What it changes, layer by layer</h2>
+<p class="lede">Pick an option to see which parts of B2 it trains and which training inputs the Reader saw. Click any block for details.</p>
+<div class="box">
+  <div class="optchips" id="opt-chips" role="group" aria-label="Fine-tune option"></div>
+  <p class="small mut scrollhint">Swipe the diagram sideways to see the Reader →</p>
+  <div class="arch-wrap"><svg id="arch" viewBox="0 0 760 330" role="img" aria-label="B2 architecture with the parts each fine-tune option trains"></svg></div>
+  <div class="archfoot">
+    <div class="legend">
+      <span><i class="lg trained"></i>retrained</span><span><i class="lg frozen"></i>frozen</span><span><i class="lg avg"></i>averaged, not trained</span><span><i class="lg new"></i>new layer</span>
+      <span class="mut">Edge labels show what the Reader saw while fine-tuning.</span>
+    </div>
+    <div class="counter"><span class="mut small">weights retrained</span> <b id="w-count">107,727</b> <span class="mut small" id="w-share"></span></div>
+  </div>
+  <div class="sharebar" id="sharebar" aria-hidden="true"></div>
+  <div class="arch-card" id="arch-card" aria-live="polite"></div>
+</div>
+
+<!-- ============================================================ 3 -->
+<h2 id="s-why"><span class="num">3</span>Why the Reader needed it: training did not match deployment</h2>
+<p class="lede">In the original training, about 75% of trusted examples reached the Reader as a <b>clean redrawn digit</b> with a <b>made-up fit error</b> between 0.002 and 0.006.
+At test time it gets a <b>real HIO reconstruction</b>, where the artifacts and the error appear together. The fine-tune trains the Reader on that real input.</p>
+<div class="box">
+  <div class="lanes" id="lanes">
+    <div class="lane" data-lane="train">
+      <div class="lane-h"><b>Original training</b><span class="mut">75% of trusted examples</span></div>
+      <div class="lane-row">
+        <span class="nd">trusted digit</span><span class="ar"></span><span class="nd">redraw<br><small>rotate · shear · elastic</small></span><span class="ar"></span>
+        <span class="nd bad">clean drawing</span><span class="plus">+</span><span class="nd bad">random error<br><small>0.002–0.006</small></span><span class="ar"></span><span class="nd rd">Reader</span>
+      </div>
+    </div>
+    <div class="lane" data-lane="test">
+      <div class="lane-h"><b>Test time</b><span class="mut">every image</span></div>
+      <div class="lane-row">
+        <span class="nd">spectrum</span><span class="ar"></span><span class="nd">Guesser</span><span class="ar"></span><span class="nd">HIO<br><small>1,290 iterations</small></span><span class="ar"></span>
+        <span class="nd ok">reconstruction<br><small>with artifacts</small></span><span class="plus">+</span><span class="nd ok">measured error</span><span class="ar"></span><span class="nd rd">Reader</span>
+      </div>
+    </div>
+    <div class="lane adopt" data-lane="fine">
+      <div class="lane-h"><b>Adopted fine-tune</b><span class="okc">✓ matches test time</span></div>
+      <div class="lane-row">
+        <span class="nd">redrawn spectrum</span><span class="ar"></span><span class="nd lock">Guesser 🔒</span><span class="ar"></span><span class="nd lock">HIO 🔒</span><span class="ar"></span>
+        <span class="nd ok">reconstruction</span><span class="plus">+</span><span class="nd ok">measured error</span><span class="ar"></span><span class="nd rd train">Reader ✎</span>
+      </div>
+    </div>
+  </div>
+  <p class="small mut" style="margin-top:10px">Red items differ from what the Reader sees at test time and green items match it. Hover a lane to trace it.</p>
+</div>
+
+<div class="cards">
+  <div class="box ev">
+    <h3>Clue 1 · A better HIO fit gave worse answers</h3>
+    <div class="evbar"><div class="evl">22×22 support</div><div class="evt"><i style="width:100%"></i></div><div class="evv mono">0.0240</div></div>
+    <div class="evbar"><div class="evl">26×26 support</div><div class="evt"><i class="s3" style="width:31.7%"></i></div><div class="evv mono">0.0076</div></div>
+    <p class="small">Widening HIO's support cut the median fit error by <b>68%</b> on 1,024 noisy images, but the frozen Reader <b>lost 53 correct answers</b> (98 fixed, 151 broken).
+    The Reader had learned to read the 22×22 reconstructions it was trained on, so the HIO fit was not the bottleneck.</p>
+  </div>
+  <div class="box ev">
+    <h3>Clue 2 · The error gates had no consistent rule</h3>
+    <svg id="gate-svg" viewBox="0 0 345 130" role="img" aria-label="Drawing gate value against HIO error for seeds 19, 20 and 21"></svg>
+    <p class="small">As the HIO error rises from 0.002 to 0.10, seed 19's drawing gate <b>opens</b> (0.87→0.92) and seed 21's <b>closes</b> (0.81→0.75).
+    With made-up errors in training, the gates never learned what a real error means.</p>
+  </div>
+</div>
+
+<!-- ============================================================ 4 -->
+<h2 id="s-options"><span class="num">4</span>All nine options, side by side</h2>
+<p class="lede">Each row shows the change from original B2, averaged over three seeds. Whiskers are paired 95% intervals where they were computed. Hover a row for per-seed counts, and click it to show that option in the diagram in section 2.</p>
+<div class="box">
+  <div class="ctlrow">
+    <div class="seg" id="m-seg">
+      <button data-v="val" aria-pressed="false">Ordinary</button><button data-v="nonjunk" aria-pressed="false">Non-junk</button><button data-v="noise02" aria-pressed="false">Noise σ .02</button><button data-v="noise05" aria-pressed="true">Noise σ .05</button><button data-v="geometry" aria-pressed="false">Geometry ×2</button><button data-v="fk" aria-pressed="false">f↔k errors</button>
+    </div>
+  </div>
+  <p class="small mut" id="m-desc"></p>
+  <div class="opts" id="opts"></div>
+  <div class="axisrow"><span></span><div class="axis" id="opts-axis"></div><span class="small mut" id="opts-unit" style="text-align:right"></span></div>
+</div>
+
+<!-- ============================================================ 5 -->
+<h2 id="s-drivers"><span class="num">5</span>What drives the gain</h2>
+<p class="lede">Two controlled comparisons show where the improvement comes from.</p>
+<div class="cards">
+  <div class="box">
+    <h3>Which training input matters?</h3>
+    <p class="small mut">All four cells retrain the full Reader with the same recipe and differ only in what it saw during training. Values are change from original B2.</p>
+    <div class="seg small-seg" id="g-seg" style="margin:6px 0 8px">
+      <button data-v="noise05" aria-pressed="true">Noise σ .05</button><button data-v="geometry" aria-pressed="false">Geometry ×2</button><button data-v="val" aria-pressed="false">Ordinary</button>
+    </div>
+    <div class="grid2" id="grid2"></div>
+    <p class="small" id="grid2-note"></p>
+  </div>
+  <div class="box">
+    <h3>How much of the Reader to open up?</h3>
+    <p class="small mut">All three options train on the same reconstructions and measured errors. They differ only in which layers may change. Values are the strong-noise gain.</p>
+    <div class="stairs" id="stairs"></div>
+    <p class="small">Tuning only the last layer gives about a third of the gain. Most of it requires letting the <b>encoders</b> learn what HIO artifacts look like.
+    The new 177-weight reliability gate, which keeps every existing layer frozen, gave the smallest gain.</p>
+  </div>
+</div>
+
+<!-- ============================================================ 6 -->
+<h2 id="s-seeds"><span class="num">6</span>Seed by seed: images fixed and broken</h2>
+<p class="lede">Paired comparison of the recommended fine-tune against original B2 on the same images. Green counts images the fine-tune fixed and red counts images it broke.</p>
+<div class="box">
+  <div class="seg" id="s-seg" style="margin-bottom:10px">
+    <button data-v="val" aria-pressed="false">Ordinary (4,500)</button><button data-v="noise02" aria-pressed="false">Noise σ .02 (1,024)</button><button data-v="noise05" aria-pressed="true">Noise σ .05 (1,024)</button><button data-v="geometry" aria-pressed="false">Geometry ×2 (1,024)</button>
+  </div>
+  <div class="fb" id="fb"></div>
+  <h3 style="margin-top:18px">Paired 95% intervals, recommended minus original</h3>
+  <div class="forest" id="forest"></div>
+  <p class="small mut">Image-bootstrap intervals (5,120 resamples) with the three fitted models held fixed. They describe this validation sample and do not account for choosing the best of nine options.</p>
+  <p class="small" id="gpu-note"></p>
+</div>
+
+<!-- ============================================================ 7 -->
+<h2 id="s-recipe"><span class="num">7</span>The training recipe</h2>
+<div class="box">
+  <div class="recipe">
+    <div><b>Start</b>each exported B2 checkpoint (seeds 19, 20, 21)</div>
+    <div><b>Frozen</b>Guesser (51,582) and the 22×22 HIO + ER solver</div>
+    <div><b>Trained</b>whole Reader, 107,727 weights, plus BN statistics</div>
+    <div><b>12 epochs</b>batch 128, same augmentation draws and batch order in every option</div>
+    <div><b>AdamW + EMA</b>cosine decay from 1.5e-4, weight decay 2e-4</div>
+    <div><b>Inputs</b>2 fixed redraws per trusted source + 25% originals, each run through frozen Guesser + HIO</div>
+    <div><b>Targets</b>same label / teacher mix as original B2 (0.55 hard + 0.45 soft)</div>
+    <div><b>Control</b>identical recipe, but with a clean redraw and a random error</div>
+    <div><b>Inference</b><span id="lat"></span></div>
+  </div>
+  <p class="small mut" style="margin-top:10px">Scripts: <code>scripts/research/train_b2_measured_reader.py</code> (fine-tunes), <code>eval_b2_finetune_options.py</code> (stress tests),
+  <code>summarize_b2_finetune_options.py</code>. Checkpoint: <code>runs/b2_measured_reader/&lt;seed&gt;/measured.keras</code>.</p>
+</div>
+
+<!-- ============================================================ 8 -->
+<h2 id="s-limits"><span class="num">8</span>Limits: what this does not show</h2>
+<div class="box limits">
+  <div class="lim"><b>No ordinary-accuracy gain.</b> 88.06% → 88.03%, interval −0.18 to +0.13 pt. The fine-tune fixed 50 and broke 54 ordinary images across the three seeds.</div>
+  <div class="lim"><b>f↔k errors rose slightly.</b> The mean went from 47.0 to 49.0 on the 4,031 non-junk images. This is within run-to-run noise, but it did not improve.</div>
+  <div class="lim"><b>The stress tests are simulated.</b> Noise and doubled geometry probe specific shifts. We do not know how often such shifts occur in the instructor's data.</div>
+  <div class="lim"><b>We chose among nine options.</b> All nine were scored on the same validation images, so the winner's intervals are slightly optimistic.</div>
+  <div class="lim"><b>HIO is not bit-repeatable.</b> Floating-point differences between devices and batch sizes change a few labels. A separate GPU run gave 3,963 / 3,958 / 3,961 correct (original 3,971 / 3,963 / 3,954).</div>
+</div>
+
+<!-- ============================================================ 9 -->
+<h2 id="s-qa"><span class="num">9</span>Questions you may get</h2>
+<div id="qa"></div>
+
+<footer>
+  Sources: <code>results/b2-finetune-options.json</code>, <code>results/b2-measured-reader-validation.json</code> (first replication with a control, CPU timing).
+  Rebuild: <code>cd personal/pages/b2-finetune-decision &amp;&amp; python3 build.py --refresh</code>. Built 2026-11-30.
+</footer>
+</main>
+<div class="tip" id="tip"></div>
+<script>
+const DATA = {"options":{"seeds":[19,20,21],"validation_n":4500,"nonjunk_n":4031,"stress_n":1024,"arms":{"baseline":{"val":{"correct":[3971,3963,3954],"accuracy_pct":88.05925925925926,"delta_pp":0.0,"interval_pp":[0.0,0.0],"gains":[0,0,0],"losses":[0,0,0]},"nonjunk_correct":[3910,3914,3902],"nonjunk_accuracy_pct":96.96518647151244,"nonjunk_fk_errors":[49,46,46],"noise02":{"correct":[962,962,963],"accuracy_pct":93.97786458333334,"delta_pp":0.0,"interval_pp":[0.0,0.0],"gains":[0,0,0],"losses":[0,0,0]},"noise05":{"correct":[770,777,802],"accuracy_pct":76.46484375,"delta_pp":0.0,"interval_pp":[0.0,0.0],"gains":[0,0,0],"losses":[0,0,0]},"geometry":{"correct":[850,850,864],"accuracy_pct":83.46354166666666,"delta_pp":0.0,"interval_pp":[0.0,0.0],"gains":[0,0,0],"losses":[0,0,0]}},"control":{"val":{"correct":[3960,3963,3953],"accuracy_pct":87.97037037037036,"delta_pp":-0.08888888888888889,"interval_pp":[-0.2222222222222222,0.03703703703703705],"gains":[10,11,10],"losses":[21,11,11]},"nonjunk_correct":[3901,3911,3905],"nonjunk_accuracy_pct":96.89076325146779,"nonjunk_fk_errors":[52,47,46],"noise02":{"correct":[961,962,962],"accuracy_pct":93.91276041666666,"delta_pp":-0.06510416666666667,"interval_pp":[-0.35807291666666663,0.22786458333333331],"gains":[1,6,2],"losses":[2,6,3]},"noise05":{"correct":[776,769,811],"accuracy_pct":76.69270833333334,"delta_pp":0.22786458333333334,"interval_pp":[-0.26041666666666663,0.7161458333333333],"gains":[9,9,17],"losses":[3,17,8]},"geometry":{"correct":[852,847,858],"accuracy_pct":83.23567708333334,"delta_pp":-0.22786458333333331,"interval_pp":[-0.6510416666666667,0.1953125],"gains":[9,6,7],"losses":[7,9,13]}},"output":{"val":{"correct":[3962,3965,3955],"accuracy_pct":88.01481481481481,"delta_pp":-0.044444444444444446,"interval_pp":[-0.17037037037037037,0.08148148148148149],"gains":[7,9,16],"losses":[16,7,15]},"nonjunk_correct":[3905,3914,3906],"nonjunk_accuracy_pct":96.95691722484082,"nonjunk_fk_errors":[50,45,46],"noise02":{"correct":[966,962,968],"accuracy_pct":94.27083333333334,"delta_pp":0.29296875,"interval_pp":[-0.06510416666666667,0.6510416666666666],"gains":[7,4,9],"losses":[3,4,4]},"noise05":{"correct":[799,798,824],"accuracy_pct":78.80859375,"delta_pp":2.34375,"interval_pp":[1.5950520833333335,3.0924479166666665],"gains":[38,30,33],"losses":[9,9,11]},"geometry":{"correct":[864,857,879],"accuracy_pct":84.63541666666666,"delta_pp":1.171875,"interval_pp":[0.5859375,1.7903645833333333],"gains":[24,17,21],"losses":[10,10,6]}},"gates_output":{"val":{"correct":[3958,3963,3952],"accuracy_pct":87.94814814814815,"delta_pp":-0.1111111111111111,"interval_pp":[-0.2592592592592593,0.04444444444444444],"gains":[13,15,18],"losses":[26,15,20]},"nonjunk_correct":[3905,3912,3906],"nonjunk_accuracy_pct":96.94037873149756,"nonjunk_fk_errors":[49,49,47],"noise02":{"correct":[967,964,972],"accuracy_pct":94.49869791666666,"delta_pp":0.5208333333333333,"interval_pp":[0.16276041666666663,0.9114583333333333],"gains":[9,5,13],"losses":[4,3,4]},"noise05":{"correct":[806,804,829],"accuracy_pct":79.39453125,"delta_pp":2.9296874999999996,"interval_pp":[2.083333333333333,3.7760416666666665],"gains":[47,39,43],"losses":[11,12,16]},"geometry":{"correct":[869,855,873],"accuracy_pct":84.53776041666666,"delta_pp":1.07421875,"interval_pp":[0.4549153645833336,1.7252604166666665],"gains":[29,16,24],"losses":[10,11,15]}},"branch":{"val":{"correct":[3969,3957,3953],"accuracy_pct":87.99259259259259,"delta_pp":-0.06666666666666667,"interval_pp":[-0.15555555555555556,0.014814814814814817],"gains":[5,2,6],"losses":[7,8,7]},"nonjunk_correct":[3909,3910,3903],"nonjunk_accuracy_pct":96.93210948482593,"nonjunk_fk_errors":[49,47,45],"noise02":{"correct":[964,961,965],"accuracy_pct":94.07552083333334,"delta_pp":0.09765625,"interval_pp":[-0.09765625,0.3255208333333333],"gains":[3,3,2],"losses":[1,4,0]},"noise05":{"correct":[778,780,812],"accuracy_pct":77.1484375,"delta_pp":0.68359375,"interval_pp":[0.35807291666666663,1.0416666666666665],"gains":[9,6,11],"losses":[1,3,1]},"geometry":{"correct":[846,856,865],"accuracy_pct":83.56119791666666,"delta_pp":0.09765625,"interval_pp":[-0.22786458333333331,0.4231770833333333],"gains":[1,8,6],"losses":[5,2,5]}},"half":{"val":{"correct":[3965,3959,3957],"accuracy_pct":88.00740740740741,"delta_pp":-0.05185185185185184,"interval_pp":[-0.15555555555555553,0.044444444444444446],"gains":[6,4,12],"losses":[12,8,9]},"nonjunk_correct":[3907,3911,3908],"nonjunk_accuracy_pct":96.96518647151244,"nonjunk_fk_errors":[51,47,45],"noise02":{"correct":[968,967,970],"accuracy_pct":94.56380208333334,"delta_pp":0.5859375,"interval_pp":[0.22786458333333334,0.9440104166666666],"gains":[8,6,10],"losses":[2,1,3]},"noise05":{"correct":[808,808,828],"accuracy_pct":79.55729166666666,"delta_pp":3.0924479166666665,"interval_pp":[2.311197916666667,3.841145833333333],"gains":[45,38,34],"losses":[7,7,8]},"geometry":{"correct":[866,858,878],"accuracy_pct":84.70052083333334,"delta_pp":1.2369791666666665,"interval_pp":[0.6510416666666667,1.8229166666666665],"gains":[22,15,21],"losses":[6,7,7]}},"measured":{"val":{"correct":[3963,3960,3961],"accuracy_pct":88.02962962962962,"delta_pp":-0.029629629629629624,"interval_pp":[-0.1779629629629629,0.1259259259259259],"gains":[12,13,25],"losses":[20,16,18]},"nonjunk_correct":[3908,3910,3910],"nonjunk_accuracy_pct":96.9817249648557,"nonjunk_fk_errors":[52,49,46],"noise02":{"correct":[971,971,975],"accuracy_pct":94.95442708333334,"delta_pp":0.9765625,"interval_pp":[0.4882812499999999,1.4973958333333333],"gains":[14,13,17],"losses":[5,4,5]},"noise05":{"correct":[853,835,858],"accuracy_pct":82.87760416666666,"delta_pp":6.412760416666666,"interval_pp":[5.305989583333333,7.51953125],"gains":[93,70,71],"losses":[10,12,15]},"geometry":{"correct":[869,864,881],"accuracy_pct":85.09114583333334,"delta_pp":1.6276041666666665,"interval_pp":[0.9114583333333333,2.34375],"gains":[34,23,29],"losses":[15,9,12]}},"measured_image_only":{"val":{"correct":[3962,3961,3960],"accuracy_pct":88.02222222222223,"delta_pp":-0.037037037037037035,"interval_pp":[-0.1851851851851852,0.1185185185185185],"gains":[11,14,24],"losses":[20,16,18]},"nonjunk_correct":[3908,3911,3910],"nonjunk_accuracy_pct":96.98999421152733,"nonjunk_fk_errors":[53,49,48],"noise02":{"correct":[971,970,976],"accuracy_pct":94.95442708333334,"delta_pp":0.9765625,"interval_pp":[0.4882812499999999,1.4973958333333333],"gains":[14,12,18],"losses":[5,4,5]},"noise05":{"correct":[853,836,866],"accuracy_pct":83.17057291666666,"delta_pp":6.705729166666666,"interval_pp":[5.598958333333333,7.8125],"gains":[93,71,79],"losses":[10,12,15]},"geometry":{"correct":[868,865,881],"accuracy_pct":85.09114583333334,"delta_pp":1.6276041666666665,"interval_pp":[0.9114583333333333,2.376302083333333],"gains":[33,25,29],"losses":[15,10,12]}},"measured_error_only":{"val":{"correct":[3959,3962,3951],"accuracy_pct":87.94074074074074,"delta_pp":-0.11851851851851852,"interval_pp":[-0.24444444444444444,0.007407407407407401],"gains":[8,11,10],"losses":[20,12,13]},"nonjunk_correct":[3901,3910,3903],"nonjunk_accuracy_pct":96.86595551145291,"nonjunk_fk_errors":[50,47,46],"noise02":{"correct":[961,962,961],"accuracy_pct":93.88020833333334,"delta_pp":-0.09765625,"interval_pp":[-0.39062499999999994,0.19531249999999997],"gains":[1,6,1],"losses":[2,6,3]},"noise05":{"correct":[772,771,808],"accuracy_pct":76.52994791666666,"delta_pp":0.06510416666666667,"interval_pp":[-0.4231770833333333,0.5533854166666666],"gains":[6,11,15],"losses":[4,17,9]},"geometry":{"correct":[853,846,859],"accuracy_pct":83.26822916666666,"delta_pp":-0.1953125,"interval_pp":[-0.6510416666666666,0.26041666666666663],"gains":[10,6,8],"losses":[7,10,13]}}},"spectral_contribution_correct_when_spatial_wrong_nonjunk":[26,26,37],"interval_method":"Pointwise paired image bootstrap, 5120 resamples, fixed three seeds.","full_model_gpu_validation_correct":{"19":{"baseline":3971,"measured":3963},"20":{"baseline":3963,"measured":3958},"21":{"baseline":3954,"measured":3961}},"image_only_vs_measured_noise05_pp":{"mean":0.29296874999999994,"paired_interval":[-5.421010862427522e-18,0.6184895833333333]}},"first_run":{"seeds":{"19":{"baseline":{"all":3971,"nonjunk":3910,"fk":49,"noisy":792},"control":{"all":3960,"nonjunk":3901,"fk":52,"noisy":789},"measured":{"all":3963,"nonjunk":3908,"fk":52,"noisy":858},"measured_vs_baseline":{"gains":12,"losses":20},"measured_vs_control":{"gains":16,"losses":13}},"20":{"baseline":{"all":3963,"nonjunk":3914,"fk":46,"noisy":761},"control":{"all":3963,"nonjunk":3911,"fk":47,"noisy":761},"measured":{"all":3960,"nonjunk":3910,"fk":49,"noisy":832},"measured_vs_baseline":{"gains":13,"losses":16},"measured_vs_control":{"gains":9,"losses":12}},"21":{"baseline":{"all":3954,"nonjunk":3902,"fk":46,"noisy":839},"control":{"all":3953,"nonjunk":3905,"fk":46,"noisy":831},"measured":{"all":3961,"nonjunk":3910,"fk":46,"noisy":876},"measured_vs_baseline":{"gains":25,"losses":18},"measured_vs_control":{"gains":23,"losses":15}}},"paired_deltas_pp":{"measured_vs_baseline":{"all":{"mean":-0.029629629629629624,"image_bootstrap_95pct":[-0.18518518518518515,0.1259259259259259]},"nonjunk":{"mean":0.01653849334325643,"image_bootstrap_95pct":[-0.115769453402795,0.14884644008930786]},"noisy":{"mean":5.6640625,"image_bootstrap_95pct":[4.654947916666666,6.705729166666666]}},"measured_vs_control":{"all":{"mean":0.05925925925925927,"image_bootstrap_95pct":[-0.08888888888888889,0.21481481481481482]},"nonjunk":{"mean":0.09096171338791036,"image_bootstrap_95pct":[-0.041346233358141075,0.2232696601339618]},"noisy":{"mean":6.022135416666666,"image_bootstrap_95pct":[5.013020833333333,7.063802083333333]}}},"noise_sweep":{"19":{"0":{"baseline":996,"control":995,"measured":997},"0.02":{"baseline":970,"control":973,"measured":979},"0.05":{"baseline":792,"control":789,"measured":858}},"20":{"0":{"baseline":997,"control":997,"measured":998},"0.02":{"baseline":958,"control":963,"measured":972},"0.05":{"baseline":761,"control":761,"measured":833}},"21":{"0":{"baseline":996,"control":995,"measured":996},"0.02":{"baseline":976,"control":979,"measured":983},"0.05":{"baseline":839,"control":831,"measured":876}}}},"latency":{"batch":32,"threads":8,"baseline_median_s":0.4085450270213187,"measured_median_s":0.40684601198881865},"parts":{"guesser":51582,"draw":57306,"spec":20436,"gates":6,"out":29979,"reader":107727,"total":159309}};
+"use strict";
+// ---------------------------------------------------------------- basics
+const root = document.documentElement;
+const $ = (s, el = document) => el.querySelector(s);
+const $$ = (s, el = document) => Array.from(el.querySelectorAll(s));
+const fmt = n => Math.round(n).toLocaleString("en-US");
+const sgn = (v, d = 2) => (v > 0 ? "+" : v < 0 ? "−" : "±") + Math.abs(v).toFixed(d);
+const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
+const SVGNS = "http://www.w3.org/2000/svg";
+const A = DATA.options.arms, P = DATA.parts, mean = a => a.reduce((s, v) => s + v, 0) / a.length;
+
+// Theme: inside T3 the frame provides --foreground etc.; opened as a file the page styles itself.
+(function theme() {
+  const standalone = !getComputedStyle(root).getPropertyValue("--foreground").trim();
+  root.classList.toggle("standalone", standalone);
+  const probe = document.createElement("canvas").getContext("2d", { willReadFrequently: true });
+  function detect() {
+    let dark;
+    if (standalone) dark = matchMedia("(prefers-color-scheme: dark)").matches;
+    else {
+      probe.clearRect(0, 0, 1, 1); probe.fillStyle = "#000"; probe.fillStyle = getComputedStyle(document.body).color;
+      probe.fillRect(0, 0, 1, 1);
+      const [r, g, b] = probe.getImageData(0, 0, 1, 1).data;
+      dark = 0.2126 * r + 0.7152 * g + 0.0722 * b > 128;
+    }
+    const want = dark ? "dark" : "light";
+    if (root.dataset.theme !== want) root.dataset.theme = want;
+  }
+  detect();
+  matchMedia("(prefers-color-scheme: dark)").addEventListener("change", detect);
+  new MutationObserver(detect).observe(root, { attributes: true, attributeFilter: ["class", "style", "data-appearance", "data-mode"] });
+})();
+
+const tipEl = $("#tip");
+function showTip(html, e) {
+  tipEl.innerHTML = html; tipEl.style.display = "block";
+  const w = tipEl.offsetWidth, h = tipEl.offsetHeight;
+  tipEl.style.left = Math.max(4, Math.min(e.clientX + 14, innerWidth - w - 4)) + "px";
+  tipEl.style.top = Math.max(4, e.clientY - h - 12) + "px";
+}
+const hideTip = () => { tipEl.style.display = "none"; };
+function tipOn(el, html) { el.addEventListener("mousemove", e => showTip(typeof html === "function" ? html() : html, e)); el.addEventListener("mouseleave", hideTip); }
+function seg(el, onChange) {
+  el.addEventListener("click", e => {
+    const b = e.target.closest("button"); if (!b) return;
+    $$("button", el).forEach(x => x.setAttribute("aria-pressed", x === b));
+    onChange(b.dataset.v);
+  });
+}
+function svgEl(tag, attrs = {}, parent) {
+  const el = document.createElementNS(SVGNS, tag);
+  for (const k in attrs) el.setAttribute(k, attrs[k]);
+  if (parent) parent.appendChild(el);
+  return el;
+}
+const svgText = (parent, x, y, text, attrs = {}) => { const t = svgEl("text", { x, y, ...attrs }, parent); t.textContent = text; return t; };
+function tween(el, from, to, ms = 650) {
+  if (reduced || from === to) { el.textContent = fmt(to); return; }
+  const t0 = performance.now();
+  const step = t => { const k = Math.min(1, (t - t0) / ms), e = 1 - Math.pow(1 - k, 3); el.textContent = fmt(from + (to - from) * e); if (k < 1) requestAnimationFrame(step); };
+  requestAnimationFrame(step);
+}
+function onVisible(el, fn) {
+  if (!("IntersectionObserver" in window)) { fn(); return; }
+  const io = new IntersectionObserver(es => { if (es.some(e => e.isIntersecting)) { io.disconnect(); fn(); } }, { threshold: .3 });
+  io.observe(el);
+}
+
+// ---------------------------------------------------------------- options and parts
+const READER = ["draw", "spec", "gates", "out"];
+const OPTS = [
+  { k: "baseline", name: "Original B2", short: "Original", group: "Reference", trained: [], img: "na", err: "na",
+    what: "The exported checkpoint, with no fine-tune." },
+  { k: "control", name: "Control fine-tune", short: "Control", group: "Reference", trained: READER, img: "redraw", err: "sim",
+    what: "Same 12-epoch recipe as the adopted option, but with the original inputs: a clean redraw and a random error. It shows what extra epochs alone do." },
+  { k: "output", name: "Final softmax only", short: "Softmax only", group: "Last layer only", trained: ["out"], img: "hio", err: "meas",
+    what: "Retrains only the last Dense(3,330→9) layer on real reconstructions and measured errors." },
+  { k: "gates_output", name: "Softmax + two gates", short: "Softmax + gates", group: "Last layer only", trained: ["gates", "out"], img: "hio", err: "meas",
+    what: "Retrains the last layer and the two error gates (6 extra weights) on real reconstructions and measured errors." },
+  { k: "branch", name: "New reliability gate", short: "New gate", group: "Last layer only", trained: [], added: ["rel"], img: "hio", err: "meas",
+    what: "Keeps every existing layer frozen and adds a 177-weight gate that learns when to trust the drawing branch over the spectrum branch." },
+  { k: "measured_error_only", name: "Full Reader, measured error only", short: "Measured error", group: "Full Reader", trained: READER, img: "redraw", err: "meas",
+    what: "Retrains the whole Reader with clean redraws, paired with the error HIO actually measures." },
+  { k: "measured_image_only", name: "Full Reader, reconstruction only", short: "Reconstruction", group: "Full Reader", trained: READER, img: "hio", err: "sim",
+    what: "Retrains the whole Reader on real HIO reconstructions, paired with a random error." },
+  { k: "measured", name: "Full Reader, reconstruction + measured error", short: "Recommended", group: "Full Reader", trained: READER, img: "hio", err: "meas", rec: true,
+    what: "Retrains the whole Reader on exactly what it sees at test time: the HIO reconstruction and its measured error. <b>Recommended.</b>" },
+  { k: "half", name: "Halfway weight average", short: "Halfway", group: "Other", trained: [], avg: READER, img: "avg", err: "avg",
+    what: "No training: every Reader weight is set halfway between the original and the recommended fine-tune." },
+];
+const OPT = Object.fromEntries(OPTS.map(o => [o.k, o]));
+const PARTS = {
+  guess: { name: "Guesser (stage 1)", w: P.guesser, role: "A small CNN that draws a rough first guess <code>s0</code> of the digit and estimates the lost brightness M from the spectrum and six physics maps." },
+  hio: { name: "HIO Fixer (stage 2)", w: 0, role: "Fienup's hybrid input-output loop (1,290 iterations over several starts) sharpens the guess until its spectrum matches the input. It outputs the reconstruction and its fit error <i>e</i>." },
+  draw: { name: "Drawing encoder", w: P.draw, role: "A Conv–BN–swish stack with squeeze-excite. It reads the reconstruction and its 180° turn and combines both (mean and |difference|), so the turn does not matter. It outputs 2,560 features." },
+  spec: { name: "Spectrum encoder", w: P.spec, role: "A Conv–BN–swish stack on the spectrum plus its physics maps. It outputs 768 features." },
+  errf: { name: "Error features", w: 0, role: "softsign(50·e) and softsign(150·e): two fixed squashings of the HIO fit error. Nothing here is learned." },
+  gates: { name: "Two gates", w: P.gates, role: "Each gate is a Dense(2→1, sigmoid) on the error features. One scales the 2,560 drawing features and the other scales the 768 spectrum features." },
+  out: { name: "Final softmax", w: P.out, role: "Dense(3,330→9) plus softmax over the gated drawing features, the gated spectrum features and the two error features. It outputs the nine class probabilities." },
+  rel: { name: "Reliability gate (new)", w: 177, role: "Splits the softmax into drawing and spectrum votes, then a small Dense(20→8→1, tanh) learns how far to shift between them. It starts at zero, so before training it reproduces B2 exactly." },
+};
+function partState(o, p) {
+  if (p === "rel") return (o.added || []).includes("rel") ? "new" : "hidden";
+  if ((o.avg || []).includes(p)) return "avg";
+  if (o.trained.includes(p)) return "trained";
+  return "frozen";
+}
+const stateWord = { trained: "retrained", frozen: "frozen", avg: "averaged", new: "new · trained", hidden: "" };
+const retrained = o => o.trained.reduce((s, p) => s + PARTS[p].w, 0) + (o.added ? 177 : 0) + (o.avg ? o.avg.reduce((s, p) => s + PARTS[p].w, 0) : 0);
+
+const state = { opt: "measured", part: "draw" };
+const listeners = [];
+function setOpt(k) { state.opt = k; listeners.forEach(f => f()); }
+
+// ---------------------------------------------------------------- tile count-up
+$$(".cu").forEach(el => onVisible(el, () => tween(el, 0, +el.dataset.to, 1100)));
+
+// ---------------------------------------------------------------- architecture
+(function arch() {
+  const svg = $("#arch");
+  const defs = svgEl("defs", {}, svg);
+  const mk = svgEl("marker", { id: "ah", viewBox: "0 0 10 10", refX: 9, refY: 5, markerWidth: 6, markerHeight: 6, orient: "auto-start-reverse" }, defs);
+  svgEl("path", { d: "M0,0 L10,5 L0,10 z", fill: "var(--fg2)" }, mk);
+
+  svgEl("rect", { class: "frame", x: 352, y: 4, width: 402, height: 320, rx: 10 }, svg);
+  svgText(svg, 364, 18, "Stage 3 · Reader", { class: "frame-t" });
+  svgText(svg, 104, 18, "Stages 1–2", { class: "frame-t" });
+
+  const edges = [
+    ["M84,152 H94 V61 H104", 1], ["M214,61 H232", 1], ["M338,52 H372", 1], ["M296,94 V272 H372", 1], ["M84,165 H372", 1],
+    ["M520,61 H620 V120 H646", 0], ["M520,165 H646", 0], ["M520,272 H548", 0], ["M587,242 V67", 0], ["M446,302 V316 H636 V196 H646", 0],
+  ];
+  const eg = svgEl("g", {}, svg);
+  edges.forEach(([d, input]) => svgEl("path", { d, class: "edge" + (input ? " flow in" : " flow"), "marker-end": "url(#ah)" }, eg));
+  const relEdge = svgEl("path", { d: "M695,208 V242", class: "edge flow", "stroke-dasharray": "3 3", "marker-end": "url(#ah)" }, eg);
+  [[587, 165], [587, 61]].forEach(([x, y]) => { svgEl("circle", { cx: x, cy: y, r: 7, class: "mul" }, svg); svgText(svg, x, y + 4, "×", { "text-anchor": "middle", style: "font-size:12px;font-weight:700" }); });
+  svgText(svg, 695, 84, "9 class probabilities", { "text-anchor": "middle", class: "w" });
+  svgText(svg, 289, 120, "drawing + error", { "text-anchor": "end", class: "w" });
+  svgText(svg, 230, 158, "spectrum", { "text-anchor": "middle", class: "w" });
+  const labImg = svgText(svg, 372, 113, "", { class: "elab" });
+  const labErr = svgText(svg, 372, 232, "", { class: "elab" });
+
+  const B = {
+    spec_in: [8, 139, 76, 52, "Spectrum", "input 32×32", null],
+    guess: [104, 28, 110, 66], hio: [232, 28, 106, 66], draw: [372, 28, 148, 66], spec: [372, 132, 148, 66],
+    errf: [372, 242, 148, 60], gates: [548, 242, 78, 60], out: [646, 92, 98, 116], rel: [646, 242, 98, 60],
+  };
+  const blocks = {};
+  for (const [k, [x, y, w, h, t1, t2]] of Object.entries(B)) {
+    const g = svgEl("g", { class: "blk", tabindex: k === "spec_in" ? -1 : 0, role: "button" }, svg);
+    svgEl("rect", { class: "bx", x, y, width: w, height: h, rx: 7 }, g);
+    if (k === "spec_in") { svgText(g, x + 8, y + 21, t1, { class: "t" }); svgText(g, x + 8, y + 37, t2, { class: "w" }); g.style.cursor = "default"; continue; }
+    const pinfo = PARTS[k];
+    const title = { guess: "Guesser", hio: "HIO Fixer", draw: "Drawing encoder", spec: "Spectrum encoder", errf: "Error features", gates: "Two gates", out: "Final softmax", rel: "New gate" }[k];
+    svgText(g, x + 9, y + 20, title, { class: "t" });
+    svgText(g, x + 9, y + 35, fmt(pinfo.w) + " w", { class: "w" });
+    const st = svgText(g, x + 9, y + h - 9, "", { class: "st" });
+    blocks[k] = { g, st };
+    g.addEventListener("click", () => { state.part = k; render(); });
+    g.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); state.part = k; render(); } });
+    tipOn(g, () => `<b>${pinfo.name}</b><br><span class="n">${fmt(pinfo.w)} weights · ${stateWord[partState(OPT[state.opt], k)] || "not in this option"}</span>`);
+  }
+
+  // option chips
+  const chips = $("#opt-chips");
+  chips.innerHTML = OPTS.map(o => `<button data-v="${o.k}" class="${o.rec ? "rec" : ""}" aria-pressed="false">${o.short}</button>`).join("");
+  chips.addEventListener("click", e => { const b = e.target.closest("button"); if (b) setOpt(b.dataset.v); });
+
+  // share bar
+  const bar = $("#sharebar");
+  const segs = ["guess", "draw", "spec", "gates", "out", "rel"].map(k => {
+    const d = document.createElement("div"); d.dataset.k = k; d.style.flexGrow = PARTS[k].w; bar.appendChild(d);
+    tipOn(d, () => `<b>${PARTS[k].name}</b><br><span class="n">${fmt(PARTS[k].w)} weights, ${(100 * PARTS[k].w / P.total).toFixed(1)}% of B2</span>`);
+    return d;
+  });
+  const colorOf = s => ({ trained: "var(--tr)", avg: "var(--avg)", new: "var(--nw)", frozen: "var(--line)", hidden: "transparent" }[s]);
+
+  const LAB = {
+    img: { hio: ["trained on: HIO reconstruction ✓", "ok"], redraw: ["trained on: clean redraw ✗", "bad"], na: ["original training only", "na"], avg: ["weights averaged, no new data", "na"] },
+    err: { meas: ["trained on: measured error ✓", "ok"], sim: ["trained on: random 0.002–0.006 ✗", "bad"], na: ["original training only", "na"], avg: ["weights averaged, no new data", "na"] },
+  };
+  let shown = retrained(OPT[state.opt]);
+  function render() {
+    const o = OPT[state.opt];
+    $$("button", chips).forEach(b => b.setAttribute("aria-pressed", b.dataset.v === o.k));
+    for (const [k, { g, st }] of Object.entries(blocks)) {
+      const s = partState(o, k);
+      g.setAttribute("class", `blk ${s}${state.part === k ? " sel" : ""}`);
+      st.textContent = k === "errf" || k === "hio" ? "fixed rule" : stateWord[s];
+    }
+    relEdge.style.opacity = o.added ? 1 : 0;
+    const [ti, ci] = LAB.img[o.img], [te, ce] = LAB.err[o.err];
+    labImg.textContent = ti; labImg.setAttribute("class", "elab " + ci);
+    labErr.textContent = te; labErr.setAttribute("class", "elab " + ce);
+    const n = retrained(o);
+    tween($("#w-count"), shown, n); shown = n;
+    $("#w-share").textContent = n ? `${(100 * n / P.total).toFixed(1)}% of B2${o.added ? " (new)" : ""}` : "nothing changes";
+    segs.forEach(d => { const s = partState(o, d.dataset.k); d.style.background = colorOf(s); d.style.flexGrow = s === "hidden" ? 0 : PARTS[d.dataset.k].w; });
+    // detail card
+    const p = PARTS[state.part], s = partState(o, state.part);
+    const a = A[o.k];
+    const doing = state.part === "hio" || state.part === "errf" ? "A fixed rule with no weights, so no option changes it."
+      : state.part === "guess" ? "Frozen in every option. The fine-tunes only change what happens after HIO."
+      : s === "trained" ? `Retrained in <b>${o.name}</b>.` : s === "avg" ? `Set halfway between the original and the recommended weights in <b>${o.name}</b>.`
+      : s === "new" ? `Added and trained in <b>${o.name}</b>.` : s === "hidden" ? `Not part of <b>${o.name}</b>; only the "New gate" option adds it.` : `Frozen in <b>${o.name}</b>.`;
+    const card = $("#arch-card");
+    card.innerHTML = `<div class="h">${p.name} <span class="mut small">· ${fmt(p.w)} weights</span></div><div class="small">${p.role}</div>
+      <div class="small" style="margin-top:4px">${doing}</div>
+      <div class="kv"><span>Option: <b>${o.name}</b></span><span>noise σ .05 <b>${a.noise05.accuracy_pct.toFixed(2)}%</b> (${sgn(a.noise05.delta_pp)})</span>
+      <span>ordinary <b>${a.val.accuracy_pct.toFixed(2)}%</b> (${sgn(a.val.delta_pp)})</span></div><div class="small mut" style="margin-top:4px">${o.what}</div>`;
+    card.style.animation = "none"; void card.offsetWidth; card.style.animation = "";
+  }
+  listeners.push(render);
+  render();
+})();
+
+// ---------------------------------------------------------------- gate clue chart
+(function gates() {
+  const svg = $("#gate-svg");
+  const E = [0.002, 0.006, 0.02, 0.05, 0.10];
+  const S = { 19: [.87, .89, .91, .92, .92], 20: [.88, .90, .92, .92, .92], 21: [.81, .79, .77, .76, .75] };
+  const col = { 19: "#2a78d6", 20: "#e87ba4", 21: "#eb6834" };
+  const x = e => 40 + (Math.log(e) - Math.log(0.002)) / (Math.log(0.1) - Math.log(0.002)) * 250, y = g => 108 - (g - .72) / (.95 - .72) * 96;
+  [.75, .8, .85, .9, .95].forEach(g => { svgEl("line", { x1: 40, x2: 290, y1: y(g), y2: y(g), class: "gl" }, svg); svgText(svg, 34, y(g) + 3, g.toFixed(2), { "text-anchor": "end", style: "font-size:9.5px" }); });
+  E.forEach(e => svgText(svg, x(e), 124, String(e), { "text-anchor": "middle", style: "font-size:9.5px" }));
+  for (const [s, v] of Object.entries(S)) {
+    const g = svgEl("g", { class: "seed" }, svg);
+    const ln = svgEl("path", { class: "ln", stroke: col[s], d: v.map((gv, i) => (i ? "L" : "M") + x(E[i]) + "," + y(gv)).join(" ") }, g);
+    if (!reduced) { const L = 300; ln.style.strokeDasharray = L; ln.style.strokeDashoffset = L; onVisible(svg, () => { ln.style.transition = "stroke-dashoffset 1.2s ease"; ln.style.strokeDashoffset = 0; }); }
+    v.forEach((gv, i) => svgEl("circle", { cx: x(E[i]), cy: y(gv), r: 3, fill: col[s] }, g));
+    svgText(g, 297, y(v[4]) + ({ 19: -4, 20: 9, 21: 3 })[s], "seed " + s, { style: `font-size:10px;fill:${col[s]};font-weight:600` });
+    tipOn(g, `<b>Seed ${s}</b>, drawing gate<br>${v.map((gv, i) => `e = ${E[i]}: <b>${gv.toFixed(2)}</b>`).join("<br>")}`);
+  }
+})();
+
+// ---------------------------------------------------------------- lanes: none needed beyond CSS
+
+// ---------------------------------------------------------------- options chart
+const METRICS = {
+  val: { lab: "Ordinary validation", unit: "pt", n: 4500, desc: "All 4,500 validation images. Change in accuracy from original B2 (88.06%)." },
+  nonjunk: { lab: "Non-junk", unit: "pt", n: 4031, desc: "The 4,031 non-junk validation images. Change in accuracy from original B2 (96.97%). No intervals were computed for this column." },
+  noise02: { lab: "Noise σ .02", unit: "pt", n: 1024, desc: "1,024 training-domain digits with mild Gaussian noise added before the spectrum is computed. Original B2 scores 93.98%." },
+  noise05: { lab: "Noise σ .05", unit: "pt", n: 1024, desc: "The same 1,024 digits with strong noise (σ 0.05). Original B2 scores 76.46%. Here the options differ most." },
+  geometry: { lab: "Geometry ×2", unit: "pt", n: 1024, desc: "The same 1,024 digits with twice the usual rotation, shear, scale, aspect and elastic distortion. Original B2 scores 83.46%." },
+  fk: { lab: "f↔k errors", unit: "", n: 4031, lower: true, desc: "Mean number of f/k mix-ups per seed on the 4,031 non-junk images (original 47.0). Lower is better. No intervals were computed for this column." },
+};
+function metric(k, m) {
+  const a = A[k], b = A.baseline;
+  if (m === "nonjunk") return { v: a.nonjunk_accuracy_pct, d: a.nonjunk_accuracy_pct - b.nonjunk_accuracy_pct, ci: null, seeds: a.nonjunk_correct, base: b.nonjunk_correct };
+  if (m === "fk") return { v: mean(a.nonjunk_fk_errors), d: mean(a.nonjunk_fk_errors) - mean(b.nonjunk_fk_errors), ci: null, seeds: a.nonjunk_fk_errors, base: b.nonjunk_fk_errors };
+  const r = a[m];
+  return { v: r.accuracy_pct, d: r.delta_pp, ci: k === "baseline" ? null : r.interval_pp, seeds: r.correct, base: b[m].correct, gains: r.gains, losses: r.losses };
+}
+function niceTicks(lo, hi, n = 5) {
+  const raw = (hi - lo) / n, p = Math.pow(10, Math.floor(Math.log10(raw))), f = raw / p;
+  const st = (f < 1.5 ? 1 : f < 3 ? 2 : f < 7 ? 5 : 10) * p, out = [];
+  for (let t = Math.ceil(lo / st) * st; t <= hi + 1e-9; t += st) out.push(+t.toFixed(6));
+  return out;
+}
+(function options() {
+  const box = $("#opts");
+  let html = "", group = "";
+  for (const o of OPTS) {
+    if (o.group !== group) { group = o.group; html += `<div class="og">${group}</div>`; }
+    html += `<div class="orow" data-k="${o.k}" tabindex="0" role="button"><div class="nm">${o.rec ? '<span class="star">★ </span>' : ""}${o.name}<small>${fmt(retrained(o))} weights ${o.avg ? "averaged" : o.added ? "added" : "retrained"}</small></div>
+      <div class="trk"><div class="zero"></div><div class="bar"></div><div class="wh"></div><div class="dot"></div></div><div class="vv"></div></div>`;
+  }
+  box.innerHTML = html;
+  const rows = $$(".orow", box);
+  let m = "noise05";
+  rows.forEach(r => {
+    r.addEventListener("click", () => { setOpt(r.dataset.k); });
+    r.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); setOpt(r.dataset.k); } });
+    tipOn(r, () => {
+      const k = r.dataset.k, x = metric(k, m), M = METRICS[m];
+      const unit = m === "fk" ? " f↔k errors" : ` / ${fmt(M.n)} correct`;
+      return `<b>${OPT[k].name}</b> · ${M.lab}<br>` + DATA.options.seeds.map((s, i) => {
+        const dd = x.seeds[i] - x.base[i];
+        const gl = x.gains && k !== "baseline" ? ` <span class="n">(fixed ${x.gains[i]}, broke ${x.losses[i]})</span>` : "";
+        return `seed ${s}: <b>${fmt(x.seeds[i])}</b>${unit} ${k === "baseline" ? "" : `(${dd >= 0 ? "+" : "−"}${Math.abs(dd)})`}${gl}`;
+      }).join("<br>");
+    });
+  });
+  function draw() {
+    const M = METRICS[m], vals = OPTS.map(o => metric(o.k, m));
+    let lo = Math.min(0, ...vals.map(v => v.ci ? v.ci[0] : v.d)), hi = Math.max(0, ...vals.map(v => v.ci ? v.ci[1] : v.d));
+    const pad = (hi - lo) * .08 || .5; lo -= pad; hi += pad;
+    const X = v => (100 * (v - lo) / (hi - lo)) + "%";
+    rows.forEach((r, i) => {
+      const v = vals[i], good = M.lower ? v.d < 0 : v.d > 0;
+      const sig = v.ci ? (v.ci[0] > 0 || v.ci[1] < 0) : false;
+      const c = OPTS[i].k === "baseline" ? "var(--fg)" : sig ? (good ? "var(--good)" : "var(--bad)") : "var(--fz)";
+      $(".zero", r).style.left = X(0);
+      const bar = $(".bar", r); bar.style.left = X(Math.min(0, v.d)); bar.style.width = `calc(${X(Math.max(0, v.d))} - ${X(Math.min(0, v.d))})`; bar.style.background = c;
+      const wh = $(".wh", r);
+      if (v.ci) { wh.style.opacity = 1; wh.style.left = X(v.ci[0]); wh.style.width = `calc(${X(v.ci[1])} - ${X(v.ci[0])})`; } else { wh.style.opacity = 0; wh.style.width = 0; wh.style.left = X(v.d); }
+      const dot = $(".dot", r); dot.style.left = X(v.d); dot.style.background = c;
+      const main = m === "fk" ? v.v.toFixed(1) : v.v.toFixed(2) + "%";
+      $(".vv", r).innerHTML = `${main}<small>${OPTS[i].k === "baseline" ? "reference" : (m === "fk" ? sgn(v.d, 1) : sgn(v.d) + " pt")}</small>`;
+    });
+    $("#m-desc").textContent = M.desc;
+    $("#opts-axis").innerHTML = niceTicks(lo, hi).map(t => `<span style="left:${X(t)}">${t > 0 ? "+" : ""}${t}${m === "fk" ? "" : ""}</span>`).join("");
+    $("#opts-unit").textContent = m === "fk" ? "change in errors" : "change, pt";
+  }
+  seg($("#m-seg"), v => { m = v; draw(); });
+  listeners.push(() => rows.forEach(r => r.classList.toggle("sel", r.dataset.k === state.opt)));
+  rows.forEach(r => r.classList.toggle("sel", r.dataset.k === state.opt));
+  draw();
+})();
+$("#opts-axis").parentElement.style.marginTop = "6px";
+
+// ---------------------------------------------------------------- 2x2 grid
+(function grid() {
+  const cells = { "redraw|sim": "control", "redraw|meas": "measured_error_only", "hio|sim": "measured_image_only", "hio|meas": "measured" };
+  const el = $("#grid2");
+  let m = "noise05";
+  function draw() {
+    const d = k => A[k][m].delta_pp, ci = k => A[k][m].interval_pp;
+    const all = Object.values(cells).map(d), mx = Math.max(...all.map(Math.abs), .01);
+    const best = Object.values(cells).reduce((a, b) => d(a) >= d(b) ? a : b);
+    const cell = (img, err) => {
+      const k = cells[img + "|" + err], v = d(k), f = Math.max(0, v) / mx;
+      return `<div class="c${state.opt === k ? " sel" : ""}" data-k="${k}" role="button" tabindex="0" style="background:color-mix(in srgb, var(--tr) ${Math.round(6 + 44 * f)}%, var(--cardc))">
+        <b>${sgn(v)} pt</b><small>${A[k][m].accuracy_pct.toFixed(2)}% · [${sgn(ci(k)[0])}, ${sgn(ci(k)[1])}]</small>${k === "measured" ? '<div class="rk">★ adopted</div>' : k === best ? '<div class="rk">highest</div>' : ""}</div>`;
+    };
+    el.innerHTML = `<div></div><div class="h">random error<br>0.002–0.006</div><div class="h">measured<br>HIO error</div>
+      <div class="h">clean<br>redraw</div>${cell("redraw", "sim")}${cell("redraw", "meas")}
+      <div class="h">HIO recon&shy;struction</div>${cell("hio", "sim")}${cell("hio", "meas")}`;
+    $$(".c", el).forEach(c => { c.onclick = () => setOpt(c.dataset.k); c.onkeydown = e => { if (e.key === "Enter") setOpt(c.dataset.k); }; });
+    const rowEff = (d(cells["hio|sim"]) + d(cells["hio|meas"]) - d(cells["redraw|sim"]) - d(cells["redraw|meas"])) / 2;
+    const colEff = (d(cells["redraw|meas"]) + d(cells["hio|meas"]) - d(cells["redraw|sim"]) - d(cells["hio|sim"])) / 2;
+    $("#grid2-note").innerHTML = `Switching the <b>drawing</b> from a clean redraw to the HIO reconstruction changes this score by <b>${sgn(rowEff)} pt</b> on average. Switching the <b>error</b> from random to measured changes it by <b>${sgn(colEff)} pt</b>. The reconstruction itself carries the gain.`;
+  }
+  seg($("#g-seg"), v => { m = v; draw(); });
+  listeners.push(draw);
+  draw();
+})();
+
+// ---------------------------------------------------------------- staircase
+(function stairs() {
+  const list = [["branch", "New gate only"], ["output", "Softmax only"], ["gates_output", "Softmax + gates"], ["measured", "Whole Reader"]];
+  const mx = Math.max(...list.map(([k]) => A[k].noise05.delta_pp));
+  const el = $("#stairs");
+  el.innerHTML = list.map(([k, l]) => `<div class="st${k === "measured" ? " top" : ""}"><div class="lb">${l}<small>${fmt(retrained(OPT[k]))} w</small></div><div class="tk"><i data-w="${100 * A[k].noise05.delta_pp / mx}"></i></div><div class="vl">${sgn(A[k].noise05.delta_pp)}</div></div>`).join("");
+  const go = () => $$("i", el).forEach((i, n) => setTimeout(() => { i.style.width = i.dataset.w + "%"; }, reduced ? 0 : n * 180));
+  onVisible(el, go);
+  $$(".st", el).forEach((r, i) => tipOn(r, () => { const a = A[list[i][0]].noise05; return `<b>${OPT[list[i][0]].name}</b><br>strong noise ${a.accuracy_pct.toFixed(2)}% (${sgn(a.delta_pp)} pt)<br><span class="n">95% interval ${sgn(a.interval_pp[0])} to ${sgn(a.interval_pp[1])}</span>`; }));
+})();
+
+// ---------------------------------------------------------------- fixed / broken per seed
+(function seeds() {
+  const el = $("#fb"), a = A.measured;
+  let m = "noise05";
+  const mxAll = Math.max(...["val", "noise02", "noise05", "geometry"].flatMap(k => [...a[k].gains, ...a[k].losses]));
+  function draw() {
+    const r = a[m];
+    el.innerHTML = `<div class="fbh"><span>seed</span><span>broken</span><span>fixed</span><span>net</span></div>` + DATA.options.seeds.map((s, i) => {
+      const net = r.gains[i] - r.losses[i];
+      return `<div class="fbr"><span class="sd">seed ${s}</span><div class="l"><i style="width:0" data-w="${94 * r.losses[i] / mxAll}"><span>${r.losses[i]}</span></i></div>
+        <div class="r"><i style="width:0" data-w="${94 * r.gains[i] / mxAll}"><span>${r.gains[i]}</span></i></div><span class="net" style="color:${net > 0 ? "var(--good)" : net < 0 ? "var(--bad)" : "var(--fg2)"}">${net > 0 ? "+" : net < 0 ? "−" : ""}${Math.abs(net)}</span></div>`;
+    }).join("");
+    setTimeout(() => $$("i[data-w]", el).forEach(i => { i.style.width = i.dataset.w + "%"; }), 40);
+  }
+  seg($("#s-seg"), v => { m = v; draw(); });
+  onVisible(el, draw);
+  // forest
+  const fr = $("#forest"), ms = [["val", "Ordinary"], ["noise02", "Noise σ .02"], ["noise05", "Noise σ .05"], ["geometry", "Geometry ×2"]];
+  const lo = Math.min(0, ...ms.map(([k]) => a[k].interval_pp[0])) - .4, hi = Math.max(...ms.map(([k]) => a[k].interval_pp[1])) + .4;
+  const X = v => (100 * (v - lo) / (hi - lo)) + "%";
+  fr.innerHTML = ms.map(([k, l]) => `<div class="fr"><span>${l}</span><div class="trk"><div class="zero" style="left:${X(0)}"></div><div class="wh" style="left:${X(a[k].interval_pp[0])};width:calc(${X(a[k].interval_pp[1])} - ${X(a[k].interval_pp[0])})"></div><div class="dot" style="left:${X(a[k].delta_pp)}"></div></div><span class="vv">${sgn(a[k].delta_pp)} [${sgn(a[k].interval_pp[0])}, ${sgn(a[k].interval_pp[1])}]</span></div>`).join("")
+    + `<div class="fr"><span></span><div class="axis">${niceTicks(lo, hi, 4).map(t => `<span style="left:${X(t)}">${t > 0 ? "+" : ""}${t}</span>`).join("")}</div><span class="vv mut small">pt</span></div>`;
+  const g = DATA.options.full_model_gpu_validation_correct;
+  $("#gpu-note").innerHTML = `Check through the full exported model on GPU (all 4,500 spectra): original vs fine-tuned correct = ` +
+    Object.entries(g).map(([s, v]) => `seed ${s} <b>${v.baseline}</b> vs <b>${v.measured}</b>`).join(", ") + ". Individual HIO labels can shift between runs, so these differ by a few images from the paired scoring above.";
+})();
+
+// ---------------------------------------------------------------- recipe latency
+(function () {
+  const L = DATA.latency;
+  $("#lat").textContent = `unchanged: 159,309 weights; CPU batch of ${L.batch}: ${L.baseline_median_s.toFixed(2)} s original vs ${L.measured_median_s.toFixed(2)} s fine-tuned (median of 5)`;
+})();
+
+// ---------------------------------------------------------------- Q&A
+(function qa() {
+  const a = A;
+  const Q = [
+    ["Does the fine-tune make B2 bigger or slower?", "No. The same 159,309 weights, the same layers and the same speed.",
+      `Only the values of the Reader's 107,727 existing weights change. On CPU, a batch of ${DATA.latency.batch} takes ${DATA.latency.baseline_median_s.toFixed(2)} s before and ${DATA.latency.measured_median_s.toFixed(2)} s after (median of 5). If efficiency is ranked by parameter count, nothing changes.`],
+    ["Which layers does it change?", "All of stage 3, the Reader. The Guesser and HIO are untouched.",
+      `Drawing encoder (${fmt(P.draw)}), spectrum encoder (${fmt(P.spec)}), the two error gates (${P.gates}) and the final softmax (${fmt(P.out)}), plus the BatchNorm statistics. The Guesser (${fmt(P.guesser)}) is frozen, and HIO has no weights.`],
+    ["Why not retrain only the last layer? It is cheaper.", `It captures about a third of the gain: ${sgn(a.output.noise05.delta_pp)} pt under strong noise vs ${sgn(a.measured.noise05.delta_pp)} pt for the whole Reader.`,
+      `The last layer can only reweight features the encoders already produce. The encoders were trained on clean redraws, so they never learned what HIO artifacts look like. Adding the gates gives ${sgn(a.gates_output.noise05.delta_pp)} pt, and the new 177-weight reliability gate gives ${sgn(a.branch.noise05.delta_pp)} pt.`],
+    ["Is the gain just from 12 extra epochs?", `No. The control used the same 12 epochs with the old inputs and gained ${sgn(a.control.noise05.delta_pp)} pt under strong noise.`,
+      `The control and the adopted option share the recipe, seeds, augmentation draws and batch order. They differ only in what the Reader sees. The difference comes from the input, not from the extra training.`],
+    ["Reconstruction-only scored a little higher under noise. Why adopt reconstruction + measured error?", `The gap is small: ${a.measured_image_only.noise05.accuracy_pct.toFixed(2)}% vs ${a.measured.noise05.accuracy_pct.toFixed(2)}%, a paired interval of +0.00 to +0.62 pt.`,
+      `Ordinary validation and geometry are equal (within 0.01 pt). HIO computes the error anyway, so training on the measured error makes training match deployment exactly. The gates are then trained on the same signal they receive at test time.`],
+    ["Why does ordinary validation accuracy not improve?", "Most ordinary images reconstruct well, so the Reader already sees nearly clean drawings.",
+      `The fine-tune helps where reconstructions are worse: under source noise and stronger handwriting changes. On ordinary images it fixed 50 and broke 54 across three seeds, a tie (${sgn(a.measured.val.delta_pp)} pt, interval ${sgn(a.measured.val.interval_pp[0])} to ${sgn(a.measured.val.interval_pp[1])}). This explanation is our reading of the results, not a separate test.`],
+    ["Should it replace the current B2 checkpoint?", "Yes, if robustness counts. If only ordinary validation accuracy counts, it is a tie.",
+      `It costs nothing at inference and wins both stress tests on every seed. The adopted checkpoint per seed is <code>runs/b2_measured_reader/&lt;seed&gt;/measured.keras</code>.`],
+  ];
+  $("#qa").innerHTML = Q.map(([q, s, d]) => `<details class="qa"><summary><span class="q">${q}</span></summary><div class="a"><p class="short">${s}</p><p>${d}</p></div></details>`).join("");
+})();
+
+</script>
+</body>
+</html>

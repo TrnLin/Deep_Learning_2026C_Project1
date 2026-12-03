@@ -1,0 +1,83 @@
+{
+ "model": "NeuroHIO B2: Guesser (51,582) -> 0-weight HIO+ER Fixer -> Reader (107,727, fine-tuned on measured HIO output)",
+ "split": "validation, 4,500 images; hold-out test not used",
+ "loader": "import second_proposal_hio before keras.models.load_model(..., compile=False)",
+ "module_sha256": "c647e1fd0d1bcbc27d70832277ebf83231d33d063637dd5ea617bce5643fd52a",
+ "models": [
+  {
+   "file": "second_proposal_model.keras",
+   "seed": 19,
+   "preset": "v3_153k_pro",
+   "source": "runs/b2_measured_reader/19/measured.keras (re-saved without optimizer state)",
+   "trained_from": "Guesser and HIO: runs/research/fair100_b2_nhio_153k_100ep_s19/model.keras, scripts/research/eval_100ep_fair.py (100 + 100 epochs, research worktree). Reader: those weights fine-tuned 12 epochs on real HIO reconstructions + measured error, scripts/research/train_b2_measured_reader.py",
+   "replaces_sha256": "7f1039289fd759d24792996cac6be3cc1ccc36807094381fa4c97afed6401bde",
+   "params_trainable": 159309,
+   "size_mb": 1.94,
+   "sha256": "a406ed25c1e990993e6e7dd8b9693cbd5f8a8ac277fb24872032326c47fd8f38",
+   "classes": "abcdefghk",
+   "batch_size": 1024,
+   "check_gpu": {
+    "correct": 3963,
+    "acc": 0.88067
+   },
+   "check_cpu": {
+    "correct": 3959,
+    "acc": 0.87978,
+    "labels_differing_from_gpu": 92
+   },
+   "empty_input_shape": [
+    0
+   ]
+  },
+  {
+   "file": "second_proposal_model_seed20.keras",
+   "seed": 20,
+   "preset": "v3_153k_pro",
+   "source": "runs/b2_measured_reader/20/measured.keras (re-saved without optimizer state)",
+   "trained_from": "Guesser and HIO: runs/research/fair100_b2_nhio_153k_100ep_s20/model.keras, scripts/research/eval_100ep_fair.py (100 + 100 epochs, research worktree). Reader: those weights fine-tuned 12 epochs on real HIO reconstructions + measured error, scripts/research/train_b2_measured_reader.py",
+   "replaces_sha256": "f5e4a9b4b5389cbabd1e776b63cd84697b359a74e15fb0a7ac3f674123530a2a",
+   "params_trainable": 159309,
+   "size_mb": 1.94,
+   "sha256": "93992c4f555e04a1d33ab7b39b55a669c907bdebcc2c5c4eaf52fa598db02240",
+   "classes": "abcdefghk",
+   "batch_size": 1024,
+   "check_gpu": {
+    "correct": 3958,
+    "acc": 0.87956
+   },
+   "check_cpu": {
+    "correct": 3957,
+    "acc": 0.87933,
+    "labels_differing_from_gpu": 76
+   },
+   "empty_input_shape": [
+    0
+   ]
+  },
+  {
+   "file": "second_proposal_model_seed21.keras",
+   "seed": 21,
+   "preset": "v3_153k_pro",
+   "source": "runs/b2_measured_reader/21/measured.keras (re-saved without optimizer state)",
+   "trained_from": "Guesser and HIO: runs/research/fair100_b2_nhio_153k_100ep_s21/model.keras, scripts/research/eval_100ep_fair.py (100 + 100 epochs, research worktree). Reader: those weights fine-tuned 12 epochs on real HIO reconstructions + measured error, scripts/research/train_b2_measured_reader.py",
+   "replaces_sha256": "3228c83a62a7c85407c7ac63ab26c0a89cfd624179ba84c7f5ce709ddbfe0f9b",
+   "params_trainable": 159309,
+   "size_mb": 1.94,
+   "sha256": "9206947ba794216c03cf16274347490080e3b4e673de743fdc4f80f00bdf4db2",
+   "classes": "abcdefghk",
+   "batch_size": 1024,
+   "check_gpu": {
+    "correct": 3961,
+    "acc": 0.88022
+   },
+   "check_cpu": {
+    "correct": 3949,
+    "acc": 0.87756,
+    "labels_differing_from_gpu": 113
+   },
+   "empty_input_shape": [
+    0
+   ]
+  }
+ ]
+}
