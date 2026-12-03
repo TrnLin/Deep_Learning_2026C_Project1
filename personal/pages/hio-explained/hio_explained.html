@@ -534,6 +534,61 @@ svg .wire.dash { stroke-dasharray: 3 3; opacity: .7; }
 .fc-dash { stroke: var(--s2); stroke-dasharray: 3 2; }
 .fc-dot { fill: var(--s2); }
 .fc-k { font-size: 12.5px; min-width: 100px; text-align: center; }
+/* ---- architecture at a glance */
+.arch { margin-top: 18px; border: 1px solid var(--line); border-radius: var(--rad); background: var(--cardc); padding: 12px 14px 10px; }
+.arch-bar { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.arch-bar .sp { flex: 1; }
+.arch-title { margin: 0 8px 0 0; font-size: 15px; }
+.arch-bar button { padding: 3px 10px; }
+.arch-step { font-size: 11.5px; padding: 3px 9px; border: 1px solid var(--line); border-radius: 999px; color: var(--fg2); white-space: nowrap; }
+.arch-scroll { overflow-x: auto; margin: 6px -4px 0; }
+#arch-svg { width: 100%; min-width: 700px; height: auto; }
+#arch-svg text { font-size: 11px; }
+.ab-front { fill: color-mix(in srgb, var(--c) 42%, var(--cardc)); stroke: var(--c); stroke-width: 1; }
+.ab-top { fill: color-mix(in srgb, var(--c) 62%, var(--cardc)); stroke: var(--c); stroke-width: .8; }
+.ab-side { fill: color-mix(in srgb, var(--c) 26%, var(--cardc)); stroke: var(--c); stroke-width: .8; }
+.ab-edge { fill: none; stroke: var(--c); stroke-width: 1; }
+.ab-img { image-rendering: pixelated; }
+.ab-node { cursor: pointer; transition: opacity .35s; outline: none; }
+.ab-node.later { opacity: .55; }
+.ab-node:hover .ab-front, .ab-node:focus-visible .ab-front { stroke-width: 2; }
+.ab-node.on .ab-front, .ab-node.on .ab-edge { stroke-width: 2.6; filter: drop-shadow(0 0 5px var(--c)); }
+.ab-node.in .ab-front { stroke-width: 2; }
+#arch-svg .ab-shape { font-family: var(--mono); font-size: 10.5px; fill: var(--fg); font-weight: 600; }
+#arch-svg .ab-name { fill: var(--fg); font-size: 11px; }
+#arch-svg .ab-w { font-family: var(--mono); font-size: 10px; fill: var(--fg2); }
+.ab-node.on .ab-name { font-weight: 700; }
+.ab-wire { fill: none; stroke: var(--fg2); stroke-opacity: .55; stroke-width: 1.4; }
+.ab-wire.dash { stroke-dasharray: 4 4; }
+.ab-wire.live { stroke: var(--fg); stroke-opacity: 1; stroke-width: 2; stroke-dasharray: 6 5; animation: ab-flow .9s linear infinite; }
+@keyframes ab-flow { to { stroke-dashoffset: -11; } }
+.ab-arrhead { fill: var(--fg2); }
+.ab-pill rect { fill: var(--cardc); stroke: var(--s3); stroke-opacity: .8; }
+#arch-svg .ab-pill text { font-family: var(--mono); font-size: 9.5px; fill: var(--s3); }
+#arch-svg .ab-note { font-size: 9.5px; fill: var(--fg2); font-style: italic; }
+.ab-x circle { fill: var(--cardc); stroke: var(--st2); }
+#arch-svg .ab-x text { fill: var(--st2); font-size: 12px; font-weight: 700; }
+.ab-loopath { fill: none; stroke: var(--st2); stroke-width: 1.5; }
+#arch-svg .ab-pred { font-family: var(--mono); font-size: 11px; fill: var(--fg); font-weight: 700; }
+.ab-brk { cursor: pointer; outline: none; }
+.ab-brk path { fill: none; stroke: var(--c); stroke-width: 1.4; }
+#arch-svg .ab-brk text { fill: var(--c); font-size: 11px; font-weight: 600; }
+.ab-brk.on path, .ab-brk:focus-visible path { stroke-width: 2.6; }
+.arch-card { margin-top: 8px; border: 1px solid var(--line); border-left: 3px solid var(--c, var(--line)); border-radius: var(--rad); padding: 8px 12px; background: var(--wash); min-height: 150px; }
+.ac-head { display: flex; flex-wrap: wrap; gap: 6px 12px; align-items: baseline; }
+.ac-head b { color: var(--c); font-size: 13.5px; }
+.ac-w { margin-left: auto; font-size: 11.5px; color: var(--c); }
+.arch-card p { font-size: 13px; margin: 4px 0 6px; }
+.ac-math { font-family: var(--mono); font-size: 11.5px; background: var(--cardc); border: 1px solid var(--line); border-radius: 6px; padding: 6px 10px; margin: 0 0 6px; white-space: pre-wrap; }
+.ac-go { font-size: 12px; padding: 2px 9px; display: inline-block; }
+a.ac-go { border: 1px solid var(--line); border-radius: 6px; text-decoration: none; }
+.lx { scroll-margin-top: 120px; }
+@media (prefers-reduced-motion: reduce) { .ab-wire.live { animation: none; } .ab-node { transition: none; } }
+/* the overview breaks out of the 760px text column on wide screens */
+.arch { width: min(1180px, calc(100vw - 32px)); margin-left: 50%; transform: translateX(-50%); box-sizing: border-box; }
+#arch-svg text { font-size: 12px; } #arch-svg .ab-name { font-size: 12px; } #arch-svg .ab-shape { font-size: 11.5px; } #arch-svg .ab-w { font-size: 11px; }
+#arch-svg .ab-note, #arch-svg .ab-pill text { font-size: 10.5px; }
+.arch-card, .arch > p { max-width: 900px; }
 
 /* page-specific styles for the HIO explainer (on top of the B2 page's style.css + extra.css) */
 canvas.c88 { width: 88px; height: 88px; border-radius: 4px; image-rendering: pixelated; display: block; }
@@ -862,7 +917,7 @@ Our dataset keeps only the magnitudes. Without the phase, inverting the transfor
   <p>Error reduction (Gerchberg and Saxton, 1972) sets the violating pixels to zero, which is a projection onto the object constraint; it cannot increase the error and therefore stagnates. HIO instead applies negative feedback to the violating pixels of the previous input, which lets it leave stagnation points. In our measurement on 14 validation digits with 4 random starts each, 7 of 56 error-reduction runs reached a round-trip error below 0.02, against 38 of 56 runs of 800 HIO + 100 ER iterations; with HIO every digit fitted from at least one of the four starts. We therefore run several starts and keep the best fit.</p>
   <h3>Its role in our models</h3>
   <p><b>Submitted model.</b> HIO is used once, offline, on the training spectra (12 trial values of the lost log range M × 8 random starts × 900 iterations per image). The median round-trip error is <span id="rp-med"></span>, and <span id="rp-tr"></span> of the 21,000 images fit within 0.02. The rebuilt digits are rotated, sheared, rescaled and elastically deformed, then passed through the dataset's forward model, which yields exactly valid spectra of new digits (source-domain augmentation). HIO is not part of the saved model and adds no parameters or inference time.</p>
-  <p><b>NeuroHIO B2 (alternative).</b> HIO is a zero-parameter layer inside the network: a small CNN predicts a starting image and M, two rounds of HIO (1,290 iterations in total) refine it, and a second CNN classifies the rebuilt digit. This reached 88.24% validation accuracy for seed 19 (submitted model 87.47%) but costs about 33× more GPU time, is sensitive to input noise and is not bit-exactly reproducible across batch sizes.</p>
+  <p><b>NeuroHIO B2 (alternative).</b> HIO is a zero-parameter layer inside the network: a small CNN predicts a starting image and M, two rounds of HIO (1,290 iterations in total) refine it, and a second CNN classifies the rebuilt digit. With the second CNN fine-tuned on real HIO output (adopted 2026-11-30), it reaches 88.07% validation accuracy for seed 19 (three-seed mean 88.01%; submitted model 87.47%), but it costs about 33× more GPU time, still trails the CNN under strong input noise (85.3% vs 93.3% non-junk at σ 0.05), and is not bit-exactly reproducible across batch sizes.</p>
   <h3>References</h3>
   <ul class="small refs">
     <li>Fienup, J. R. (1982). Phase retrieval algorithms: a comparison. <i>Applied Optics</i>, 21(15), 2758–2769.</li>

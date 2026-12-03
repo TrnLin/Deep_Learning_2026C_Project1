@@ -82,6 +82,9 @@ FILE_ROLES = {
     "source-order-sensitivity.json": ("audit", "Source predictions vs batch order of the spectra"),
     "research_100ep_fair.jsonl": ("training", "Research models at the fixed 100-epoch budget, seeds 19-21 (incl. NeuroHIO B2)"),
     "research_100ep_fair_summary.json": ("evaluation", "Seed means and paired differences for research_100ep_fair.jsonl"),
+    "b2-finetune-options.json": ("training", "NeuroHIO B2: 9 Reader fine-tune options x 3 seeds (cached Fixer output)"),
+    "b2-measured-reader-validation.json": ("training", "NeuroHIO B2: adopted Reader fine-tune vs control, seeds 19-21"),
+    "b2-finetune-shift-robustness.json": ("audit", "13-condition stress test: CNN vs B2 before and after the Reader fine-tune"),
 }
 
 
@@ -673,10 +676,11 @@ def neurohio_b2(b):
     exp = "NeuroHIO B2 (rebuild the digit, then read it)"
     note = ("Guesser CNN (51,582) -> fixed HIO phase retrieval, 1,290 iterations, 0 weights -> picture + spectrum reader "
             "(107,727); reader trained with two privileged teachers (55% label + 45% teacher). Labels shift slightly between "
-            "runs (HIO amplifies rounding). Validation only; never scored on the hold-out.")
+            "runs (HIO amplifies rounding). Validation only; never scored on the hold-out. Superseded on 2026-11-30 by "
+            "the Reader fine-tune (the exported second proposal model, rows below).")
     for r in sorted(rows, key=lambda r: r["seed"]):
         ref = base_acc.get(r["seed"])
-        b.add(kind="training", experiment=exp, title=f"NeuroHIO B2 · seed {r['seed']}", model="neurohio_b2 (v3_153k_pro)",
+        b.add(kind="training", experiment=exp, title=f"NeuroHIO B2, before the Reader fine-tune · seed {r['seed']}", model="neurohio_b2 (v3_153k_pro)",
               seed=r["seed"], epochs=r["epochs"], correct=r["correct_all"], acc_all=r["acc_all"], acc_nonjunk=r["acc_nonjunk"],
               delta_pp=100 * (r["acc_all"] - ref) if ref is not None else None, ref="same-seed submitted spectrum CNN",
               params_trainable=r["params_trainable"], train_seconds=r["train_seconds"],
@@ -685,16 +689,99 @@ def neurohio_b2(b):
     if agg:
         b.current = "research_100ep_fair_summary.json"
         d = agg["delta_all_vs_base100"]
-        b.add(kind="training", level="aggregate", experiment=exp, title="NeuroHIO B2 · mean of seeds 19-21",
+        b.add(kind="training", level="aggregate", experiment=exp, title="NeuroHIO B2, before the Reader fine-tune · mean of seeds 19-21",
               model="neurohio_b2 (v3_153k_pro)", seeds=agg["seeds"], epochs=agg["epochs"], acc_all=agg["all_mean"],
               acc_nonjunk=agg["nj_mean"], delta_pp=d["mean_pp"], ref="submitted spectrum CNN, mean of the same seeds",
               params_trainable=agg["params"],
               note=f"95% interval of the difference: {d['lo_pp']:+.2f} to {d['hi_pp']:+.2f} points. " + note)
 
 
+B2_OPTIONS = {  # arm key -> label, same names as personal/pages/b2-finetune-decision
+    "baseline": "original B2 (no fine-tune)", "control": "control: 12 more epochs on the original inputs",
+    "output": "final softmax only", "gates_output": "softmax + two error gates", "branch": "new 177-weight reliability gate",
+    "measured_error_only": "full Reader, measured error only", "measured_image_only": "full Reader, reconstruction only",
+    "measured": "full Reader, reconstruction + measured error (adopted)", "half": "halfway weight average",
+}
+
+
+def paired_t(vals, ref, t_crit=4.303):
+    """Seed-paired difference in points with a t interval (2 degrees of freedom), as in summarize_100ep_fair."""
+    d = [100.0 * (a - r) for a, r in zip(vals, ref)]
+    m = sum(d) / len(d)
+    half = t_crit * (sum((x - m) ** 2 for x in d) / (len(d) - 1)) ** 0.5 / len(d) ** 0.5
+    return m, m - half, m + half
+
+
+def b2_finetune(b):
+    """Adopted 2026-11-30: freeze the Guesser and HIO, retrain the whole Reader 12 epochs on real HIO reconstructions
+    plus the measured fit error. Exported models: exports/second_proposal_model/ (scores from its metadata JSON)."""
+    meta_path = b.root / "exports/second_proposal_model/second_proposal_model.json"
+    summary = b.load("research_100ep_fair_summary.json") or {}
+    base = summary.get("baseline_100ep_protocol", {})
+    cnn_all = dict(zip(base.get("seeds", []), base.get("all_seeds", [])))
+    cnn_nj = dict(zip(base.get("seeds", []), base.get("nj_seeds", [])))
+    # non-junk scores of the exported files, measured by personal/pages/neurohio-b2-explained/extract_seeds.py
+    nj_path = b.root / "personal/pages/neurohio-b2-explained/src_data/finetune_seeds.json"
+    nj = {r["seed"]: r for r in json.loads(nj_path.read_text())} if nj_path.exists() else {}
+    exp = "NeuroHIO B2 (rebuild the digit, then read it)"
+    note = ("Second proposal model as exported: the B2 seed below with its Reader (107,727 weights) fine-tuned 12 epochs on "
+            "real HIO reconstructions + the measured fit error; Guesser and HIO frozen. Batch 1,024 on the GPU. "
+            "Validation only; never scored on the hold-out.")
+    if meta_path.exists():
+        b.current = "b2-measured-reader-validation.json"
+        rows = sorted(json.loads(meta_path.read_text())["models"], key=lambda r: r["seed"])
+        for r in rows:
+            s, ref = r["seed"], cnn_all.get(r["seed"])
+            b.add(kind="training", experiment=exp, title=f"NeuroHIO B2, Reader fine-tuned · seed {s} (exported)",
+                  model="neurohio_b2 (v3_153k_pro) + Reader fine-tune", seed=s, epochs=12, correct=r["check_gpu"]["correct"],
+                  acc_nonjunk=(nj.get(s) or {}).get("acc_nonjunk"),
+                  delta_pp=100 * (r["check_gpu"]["correct"] / N_VAL - ref) if ref is not None else None,
+                  ref="same-seed submitted spectrum CNN", params_trainable=r["params_trainable"],
+                  note=note + f" CPU: {r['check_cpu']['correct']} correct, {r['check_cpu']['labels_differing_from_gpu']} labels differ.",
+                  artifacts=[f"exports/second_proposal_model/{r['file']}", "personal/pages/b2-finetune-decision/b2_finetune_decision.html"])
+        seeds = [r["seed"] for r in rows]
+        vals = [r["check_gpu"]["correct"] / N_VAL for r in rows]
+        if all(s in cnn_all for s in seeds):
+            m, lo, hi = paired_t(vals, [cnn_all[s] for s in seeds])
+            njv = [nj[s]["acc_nonjunk"] for s in seeds] if all(s in nj for s in seeds) else None
+            b.add(kind="training", level="aggregate", experiment=exp, title="NeuroHIO B2, Reader fine-tuned · mean of seeds 19-21",
+                  model="neurohio_b2 (v3_153k_pro) + Reader fine-tune", seeds=seeds, epochs=12, acc_all=sum(vals) / len(vals),
+                  acc_nonjunk=sum(njv) / len(njv) if njv else None, delta_pp=m, ref="submitted spectrum CNN, mean of the same seeds",
+                  params_trainable=rows[0]["params_trainable"],
+                  note=f"95% interval of the difference: {lo:+.2f} to {hi:+.2f} points (seed-paired t). " + note,
+                  artifacts=["exports/second_proposal_model/README.md"])
+
+    d = b.load("b2-finetune-options.json")
+    if d:
+        n_stress = d["stress_n"]
+        for k, a in d["arms"].items():
+            lo, hi = a["val"]["interval_pp"]
+            b.add(kind="training", level="aggregate", experiment="B2 Reader fine-tune options (9 options x 3 seeds)",
+                  title=f"{B2_OPTIONS.get(k, k)} · mean of seeds 19-21", model=f"neurohio_b2 fine-tune: {k}",
+                  seeds=d["seeds"], epochs=0 if k in ("baseline", "half") else 12, acc_all=a["val"]["accuracy_pct"] / 100,
+                  acc_nonjunk=a["nonjunk_accuracy_pct"] / 100, delta_pp=a["val"]["delta_pp"], ref="original B2, same cached Fixer output",
+                  note=(f"Interval {lo:+.2f} to {hi:+.2f} points (paired image bootstrap). Stress ({n_stress} images): "
+                        f"noise σ 0.05 {a['noise05']['accuracy_pct']:.2f}% ({a['noise05']['delta_pp']:+.2f}), "
+                        f"geometry x2 {a['geometry']['accuracy_pct']:.2f}% ({a['geometry']['delta_pp']:+.2f}); "
+                        f"f/k errors {'/'.join(map(str, a['nonjunk_fk_errors']))}. Scored on the Reader with cached 1,024-batch "
+                        "Fixer output, so the end-to-end exported scores differ by a few images."),
+                  artifacts=["personal/pages/b2-finetune-decision/b2_finetune_decision.html"])
+
+    d = b.load("b2-finetune-shift-robustness.json")
+    if d:
+        names = {"base100": "submitted spectrum CNN", "b2_153k100": "B2 before the fine-tune", "b2_finetuned": "B2, Reader fine-tuned"}
+        for c in d["conditions"]:
+            for m, a in c["accuracy"].items():
+                b.add(kind="audit", experiment="Shift robustness, CNN vs NeuroHIO B2 (non-junk accuracy, seed 19)",
+                      title=f"{c['name']} · {names.get(m, m)}", model=names.get(m, m), seed=19, n=d["n_images"], acc_nonjunk=a,
+                      delta_pp=100 * (a - c["accuracy"]["base100"]) if m != "base100" else None,
+                      ref="submitted spectrum CNN" if m != "base100" else None,
+                      note=f"condition family {c['family']}, level {c['level']}, rms change {c['rms_change']:.3f}")
+
+
 EXTRACTORS = [source_w32, source_w16, alternate_split, source_cv, multiview, paired_size, calibration_compression,
               logged_run_checks, ensembles_misc, cascades, source_exports, forest_and_judges, benchmarks,
-              audits, holdout, neurohio_b2]
+              audits, holdout, neurohio_b2, b2_finetune]
 
 
 # ----------------------------------------------------------------------------------------------- catalog
