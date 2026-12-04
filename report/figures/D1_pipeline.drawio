@@ -1,0 +1,134 @@
+<mxfile host="app.diagrams.net">
+  <diagram id="D1-pipeline" name="D1 Pipeline">
+    <mxGraphModel dx="1000" dy="700" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="840" pageHeight="620" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+
+        <!-- Lanes -->
+        <mxCell id="laneTrain" value="Training path" style="swimlane;horizontal=0;startSize=30;fillColor=#f5f5f5;swimlaneFillColor=#ffffff;strokeColor=#999999;fontStyle=1;fontSize=13;" vertex="1" parent="1">
+          <mxGeometry x="20" y="20" width="800" height="420" as="geometry" />
+        </mxCell>
+        <mxCell id="lanePredict" value="Prediction path" style="swimlane;horizontal=0;startSize=30;fillColor=#f5f5f5;swimlaneFillColor=#ffffff;strokeColor=#999999;fontStyle=1;fontSize=13;" vertex="1" parent="1">
+          <mxGeometry x="20" y="460" width="800" height="140" as="geometry" />
+        </mxCell>
+
+        <!-- Epoch group -->
+        <mxCell id="epochGroup" value="Repeated every epoch (100 epochs)" style="rounded=1;arcSize=4;dashed=1;fillColor=none;strokeColor=#6c8ebf;verticalAlign=bottom;align=left;spacingLeft=8;spacingBottom=4;fontStyle=2;fontSize=12;fontColor=#3d5a80;" vertex="1" parent="1">
+          <mxGeometry x="50" y="262" width="570" height="150" as="geometry" />
+        </mxCell>
+
+        <!-- Row 0: validation and hold-out -->
+        <mxCell id="val" value="&lt;b&gt;Validation 4,500&lt;/b&gt;&lt;br&gt;never filtered; model selection" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#fff2cc;strokeColor=#d6b656;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="250" y="40" width="170" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="hold" value="&lt;b&gt;Hold-out test 4,500&lt;/b&gt;&lt;br&gt;scored once, at the end" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#fff2cc;strokeColor=#d6b656;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="440" y="40" width="170" height="60" as="geometry" />
+        </mxCell>
+
+        <!-- Row 1 -->
+        <mxCell id="data" value="&lt;b&gt;student_dataset.npz&lt;/b&gt;&lt;br&gt;30,000 labelled images" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f5f5f5;strokeColor=#666666;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="60" y="150" width="170" height="70" as="geometry" />
+        </mxCell>
+        <mxCell id="split" value="&lt;b&gt;Stratified split&lt;/b&gt;&lt;br&gt;70 / 15 / 15, seed 19" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f5f5f5;strokeColor=#666666;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="250" y="150" width="170" height="70" as="geometry" />
+        </mxCell>
+        <mxCell id="junk" value="&lt;b&gt;Junk detector&lt;/b&gt;&lt;br&gt;fitted on train only&lt;br&gt;2,215 dropped, 18,785 kept" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="440" y="150" width="170" height="70" as="geometry" />
+        </mxCell>
+        <mxCell id="phase" value="&lt;b&gt;Phase retrieval&lt;/b&gt;&lt;br&gt;once, without labels&lt;br&gt;one digit per image" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="630" y="150" width="170" height="70" as="geometry" />
+        </mxCell>
+
+        <!-- Row 2 -->
+        <mxCell id="distort" value="&lt;b&gt;Distort the digit&lt;/b&gt;&lt;br&gt;rotate, slant, resize,&lt;br&gt;stretch, bend" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="60" y="290" width="170" height="80" as="geometry" />
+        </mxCell>
+        <mxCell id="forward" value="&lt;b&gt;Forward model&lt;/b&gt;&lt;br&gt;FFT → magnitude →&lt;br&gt;log1p → min–max" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="250" y="290" width="170" height="80" as="geometry" />
+        </mxCell>
+        <mxCell id="cnn" value="&lt;b&gt;Train the CNN&lt;/b&gt;&lt;br&gt;width 32, one epoch&lt;br&gt;on the new spectra" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="440" y="290" width="170" height="80" as="geometry" />
+        </mxCell>
+        <mxCell id="keras" value="&lt;b&gt;s4043097_project1_&lt;br&gt;model.keras&lt;/b&gt;&lt;br&gt;157,609 trainable parameters" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#e1d5e7;strokeColor=#9673a6;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="630" y="290" width="170" height="80" as="geometry" />
+        </mxCell>
+
+        <!-- Row 3: prediction -->
+        <mxCell id="pimg" value="&lt;b&gt;Image&lt;/b&gt;&lt;br&gt;(N, 32, 32), float32 in [0, 1]" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f5f5f5;strokeColor=#666666;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="60" y="490" width="170" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="pcnn" value="&lt;b&gt;predict_fn&lt;/b&gt;&lt;br&gt;CNN forward pass" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="250" y="490" width="170" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="pargmax" value="&lt;b&gt;argmax&lt;/b&gt;&lt;br&gt;over nine classes" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="440" y="490" width="170" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="pletter" value="&lt;b&gt;Letter&lt;/b&gt;&lt;br&gt;a, b, c, d, e, f, g, h or k" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f5f5f5;strokeColor=#666666;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="630" y="490" width="170" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="pnote" value="No junk filter and no phase retrieval at prediction: the model sees only the image it is given." style="text;html=1;align=left;verticalAlign=middle;fontStyle=2;fontSize=12;fontColor=#555555;" vertex="1" parent="1">
+          <mxGeometry x="60" y="558" width="740" height="30" as="geometry" />
+        </mxCell>
+
+        <!-- Edges: training -->
+        <mxCell id="e1" style="edgeStyle=orthogonalEdgeStyle;html=1;endArrow=block;endFill=1;strokeColor=#333333;" edge="1" parent="1" source="data" target="split">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e2" value="train 21,000" style="edgeStyle=orthogonalEdgeStyle;html=1;endArrow=block;endFill=1;strokeColor=#333333;fontSize=11;labelBackgroundColor=#ffffff;verticalAlign=bottom;" edge="1" parent="1" source="split" target="junk">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e3" style="edgeStyle=orthogonalEdgeStyle;html=1;endArrow=block;endFill=1;strokeColor=#333333;exitX=0.5;exitY=0;entryX=0.5;entryY=1;" edge="1" parent="1" source="split" target="val">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e4" style="edgeStyle=orthogonalEdgeStyle;html=1;endArrow=block;endFill=1;strokeColor=#333333;exitX=0.8;exitY=0;entryX=0.5;entryY=1;" edge="1" parent="1" source="split" target="hold">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="386" y="125" />
+              <mxPoint x="525" y="125" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e5" style="edgeStyle=orthogonalEdgeStyle;html=1;endArrow=block;endFill=1;strokeColor=#333333;" edge="1" parent="1" source="junk" target="phase">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e6" value="digits (an image whose digit is not recovered reliably keeps its original spectrum)" style="edgeStyle=orthogonalEdgeStyle;html=1;endArrow=block;endFill=1;strokeColor=#333333;exitX=0.5;exitY=1;entryX=0.5;entryY=0;fontSize=11;fontStyle=2;labelBackgroundColor=#ffffff;" edge="1" parent="1" source="phase" target="distort">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="715" y="245" />
+              <mxPoint x="145" y="245" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e7" style="edgeStyle=orthogonalEdgeStyle;html=1;endArrow=block;endFill=1;strokeColor=#333333;" edge="1" parent="1" source="distort" target="forward">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e8" style="edgeStyle=orthogonalEdgeStyle;html=1;endArrow=block;endFill=1;strokeColor=#333333;" edge="1" parent="1" source="forward" target="cnn">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e9" value="after 100 epochs" style="edgeStyle=orthogonalEdgeStyle;html=1;endArrow=block;endFill=1;strokeColor=#333333;fontSize=11;labelBackgroundColor=#ffffff;verticalAlign=bottom;" edge="1" parent="1" source="cnn" target="keras">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+
+        <!-- Edges: prediction -->
+        <mxCell id="e10" value="loaded in Cell 2" style="edgeStyle=orthogonalEdgeStyle;html=1;endArrow=block;endFill=1;strokeColor=#9673a6;dashed=1;exitX=0.5;exitY=1;entryX=0.5;entryY=0;fontSize=11;fontStyle=2;labelBackgroundColor=#ffffff;" edge="1" parent="1" source="keras" target="pcnn">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="715" y="450" />
+              <mxPoint x="335" y="450" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e11" style="edgeStyle=orthogonalEdgeStyle;html=1;endArrow=block;endFill=1;strokeColor=#333333;" edge="1" parent="1" source="pimg" target="pcnn">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e12" style="edgeStyle=orthogonalEdgeStyle;html=1;endArrow=block;endFill=1;strokeColor=#333333;" edge="1" parent="1" source="pcnn" target="pargmax">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e13" style="edgeStyle=orthogonalEdgeStyle;html=1;endArrow=block;endFill=1;strokeColor=#333333;" edge="1" parent="1" source="pargmax" target="pletter">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>
