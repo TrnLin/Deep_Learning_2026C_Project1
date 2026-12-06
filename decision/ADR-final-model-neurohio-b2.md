@@ -16,5 +16,5 @@ Why: 88.01% validation over seeds 19–21 against 87.30% for the CNN (+0.72 [+0.
 parameters, and efficiency is ranked mainly by parameters. Hold-out: 87.69% against 87.07% (ADR-b2-holdout-protocol).
 Cost accepted: 0.83 s against 0.05 s for 4,500 images on GPU, about 20 s on CPU; labels change with device and
 batch size (batch 1,024 is fixed); it is weaker than the CNN under strong noise (85.3% against 93.3% at σ 0.05).
-Rejected: keeping the CNN (lower accuracy at the same size); B2 before the fine-tune (same accuracy, less robust);
-the 224,853-weight B2 (no gain over B2); a 3-seed B2 ensemble (three times the parameters).
+Rejected: the CNN (lower accuracy at the same size); the width-32 source CNN (+1.07, but 206 s for 4,500 images);
+B2 before the fine-tune (same accuracy, less robust); the 224,853-weight B2 (no gain); a 3-seed ensemble (3× weights).

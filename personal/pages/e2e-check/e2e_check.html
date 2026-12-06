@@ -1,0 +1,335 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Submission E2E Check</title>
+<style>
+:root {
+  --bg: #f7f7f5; --panel: #ffffff; --ink: #1d1d1b; --muted: #66665f; --line: #e3e2dc;
+  --accent: #2f5bd3;
+  --ok: #1f7a4d; --ok-bg: #e5f3ea;
+  --warn: #9a5b00; --warn-bg: #fbf0dc;
+  --bad: #b3261e; --bad-bg: #fbe5e3;
+  --info: #3c4fa0; --info-bg: #e7ebfa;
+  --nit: #66665f; --nit-bg: #efefeb;
+  --code-bg: #f0efea;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #161614; --panel: #1f1f1c; --ink: #ecebe6; --muted: #a3a29a; --line: #34332e;
+    --accent: #8aa6ff;
+    --ok: #7fd3a4; --ok-bg: #173527;
+    --warn: #f0c068; --warn-bg: #3a2c12;
+    --bad: #ff9a92; --bad-bg: #401b18;
+    --info: #a9b6ff; --info-bg: #222a4d;
+    --nit: #a3a29a; --nit-bg: #2a2a26;
+    --code-bg: #2a2a26;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #161614; --panel: #1f1f1c; --ink: #ecebe6; --muted: #a3a29a; --line: #34332e;
+  --accent: #8aa6ff;
+  --ok: #7fd3a4; --ok-bg: #173527;
+  --warn: #f0c068; --warn-bg: #3a2c12;
+  --bad: #ff9a92; --bad-bg: #401b18;
+  --info: #a9b6ff; --info-bg: #222a4d;
+  --nit: #a3a29a; --nit-bg: #2a2a26;
+  --code-bg: #2a2a26;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--ink);
+  font: 15px/1.55 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+main { max-width: 1040px; margin: 0 auto; padding: 28px 16px 64px; }
+h1 { font-size: 26px; margin: 0 0 4px; letter-spacing: -0.01em; }
+h2 { font-size: 19px; margin: 36px 0 10px; padding-top: 8px; border-top: 1px solid var(--line); }
+h3 { font-size: 15px; margin: 18px 0 6px; }
+p { margin: 6px 0; }
+.sub { color: var(--muted); margin: 0 0 18px; }
+code { font: 12.5px/1.4 ui-monospace, SFMono-Regular, Menlo, monospace; background: var(--code-bg);
+  padding: 1px 5px; border-radius: 4px; overflow-wrap: anywhere; }
+.grid { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); }
+.tile { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; }
+.tile .k { font-size: 12px; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; }
+.tile .v { font-size: 24px; font-weight: 650; margin-top: 2px; }
+.tile .d { font-size: 13px; color: var(--muted); }
+.verdict { background: var(--panel); border: 1px solid var(--line); border-left: 5px solid var(--warn);
+  border-radius: 10px; padding: 14px 16px; margin: 16px 0; }
+.verdict strong { color: var(--warn); }
+.chip { display: inline-block; font-size: 11.5px; font-weight: 600; padding: 2px 8px; border-radius: 999px;
+  white-space: nowrap; }
+.s-blocker { background: var(--bad-bg); color: var(--bad); }
+.s-major { background: var(--bad-bg); color: var(--bad); }
+.s-minor { background: var(--warn-bg); color: var(--warn); }
+.s-nit { background: var(--nit-bg); color: var(--nit); }
+.s-ok { background: var(--ok-bg); color: var(--ok); }
+.s-run { background: var(--info-bg); color: var(--info); }
+.s-dec { background: var(--info-bg); color: var(--info); }
+.tablewrap { overflow-x: auto; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; }
+table { border-collapse: collapse; width: 100%; font-size: 13.5px; }
+th, td { text-align: left; vertical-align: top; padding: 8px 10px; border-bottom: 1px solid var(--line); }
+th { font-size: 12px; color: var(--muted); text-transform: uppercase; letter-spacing: .03em; background: var(--panel); }
+tr:last-child td { border-bottom: none; }
+td.c { width: 1%; white-space: nowrap; }
+.item { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; margin: 10px 0;
+  display: grid; grid-template-columns: 22px 1fr; gap: 4px 10px; }
+.item input { margin-top: 4px; width: 16px; height: 16px; accent-color: var(--accent); }
+.item .t { font-weight: 600; }
+.item .meta { font-size: 12.5px; color: var(--muted); }
+.item.done { opacity: .55; }
+.item.done .t { text-decoration: line-through; }
+.item p, .item ul { grid-column: 2; }
+ul { margin: 6px 0; padding-left: 20px; }
+li { margin: 3px 0; }
+.filters { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0 4px; }
+.filters button { font: inherit; font-size: 13px; border: 1px solid var(--line); background: var(--panel); color: var(--ink);
+  padding: 4px 10px; border-radius: 999px; cursor: pointer; }
+.filters button.on { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+.note { font-size: 13px; color: var(--muted); }
+details { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 10px 14px; margin: 10px 0; }
+summary { cursor: pointer; font-weight: 600; }
+.bar { height: 10px; background: var(--line); border-radius: 999px; overflow: hidden; display: flex; margin: 8px 0 2px; }
+.bar span { display: block; height: 100%; }
+@media (max-width: 600px) { h1 { font-size: 22px; } .tile .v { font-size: 20px; } }
+</style>
+</head>
+<body>
+<main>
+<h1>Assignment 1: end-to-end check before submission</h1>
+<p class="sub">Run on 2026-12-06 on branch <code>t3/assignment1-full-review</code> at commit <code>0ad12af</code>. Ten checkers ran in parallel over the code, the reduced notebook, the report notebook and PDF, the figures and the repo. The hold-out test part was not read; every check used the validation part or stored results. No tracked file was changed by the checkers.</p>
+
+<div class="grid">
+  <div class="tile"><div class="k">Checkers</div><div class="v" id="agentsDone">10 / 10</div><div class="d" id="agentsNote">all checkers finished</div></div>
+  <div class="tile"><div class="k">Blockers</div><div class="v">0</div><div class="d">nothing stops an upload today</div></div>
+  <div class="tile"><div class="k">Need your decision</div><div class="v">5</div><div class="d">disclosure, code cells, hold-out evidence, repo</div></div>
+  <div class="tile"><div class="k">Report text fixes</div><div class="v">3 major</div><div class="d">+ about 22 minor, many nits</div></div>
+  <div class="tile"><div class="k">Numbers re-derived</div><div class="v">~400</div><div class="d">all match except the items listed</div></div>
+</div>
+
+<div class="verdict">
+  <strong>Verdict:</strong> the model, the reduced notebook and the report describe the same final approach (NeuroHIO B2, sha256 <code>a406ed25…</code>), and almost every number in the report recomputes from the data or <code>results/</code>. All 17 data figures regenerate pixel-identical, and the PDF rebuilds byte-for-byte from the notebook (30 A4 pages). What is left is five decisions for you, three wrong statements in the report, and a list of small wording and repo fixes.
+</div>
+
+<h2>Progress</h2>
+<div class="tablewrap"><table>
+<thead><tr><th>#</th><th>Checker</th><th>Status</th><th>Outcome</th></tr></thead>
+<tbody id="agentRows"></tbody>
+</table></div>
+
+<h2>Reduced notebook run (brief §3B)</h2>
+<div id="nbSection">
+<div class="tablewrap"><table>
+<thead><tr><th>Path</th><th>Device</th><th>Result</th><th>Expected (report / earlier run)</th><th>Status</th></tr></thead>
+<tbody id="nbRows">
+<tr><td>Cell 2 → Cell 3</td><td>GPU 0</td><td>3,963 / 4,500 (88.07%), 39 s</td><td>3,963 (88.07%)</td><td><span class="chip s-ok">exact</span></td></tr>
+<tr><td>Cell 2 → Cell 3</td><td>CPU</td><td>3,959 / 4,500 (87.98%), 44 s</td><td>3,959</td><td><span class="chip s-ok">exact</span></td></tr>
+<tr><td>Cell 2 → Cell 3, isolated folder (no student data)</td><td>GPU 0</td><td>3,963 / 4,500</td><td>Cell 2 must not need Cell 1 or the dataset</td><td><span class="chip s-ok">pass</span></td></tr>
+<tr><td>Cell 1 → Cell 3 (train from scratch)</td><td>GPU 1</td><td>3,948 / 4,500 (87.73%), non-junk 96.53%; Cell 1 27.4 min</td><td>report T8.1: 3,959, 27 min, “within 3,958 to 3,963”</td><td><span class="chip s-minor">comparable, below stated range</span></td></tr>
+<tr><td>Cell 2 → Cell 3 on a full 30,000-image copy (brief §8)</td><td>GPU 1</td><td>ran without error (accuracy not read)</td><td>Cell 3 works unchanged</td><td><span class="chip s-ok">pass</span></td></tr>
+</tbody>
+</table></div>
+<p class="note">Structure checks passed: exactly 3 code cells, honesty statement verbatim, guarded <code>scikit-learn==1.9.1</code> install, same <code>CLASSES</code> and batch 1,024 in both <code>predict_fn</code>s, string array of shape (N,), weights unchanged after prediction, every Cell 1 setting matches T5.1 and the ADR. Stage times: retrieval 5.3, teachers 12.0, Guesser 2.2, Reader 5.7, fine-tune 1.7 min. Accuracies use the 4,500-image validation part as <code>instructor_dataset.npz</code>; no hold-out image was predicted.</p>
+</div>
+
+<h2>Decisions only you can make</h2>
+<p class="note">Tick items as you handle them; ticks are saved in this browser only.</p>
+<div id="decisions"></div>
+
+<h2>Report fixes</h2>
+<div class="filters" id="filters"></div>
+<div id="fixes"></div>
+
+<h2>Repo fixes (the repo is linked from the report)</h2>
+<div id="repo"></div>
+
+<h2>What passed</h2>
+<div class="tablewrap"><table>
+<thead><tr><th>Area</th><th>Checked</th></tr></thead>
+<tbody id="passRows"></tbody>
+</table></div>
+
+<details>
+<summary>Nits (wording, style, file names)</summary>
+<ul id="nits"></ul>
+</details>
+
+<p class="note" style="margin-top:28px">Checker outputs (regenerated figures, executed notebooks, rebuilt PDF, scripts) were kept in a temporary session folder and are not in the repository. Page sources: <code>personal/pages/e2e-check/e2e_check.html</code>.</p>
+</main>
+
+<script>
+const AGENTS = [
+  [1, "Reduced notebook, both paths, GPU and CPU", "ok", "Cell 2→3: 3,963 GPU / 3,959 CPU (exact match); Cell 1→3 retrain 3,948 in 27.4 min; brief §3B compliant"],
+  [2, "Abstract, Sections 1–2 vs the dataset", "ok", "0 blockers, 0 majors; EDA notebook re-runs identically; F2.1–F2.4 pixel-identical"],
+  [3, "Sections 3–5 vs code and model file", "ok", "1 major (weight decay was varied); architecture, 159,309 params and Cell 1 recipe match"],
+  [4, "Sections 6.1–6.3 vs results", "ok", "1 major (D2 section labels); all baselines and ablations recompute"],
+  [5, "Sections 6.4–6.7 vs results", "ok", "2 majors (selection claim, missing training script)"],
+  [6, "Section 7 evaluation", "ok", "1 major (reads 3–4 undocumented); CPU val 3,959 reproduced; report_checks.ipynb reruns identically"],
+  [7, "Sections 8–9, versions, references", "ok", "2 majors (AI disclosure, 8.2 evidence); versions, seeds, 28 references match"],
+  [8, "PDF as a whole", "ok", "PDF rebuilds byte-identical; 30 A4 pages; 1 major risk (no code cells)"],
+  [9, "Figure code regeneration", "ok", "17 / 17 data figures pixel-identical; F2 at 110 dpi"],
+  [10, "Repo artefacts, checksums, docs", "ok", "all sha256 pins match; repo private; work email in history"],
+];
+
+const DECISIONS = [
+  { id: "d-ai", sev: "major", t: "AI-use disclosure may be incomplete (Section 9.4, p30)",
+    body: "The report says “No other AI tools were used.” Two tracked files mention a Gemini check: <code>results/accuracy-and-model-size.html</code> (footer: “Gemini 4 Neon-checked report of 28 November 2026”) and <code>personal/pages/accuracy-and-model-size/build.py</code>. If Gemini was used, name it in 9.4; if not, fix the two strings, since the repo is linked." },
+  { id: "d-code", sev: "major", t: "The report PDF contains no code or outputs",
+    body: "All 52 report cells are Markdown. Brief §4: “support them with relevant code, figures, tables, and outputs … Ensure that code and figures remain legible”; §3C: “PDF export of your full experimental notebook”; rubric HD: “readable, appropriately commented code”. Evidence code lives in <code>report/report_checks.ipynb</code> in the repo. Option: put the 4–5 short evidence cells (T3.1 split, T4.1 parameter count, T7.1, T7.2) back into the report as visible code with outputs; that costs about 1 page." },
+  { id: "d-holdout", sev: "major", t: "Evidence for hold-out reads 3 and 4 is not in the repo",
+    body: "Sections 8.1/8.2 say the test part was read four times and call the f/k-step read “pre-registered” (3,971 = 88.24%). The plan, result and scripts exist only as untracked files in worktrees <code>t3-b2-grid-orientation-9bd036c2bc43b1f3</code> and <code>t3-3a0820e1-4334de6bddaa8bca</code> (grid reader 3,996 = 88.80%, never named in the report). Section 7.2 only mentions two models; <code>ADR-b2-holdout-protocol.md</code> and <code>ADR-split-70-15-15-holdout.md</code> still say twice / once. Commit the files and add an ADR note, or soften “pre-registered” and “full log of every run”." },
+  { id: "d-script", sev: "major", t: "Training script for the submitted weights is not in the repo",
+    body: "<code>scripts/research/eval_100ep_fair.py</code> (stages 1–2 of the submitted B2 and the Table T6.3 rows) is in no branch; <code>scripts/research/train_b2_measured_reader.py</code> imports it, and <code>second_proposal_model.json</code> cites it. The logs are committed and re-score 42 / 42. It is still untracked in worktree <code>t3-5f7f5d1e</code>. Commit it, or state that Cell 1 is the reproducible recipe." },
+  { id: "d-public", sev: "major", t: "Before making the repo public",
+    body: "The report links <code>github.com/TrnLin/Deep_Learning_2026C_Project1</code>, which is still PRIVATE (the marker would get a 404). 108 commits carry your work email as author. Going public also publishes <code>student_dataset.npz</code> (already accepted) and the course brief. There is no top-level README. Decide on visibility, the email (history rewrite or a fresh squashed repo) and a short README." },
+];
+
+const FIXES = [
+  { id: "f-wd", sev: "major", sec: "5", t: "§5.3 p13: “No run varied … the weight decay” is false",
+    body: "<code>results/runs.jsonl</code> has 9 runs with other weight decay (0.01, 0.05 under <code>ablation:regularise</code>; 0.0 under <code>ablation:leave-one-out</code>), and §6.3 itself mentions stronger weight decay. Suggested: “learning rate and batch size were never varied; weight decay was varied only on the reference CNN; none was tuned for B2.”" },
+  { id: "f-sel", sev: "major", sec: "6", t: "§6.5 / §6.7: “the only model at the reference's size whose interval excludes zero” is contradicted by §6.4",
+    body: "The width-32 source CNN in §6.4 has 157,609 parameters, 88.36%, +1.07 [+0.57, +1.56], so it fits that description and is more accurate than B2. It was rejected for its 206 s inference, which §6.7 and the ADR never say. Add a qualifier (e.g. “among models that classify a spectrum in under a second”) and name the reason. Larger B2 (224,853 params) also excludes zero, so the T6.3 caption “at the reference's size” needs that row set apart." },
+  { id: "f-d2", sev: "major", sec: "6", t: "Figure D2 (p17): the panel headings name the wrong sections",
+    body: "The image says “phase retrieval (Section 6.5)” and “source-domain augmentation (Section 6.6)”; they are 6.4 and 6.3 (the caption says 6.4). Fix the hard-coded text in <code>src/p1/report_figures_s6.py:368-370</code> (<code>method_strip</code>), regenerate, re-export the PDF. The strip's labels are also about 4 pt when printed." },
+  { id: "f-t72", sev: "minor", sec: "7", t: "T7.2 caption: “ran the same file twice”",
+    body: "The plan and result have three runs (gpu, cpu, gpu_repeat), and §7.2's text cites the second GPU run." },
+  { id: "f-gpurep", sev: "minor", sec: "7", t: "GPU run-to-run variation not disclosed; §8.2 says 51 f↔k errors, §7.3 says 52",
+    body: "The pre-registered validation rehearsal recorded GPU 3,964 vs a GPU repeat of 3,963 (8 labels differ). The f/k step's own GPU pass scored 3,965, which is where 51 comes from. Add “in the step's own pass” in §8.2 and one sentence in §3.2 or §7.1." },
+  { id: "f-t63", sev: "minor", sec: "6", t: "T6.3: Larger B2 +0.62 should be +0.61",
+    body: "Exact paired mean is 0.6148 (double rounding of 0.615). The caption's “100 epochs per stage” also doesn't cover the submitted row's 12-epoch fine-tune." },
+  { id: "f-t64", sev: "minor", sec: "6", t: "T6.4 time row mixes batch sizes",
+    body: "The reference's 49.4 ms GPU time is at batch 128; B2's is at 1,024. At batch 1,024 the reference takes 37.1 ms, so B2 is about 22× slower, not about 17×. 49.4 ms also appears in §6.4 and §6.7." },
+  { id: "f-cnn", sev: "minor", sec: "6", t: "§6.1 p14: “Every CNN beats every classical model”",
+    body: "The frozen ImageNet backbones (62.92–66.28%) score below logistic regression (71.22%) and the SVM (78.38%). Say “every trained CNN”." },
+  { id: "f-170", sev: "minor", sec: "2", t: "§2.4 p6: “170 images whose neighbours mostly carry another label”",
+    body: "170 is the count at ≥80% of 15 neighbours; a majority vote gives 1,980. Say “at least 80% of the neighbours”." },
+  { id: "f-f22", sev: "minor", sec: "2", t: "F2.2 caption / §2.3: junk “occurs in every class”",
+    body: "True for the data (χ² p = 0.15), but the gallery has no outlined image in rows c, g and k, so a reader sees the opposite. Reword or reseed the gallery." },
+  { id: "f-dpi", sev: "minor", sec: "2", t: "F2.1–F2.4 are saved at 110 dpi instead of 200",
+    body: "<code>_save()</code> runs after the <code>rc_context(STYLE)</code> block closes (<code>src/p1/report_figures.py:27-31</code>). Pass <code>dpi=200</code> explicitly and regenerate; they print softer than the other figures." },
+  { id: "f-d1", sev: "minor", sec: "1", t: "D1 diagram: hold-out box says “scored once, at the end”",
+    body: "True only for B2 alone; §7.2 and §8 report more reads." },
+  { id: "f-tables", sev: "minor", sec: "6", t: "PDF layout: T6.5 columns overlap (p21), T6.2 header runs together (p18)",
+    body: "Overfull boxes of 13–15 pt in the LaTeX log. Small text in D3 (≈4 pt weight counts) and F7.2 labels." },
+  { id: "f-92", sev: "minor", sec: "9", t: "§9.2: textbook CNN changes understated",
+    body: "Besides input shape, outputs and scaling, the copy also moved from 'valid' to 'same' padding and 32…512 to 10…160 filters (<code>src/p1/models/textbook.py</code>). Mini-Xception and small ResNets follow the book's ch. 9 designs too." },
+  { id: "f-req", sev: "minor", sec: "1", t: "T1.1: “Python packages are pinned in requirements.txt”",
+    body: "Only top-level packages are pinned; SciPy 1.18.1 and the CUDA/cuDNN wheels come in as ranges. Say “top-level packages are pinned”, or add a <code>pip freeze</code> lock file." },
+  { id: "f-cos", sev: "minor", sec: "5", t: "§5.3 / T5.1: the cosine schedule does not reach zero",
+    body: "Keras counts <code>decay_steps</code> after the warm-up, so the schedule spans 105 epochs and stops at 6.2e-6 (0.6% of peak)." },
+  { id: "f-small5", sev: "minor", sec: "4", t: "Sections 4–5 small accuracy points",
+    body: "“Patterson map” is computed as IFFT|F| while the standard Patterson map is IFFT|F|² (= the autocorrelation, also listed); §5.5's untested parts omit the teachers; “Together they score 97.2%” (§5.2) matches no file (97.25% / 97.22% / 97.30%); the 52-image 88.5% in §4.1 holds on GPU only (CPU: 58 images, 82.8%)." },
+  { id: "f-74", sev: "minor", sec: "7", t: "§7.4: robustness file has no committed script",
+    body: "<code>results/b2-finetune-shift-robustness.json</code> points to another worktree and records no sha256; device and batch size of the stress test are not stated." },
+  { id: "f-146", sev: "minor", sec: "6", t: "§6.3: “other non-junk errors fell from 146 to 90”",
+    body: "T6.2 implies 145 and 89 (234−68−21, 167−56−22). Probably rounding of per-seed means; check." },
+  { id: "f-retrain", sev: "minor", sec: "8", t: "§8.4 / T8.1: the retrain falls outside the stated range",
+    body: "Today's Cell 1 → Cell 3 run scored 3,948 (87.73%, 3,946 before the fine-tune), below “within the 3,958 to 3,963 of the three submitted seeds” and the recorded 3,959. It still meets the brief's “comparable”. Quote both runs (3,948 and 3,959) or soften the wording." },
+  { id: "f-junk", sev: "minor", sec: "3", t: "§3.2 / §3.4: the junk detector is a second source of run-to-run variation",
+    body: "This run flagged 2,212 training images (18,649 kept) instead of 2,215 (18,653). In repeat tests it flipped once out of 12 fits, only with a GPU visible. The report blames run-to-run differences on XLA alone." },
+  { id: "f-25", sev: "nit", sec: "7", t: "§7.5: “20.4 s, 25 times as long”",
+    body: "20.39 / 0.833 = 24.5; say “about 24 times”." },
+];
+
+const REPO = [
+  { id: "r-adr", sev: "minor", t: "Three ADRs contradict the final state",
+    body: "<code>ADR-split-70-15-15-holdout.md</code> (“test is scored once”), <code>ADR-b2-holdout-protocol.md</code> (“used twice”), <code>ADR-modular-package-and-cell1-export.md</code> (“built-in Keras layers only”, “Cell 1 is exported from it”). Add a status or context note." },
+  { id: "r-readme", sev: "minor", t: "<code>exports/second_proposal_model/README.md</code> calls the CNN “the submitted CNN” (:29, :51)",
+    body: "Should read “reference CNN”. <code>exports/README.md</code>'s opening section is also CNN-era." },
+  { id: "r-layout", sev: "minor", t: "<code>docs/report_layout.md</code> is CNN-era and holds a private claude.ai link",
+    body: "Mark it superseded or remove before going public." },
+  { id: "r-paths", sev: "minor", t: "Absolute <code>/localhome/…</code> paths in tracked files",
+    body: "<code>scripts/run_acb_reparam.py:14</code>, <code>scripts/run_bn_recalibration.py:28</code>, <code>scripts/run_textbook_ch8.py:16</code>, <code>results/b2-finetune-shift-robustness.json:6</code>, <code>results/source-hybrid-validation.json:19</code>, <code>notebooks/01_eda.ipynb</code>, <code>notebooks/03_tier2.ipynb</code>, plus ~15 under <code>personal/</code>." },
+  { id: "r-figs", sev: "minor", t: "Figure file names don't match report IDs",
+    body: "<code>F6.7_width_with_source_augmentation.png</code> is captioned F6.1, <code>F6.6_learning_curves.png</code> is F6.3, while unused files <code>F6.1_accuracy_vs_cost.png</code> and <code>F6.3_spectrum_rotation.png</code> are different figures. Six PNGs are unused (D3_architecture, F5.1, F6.1, F6.3, F6.5, F6.8). F2.x has no driver script (F2.3 uses image 17427)." },
+  { id: "r-old", sev: "nit", t: "CNN leftovers in <code>results/report/</code>",
+    body: "<code>final_val_pred.npy</code> and <code>final_val_nonjunk_errors.npz</code> are from the width-32 CNN; nothing uses them, but docstrings say they feed F7.2." },
+  { id: "r-t82", sev: "nit", t: "Stale “Table T8.2” references",
+    body: "<code>results/b2-environment.json</code>, <code>scripts/record_environment.py</code>, <code>docs/ENVIRONMENT.md</code>: the versions table is now T1.1 in §1.3." },
+  { id: "r-link", sev: "nit", t: "Dead link in <code>docs/assessment_rubric.md:4</code>",
+    body: "Points to <code>project1_instructions.md</code>; the file is in <code>docs/instructions/</code>." },
+  { id: "r-personal", sev: "nit", t: "<code>personal/</code> (183 files, ~51 MB) is tracked",
+    body: "Includes teacher Q&amp;A prep pages. Consider leaving it out of the public repo or labelling it in a README." },
+];
+
+const PASS = [
+  ["Submitted model", "<code>submission/s4043097_project1_model.keras</code> is byte-identical to <code>exports/second_proposal_model/second_proposal_model.keras</code> (sha256 a406ed25…), matching every pin in results, ADRs, .gitignore and the report. 159,309 trainable / 27,588 non-trainable / 186,897 total. Cell 2's inline layer is AST-identical to <code>second_proposal_hio.py</code>."],
+  ["Validation", "CPU re-run of the submitted file: 3,959 / 4,500, 0 labels different from the stored CPU run, 92 from the GPU run. Wilson CIs, 3-seed mean 88.01% ± 0.06, non-junk 96.95% all recompute."],
+  ["Hold-out (stored only)", "87.69% [86.70, 88.62], non-junk 96.20%, CPU 3,965, paired +0.62 [+0.05, +1.19] p = 0.038 all recompute from stored counts. Pre-registration pins and commit order (register → approve → score) verified."],
+  ["Dataset section", "Class counts, ratio 1.14, majority 11.6%, value range, DC at (16,16), symmetry 2.4e-15, 514 independent values, junk 3,126 (10.4%), 7 clusters, no duplicates; <code>01_eda.ipynb</code> re-runs with identical outputs."],
+  ["Split and leakage", "21,000 / 4,500 / 4,500, disjoint, fingerprint ce1ae4ceb3b1 used by all 283 runs; junk detector, teachers and networks fit on training only."],
+  ["Training recipe", "T5.1 vs Cell 1: AdamW, warm-up + cosine, EMA 0.995, batch 128, 160/100/100/12 epochs, label smoothing 0.03, teacher mix 0.45, dropout 0.28, seed 19; Fixer 1,290 iterations."],
+  ["Experiments", "All T6.1–T6.5 numbers, baselines, widths, ablations and paired t-intervals recompute from <code>runs.jsonl</code> and <code>results/*.json</code>; learning curves come from real history files."],
+  ["Efficiency", "0.83 s per 4,500 images on GPU and 20.4 s on CPU match <code>b2-inference-timing.json</code>; the measurement procedure in the caption matches <code>scripts/time_b2_inference.py</code>."],
+  ["Figures", "17 / 17 data figures regenerate pixel-identical from committed code; images embedded in the PDF are the same pixels."],
+  ["PDF", "Rebuilds byte-identical from the notebook; 30 pages, all A4, fonts embedded, no leftover markup, every Section/Table/Figure reference resolves, brief §4 items all present, honesty statement verbatim."],
+  ["Environment", "T1.1 matches <code>b2-environment.json</code>, the live venv, nvidia-smi, lscpu and os-release; <code>pip check</code> clean; all 28 references cited both ways."],
+  ["Reproducibility record", "Stage times 5.4 / 11.4 / 2.2 / 5.8 / 1.7 min and Cell 1 = 27 min match <code>b2-reduced-notebook-check.json</code>; every repo path the report names exists."],
+];
+
+const NITS = [
+  "Cell 1 prints a TensorFlow warning about casting complex64 to float32 (twice, Guesser stage); on a CPU-only machine Cell 2 prints a harmless CUDA_ERROR_NO_DEVICE line.",
+  "Table T6.1 labels the B2 row “(submitted)” but shows the 3-seed mean 88.01%, not 88.07%.",
+  "Section 6 intro: CPU timing uses 4,500 random arrays, not the validation images (content does not affect time).",
+  "§2.3 ceiling formula “1 − 0.104 × 8/9” gives 90.8%; 90.7% needs 0.1042.",
+  "F2.4 panel (b) title is clipped at the right edge.",
+  "§2.4/2.5 neighbours are in PCA-50 space, not pixel space.",
+  "§2.5 “because they share orientation and spiral direction” vs the 180° turn reason in §6.4: use “consistent with”.",
+  "D1 calls the second Guesser output “brightness M̂”; §4.1 calls it the log range M. D3 uses other names too (“Picture eye”).",
+  "§5.2 “Every hidden layer uses swish”: Guesser Dense 484 uses ReLU; gates use sigmoid.",
+  "§4.1 “also tries M ± 0.12”: stage 2 uses ±0.14. “The convolutions have no bias”: two do.",
+  "T5.1 “gradient norm clipped at 5” is per tensor, not global.",
+  "Teacher parameter counts 672,249 / 1,125,725 are trainable counts; say so.",
+  "F7.2 and T6.5 are never cited in the text, only in their captions.",
+  "Diagrams appear in the order D1, D3, D2; caption styles vary (bold vs plain); D3 caption “B2 Model architecture”.",
+  "§8.2/8.4: “the three submitted seeds”: only seed 19 is submitted.",
+  "T5.1 caption shows run name <code>fair100_b2_nhio_153k_100ep_s19</code>; “153k” can confuse next to 159,309.",
+  "Notebook alt text for figures says F6.7 / F6.6 / “b2-d3.drawio 2.png”.",
+  "Wilson interval and exact McNemar test used without a citation.",
+  "<code>requirements.txt</code> says “See ENVIRONMENT.md” (it is in <code>docs/</code>); <code>check_reduced_notebook.py</code> docstring calls the dataset git-ignored (it is tracked).",
+  "Unused import <code>MINUS</code> in <code>src/p1/report_figures_s7.py:18</code>; comment “rows 17-20” in <code>report_figures_s6.py:397</code> is 0-based.",
+];
+
+const store = {
+  get(k) { try { return JSON.parse(localStorage.getItem("e2e-check:" + k) || "null"); } catch (e) { return null; } },
+  set(k, v) { try { localStorage.setItem("e2e-check:" + k, JSON.stringify(v)); } catch (e) {} },
+};
+const ticks = store.get("ticks") || {};
+const sevChip = s => `<span class="chip s-${s}">${s}</span>`;
+const statusChip = s => s === "ok" ? '<span class="chip s-ok">done</span>' : '<span class="chip s-run">running</span>';
+
+document.getElementById("agentRows").innerHTML = AGENTS.map(([n, name, st, out]) =>
+  `<tr><td class="c">${n}</td><td>${name}</td><td class="c">${statusChip(st)}</td><td>${out}</td></tr>`).join("");
+const done = AGENTS.filter(a => a[2] === "ok").length;
+document.getElementById("agentsDone").textContent = `${done} / ${AGENTS.length}`;
+if (done === AGENTS.length) document.getElementById("agentsNote").textContent = "all checkers finished";
+
+function renderItems(el, items, showSec) {
+  el.innerHTML = items.map(i => `
+    <div class="item${ticks[i.id] ? " done" : ""}" data-id="${i.id}" data-sec="${i.sec || ""}">
+      <input type="checkbox" ${ticks[i.id] ? "checked" : ""} aria-label="mark handled">
+      <div><span class="t">${i.t}</span> ${sevChip(i.sev)}${showSec && i.sec ? ` <span class="meta">Section ${i.sec}</span>` : ""}</div>
+      <p>${i.body}</p>
+    </div>`).join("");
+  el.querySelectorAll(".item input").forEach(cb => cb.onchange = () => {
+    const it = cb.closest(".item"); ticks[it.dataset.id] = cb.checked; store.set("ticks", ticks);
+    it.classList.toggle("done", cb.checked);
+  });
+}
+renderItems(document.getElementById("decisions"), DECISIONS);
+renderItems(document.getElementById("repo"), REPO);
+
+let secFilter = store.get("sec") || "all";
+function renderFixes() {
+  const secs = ["all", ...[...new Set(FIXES.map(f => f.sec))].sort()];
+  document.getElementById("filters").innerHTML = secs.map(s =>
+    `<button class="${s === secFilter ? "on" : ""}" data-s="${s}">${s === "all" ? "All sections" : "Section " + s}</button>`).join("");
+  document.querySelectorAll("#filters button").forEach(b => b.onclick = () => { secFilter = b.dataset.s; store.set("sec", secFilter); renderFixes(); });
+  renderItems(document.getElementById("fixes"), FIXES.filter(f => secFilter === "all" || f.sec === secFilter), true);
+}
+renderFixes();
+
+document.getElementById("passRows").innerHTML = PASS.map(([a, b]) => `<tr><td class="c"><strong>${a}</strong></td><td>${b}</td></tr>`).join("");
+document.getElementById("nits").innerHTML = NITS.map(n => `<li>${n}</li>`).join("");
+</script>
+</body>
+</html>

@@ -81,6 +81,15 @@
 //   rebuild     optional: how to regenerate it
 window.HUB_PAGES = [
   {
+    title: "Submission end-to-end check (10 checkers): status and fix list",
+    path: "pages/e2e-check/e2e_check.html",
+    date: "2026-12-06",
+    tags: ["submission", "report", "review", "checklist"],
+    summary:
+      "Final pre-submission check of code, reduced notebook, report notebook/PDF, figures and repo by 10 parallel checkers. 0 blockers; 5 decisions for the user (AI-use disclosure vs a Gemini mention, no code cells in the report PDF, undocumented hold-out reads 3-4, missing eval_100ep_fair.py, repo still private with work email in history); 3 wrong report statements (weight decay was varied, the 'only model whose interval excludes zero' claim, D2 section labels); ~20 minor fixes with tick boxes; what passed (sha256 pins, validation re-run 3,959 CPU, figures pixel-identical, PDF rebuilds byte-identical).",
+    rebuild: "hand-written from the checker reports; no build script",
+  },
+  {
     title: "NeuroHIO B2 (Reader fine-tuned): model details and benchmark",
     path: "pages/b2-finetuned-benchmark/b2_finetuned_benchmark.html",
     date: "2026-12-01",

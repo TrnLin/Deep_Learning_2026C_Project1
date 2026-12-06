@@ -28,7 +28,7 @@ STYLE = {
     "xtick.color": INK_2, "ytick.color": INK_2,
 }
 
-# The source-domain setting chosen in Section 6.6 (notebook 05 §3).
+# The source-domain setting chosen in Section 6.3 (notebook 05 §3).
 SOURCE = {"src_rotate": 12, "src_shear": 0.2, "src_scale": 0.08, "src_aspect": 0.08, "src_elastic": 1.0}
 ROTATE = {"rotate": 10}
 # A configuration: every setting not given here takes this value.
@@ -365,9 +365,9 @@ def method_strip(root, path=None, cls="e", pick=0, seed=19):
                     (x0 + size + 0.008, 0.44), (x0 + size + gap - 0.008, 0.44), transform=fig.transFigure,
                     arrowstyle="-|>", mutation_scale=9, color=INK_2, lw=1))
                 fig.text(x0 + size + gap / 2, 0.52, steps[k], ha="center", va="bottom", fontsize=6.6, color=INK_2)
-        fig.text(left + 0.5 * (size + gap) + size / 2, 0.97, "phase retrieval (Section 6.5)", ha="center", va="top",
+        fig.text(left + 0.5 * (size + gap) + size / 2, 0.97, "phase retrieval (Section 6.4)", ha="center", va="top",
                  fontsize=7.5, color=INK, fontweight="bold")
-        fig.text(left + 2 * (size + gap) + size / 2, 0.97, "source-domain augmentation (Section 6.6)",
+        fig.text(left + 2 * (size + gap) + size / 2, 0.97, "source-domain augmentation (Section 6.3)",
                  ha="center", va="top", fontsize=7.5, color=INK, fontweight="bold")
     return _save(fig, path), {"index_in_train_part": i, "class": cls, "fit_error": float(d["error"][i])}
 

@@ -173,7 +173,7 @@ def main():
             "file": name, "seed": seed, "preset": "v3_153k_pro",
             "source": f"{FINETUNE.format(seed)} (re-saved without optimizer state)",
             "trained_from": (f"Guesser and HIO: {RUN.format(seed)}/model.keras, scripts/research/eval_100ep_fair.py "
-                             "(100 + 100 epochs, research worktree). Reader: those weights fine-tuned 12 epochs on real "
+                             "(100 + 100 epochs; script in scripts/research/). Reader: those weights fine-tuned 12 epochs on real "
                              "HIO reconstructions + measured error, scripts/research/train_b2_measured_reader.py"),
             "replaces_sha256": previous.get(name, {}).get("sha256"),
             "params_trainable": g["trainable"], "size_mb": round((OUT / name).stat().st_size / 1e6, 2),
