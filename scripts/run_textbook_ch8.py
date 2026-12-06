@@ -13,7 +13,7 @@ AdamW (lr 1e-3, weight decay 1e-4), batch 128, exactly 100 epochs of cosine deca
 Seed 19 is the pre-specified seed; seeds 20 and 21 were added because time allowed and are reported as extra seeds.
 Runs go through p1.runner and are logged in results/runs.jsonl. Only the 4,500 validation images are scored.
 
-    PY=/localhome/local-lintran/Coding/Deep_Learning_2026C_Project1/.venv/bin/python
+    PY=python3  # the project venv's python
     PYTHONPATH=src $PY scripts/run_textbook_ch8.py check     # CPU: parameter counts and settings
     PYTHONPATH=src $PY scripts/run_textbook_ch8.py run       # trains on GPUs 0 and 1 (--seeds 19 20 21)
     PYTHONPATH=src $PY scripts/run_textbook_ch8.py reload    # Cell 2 reload of every run, fresh keras-only process

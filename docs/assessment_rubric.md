@@ -1,7 +1,7 @@
 # Design Development and Prototyping 1 (30%)
 
 > Transcribed from the Canvas page "Design Development and Prototyping 1 (30%)" (PDF export, 5 pages).
-> The technical specification is in [project1_instructions.md](project1_instructions.md).
+> The technical specification is in [project1_instructions.md](instructions/project1_instructions.md).
 
 - **Course code and name:** COSC3007 - Deep Learning
 - **Assessment name:** Design Development and Prototyping 1 (30%)

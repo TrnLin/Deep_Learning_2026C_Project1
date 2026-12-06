@@ -101,5 +101,32 @@
    "tensorflow": "2.21.0"
   },
   "cpu_note": "5 timed passes on CPU instead of 20, to keep the run short"
+ },
+ "later_retrains": {
+  "what": "Cell 1 -> Cell 3 run again from a fresh kernel on 2026-12-06 (scripts/check_reduced_notebook.py --path 1-3), same notebook and data; instructor_dataset.npz held the 4,500 validation images only. Logs in results/reduced-notebook-retrains/.",
+  "runs": [
+   {
+    "date": "2026-12-06",
+    "device": "one RTX A6000 (GPU 1)",
+    "cell1_seconds": 1642.5,
+    "validation_before_finetune": 3946,
+    "validation_final": 3948,
+    "log": "results/reduced-notebook-retrains/2026-12-06_run1_gpu1.log",
+    "junk_flagged": 2212,
+    "kept_for_teachers_and_reader": 18649
+   },
+   {
+    "date": "2026-12-06",
+    "device": "one RTX A6000 (GPU 0)",
+    "cell1_seconds": 1604.6,
+    "validation_before_finetune": 3950,
+    "validation_final": 3947,
+    "acc_nonjunk": 0.9685,
+    "log": "results/reduced-notebook-retrains/2026-12-06_run2_gpu0.log",
+    "junk_flagged": 2215,
+    "kept_for_teachers_and_reader": 18653
+   }
+  ],
+  "note": "With the first retrain (3,959, cell1_then_cell3) the three retrains score 3,947 to 3,959; the submitted file scores 3,963 on GPU. Training uses XLA without op determinism, so retrains differ. The junk detector's count also moves with CPU threading (2,212 in one run, 2,215 otherwise). The ZMQ 'DELIM not in msg_list' messages in the first log are Jupyter messaging noise from kernels running side by side; the run completed."
  }
 }

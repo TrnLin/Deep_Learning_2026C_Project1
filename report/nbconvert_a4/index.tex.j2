@@ -1,4 +1,4 @@
-((=- A4 report template for s4043097_project1_report.ipynb: A4, 11 pt, 2.5 cm margins, Libertinus,
+((=- A4 report template for s4043097_project1_report.ipynb: A4, 11 pt, 2 cm margins, Libertinus,
       unnumbered headings (the headings carry their own numbers), [CHECK] notes in red. -=))
 ((*- extends 'latex/index.tex.j2' -*))
 
@@ -11,17 +11,19 @@
 \setmainfont{LibertinusSerif}[Extension=.otf, UprightFont=*-Regular, BoldFont=*-Bold,
   ItalicFont=*-Italic, BoldItalicFont=*-BoldItalic]
 \setsansfont{LibertinusSans}[Extension=.otf, UprightFont=*-Regular, BoldFont=*-Bold, ItalicFont=*-Italic]
-\setmonofont{LibertinusMono}[Extension=.otf, UprightFont=*-Regular, Scale=0.9]
+\setmonofont{LibertinusMono}[Extension=.otf, UprightFont=*-Regular, Scale=0.9, HyphenChar=None]  % never hyphenate file names
 \setmathfont{LibertinusMath-Regular.otf}
 \graphicspath{{((( resources.metadata.path )))/}}
 \setcounter{secnumdepth}{0}
 % nbconvert marks wrapped code lines with U+2423, which Libertinus Mono lacks; mark nothing
 \AtBeginDocument{\renewcommand*\Wrappedvisiblespace{}}
 \fvset{fontsize=\small}  % code and outputs
+\usepackage{needspace}  % keep a table caption on the page of its table
+\AtBeginDocument{\hypersetup{pdftitle={COSC3007 Deep Learning, Project 1 report}, pdfauthor={s4043097}}}
 ((* endblock packages *))
 
 ((* block margins *))
-\geometry{a4paper,margin=2.5cm}
+\geometry{a4paper,margin=2cm}
 ((* endblock margins *))
 
 ((* block maketitle *))((* endblock maketitle *))
@@ -30,5 +32,7 @@
 ((( cell.source | citation2latex | strip_files_prefix
     | convert_pandoc('markdown+tex_math_double_backslash', 'json', extra_args=[])
     | resolve_references | convert_explicitly_relative_paths | convert_pandoc('json', 'latex')
-    | replace('\\textbf{{[}CHECK:', '\\textbf{\\color{red}{[}CHECK:') )))
+    | replace('\\textbf{{[}CHECK:', '\\textbf{\\color{red}{[}CHECK:')
+    | replace('\\textbf{Table T8.1', '\\needspace{18\\baselineskip}\\textbf{Table T8.1')
+    | replace('\\textbf{Table T', '\\needspace{9\\baselineskip}\\textbf{Table T') )))
 ((* endblock markdowncell *))

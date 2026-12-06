@@ -2522,7 +2522,7 @@ const meanOf = a => a.reduce((s, v) => s + v, 0) / a.length;
     ["Not exactly repeatable.", `HIO amplifies tiny rounding differences, so the same model on the same images gives slightly different labels depending on batch size and execution mode (${mk.map(k => `${k}: ${fmt(m[k].correct)} correct, ${m[k].labels_vs_1024} labels changed`).join("; ")}). Two GPU runs at batch 1,024 also differed by one image.`],
     ["Slow and heavy to start.", `About ${(warm(TIM[0]) / warm(TIM[1])).toFixed(0)}× slower than the CNN when warm and ${TIM[0].calls_s[0].toFixed(0)} s on the first call. On a CPU, about 20 s for 4,500 images.`],
     ["Hard to put in the three-cell notebook.", "Cell 2 must define the Fixer layer before loading the file. Cell 1 must recompute the recovered training digits, train two teacher networks (about 1.8 million weights), train the Guesser and then the Reader. Each step can fail on the marking machine."],
-    ["Only validated, never scored on the hold-out.", "The pre-registered hold-out test was used once, for the submitted CNN (87.07%). B2's numbers are validation numbers, chosen after many research runs, so they are slightly optimistic."],
+    ["Validation numbers are optimistic.", "B2's validation numbers were chosen after many research runs, so they are slightly optimistic. Its pre-registered hold-out score, read on 1 Dec 2026, is 87.69% (the CNN's was 87.07%); the test part was read four times in all (decision/ADR-later-holdout-reads.md)."],
     ["Harder to explain.", "Phase retrieval, twin images, gates and privileged teachers each need their own explanation in the report and the Q&A."],
   ];
   $("#weak").innerHTML = items.map(([h, t], i) => `<div class="weak-item"><span class="n">${i + 1}</span><div><b>${h}</b> ${t}</div></div>`).join("");
@@ -2560,8 +2560,8 @@ const QA = [
     `${Object.entries(DATA.mode_check).map(([k, v]) => `${k}: ${fmt(v.correct)}`).join("; ")}. The accuracy stays within about 0.4 points.`],
   ["Where do the 'recovered digits' come from?", "From our own slow phase retrieval, run once on the training spectra; a digit is trusted only when its spectrum matches the input with an error of at most 0.02.",
     "That retrieval uses 12 brightness trials × 8 random starts × 900 iterations = 86,400 iterations per image. B2 starts mainly from a learned guess, so it needs only 1,290."],
-  ["Did you test it on the hold-out set?", "No. The hold-out was scored once, for the submitted CNN (87.07%). B2's numbers are validation results.",
-    "Choosing B2 now and scoring it once would be defensible if the report says so. Reporting validation only is the stricter option."],
+  ["Did you test it on the hold-out set?", "Yes, once for B2, after it was chosen: 87.69% on GPU (the CNN scored 87.07%). The test part was read four times in all: the CNN, B2 and two later experiments that were not submitted.",
+    "B2 was chosen on validation first and scored once afterwards, under a plan fixed in advance, so its hold-out score stays unbiased."],
 ];
 $("#qa-list").innerHTML = QA.map(([q, short, more]) => `<details class="qa"><summary><span class="q">${q}</span></summary><div class="a"><p class="short">${short}</p><p>${more}</p></div></details>`).join("");
 $("#qa-q").addEventListener("input", () => { const q = $("#qa-q").value.trim().toLowerCase(); $$("#qa-list .qa").forEach(d => { d.hidden = q && !d.textContent.toLowerCase().includes(q); }); });

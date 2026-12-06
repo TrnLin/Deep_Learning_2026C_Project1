@@ -1,5 +1,8 @@
 # Report layout: `s4043097_project1_report.pdf`
 
+> **Historical planning document (24 Nov 2026).** The report has since been written and B2 replaced the CNN as
+> the final model; the report notebook is the current source. Kept as a record of the plan.
+
 Planned layout of the report notebook (`report/s4043097_project1_report.ipynb`), exported to at most **30 A4 pages**
 (the honesty statement, AI disclosure and environment versions included). Sections follow brief §4 in its order.
 Prose is drafted in the Claude Doc "s4043097 Project 1 report draft"

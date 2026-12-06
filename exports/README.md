@@ -1,6 +1,6 @@
 # Exported models
 
-Inference-only `.keras` files (optimizer state removed, weights unchanged) of three trained runs, each with seed 19,
+The first table lists inference-only `.keras` files (optimizer state removed, weights unchanged) of three trained runs, each with seed 19,
 the project's fixed seed (no seed was picked on validation). Built by `scripts/export_models.py`; provenance, cost
 and sha256 checksums in `manifest.json`. All runs: 100-epoch cosine protocol, validation split of `ce1ae4ceb3b1`.
 
@@ -58,18 +58,18 @@ only `keras` and `numpy`, run in a folder holding only the exported file, applie
 validation images: 3,936 correct (87.47%), identical to every logged prediction. Provenance, cost, sha256 and the
 check are in [final_model.json](final_model.json). The hold-out test split was not used.
 
-[s4043097_project1_model_with_adamw.keras](s4043097_project1_model_with_adamw.keras) (1.99 MB) is the same trained
-file byte for byte, with the AdamW optimizer state kept: the first and second moment estimates for every trainable
+[s4043097_project1_model_with_adamw.keras](s4043097_project1_model_with_adamw.keras) (1.99 MB) has the same trained
+weights, with the AdamW optimizer state kept: the first and second moment estimates for every trainable
 weight (315,219 values), the step counter (14,700 steps), the loss and the metrics. Weights and validation predictions
-are identical to the submission file. It is only needed to resume training, so it stays in the repository and is
-**not** uploaded; Canvas gets the file without the optimizer.
+are identical to `s4043097_project1_model.keras`. It is only needed to resume training, so it stays in the repository
+and was **not** uploaded.
 
 ## Final model since 2026-12-01: NeuroHIO B2 (`second_proposal_model/`)
 
 [second_proposal_model/](second_proposal_model/README.md) holds NeuroHIO B2 (159,309 trainable weights; seeds 19, 20
 and 21), with the Reader fine-tuned on real HIO reconstructions. The lecturer agreed to it
 (`decision/ADR-final-model-neurohio-b2.md`, 2026-12-01). The submission is the seed-19 file,
-`second_proposal_model/second_proposal_model.keras`, uploaded under the name `s4043097_project1_model.keras`;
+`second_proposal_model/second_proposal_model.keras`, uploaded under the name `s4043097_project1_model.keras`.
 That copy is committed beside the reduced notebook as
 `submission/s4043097_project1_model.keras`, and `scripts/check_reduced_notebook.py` checks its sha256 before every run. The file keeps its folder and name
 here because the hold-out plan pins it by path and checksum.
@@ -77,3 +77,17 @@ here because the hold-out plan pins it by path and checksum.
 Seed 19 gets 3,963 of 4,500 validation images right on GPU (88.07%) and 3,959 on CPU, and 3,946 of the 4,500 hold-out
 images on GPU (87.69%; 3,965 on CPU). Loading it needs TensorFlow and one custom layer, which Cell 2 of the reduced
 notebook defines inline.
+
+## Other exported experiments
+
+Files from experiments that were not submitted. Each was scored on validation only; its record is in `results/`.
+
+| File | Experiment | Record |
+|---|---|---|
+| `cnn_acb_w32_folded_seed19.keras` | Width-32 CNN trained with asymmetric convolution blocks, folded back to plain convolutions | `results/acb-reparam-validation.json` |
+| `s4043097_project1_model_compact.keras` | Width-32 CNN with 1 × 1 bottlenecks (95,081 trainable weights) | `results/compact-bottleneck.json` |
+| `s4043097_project1_model_fused.keras` | Reference CNN with BatchNorm folded into the convolutions, an inference-speed option | `results/fused-inference-speed.json` |
+| `source_cnn_w32_seed19.keras`, `source_cnn_w16_seed19.keras` | Source CNNs: classify the offline-recovered digit (width 32 and 16) | `results/source-inference-exports.json`, `results/source-classifier-w16-validation.json` |
+| `source_cnn_lowrank_r32_seed19.keras` | Width-32 source CNN compressed to rank 32 | `results/source-cnn-lowrank-validation.json` |
+| `source_w16_seed19_20.keras` | The two-seed width-16 source pair before packaging | `results/source-inference-exports.json` |
+| `source_w32_min.keras`, `source_w16_min.keras`, `source_w16_pair_min.keras` | Parameter-efficient inference packaging of the source CNNs and of that pair, no retraining | `results/source-inference-exports.json`, `results/source-deployment-validation.json` |

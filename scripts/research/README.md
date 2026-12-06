@@ -33,5 +33,9 @@ rebuild from `student_dataset.npz`. None of them reads the hold-out test part, e
 | `b2_grid_orientation.py` | f/k orientation step on validation (`results/b2-grid-orientation.json`) |
 | `score_b2_grid_orientation_holdout.py` | the one pre-registered hold-out read of that step (`decision/ADR-later-holdout-reads.md`) |
 
+`b2_grid_orientation.py` and `score_b2_grid_orientation_holdout.py` import the grid reader (`exports/grid_reader`,
+`exports/boundary_reader`, `grid_reference_fit`, `train_grid_reader`) from a separate research worktree that is not in this repository, so they
+are kept as a record and do not run from a clone; their results and the hold-out plan's sha256 pins are committed.
+
 Some result files named in the docstrings (for example `research_phase4_pr.jsonl` or `research_arch_sweep.jsonl`)
 were exploratory and are not in `results/`.

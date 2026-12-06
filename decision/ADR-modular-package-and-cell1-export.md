@@ -1,5 +1,5 @@
 ---
-status: Accepted
+status: Superseded by ADR-hand-written-cell1-custom-layer # B2 needs a custom layer; Cell 1 is now hand-written and checked
 date: 2026-11-16
 areas: [model, training, evaluation]
 ---

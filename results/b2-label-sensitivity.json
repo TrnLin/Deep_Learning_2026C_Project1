@@ -1,0 +1,15 @@
+{
+ "what": "Batch-size and XLA sensitivity of the submitted file (report Section 3.2). Validation part only; the hold-out test part was not used.",
+ "date": "2026-12-06",
+ "device": "one NVIDIA RTX A6000 (GPU 1)",
+ "script": "scripts/check_b2_label_sensitivity.py",
+ "model_sha256": "a406ed25c1e990993e6e7dd8b9693cbd5f8a8ac277fb24872032326c47fd8f38",
+ "split": "ce1ae4ceb3b1",
+ "n": 4500,
+ "correct_batch_1024": 3964,
+ "correct_batch_128": 3960,
+ "labels_differing_128_vs_1024": 55,
+ "correct_batch_1024_xla_off": 3964,
+ "labels_differing_xla_off_vs_on": 72,
+ "note": "GPU runs of this file differ by a few labels (3,963 and 3,964 at batch 1,024), so the XLA count varies slightly between runs."
+}

@@ -3,7 +3,7 @@
   "models": {
     "base100": "exports/s4043097_project1_model.keras",
     "b2_153k100": "runs/research/fair100_b2_nhio_153k_100ep_s19/model.keras",
-    "b2_finetuned": "/localhome/local-lintran/.t3/worktrees/Deep_Learning_2026C_Project1/t3-d196bb00-5ac45bdcf0c85e28/exports/second_proposal_model/second_proposal_model.keras"
+    "b2_finetuned": "<research-worktree>/exports/second_proposal_model/second_proposal_model.keras"
   },
   "conditions": [
     {

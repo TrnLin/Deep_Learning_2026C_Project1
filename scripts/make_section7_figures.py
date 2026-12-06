@@ -3,7 +3,8 @@
     python3 scripts/make_section7_figures.py --root FOLDER_WITH_student_dataset.npz_AND_cache
 
 F7.1 and F7.2 read results/b2-validation-eval.json (scripts/evaluate_b2_validation.py) and mark the hidden 1s from
-the cached validation reconstructions in <root>/cache/ (never recomputed); F7.3 reads
+the cached validation reconstructions in <root>/cache/ (if missing, p1.phase rebuilds it, for hours on a CPU; cache/ is git-ignored, build it as in
+scripts/make_section6_figures.py); F7.3 reads
 results/b2-finetune-shift-robustness.json. The numbers behind each figure are printed, so they can be checked
 against the report text.
 """
