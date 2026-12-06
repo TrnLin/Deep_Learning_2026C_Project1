@@ -19,6 +19,7 @@
 \AtBeginDocument{\renewcommand*\Wrappedvisiblespace{}}
 \fvset{fontsize=\small}  % code and outputs
 \usepackage{needspace}  % keep a table caption on the page of its table
+\usepackage{pdflscape}  % Figure D3 gets its own landscape page, so its labels stay legible
 \AtBeginDocument{\hypersetup{pdftitle={COSC3007 Deep Learning, Project 1 report}, pdfauthor={s4043097}}}
 ((* endblock packages *))
 
@@ -33,6 +34,9 @@
     | convert_pandoc('markdown+tex_math_double_backslash', 'json', extra_args=[])
     | resolve_references | convert_explicitly_relative_paths | convert_pandoc('json', 'latex')
     | replace('\\textbf{{[}CHECK:', '\\textbf{\\color{red}{[}CHECK:')
+    | replace('\\begin{figure}\n\\centering\n\\pandocbounded{\\includegraphics[keepaspectratio]{figures/D3_b2_architecture.png}}',
+              '\\begin{landscape}\n\\begin{figure}[!h]\n\\centering\n\\includegraphics[width=\\linewidth,height=0.88\\textheight,keepaspectratio]{figures/D3_b2_architecture.png}')
+    | replace("block's trainable weights.", "block's trainable weights.\n\\end{landscape}")
     | replace('\\textbf{Table T8.1', '\\needspace{18\\baselineskip}\\textbf{Table T8.1')
     | replace('\\textbf{Table T', '\\needspace{9\\baselineskip}\\textbf{Table T') )))
 ((* endblock markdowncell *))
