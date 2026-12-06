@@ -27,7 +27,8 @@ STYLE = {
 def _save(fig, path):
     if path is not None:
         Path(path).parent.mkdir(parents=True, exist_ok=True)
-        fig.savefig(path, bbox_inches="tight", facecolor="white")
+        # dpi passed explicitly: _save runs after the rc_context(STYLE) block, so savefig.dpi would fall back to 110
+        fig.savefig(path, dpi=STYLE["savefig.dpi"], bbox_inches="tight", facecolor="white")
     return fig
 
 

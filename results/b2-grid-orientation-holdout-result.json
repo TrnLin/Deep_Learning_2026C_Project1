@@ -1,0 +1,222 @@
+{
+  "plan": "results/b2-grid-orientation-holdout-plan.json",
+  "plan_sha256": "725089c7c41e23de2998a7c7c06aea7c58ac01623129032b5d445fa6cf0a98d7",
+  "started_utc": "2026-12-01T10:21:49+00:00",
+  "finished_utc": "2026-12-01T10:22:33+00:00",
+  "checks": [
+    {
+      "check": "result file does not exist yet",
+      "ok": true,
+      "detail": "/localhome/local-lintran/.t3/worktrees/Deep_Learning_2026C_Project1/t3-b2-grid-orientation-9bd036c2bc43b1f3/results/b2-grid-orientation-holdout-result.json"
+    },
+    {
+      "check": "sha256 of scorer",
+      "ok": true,
+      "detail": "scripts/research/score_b2_grid_orientation_holdout.py"
+    },
+    {
+      "check": "sha256 of validation_script",
+      "ok": true,
+      "detail": "scripts/research/b2_grid_orientation.py"
+    },
+    {
+      "check": "sha256 of validation_results",
+      "ok": true,
+      "detail": "results/b2-grid-orientation.json"
+    },
+    {
+      "check": "sha256 of b2_model",
+      "ok": true,
+      "detail": "exports/second_proposal_model/second_proposal_model.keras"
+    },
+    {
+      "check": "sha256 of b2_hio_layer",
+      "ok": true,
+      "detail": "exports/second_proposal_model/second_proposal_hio.py"
+    },
+    {
+      "check": "sha256 of dataset",
+      "ok": true,
+      "detail": "student_dataset.npz"
+    },
+    {
+      "check": "sha256 of grid_reader_keras",
+      "ok": true,
+      "detail": "/localhome/local-lintran/.t3/worktrees/Deep_Learning_2026C_Project1/t3-3a0820e1-4334de6bddaa8bca/exports/grid_reader/grid_reader.keras"
+    },
+    {
+      "check": "sha256 of grid_features",
+      "ok": true,
+      "detail": "/localhome/local-lintran/.t3/worktrees/Deep_Learning_2026C_Project1/t3-3a0820e1-4334de6bddaa8bca/exports/grid_reader/grid_features.py"
+    },
+    {
+      "check": "sha256 of grid_newton",
+      "ok": true,
+      "detail": "/localhome/local-lintran/.t3/worktrees/Deep_Learning_2026C_Project1/t3-3a0820e1-4334de6bddaa8bca/exports/grid_reader/newton.py"
+    },
+    {
+      "check": "sha256 of grid_model",
+      "ok": true,
+      "detail": "/localhome/local-lintran/.t3/worktrees/Deep_Learning_2026C_Project1/t3-3a0820e1-4334de6bddaa8bca/exports/grid_reader/model.py"
+    },
+    {
+      "check": "sha256 of boundary_hio",
+      "ok": true,
+      "detail": "/localhome/local-lintran/.t3/worktrees/Deep_Learning_2026C_Project1/t3-3a0820e1-4334de6bddaa8bca/exports/boundary_reader/boundary_hio.py"
+    },
+    {
+      "check": "split fingerprint",
+      "ok": true,
+      "detail": "ce1ae4ceb3b1"
+    },
+    {
+      "check": "test size",
+      "ok": true,
+      "detail": "4500"
+    }
+  ],
+  "device": "NVIDIA RTX A6000",
+  "primary": {
+    "model": "B2 seed 19 + grid f/k step",
+    "correct": 3971,
+    "n": 4500,
+    "acc_all": 0.8824444444444445,
+    "ci95_wilson": [
+      0.872706227383382,
+      0.8915302652797653
+    ]
+  },
+  "nonjunk": {
+    "correct": 3926,
+    "n": 4056,
+    "acc_nonjunk": 0.967948717948718,
+    "ci95_wilson": [
+      0.9620698354462317,
+      0.9729420458065562
+    ]
+  },
+  "b2_alone_same_pass": {
+    "correct": 3946,
+    "acc_all": 0.8768888888888889,
+    "nonjunk_correct": 3901,
+    "note": "B2 parent probabilities from this same pass; already reported as 87.69%"
+  },
+  "paired": {
+    "fixed": 26,
+    "broken": 1,
+    "net": 25,
+    "bootstrap95_images": [
+      15.0,
+      36.0
+    ]
+  },
+  "fk_errors": {
+    "before_all": 60,
+    "after_all": 36,
+    "before_nonjunk": 57,
+    "after_nonjunk": 33
+  },
+  "triggered": 271,
+  "solved_exact": 202,
+  "confusion_after_rows_true_cols_pred": [
+    [
+      451,
+      3,
+      0,
+      1,
+      26,
+      3,
+      7,
+      8,
+      1
+    ],
+    [
+      7,
+      461,
+      0,
+      0,
+      26,
+      1,
+      5,
+      4,
+      1
+    ],
+    [
+      6,
+      1,
+      457,
+      1,
+      38,
+      0,
+      9,
+      3,
+      2
+    ],
+    [
+      6,
+      4,
+      2,
+      428,
+      38,
+      1,
+      6,
+      5,
+      6
+    ],
+    [
+      5,
+      3,
+      1,
+      0,
+      431,
+      2,
+      6,
+      7,
+      5
+    ],
+    [
+      6,
+      4,
+      2,
+      3,
+      41,
+      404,
+      15,
+      4,
+      21
+    ],
+    [
+      5,
+      5,
+      0,
+      4,
+      31,
+      1,
+      473,
+      3,
+      2
+    ],
+    [
+      6,
+      4,
+      0,
+      0,
+      31,
+      1,
+      9,
+      440,
+      3
+    ],
+    [
+      2,
+      2,
+      1,
+      5,
+      39,
+      15,
+      9,
+      5,
+      426
+    ]
+  ]
+}

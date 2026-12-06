@@ -3,7 +3,7 @@
 All three figures use the validation part only; the hold-out test part is never read.
 * F7.1 and F7.2 read results/b2-validation-eval.json (scripts/evaluate_b2_validation.py: the submitted file, seed 19,
   GPU, batch 1,024). F7.1 and F7.2 also mark the hidden 1s, the non-junk validation images whose offline-recovered
-  digit is a single stroke (Section 6.5); that needs the cached reconstructions in <root>/cache/ (never recomputed).
+  digit is a single stroke (Section 6.4); that needs the cached reconstructions in <root>/cache/ (never recomputed).
 * F7.3 reads results/b2-finetune-shift-robustness.json.
 Style follows the Section 6 figures (report_figures_s6.py).
 """
@@ -20,7 +20,7 @@ from .report_figures_s6 import BLUE, GREY, GRID, INK, INK_2, MINUS, ORANGE, STYL
 CLASSES = "abcdefghk"
 EVAL = "results/b2-validation-eval.json"
 SHIFT = "results/b2-finetune-shift-robustness.json"
-THIN_STROKE_PX = 1.3  # thin-axis spread below which a recovered digit is a single stroke (notebook 05, Section 6.5)
+THIN_STROKE_PX = 1.3  # thin-axis spread below which a recovered digit is a single stroke (notebook 05, Section 6.4)
 
 
 def load_eval(path=EVAL, root=None):

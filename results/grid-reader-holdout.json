@@ -1,0 +1,17 @@
+{
+  "authorization": "User approved one report-only evaluation of the frozen grid reader on the test partition.",
+  "model_sha256": "58a62d4ccf7bac977c54810ecbd1c5a837d8aa2dca9ae7630ccb81c9c149df79",
+  "split": "ce1ae4ceb3b1",
+  "partition": "test",
+  "batch_size": 1024,
+  "hardware": "NVIDIA RTX A6000",
+  "all_images_included": true,
+  "n": 4500,
+  "correct": 3996,
+  "accuracy": 0.888,
+  "wilson95": [
+    0.8784528566840976,
+    0.8968852700967597
+  ],
+  "correct_needed_for_89_percent": 4005
+}

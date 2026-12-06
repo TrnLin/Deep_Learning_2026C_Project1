@@ -1,0 +1,79 @@
+{
+ "plan": "Pre-registered single hold-out score of B2 seed 19 + grid-reader f/k orientation step",
+ "registered": "2026-12-01",
+ "requested_by": "user, explicitly, in this thread on 2026-12-01",
+ "test_part_history": "read before by the submitted CNN (2026-11-22), B2 (87.69%), and the grid reader (88.80%); this is a further read, disclosed in any report",
+ "commitment": "B2 seed 19 + step is decided as the candidate BEFORE scoring; the number is reported as it comes out, higher or lower than B2's 87.69%; no other seed, variant, threshold or scale is scored; nothing is changed after seeing it",
+ "configuration": {
+  "b2_model": "exports/second_proposal_model/second_proposal_model.keras",
+  "seed": 19,
+  "prediction": "predict_on_batch, batch 1,024, GPU",
+  "step": "grid reader f/k orientation step: B2 HIO ink -> RefineSource -> Gauss-Newton solve; trigger f+k>0.45, min share>0.025, junk gate<0.5, residual<2e-6",
+  "orientation_scale": 0.8695479634169889,
+  "orientation_scale_source": "refitted for B2 seed 19 on the training split (results/b2-grid-orientation.json seeds.19.refit_scale)",
+  "templates_and_shape_weights": "frozen from grid_reader.keras"
+ },
+ "grid_reader": {
+  "worktree": "/localhome/local-lintran/.t3/worktrees/Deep_Learning_2026C_Project1/t3-3a0820e1-4334de6bddaa8bca",
+  "note": "uncommitted; read-only; pinned by sha256 below"
+ },
+ "data": {
+  "file": "student_dataset.npz",
+  "split_function": "p1.data.make_split",
+  "split_fingerprint": "ce1ae4ceb3b1",
+  "partition": "test",
+  "expected_images": 4500
+ },
+ "primary_metric": "correct / 4,500 test images, junk included, Wilson 95%",
+ "secondary": [
+  "non-junk accuracy (p1.junk flags, train-fitted)",
+  "paired fixed/broken vs B2 from the same pass, bootstrap 95%",
+  "f<->k errors before/after"
+ ],
+ "pinned_files": {
+  "scorer": {
+   "path": "scripts/research/score_b2_grid_orientation_holdout.py",
+   "sha256": "7561cee2d16499548a248589ae4f76840d50877c89d9621d22eb71e37179ff41"
+  },
+  "validation_script": {
+   "path": "scripts/research/b2_grid_orientation.py",
+   "sha256": "65f7106d998e7dc782b1db072c377bd00b0d4e3d02e428e76b06eb3d5de34f7a"
+  },
+  "validation_results": {
+   "path": "results/b2-grid-orientation.json",
+   "sha256": "02347661b001d5200ae87a332b656a3196bb6dd133ff6a2979ea093a827836ef"
+  },
+  "b2_model": {
+   "path": "exports/second_proposal_model/second_proposal_model.keras",
+   "sha256": "a406ed25c1e990993e6e7dd8b9693cbd5f8a8ac277fb24872032326c47fd8f38"
+  },
+  "b2_hio_layer": {
+   "path": "exports/second_proposal_model/second_proposal_hio.py",
+   "sha256": "c647e1fd0d1bcbc27d70832277ebf83231d33d063637dd5ea617bce5643fd52a"
+  },
+  "dataset": {
+   "path": "student_dataset.npz",
+   "sha256": "e4770a89a3208a697ba6ac392b998d409b586e688a1dda833ee8d56f1df45ded"
+  },
+  "grid_reader_keras": {
+   "path": "/localhome/local-lintran/.t3/worktrees/Deep_Learning_2026C_Project1/t3-3a0820e1-4334de6bddaa8bca/exports/grid_reader/grid_reader.keras",
+   "sha256": "58a62d4ccf7bac977c54810ecbd1c5a837d8aa2dca9ae7630ccb81c9c149df79"
+  },
+  "grid_features": {
+   "path": "/localhome/local-lintran/.t3/worktrees/Deep_Learning_2026C_Project1/t3-3a0820e1-4334de6bddaa8bca/exports/grid_reader/grid_features.py",
+   "sha256": "14f83468d44dcbbea5eae6d2f6eadf6b6e78e574244f3c2693f2499e5e9280a0"
+  },
+  "grid_newton": {
+   "path": "/localhome/local-lintran/.t3/worktrees/Deep_Learning_2026C_Project1/t3-3a0820e1-4334de6bddaa8bca/exports/grid_reader/newton.py",
+   "sha256": "7e412300ea1794abb5c7a0874402d23d163616e0c048731ffd6bb830de8bc3b4"
+  },
+  "grid_model": {
+   "path": "/localhome/local-lintran/.t3/worktrees/Deep_Learning_2026C_Project1/t3-3a0820e1-4334de6bddaa8bca/exports/grid_reader/model.py",
+   "sha256": "cc621a60c290dc6c38a69bafe779cba2e640f0a0b56a5e59591ff8160d1c5dd1"
+  },
+  "boundary_hio": {
+   "path": "/localhome/local-lintran/.t3/worktrees/Deep_Learning_2026C_Project1/t3-3a0820e1-4334de6bddaa8bca/exports/boundary_reader/boundary_hio.py",
+   "sha256": "71ddb8c1dfeae7317c25ef8805fd25f04b89b716fc5780d3a894fce4c94dfef2"
+  }
+ }
+}

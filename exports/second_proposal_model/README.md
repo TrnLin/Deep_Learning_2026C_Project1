@@ -75,7 +75,8 @@ were used.
   3,959 of 4,500 validation images right, against 3,963 for this file.
 
 **How these files were made.** The starting point was the earlier export of this folder: the trained runs
-`runs/research/fair100_b2_nhio_153k_100ep_s{19,20,21}` in the research worktree, rebuilt without the Reader's reshape
+`runs/research/fair100_b2_nhio_153k_100ep_s{19,20,21}` (git-ignored; trained by
+`scripts/research/eval_100ep_fair.py`, see `scripts/research/README.md`), rebuilt without the Reader's reshape
 round trip (`model_clean.keras`, no label changed). `scripts/research/train_b2_measured_reader.py` froze the Guesser
 and the Fixer and trained the Reader for 12 epochs with AdamW + EMA, batch 128 and cosine decay from 1.5·10⁻⁴. The
 inputs were two fixed redraws per trusted training source plus 25% originals, each passed through the frozen Guesser
