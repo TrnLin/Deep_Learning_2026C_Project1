@@ -65,14 +65,15 @@ were used.
 - `predict_fn` returns letters of dtype `<U1` and shape `(N,)` for N = 0, 1 and 1,025, changes no weight, and gives
   the same labels when called twice. Outputs stay finite for all-zero, all-one, constant and noise images.
 - Keras runs the model with XLA when a GPU is visible and without XLA on a CPU-only machine. With XLA turned off on
-  GPU, seed 19 gets 3,967 right and 79 labels change.
+  GPU, seed 19 gets 3,967 right and 79 labels change (3,964 right and 72 changed in a later run, `results/b2-label-sensitivity.json`).
 - Batch size changes more labels than the note in `second_proposal_hio.py` says. For seed 19 on GPU, batch 128 gives
   3,960 right (55 labels differ from batch 1,024), batch 512 gives 3,967 (14 differ) and one batch of 4,500 gives
   3,967 (22 differ). Use batch 1,024 to match the reported numbers.
 - Time for 4,500 images at batch 1,024, with the project's timing protocol on an idle machine: 0.83 s on an RTX
   A6000 (first call 29 s, one image 17 ms) and 20.2 s on CPU (`results/b2-reduced-notebook-check.json`).
 - The reduced notebook's Cell 1 retrains this model from `student_dataset.npz` in 27 min on one GPU. That run got
-  3,959 of 4,500 validation images right, against 3,963 for this file.
+  3,959 of 4,500 validation images right, against 3,963 for this file; two later retrains got 3,948 and 3,947
+  (`results/b2-reduced-notebook-check.json`, `later_retrains`).
 
 **How these files were made.** The starting point was the earlier export of this folder: the trained runs
 `runs/research/fair100_b2_nhio_153k_100ep_s{19,20,21}` (git-ignored; trained by

@@ -3,9 +3,10 @@
 These notes cover the experiments through 2026-11-29. Sections follow the report requirements in
 `docs/instructions/project1_instructions.md` §4. Accuracy figures use the original validation split
 (`ce1ae4ceb3b1`, 21,000 training / 4,500 validation / 4,500 hold-out) unless otherwise labelled.
-Two models have a hold-out score, each scored once: the width-32 CNN, **3,918 / 4,500 (87.07%)**
+Two final-model candidates have a hold-out score: the width-32 CNN, **3,918 / 4,500 (87.07%)**
 ([result](../results/final-model-holdout-result.json)), and NeuroHIO B2, the final model since 2026-12-01,
-**3,946 / 4,500 (87.69%)** ([result](../results/b2-holdout-result.json)). Sections 0 to 10 were written while the
+**3,946 / 4,500 (87.69%)** ([result](../results/b2-holdout-result.json)). The test part was later read twice more for experiments
+that were not submitted (`decision/ADR-later-holdout-reads.md`), four reads in all. Sections 0 to 10 were written while the
 CNN was the final model; §6a records the change.
 Day-by-day detail is in the Status list of `docs/experiment_plan.md`; decisions are in `decision/ADR-*.md`.
 
@@ -53,7 +54,7 @@ random-label tests (§6.1, §6.4), confusion pairs (§7.2), baseline ladder (§9
 ## 3. Validation and preprocessing
 
 - **Split** (`ADR-split-70-15-15-holdout`, `ADR-stratified-split-and-seeds`): stratified 70/15/15, seed 19,
-  fingerprint `ce1ae4ceb3b1`. The frozen model was scored once on the reserved hold-out.
+  fingerprint `ce1ae4ceb3b1`. The frozen CNN was scored once on the reserved hold-out (four reads in all, see the top of this file).
 - **Junk cleaning** (`ADR-junk-training-cleaning`): PCA-50 → k-means 30 → clusters with label evenness ≥ 0.97 →
   logistic junk score; training images with score > 0.5 are dropped (2,215 of 21,000). Fitted on the training split
   only; validation and test images are never removed, `predict_fn` answers for every image.
@@ -229,7 +230,7 @@ that it may be submitted, and `decision/ADR-final-model-neurohio-b2.md` makes it
 - **Reduced notebook.** Cell 1 now trains B2 from `student_dataset.npz` alone: junk detector, phase retrieval, two
   teachers, Guesser, Reader, fine-tune. It takes 27 min on one RTX A6000 (retrieval 5.4 min, teachers 11.4 min) and
   needs a GPU in practice. The run from a fresh kernel scored 3,959 / 4,500 on validation (87.98%), against 3,963
-  for the submitted file. Cell 2 → Cell 3 gives 3,963 on GPU and 3,959 on CPU
+  for the submitted file; two later retrains scored 3,948 and 3,947. Cell 2 → Cell 3 gives 3,963 on GPU and 3,959 on CPU
   (`results/b2-reduced-notebook-check.json`).
 - **Training recipe.** B2 is an exception to the one-recipe rule of ADR-fixed-budget-100-epochs: 212 epochs for the
   submitted weights, two teachers at 160 epochs, warm-up, weight averaging, no op determinism
@@ -268,7 +269,7 @@ that it may be submitted, and `decision/ADR-final-model-neurohio-b2.md` makes it
 ## 9. Reflection: limitations and open points
 
 - The augmentation setting was picked on the validation part from six pilots; cross-validation (87.02% pooled,
-  smaller training sets) is the cautious figure. The single hold-out evaluation is reported in §10.
+  smaller training sets) is the cautious figure. The hold-out reads are listed at the top of this file and in §6a.
 - Cell 1 must rebuild the junk detector and the digits. With the final model's retrieval settings (8 starts,
   800 + 100 iterations) that is ~5.2 min on one GPU and ~7.4 h on a 64-thread CPU, and Cell 1 takes ~10 min on a GPU
   and ~9 h on that CPU in all. Cheaper settings (4 starts, 400 iterations) would take ~1.3 min / ~85 min, but they
@@ -281,7 +282,7 @@ that it may be submitted, and `decision/ADR-final-model-neurohio-b2.md` makes it
 
 Done: notebook 05 (ensembles, phase retrieval, source-domain augmentation, hybrids, robustness, final model);
 `ADR-source-domain-augmentation`; the reduced notebook, both paths run from a fresh kernel; the export
-(`exports/final_model.json`); the one hold-out score (3,918 / 4,500 = 87.07%).
+(`exports/final_model.json`); the CNN's hold-out score (3,918 / 4,500 = 87.07%).
 
 1. Write the report: one notebook, at most 30 A4 pages as a PDF, built from notebooks 01–05 and these notes.
 

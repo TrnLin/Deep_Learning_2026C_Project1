@@ -2,7 +2,8 @@
 
     python3 scripts/make_section6_figures.py [--root FOLDER_WITH_student_dataset.npz]
 
-D2 and F6.4 read the dataset and the cached reconstructions in <root>/cache/ (never recomputed). The numbers
+D2 and F6.4 read the dataset and the cached reconstructions in <root>/cache/ (if missing, p1.phase rebuilds it, for hours on a CPU). cache/ is git-ignored:
+build it once on the training and validation parts with p1.phase (notebook 05 does this); never on the test part. The numbers
 behind F6.1, F6.2 and F6.7 are printed, so they can be checked against the report text.
 """
 

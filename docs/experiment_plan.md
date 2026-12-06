@@ -265,3 +265,7 @@ head for 20 epochs, then every layer except BatchNorm for 80 more (`ExperimentCo
   matched (`results/b2-run-log-audit.json`). B2's training is a recorded exception to the 100-epoch recipe
   (`decision/ADR-b2-training-recipe.md`). The reduced notebook trains and loads B2
   (`results/b2-reduced-notebook-check.json`).
+- 2026-12-01, later that day. Two report-only reads of the hold-out part for experiments built on B2 that were
+  not submitted: the grid reader, 3,996 / 4,500 (88.80%), and B2 seed 19 + the f/k orientation step under a
+  pinned plan, 3,971 / 4,500 (88.24%) (`decision/ADR-later-holdout-reads.md`). The test part has now been read
+  four times; the submitted file did not change.

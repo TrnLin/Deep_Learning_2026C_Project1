@@ -11,7 +11,7 @@ Every training setting comes from exports/final_model.json (read only): junk-cle
 Runs go through p1.runner and are logged in results/runs.jsonl. Only the 4,500 validation images are scored;
 holdout images are excluded from training, selection and model evaluation.
 
-    PY=/localhome/local-lintran/Coding/Deep_Learning_2026C_Project1/.venv/bin/python
+    PY=python3  # the project venv's python
     PYTHONPATH=src $PY scripts/run_acb_reparam.py check     # CPU, no training: counts, fold exactness, graph
     PYTHONPATH=src $PY scripts/run_acb_reparam.py run       # three seeds on GPUs 0 and 1
     PYTHONPATH=src $PY scripts/run_acb_reparam.py export    # fold seed 19 -> exports/, reload parity GPU + CPU

@@ -47,7 +47,7 @@ exact versions are in [`docs/ENVIRONMENT.md`](docs/ENVIRONMENT.md). To run both 
 fresh kernel, as the brief requires:
 
 ```bash
-python3 scripts/check_reduced_notebook.py --path 2-3            # load the file, then score
+python3 scripts/check_reduced_notebook.py --path 2-3 --gpu 0    # load the file, then score (3,963; CPU default: 3,959)
 python3 scripts/check_reduced_notebook.py --path 1-3 --gpu 0    # train from scratch, then score
 ```
 
@@ -64,7 +64,9 @@ By default `instructor_dataset.npz` is the 4,500-image validation part, so no te
 | `notebooks/` | The experimental notebooks: `01_eda` to `05_sources_and_final_model` |
 | `exports/` | Exported models, including the reference width-32 CNN and B2 ([README](exports/README.md)) |
 | `report/` | The report notebook, its figures, the evidence notebook and the PDF |
-| `docs/` | Environment, experiment plan, the assignment brief and rubric |
+| `docs/` | Environment, experiment plan, the assignment brief and rubric, and working notes (`report_journey.md`, `report_layout.md`) |
+| `submission/` | The two submitted files besides the PDF; `scripts/check_reduced_notebook.py` stages the data here |
+| `data_preview/` | Sample images written by `scripts/visualize_dataset.py` |
 | `personal/` | Study and explainer pages made along the way (`personal/index.html`); not part of the submission |
 
 ## The hold-out rule

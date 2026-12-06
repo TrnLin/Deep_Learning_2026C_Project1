@@ -455,6 +455,68 @@ def learning_curves(path=None, folder=HISTORY):
     return _save(fig, path)
 
 
+B2_CURVES = "results/b2-learning-curves"
+
+
+def b2_learning_curves(path=None, folder=B2_CURVES):
+    """F5.1: B2's learning curves, from a logged re-run of seed 19 (scripts/research/b2_stages_logged.py and
+    b2_finetune_logged.py); the original runs kept no per-epoch history. Validation part only."""
+    stages = json.loads((Path(folder) / "stages_s19.json").read_text())
+    tune = json.loads((Path(folder) / "finetune_s19.json").read_text())["log"]
+    s1 = [e for e in stages["stage1"] if "fit_err_val" in e]
+    s2 = stages["stage2"]
+    series = {"train": (GREY, "training"), "val": (BLUE, "validation"), "nj": (GREEN, "validation, non-junk"),
+              "noisy": (ORANGE, "noisy validation digits (σ = 0.05)")}
+
+    def line(ax, x, y, key):
+        colour, name = series[key]
+        ax.plot(x, y, color=colour, lw=1.4, label=name)
+
+    with plt.rc_context(STYLE):
+        fig, axes = plt.subplots(1, 4, figsize=(7.2, 2.5))
+        ax = axes[0]
+        x = [e["epoch"] for e in s1]
+        line(ax, x, [1000 * e["fit_err_train"] for e in s1], "train")
+        line(ax, x, [1000 * e["fit_err_val"] for e in s1], "val")
+        ax.set_title("(a) Guesser\nfit error (×10⁻³)")
+        ax.set_xlabel("epoch, stage 1")
+        ax = axes[1]
+        x = [e["epoch"] for e in s2]
+        line(ax, x, [100 * e["train_acc"] for e in s2], "train")
+        line(ax, x, [100 * e["val_acc"] for e in s2], "val")
+        line(ax, x, [100 * e["val_acc_nj"] for e in s2], "nj")
+        ax.set_ylim(84, 100.5)
+        ax.set_title("(b) Reader\naccuracy (%)")
+        ax.set_xlabel("epoch, stage 2")
+        ax = axes[2]
+        line(ax, x, [e["train_ce"] for e in s2], "train")
+        line(ax, x, [e["val_ce"] for e in s2], "val")
+        line(ax, x, [e["val_ce_nj"] for e in s2], "nj")
+        best = min(s2, key=lambda e: e["val_ce"])
+        ax.plot(best["epoch"], best["val_ce"], "o", ms=4, color=BLUE, mfc="white", mew=1.2, zorder=3)
+        ax.set_ylim(0, 0.6)
+        ax.set_title("(c) Reader\nloss (cross-entropy)")
+        ax.set_xlabel("epoch, stage 2")
+        ax = axes[3]
+        x = [e["epoch"] for e in tune]
+        line(ax, x, [100 * e["val_acc"] for e in tune], "val")
+        line(ax, x, [100 * e["noisy_acc"] for e in tune], "noisy")
+        ax.set_ylim(75, 90)
+        ax.set_xticks([0, 4, 8, 12])
+        ax.set_title("(d) Fine-tune\naccuracy (%)")
+        ax.set_xlabel("epoch, fine-tune")
+        handles = [plt.Line2D([], [], color=c, lw=1.4) for c, _ in series.values()]
+        fig.legend(handles, [n for _, n in series.values()], loc="lower center", ncol=4, frameon=False,
+                   bbox_to_anchor=(0.5, -0.06))
+        fig.tight_layout(rect=(0, 0.07, 1, 1), w_pad=0.6)
+    numbers = {"fit_error_last": (s1[-1]["fit_err_train"], s1[-1]["fit_err_val"]),
+               "reader_last": {k: s2[-1][k] for k in ("train_acc", "val_acc", "val_acc_nj", "train_ce", "val_ce")},
+               "reader_best_val_loss": (best["epoch"], best["val_ce"]),
+               "finetune_val_correct": (round(tune[0]["val_acc"] * 4500), round(tune[-1]["val_acc"] * 4500)),
+               "finetune_noisy_acc": (tune[0]["noisy_acc"], tune[-1]["noisy_acc"])}
+    return _save(fig, path), numbers
+
+
 def rotation_grid(root, path=None, degrees=10):
     """F6.3: one training spectrum per class, as given and turned by -10 and +10 degrees about pixel (16, 16)."""
     import math
@@ -549,7 +611,8 @@ def make_all(out="report/figures", root=None, runs_path="results/runs.jsonl", re
             "F6.2": ablations(runs, out / "F6.2_ablations.png")[1],
             "F6.7": width_with_source(runs, out / "F6.7_width_with_source_augmentation.png")[1],
             "F6.8": fit_error_bands(out / "F6.8_fit_error_bands.png", repo / B2_PAGE_DATA)[1]}
-    epoch_pilot(out / "F5.1_epoch_pilot.png", repo / HISTORY)
+    made["F5.1"] = b2_learning_curves(out / "F5.1_b2_learning_curves.png", repo / B2_CURVES)[1]
+    epoch_pilot(out / "epoch_pilot.png", repo / HISTORY)  # not in the report
     learning_curves(out / "F6.6_learning_curves.png", repo / HISTORY)
     if root is not None:
         made["D2"] = method_strip(root, out / "D2_phase_retrieval_and_augmentation.png")[1]

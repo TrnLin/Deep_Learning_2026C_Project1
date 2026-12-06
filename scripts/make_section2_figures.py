@@ -2,7 +2,9 @@
 
     python3 scripts/make_section2_figures.py [--data PATH_TO_student_dataset.npz]
 
-F2.2 and F2.4 use the exploratory junk detector of notebook 01 (fitted on the whole file; no model is scored).
+F2.2 and F2.4 use the exploratory junk detector of notebook 01. Like the EDA before the split, it is fitted on all
+30,000 images, the hold-out part included, and F2.4b cross-validates a logistic regression on all of them; it chooses
+nothing (report Section 2.3 says so). Every fitted step of the models refits it on the training part (Section 3.4).
 F2.3 shows image 17427 (class e).
 """
 

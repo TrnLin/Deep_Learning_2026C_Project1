@@ -1,0 +1,68 @@
+--- Cell 1: 1642.5 s
+TensorFlow 2.21.0, Keras 3.15.1, GPUs: 1
+load and split (21,000 train / 4,500 val, fingerprint ce1ae4ceb3b1): 5.9 s
+junk detector (2,212 training images flagged): 5.6 s
+ERROR:tornado.general:Uncaught exception in ZMQStream callback
+Traceback (most recent call last):
+  File "<venv>/lib/python3.12/site-packages/zmq/eventloop/zmqstream.py", line 585, in _log_error
+    f.result()
+  File "<venv>/lib/python3.12/site-packages/ipykernel/kernelbase.py", line 607, in shell_channel_thread_main
+    idents, msg2 = self.session.feed_identities(msg, copy=False)
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "<venv>/lib/python3.12/site-packages/jupyter_client/session.py", line 998, in feed_identities
+    raise ValueError(msg)
+ValueError: DELIM not in msg_list
+ERROR:tornado.general:Uncaught exception in ZMQStream callback
+Traceback (most recent call last):
+  File "<venv>/lib/python3.12/site-packages/zmq/eventloop/zmqstream.py", line 585, in _log_error
+    f.result()
+  File "<venv>/lib/python3.12/site-packages/ipykernel/kernelbase.py", line 607, in shell_channel_thread_main
+    idents, msg2 = self.session.feed_identities(msg, copy=False)
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "<venv>/lib/python3.12/site-packages/jupyter_client/session.py", line 998, in feed_identities
+    raise ValueError(msg)
+ValueError: DELIM not in msg_list
+ERROR:tornado.general:Uncaught exception in ZMQStream callback
+Traceback (most recent call last):
+  File "<venv>/lib/python3.12/site-packages/zmq/eventloop/zmqstream.py", line 585, in _log_error
+    f.result()
+  File "<venv>/lib/python3.12/site-packages/ipykernel/kernelbase.py", line 607, in shell_channel_thread_main
+    idents, msg2 = self.session.feed_identities(msg, copy=False)
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "<venv>/lib/python3.12/site-packages/jupyter_client/session.py", line 998, in feed_identities
+    raise ValueError(msg)
+ValueError: DELIM not in msg_list
+phase retrieval (99.9% of training digits trusted, 18,649 kept after the junk and thin-stroke filters): 318.1 s
+  epoch  40: loss 0.3664 (123 s)
+  epoch  80: loss 0.3320 (173 s)
+  epoch 120: loss 0.3140 (222 s)
+  epoch 160: loss 0.3053 (271 s)
+teacher_cnn_w48 (673,593 parameters, 160 epochs): 273.1 s
+  epoch  40: loss 0.3570 (146 s)
+  epoch  80: loss 0.3236 (246 s)
+  epoch 120: loss 0.3038 (345 s)
+  epoch 160: loss 0.2976 (444 s)
+teacher_resnet_w40 (1,128,525 parameters, 160 epochs): 444.2 s
+WARNING:tensorflow:You are casting an input of type complex64 to an incompatible dtype float32.  This will discard the imaginary part and may not be what you intended.
+WARNING:tensorflow:You are casting an input of type complex64 to an incompatible dtype float32.  This will discard the imaginary part and may not be what you intended.
+  epoch  25: loss 0.5007 (68 s)
+  epoch  50: loss 0.4564 (90 s)
+  epoch  75: loss 0.4345 (112 s)
+  epoch 100: loss 0.4180 (134 s)
+Guesser (51,582 trainable parameters, 100 epochs on 20,988 digits): 134.8 s
+Fixer on the kept training images: 9.1 s
+  epoch  25: loss 0.2444 (147 s)
+  epoch  50: loss 0.2153 (213 s)
+  epoch  75: loss 0.1990 (278 s)
+  epoch 100: loss 0.1961 (343 s)
+Reader (107,727 trainable parameters, 100 epochs on 18,649 images): 344.6 s
+before the fine-tune: validation accuracy 0.8769 (3,946 / 4,500); non-junk 0.9653
+Reader fine-tune (12 epochs): 102.6 s
+neurohio_b2: 159,309 trainable parameters
+final model: validation accuracy 0.8773 (3,948 / 4,500); non-junk 0.9653
+--- Cell 3: 0.9 s
+instructor_dataset.npz: 3,948 / 4,500 correct, accuracy 0.8773
+{"path": "1-3", "device": "gpu1", "instructor": "val", "cells": [{"cell": 1, "seconds": 1642.5}, {"cell": 3, "seconds": 0.9}], "total_seconds": 1649.6}
+executed copy: submission/executed/1-3_gpu1.ipynb
+exit 0
+09:38:34

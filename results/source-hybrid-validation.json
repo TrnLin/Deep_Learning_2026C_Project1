@@ -16,7 +16,7 @@
   },
   "candidate": "base + mean of 3 source experts",
   "rule": "base top-1 f or k: mean of the renormalised base f/k pair and the expert; otherwise base",
-  "old_experts_from": "/localhome/local-lintran/.t3/worktrees/Deep_Learning_2026C_Project1/t3-06cfdce1-44e69a125a1f5a6b",
+  "old_experts_from": "<research-worktree>",
   "variants": {
     "base": {
       "correct": 3940,

@@ -25,7 +25,7 @@ One pre-specified, gradient-free inference edit, no sweep:
 
 CPU only with a few threads (the GPUs are left to other runs):
 
-    PY=/localhome/local-lintran/Coding/Deep_Learning_2026C_Project1/.venv/bin/python
+    PY=python3  # the project venv's python
     PYTHONPATH=src $PY scripts/run_bn_recalibration.py run      # -> results/bn-recalibration-validation.json
     PYTHONPATH=src $PY scripts/run_bn_recalibration.py report   # -> results/bn-recalibration-validation.html
 """
